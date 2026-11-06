@@ -253,7 +253,7 @@
 #### Câu trả lời mẫu mực:
 > *"Kính thưa Thầy/Cô,
 > 
-> 1. **Về phạm vi nghiên cứu**: Đề tài được định vị là Đồ án 2 (học phần tiền đề tốt nghiệp), tập trung giải quyết triệt để bài toán mô hình hóa vi mô dòng xe máy len lỏi 70% tại một nút giao xung đột 4 hướng điển hình.
+> 1. **Về phạm vi nghiên cứu**: Đề tài được định vị là Đồ án 2 (học phần đồ án chuyên ngành), tập trung giải quyết triệt để bài toán mô hình hóa vi mô dòng xe máy len lỏi 70% tại một nút giao xung đột 4 hướng điển hình.
 > 2. **Cơ chế tự điều tiết chống tràn hạ lưu của Max-Pressure**:
 >    - Dù là nút giao đơn lẻ, công thức Max-Pressure (Công thức 3.1) không chỉ nhìn vào làn vào mà còn trừ đi áp lực làn thoát: $- \sum_{l' \in Out} w(l') q(l')$.
 >    - Nếu ngã tư hạ lưu bị tắc khiến làn thoát bị dồn ứ, áp lực $P_m$ sẽ giảm xuống mức âm. Thuật toán sẽ tự động cắt đèn xanh của hướng đó để ngăn chặn việc dồn thêm xe vào nút thắt cổ chai.

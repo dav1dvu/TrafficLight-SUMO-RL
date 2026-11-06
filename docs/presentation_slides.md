@@ -79,7 +79,7 @@ style: |
 ***
 # NGHIÊN CỨU & THỰC NGHIỆM ĐIỀU KHIỂN TÍN HIỆU GIAO THÔNG NGÃ TƯ HỖN HỢP (MIXED TRAFFIC) TRÊN SUMO VỚI 4 THUẬT TOÁN ĐIỀU KHIỂN
 
-**BÁO CÁO BẢO VỆ ĐỒ ÁN 2 / ĐỒ ÁN TỐT NGHIỆP**
+**BÁO CÁO BẢO VỆ ĐỒ ÁN 2**
 
 <br/>
 
