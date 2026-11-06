@@ -26,4 +26,9 @@
         <no-step-log value="true"/>
         <no-warnings value="true"/>
     </report>
+
+    <gui_only>
+        <gui-settings-file value="net/gui-settings.xml"/>
+        <start value="true"/>
+    </gui_only>
 </configuration>

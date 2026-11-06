@@ -160,6 +160,68 @@ cd ..
 
 ---
 
+## 🖥️ Hướng Dẫn Xem Mô Phỏng Trực Quan (SUMO-GUI Visualization)
+
+Để phục vụ công tác bảo vệ đồ án và trực quan hóa sinh động hành vi giao thông hỗn hợp (đặc biệt là khả năng **xe máy len lỏi, xếp hàng đôi trong làn sublane** và phản ứng thích nghi của các thuật toán AI), dự án cung cấp 2 phương thức quan sát đồ họa:
+
+### 1. Cách 1: Chạy mô phỏng có thuật toán điều khiển thông minh can thiệp (Khuyên Dùng Demo)
+Sử dụng script 1-click [scripts/run_gui.py](file:///C:/DATA/01_Projects/da2/turn-1/scripts/run_gui.py) tích hợp sẵn giao diện `sumo-gui`, tự động nạp trọng số đã huấn luyện và in log thời gian thực:
+
+```powershell
+# Cú pháp tổng quát:
+python scripts/run_gui.py --algorithm <algo> --scenario <scenario> --delay <ms> --steps <steps>
+```
+
+#### Các lệnh demo tiêu biểu:
+```powershell
+# 1. Xem DQN giải tỏa ùn tắc giờ cao điểm (Peak Congested - S3)
+python scripts/run_gui.py --algorithm dqn --scenario peak --delay 50
+
+# 2. Xem Max-Pressure điều tiết luồng bất đối xứng 80% trục Bắc - Nam (Asymmetric - S4)
+python scripts/run_gui.py --algorithm max_pressure --scenario asym --delay 50
+
+# 3. Xem Fixed-Time truyền thống bị quá tải ở kịch bản xung kích (Wave Burst - S5)
+python scripts/run_gui.py --algorithm fixed_time --scenario burst --delay 50
+
+# 4. Xem Tabular Q-Learning cân bằng luồng giao thông trung bình (Balanced Medium - S2)
+python scripts/run_gui.py --algorithm q_learning --scenario medium --delay 50
+```
+
+> **Ghi chú**: Tham số `--delay 50` (hoặc `100`) đặt độ trễ 50 mili-giây giữa mỗi bước mô phỏng, giúp hoạt họa xe máy và ô tô di chuyển mượt mà, vừa mắt người theo dõi.
+
+---
+
+### 2. Cách 2: Mở và quan sát trực tiếp bằng ứng dụng Desktop SUMO-GUI (Không cần chạy code AI)
+Người xem có thể mở trực tiếp file cấu hình SUMO bằng giao diện phần mềm gốc để quan sát hình học mạng lưới và luồng xe:
+
+* **Mở cấu hình mặc định**:
+  ```powershell
+  sumo-gui -c intersection.sumocfg --gui-settings-file net/gui-settings.xml
+  ```
+* **Mở kèm một file kịch bản lưu lượng cụ thể (ví dụ kịch bản cao điểm S3)**:
+  ```powershell
+  sumo-gui -c intersection.sumocfg -r scenarios/scenario_peak.rou.xml --gui-settings-file net/gui-settings.xml
+  ```
+
+---
+
+### 3. Bảng Hướng Dẫn Thao Tác & Phím Tắt Trong SUMO-GUI
+
+| Thao Tác | Phím Tắt / Điều Khiển | Ý Nghĩa Chức Năng |
+| :--- | :---: | :--- |
+| **Bắt đầu / Tạm dừng** | Nút **Play (▶)** hoặc phím `Space` / `Ctrl+A` | Khởi chạy hoặc đóng băng trạng thái mô phỏng tức thì. |
+| **Tốc độ diễn hoạt** | Thanh trượt **Delay (ms)** | Điều chỉnh thời gian trễ giữa các bước (khuyến nghị `50 ms` - `100 ms`). |
+| **Di chuyển góc nhìn (Pan)** | **Giữ chuột phải** và kéo | Di chuyển vùng quan sát qua các nhánh tiếp cận Đông, Tây, Nam, Bắc. |
+| **Thu phóng (Zoom)** | **Cuộn chuột giữa** | Phóng to vào tâm nút giao để thấy rõ xe máy đi len lỏi giữa ô tô. |
+| **Khung nhìn chuẩn** | `net/gui-settings.xml` | Đã căn giữa nút giao tại tọa độ $(0, 0)$ với mức phóng đại zoom 450%. |
+
+#### 🎨 Quy ước màu sắc nhận diện trên giao diện:
+* 🔵 **Màu xanh dương**: **Xe máy (Motorcycle - chiếm 70%)**, kích thước nhỏ ($1.9\text{m} \times 0.8\text{m}$), len lỏi tự do giữa các làn sublane (`latAlignment="arbitrary"`).
+* 🔴 **Màu đỏ**: **Ô tô con (Passenger Car - chiếm 30%)**, kích thước lớn ($4.5\text{m} \times 1.8\text{m}$), giữ tim làn đường (`latAlignment="center"`).
+* 🟢🟡🔴 **Đèn tín hiệu**: 4 pha đèn chính (Pha 0: NS Thẳng; Pha 1: NS Trái; Pha 2: EW Thẳng; Pha 3: EW Trái) hiển thị trạng thái tại tâm nút giao.
+
+---
+
 ## 📊 Bảng Tóm Tắt Kết Quả Đối Chứng Định Lượng
 
 Dưới đây là kết quả đo đạc trung bình ($\pm$ độ lệch chuẩn) qua 5 hạt giống ngẫu nhiên độc lập ($42, 101, 202, 303, 404$) từ ma trận 100 lượt mô phỏng:
@@ -264,7 +326,8 @@ da2/turn-1/
 │   ├── visualize.py              # Script vẽ 5 đồ thị chuẩn xuất bản
 │   └── export_tables_and_stats.py# Script tính toán ANOVA, t-test & xuất bảng LaTeX
 │
-├── scripts/                       # Phân hệ công cụ thẩm định chất lượng
+├── scripts/                       # Phân hệ công cụ thẩm định chất lượng & trực quan hóa
+│   ├── run_gui.py                # Script chạy mô phỏng trực quan đồ họa (SUMO-GUI) kèm 4 thuật toán
 │   └── verify_reproducibility.py # Script kiểm tra tính toàn vẹn và tái lập độc lập
 │
 ├── tests/                         # Phân hệ kiểm thử tự động (Test Automation Suite)

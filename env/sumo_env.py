@@ -89,6 +89,7 @@ class SumoIntersectionEnv(gym.Env):
         min_green_time: int = 5,
         lateral_resolution: float = 0.8,
         seed: Optional[int] = 42,
+        gui_delay: Optional[float] = None,
     ):
         super().__init__()
 
@@ -104,6 +105,7 @@ class SumoIntersectionEnv(gym.Env):
         self.min_green_time = min_green_time
         self.lateral_resolution = lateral_resolution
         self.random_seed = seed
+        self.gui_delay = gui_delay
 
         # Gymnasium Spaces
         # 4 Discrete Actions: 0: NS_Straight, 1: NS_Left, 2: EW_Straight, 3: EW_Left
@@ -171,6 +173,8 @@ class SumoIntersectionEnv(gym.Env):
             gui_cfg = os.path.join(self.project_dir, "net", "gui-settings.xml")
             if os.path.exists(gui_cfg):
                 cmd.extend(["--gui-settings-file", gui_cfg])
+            if self.gui_delay is not None and self.gui_delay > 0:
+                cmd.extend(["--delay", str(self.gui_delay)])
             cmd.extend(["--start", "true", "--quit-on-end", "true"])
 
         return cmd

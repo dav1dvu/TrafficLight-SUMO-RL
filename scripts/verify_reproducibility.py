@@ -163,6 +163,17 @@ class ReproducibilityAuditor:
         else:
             print(f"  [FAIL] {thesis_pdf} verification failed!")
 
+        # 7. Interactive Visualization Runner
+        print("\n  --> Verifying Interactive Visualization Tools:")
+        gui_files = [
+            ("scripts/run_gui.py", 2000, "Interactive 1-Click SUMO-GUI Runner"),
+            ("net/gui-settings.xml", 100, "SUMO-GUI Viewport & Settings"),
+        ]
+        for path, min_s, desc in gui_files:
+            ok = self.check_file(path, min_s, desc)
+            status = "[OK]  " if ok else "[FAIL]"
+            print(f"  {status} {path:<40} ({desc})")
+
         return len(self.failures) == 0
 
     def create_controller(self, algo_name: str, seed: int):
