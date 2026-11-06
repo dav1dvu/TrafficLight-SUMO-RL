@@ -1,12 +1,49 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
+
 \section{Kết luận}
-Sinh viên so sánh kết quả nghiên cứu hoặc sản phẩm của mình với các nghiên cứu hoặc sản phẩm tương tự.
+\label{section:6.1}
 
-Sinh viên phân tích trong suốt quá trình thực hiện ĐATN, mình đã làm được gì, chưa làm được gì, các đóng góp nổi bật là gì, và tổng hợp những bài học kinh nghiệm rút ra nếu có.
+Đồ án 2 đã hoàn thành toàn diện các mục tiêu nghiên cứu đặt ra ban đầu về việc mô hình hóa và đánh giá các thuật toán điều khiển tín hiệu đèn giao thông trong điều kiện dòng xe hỗn hợp đặc thù tại các đô thị Việt Nam:
 
-\section{Hướng phát triển}
-Trong phần này, sinh viên trình bày định hướng công việc trong tương lai để hoàn thiện sản phẩm hoặc nghiên cứu của mình.
+\begin{enumerate}
+    \item \textbf{Chuẩn hóa mô hình vi mô ngã tư dòng xe hỗn hợp}: Đồ án đã xây dựng thành công hồ sơ ngã tư 4 hướng trên phần mềm SUMO, ứng dụng mô hình phân làn phụ SL2015 với độ phân giải ngang 0,8m để tái hiện chính xác hành vi di chuyển phi làn, len lỏi và xếp hàng song song của xe máy (chiếm 70\% lưu lượng).
+    \item \textbf{Hiện thực hóa 4 thuật toán điều khiển tín hiệu đèn}: Bốn chiến lược điều khiển đại diện cho các trường phái khác nhau đã được triển khai và chuẩn hóa theo tiêu chuẩn Gymnasium API:
+    \begin{itemize}
+        \item Chu kỳ cố định (Fixed-Time baseline theo công thức Webster).
+        \item Điều khiển thích nghi áp lực hàng đợi (Max-Pressure tích hợp trọng số quy đổi tương đương xe con PCU).
+        \item Học tăng cường dạng bảng (Tabular Q-Learning với 324 trạng thái rời rạc).
+        \item Học tăng cường sâu (Deep Q-Network với vector quan sát liên tục 30 chiều, bộ đệm tái lặp trải nghiệm và hàm mất mát Smooth L1 Loss).
+    \end{itemize}
+    \item \textbf{Thực nghiệm quy mô lớn và kiểm định khoa học}: Ma trận thực nghiệm gồm 100 lượt mô phỏng độc lập qua 5 kịch bản lưu lượng và 5 hạt giống ngẫu nhiên đã được thực hiện. Kết quả định lượng khẳng định tính vượt trội của Deep Q-Network và Max-Pressure so với hệ thống chu kỳ cố định:
+    \begin{itemize}
+        \item Trong kịch bản cao điểm (S3), DQN giúp giảm 65,28\% thời gian chờ trung bình (từ 29,0s xuống 10,1s), giảm 67,24\% độ trễ hành trình, tăng 33,64\% thông lượng thoát xe (từ 391,7 lên 523,4 xe/giờ) và cắt giảm 66,0\% lượng phát thải $\text{CO}_2$.
+        \item Thuật toán Max-Pressure có trọng số PCU chứng minh là giải pháp thích nghi xuất sắc không cần huấn luyện, giảm 51,43\% thời gian chờ và kiểm soát hàng đợi cực đại ở mức 19 xe (so với 40 xe của Fixed-Time).
+        \item Trong kịch bản bất đối xứng (S4), DQN cải thiện 96,57\% chỉ số công bằng thời gian chờ, triệt tiêu hoàn toàn hiện tượng bỏ đói phương tiện trên nhánh phụ.
+        \item Kiểm định ANOVA ($F > 21,6, p < 0,001$) và Welch's t-test ($t = -83,21, |d| > 4,0$) khẳng định các kết quả đạt được có ý nghĩa thống kê vượt trội ở mức độ tin cậy cao.
+    \end{itemize}
+\end{enumerate}
 
-Trước tiên, sinh viên trình bày các công việc cần thiết để hoàn thiện các chức năng/nhiệm vụ đã làm. Sau đó sinh viên phân tích các hướng đi mới cho phép cải thiện và nâng cấp các chức năng/nhiệm vụ đã làm.
+\section{Những hạn chế còn tồn tại}
+\label{section:6.2}
+
+Bên cạnh những kết quả đạt được, nghiên cứu vẫn còn một số điểm hạn chế cần được tiếp tục hoàn thiện:
+
+\begin{enumerate}
+    \item \textbf{Quy mô nút giao đơn lập}: Nghiên cứu mới dừng lại ở việc tối ưu hóa cho một nút giao 4 hướng riêng lẻ, chưa xem xét hiệu ứng liên kết giữa các nút giao liền kề trên cùng một tuyến đường (vấn đề phối hợp làn sóng xanh - Green Wave).
+    \item \textbf{Chưa xét đến người đi bộ và phương tiện ưu tiên}: Mô hình mô phỏng hiện tại chưa tích hợp luồng người đi bộ qua đường (pedestrian crossings) cũng như cơ chế ưu tiên tín hiệu cho xe buýt công cộng (Transit Signal Priority) hoặc các phương tiện khẩn cấp.
+    \item \textbf{Giả định dữ liệu quan sát lý tưởng}: Dữ liệu đầu vào của tác tử RL và Max-Pressure hiện được trích xuất trực tiếp từ API của SUMO nên có độ chính xác tuyệt đối và không có độ trễ truyền thông. Trong triển khai thực tế ngoài hiện trường, các dữ liệu này phải thu thập từ camera giao thông hoặc cảm biến vòng từ, vốn luôn tồn tại sai số đo đạc, điểm mù và nhiễu môi trường.
+\end{enumerate}
+
+\section{Hướng nghiên cứu và phát triển tiếp theo}
+\label{section:6.3}
+
+Từ các kết quả và hạn chế đã nhận diện, các hướng phát triển tiếp theo của đề tài bao gồm:
+
+\begin{enumerate}
+    \item \textbf{Mở rộng sang mạng lưới đa nút giao với Học tăng cường đa tác tử (MARL)}: Ứng dụng các thuật toán MARL tiên tiến như MAPPO, QMIX hoặc các mô hình mạng đồ thị kết hợp học tăng cường (như CoLight, PressLight) để điều phối đồng thời nhiều nút giao trên hành lang đô thị, giải quyết triệt để hiện tượng dồn ứ phương tiện từ nút giao này sang nút giao kế tiếp.
+    \item \textbf{Tích hợp thị giác máy tính và xử lý ảnh từ camera giao thông thực tế}: Xây dựng module nhận diện phương tiện thời gian thực bằng mô hình YOLO hoặc máy học biên (Edge AI) để ước lượng mật độ xe và tỷ lệ xe máy trực tiếp từ nguồn cấp camera tại nút giao, thay thế cho dữ liệu cảm biến lý thuyết.
+    \item \textbf{Tích hợp cơ chế ưu tiên đa phương thức}: Bổ sung pha dành cho người đi bộ bấm nút qua đường và tích hợp thuật toán can thiệp pha ưu tiên cho hệ thống xe buýt nhanh (BRT) hoặc xe cấp cứu, hướng tới mô hình giao thông đô thị bền vững và lấy con người làm trung tâm.
+\end{enumerate}
+
 \end{document}

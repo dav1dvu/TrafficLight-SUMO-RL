@@ -4,10 +4,15 @@
 \begin{center}
     \Large{\textbf{ABSTRACT}}\\
 \end{center}
-\vspace{1cm}
-Mục này khuyến khích sinh viên viết lại mục “Tóm tắt” đồ án tốt nghiệp ở trang trước bằng tiếng Anh. Phần này phải có đầy đủ các nội dung như trong phần tóm tắt bằng tiếng Việt.
-Sinh viên không nhất thiết phải trình bày mục này. 
+\vspace{0.8cm}
 
-Nhưng nếu lựa chọn trình bày, sinh viên cần đảm bảo câu từ và ngữ pháp chuẩn tắc, nếu không sẽ có tác dụng ngược, gây phản cảm.
+This project addresses the problem of traffic signal control at urban intersections characterized by mixed traffic flows in Vietnam, where motorcycles account for approximately 70\% of total vehicular volume. Unlike homogeneous passenger car traffic in developed countries, motorcycle traffic frequently exhibits sublane weaving, lateral filtering, and parallel queuing during red phases. These non-lane-based driving patterns cause conventional fixed-time controllers to suffer from substantial green-time wastage and recurring spillover.
+
+To evaluate adaptive control under these conditions, this study establishes a standardized four-way intersection model in the microscopic simulator SUMO, enabling the SL2015 sublane model with a 0.8-meter lateral resolution to replicate realistic motorcycle lane-filtering maneuvers. Four control strategies are developed and benchmarked: Webster-based Fixed-Time control, queue-differential Max-Pressure control weighted by Passenger Car Units (PCU), Tabular Q-Learning over 324 discretized states, and Deep Q-Network (DQN) with a 30-dimensional continuous state representation. The benchmarking matrix comprises 100 independent simulation runs across five distinct demand scenarios: low flow, balanced medium flow, congested peak, asymmetric demand, and wave burst traffic.
+
+The experimental results demonstrate that DQN and Max-Pressure outperform the fixed-time baseline. Under congested peak conditions (2,450 veh/h), DQN reduces average waiting time by 65.3\% (from 29.0s to 10.1s), increases throughput by 33.6\% (from 391.7 to 523.4 veh/h), and cuts total $\text{CO}_2$ emissions by 66.0\%. In the asymmetric scenario, DQN improves the inter-approach waiting time fairness index by 96.6\%. Statistical hypothesis testing via one-way ANOVA ($F > 21.6, p < 0.001$) and Welch's t-test ($t = -83.21, p < 10^{-8}$) confirms that these performance gains are statistically significant.
+
+\vspace{0.8cm}
+\noindent\textbf{Keywords}: Traffic signal control, mixed traffic, sublane model, SUMO, Max-Pressure, Deep Q-Network, reinforcement learning.
 
 \end{document}

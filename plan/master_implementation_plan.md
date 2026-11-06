@@ -304,7 +304,9 @@ gantt
 
 1. [x] Khởi tạo giao thức liên lạc và cấu trúc thư mục `.messages/`.
 2. [x] Ban hành quy chế đội ngũ `TEAM_ROSTER.md` và tin nhắn khởi động dự án `20261107_0001_teamlead_to_all_kickoff_and_task_assignment.md`.
-3. [ ] `traffic_env`: Tiến hành dựng file mạng lưới ngã tư 4 hướng duy nhất với Sublane Model (`net/intersection.net.xml`) và 5 file kịch bản.
-4. [ ] `rl_engineer`: Dựng lớp trừu tượng `BaseTrafficController` và triển khai Fixed-Time cùng Max-Pressure.
-5. [ ] `qa_engineer`: Viết test suite kiểm tra tự động môi trường SUMO.
-6. [ ] `teamlead`: Giám sát và review tiến độ Phase 1.
+3. [x] `traffic_env`: Tiến hành dựng file mạng lưới ngã tư 4 hướng duy nhất với Sublane Model (`net/intersection.net.xml`), 5 file kịch bản và Gym Environment (`env/sumo_env.py`) - **ĐÃ NGHIỆM THU APPROVED (07/11/2026)**.
+4. [x] `rl_engineer`: Dựng lớp trừu tượng `BaseTrafficController` và triển khai 4 thuật toán (Fixed-Time, Max-Pressure, Tabular Q-Learning, DQN) - **ĐÃ NGHIỆM THU APPROVED (07/11/2026)**.
+5. [x] `benchmark_analyst`: Huấn luyện mô hình RL và chạy ma trận thực nghiệm tự động 100 simulations (Phase 4) - **ĐÃ NGHIỆM THU APPROVED (07/11/2026)**.
+6. [x] `benchmark_analyst`: Trích xuất telemetry, phân tích thống kê và vẽ bộ biểu đồ đối chứng (Phase 5) - **ĐÃ NGHIỆM THU APPROVED (07/11/2026)**.
+7. [x] `research_writer`: Soạn thảo toàn bộ nội dung đồ án trên template LaTeX trong `latex/Chuong/`, nhúng bảng số liệu và 5 biểu đồ, biên dịch ra `latex/DoAn.pdf` (51 trang, 2.17 MB), kiểm soát chất lượng chống AI Slop (Phase 6) - **ĐÃ NGHIỆM THU APPROVED (07/11/2026)**.
+8. [x] `qa_engineer`: Kiểm tra tính tái lập toàn diện (End-to-End Audit), xây dựng Master README.md và soạn thảo Slide thuyết trình bảo vệ đồ án (Final Delivery) - **ĐÃ NGHIỆM THU APPROVED (07/11/2026) - HOÀN TẤT 100% TOÀN BỘ DỰ ÁN**.

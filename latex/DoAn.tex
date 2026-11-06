@@ -17,7 +17,7 @@
 	\renewcommand{\headrulewidth}{0pt} % Điều chỉnh độ dày của đương kẻ ngang header, ở đây mục đích là bỏ đường kẻ ngang ở header (Độ dày 0pt)
 	\renewcommand{\footrulewidth}{0pt}} % Điều chỉnh độ dày của đương kẻ ngang footer, ở đây mục đích là bỏ đường kẻ ngang ở footer (Độ dày 0pt)
 % Lệnh trên để tùy chỉnh lại định dạng trang 'plain' (thường dùng cho trang đầu chương).
-\setlength{\headheight}{15pt} % Đặt chiều cao cho vùng header để tránh lỗi cảnh báo của fancyhdr.
+\setlength{\headheight}{18pt} % Đặt chiều cao cho vùng header để tránh lỗi cảnh báo của fancyhdr.
 
 \usepackage{pdflscape} % Hỗ trợ trang ngang, giúp đưa các bảng có kích thước đặt theo chiều ngang giấy
 \usepackage{setspace} % Hỗ trợ giãn dòng
@@ -27,11 +27,13 @@
 
 % =================== GÓI LỆNH HÌNH ẢNH, BẢNG, CHÚ THÍCH ===================
 \usepackage{graphicx} %Cho phép chèn hình ảnh với lệnh \includegraphics.
-\graphicspath{{figures/}{../figures/}} % Thư mục chứa các hình ảnh, tùy chọn đường dẫn dựa vào người dùng
+\graphicspath{{figures/}{../figures/}{Hinhve/}{../Hinhve/}} % Thư mục chứa các hình ảnh
 \usepackage{array} % Tạo bảng, mở rộng khả năng tùy biến các cột trong môi trường bảng (tabular).
 \usepackage{multirow} % Hợp nhất các ô trong bảng.
 \usepackage{subcaption} % Hỗ trợ tạo các hình ảnh/bảng con trong cùng một môi trường figure/table.
 \usepackage{float} % Cung cấp tùy chọn [H] để "ghim" đối tượng (hình, bảng) tại đúng vị trí khai báo.
+\usepackage{booktabs} % Hỗ trợ kẻ bảng chuyên nghiệp (toprule, midrule, bottomrule, cmidrule).
+\usepackage{longtable} % Hỗ trợ bảng dài nhiều trang.
 \usepackage[font=small,labelfont=bf]{caption} % Tùy chỉnh định dạng của chú thích (caption): 'font=small' cho chữ nhỏ hơn, 'labelfont=bf' in đậm nhãn (ví dụ: "Hình 1.1").
 \usepackage{capt-of} % Cho phép tạo chú thích (caption) cho các đối tượng nằm ngoài môi trường float (như figure, table).
 \captionsetup[table]{position=top} % Đảm bảo chú thích của bảng luôn nằm ở phía trên bảng.
@@ -85,8 +87,8 @@
 \usepackage{subfiles} % Hỗ trợ biên dịch riêng lẻ từng file con, chèn các file nhỏ, giúp quản lý và chia các chapter ra nhiều file hơn.
 \usepackage{enumitem} % Tùy chỉnh sâu các danh sách (itemize, enumerate).
 \usepackage{hyperref} % Tạo các liên kết siêu văn bản trong tài liệu PDF (ví dụ: từ mục lục tới chương, từ trích dẫn tới tài liệu tham khảo).
-\title{\bf ĐỒ ÁN TỐT NGHIỆP} % Khai báo tiêu đề cho tài liệu.
-\author{NGUYỄN VĂN ABC} % Khai báo tác giả cho tài liệu.
+\title{\bf ĐỒ ÁN 2: ĐIỀU KHIỂN TÍN HIỆU ĐÈN GIAO THÔNG THÍCH NGHI VÀ HỌC TĂNG CƯỜNG TẠI NGÃ TƯ DÒNG XE HỖN HỢP TRÊN MÔ HÌNH MÔ PHỎNG SUMO} % Khai báo tiêu đề cho tài liệu.
+\author{VŨ NGUYỄN QUỐC ĐẠT} % Khai báo tác giả cho tài liệu.
 \hypersetup{pdfborder={0 0 0}, pdfusetitle} % Tùy chỉnh hyperref: 'pdfborder' xóa khung viền quanh các link, 'pdfusetitle' tự động lấy tiêu đề đã khai báo ở trên làm tiêu đề file PDF.
 \usepackage[all]{hypcap} % Cho phép các tham chiếu siêu liên kết trỏ đến đầu của hình ảnh/bảng biểu, thay vì trỏ đến chú thích (caption) ở dưới.
 
@@ -200,11 +202,11 @@
 	%\printnoidxglossaries
 	%\phantomsection\addcontentsline{toc}{section}{\numberline {} DANH MỤC THUẬT NGỮ VÀ TỪ VIẾT TẮT}
 	
-	% \newpage
-	%\subfile{chapters/0_5_Danh_muc_viet_tat.tex}
+	\newpage
+	\subfile{Chuong/0_5_Danh_muc_viet_tat.tex}
 	
-	% \newpage
-	% \subfile{chapters/0_6_Thuat_ngu.tex}
+	\newpage
+	\subfile{Chuong/0_6_Thuat_ngu.tex}
 	% ===================================================
 	
 	%\mainmatter % Lệnh này tự động chuyển sang số Ả Rập (1, 2, 3...) và reset bộ đếm
@@ -226,20 +228,20 @@
 	
 	\newpage
 	%\pagestyle{fancy} % Áp dụng header và footer
-	\chapter{KHẢO SÁT VÀ PHÂN TÍCH YÊU CẦU}
+	\chapter{KHẢO SÁT NGHIÊN CỨU LIÊN QUAN}
 	\label{chapter:Related_works}
 	\subfile{Chuong/2_Khao_sat}
 	
 	
 	\newpage
 	%\pagestyle{fancy} % Áp dụng header và footer
-	\chapter{CÔNG NGHỆ SỬ DỤNG}
+	\chapter{CÔNG NGHỆ VÀ MÔ HÌNH HÓA HỆ THỐNG}
 	\label{chapter:Methodology}
 	\subfile{Chuong/3_Cong_nghe}
 	
 	\newpage
 	%\pagestyle{fancy} % Áp dụng header và footer
-	\chapter{THIẾT KẾ, TRIỂN KHAI VÀ ĐÁNH GIÁ HỆ THỐNG}
+	\chapter{THIẾT KẾ THỰC NGHIỆM VÀ ĐÁNH GIÁ KẾT QUẢ}
 	\label{chapter:Experiment}
 	\subfile{Chuong/4_Ket_qua_thuc_nghiem}
 	
@@ -254,11 +256,10 @@
 	\label{chapter:conclusion}
 	\subfile{Chuong/6_Ket_luan}
 	
-	\newpage
-	%\pagestyle{fancy} % Áp dụng header và footer
-	\chapter*{MỘT SỐ LƯU Ý VỀ TÀI LIỆU THAM KHẢO} %Kết luận và hướng phát triển}
-	\label{chapter:reference}
-	\subfile{Chuong/7_Luu_y_tai_lieu_tham_khao}
+	% \newpage
+	% \chapter*{MỘT SỐ LƯU Ý VỀ TÀI LIỆU THAM KHẢO}
+	% \label{chapter:reference}
+	% \subfile{Chuong/7_Luu_y_tai_lieu_tham_khao}
 	
 
 	% ===================================================
@@ -281,12 +282,12 @@
 	
 	% \chapter*{PHỤ LỤC} %Kết luận và hướng phát triển}
 	
-	\chapter{HƯỚNG DẪN VIẾT ĐỒ ÁN TỐT NGHIỆP}
+	\chapter{CẤU HÌNH MẠNG LƯỚI VÀ THAM SỐ MÔ PHỎNG SUMO}
 	\subfile{Chuong/Phu_luc_A}
 	
 	\newpage
 	
-	\chapter{ĐẶC TẢ USE CASE}
+	\chapter{CHI TIẾT KẾT QUẢ KIỂM ĐỊNH THỐNG KÊ ANOVA VÀ T-TEST}
 	\subfile{Chuong/Phu_luc_B}
 	
 \end{document}

@@ -1,0 +1,62 @@
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+    <!--
+      Mixed Traffic Vehicle Definitions:
+      1. vType_motorcycle (70%): Length 1.9m, Width 0.8m, minGap 0.5m, maxSpeed 16.6m/s (~60 km/h)
+         Sublane model activated with latAlignment="arbitrary" (free sublane positioning & filtering).
+      2. vType_car (30%): Length 4.5m, Width 1.8m, minGap 1.5m, maxSpeed 16.6m/s (~60 km/h)
+         Standard passenger car behavior with latAlignment="center".
+    -->
+    <vType id="vType_motorcycle"
+           vClass="motorcycle"
+           guiShape="motorcycle"
+           length="1.9"
+           width="0.8"
+           minGap="0.5"
+           maxSpeed="16.6"
+           accel="2.5"
+           decel="4.5"
+           emergencyDecel="6.0"
+           sigma="0.5"
+           tau="1.0"
+           latAlignment="arbitrary"
+           minGapLat="0.2"
+           maxSpeedLat="2.0"
+           laneChangeModel="SL2015"
+           lcSublane="1.0"
+           lcPushy="0.0"
+           lcAssertive="1.0"
+           lcImpatience="0.5"
+           lcStrategic="1.0"
+           lcCooperative="0.5"
+           lcSpeedGain="1.0"
+           lcKeepRight="0.0"
+           color="0.2,0.6,1.0"
+           emissionClass="HBEFA3/LDV_G_EU4"/>
+
+    <vType id="vType_car"
+           vClass="passenger"
+           guiShape="passenger"
+           length="4.5"
+           width="1.8"
+           minGap="1.5"
+           maxSpeed="16.6"
+           accel="2.0"
+           decel="4.0"
+           emergencyDecel="5.5"
+           sigma="0.5"
+           tau="1.2"
+           latAlignment="center"
+           minGapLat="0.6"
+           maxSpeedLat="1.0"
+           laneChangeModel="SL2015"
+           lcSublane="0.5"
+           lcPushy="0.0"
+           lcAssertive="0.8"
+           lcImpatience="0.1"
+           lcStrategic="1.0"
+           lcCooperative="1.0"
+           lcSpeedGain="0.8"
+           lcKeepRight="0.0"
+           color="1.0,0.3,0.3"
+           emissionClass="HBEFA3/PC_G_EU4"/>
+</additional>

@@ -1,0 +1,40 @@
+% =============================================================================
+% BẢNG TỔNG HỢP SỐ LIỆU ĐỐI CHỨNG 4 THUẬT TOÁN ĐIỀU KHIỂN TRÊN 5 KỊCH BẢN SUMO
+% Sẵn sàng nhúng trực tiếp vào latex/Chuong/4_Ket_qua_thuc_nghiem.tex
+% =============================================================================
+\begin{table*}[tbp]
+\centering
+\small
+\caption{Bảng tổng hợp so sánh hiệu năng 4 thuật toán điều khiển đèn tín hiệu qua 100 lượt mô phỏng SUMO (Trung bình $\pm$ Độ lệch chuẩn qua 5 random seeds)}
+\label{tab:benchmark_summary}
+\begin{tabular}{llccccccc}
+\toprule
+\textbf{Kịch bản} & \textbf{Thuật toán} & \textbf{Wait Time (s)} & \textbf{Delay (s)} & \textbf{Mean Q (veh)} & \textbf{Peak Q} & \textbf{Throughput (veh/h)} & \textbf{CO$_2$ (kg)} & \textbf{Fairness (s)} \\
+\midrule
+S1 (Low) & Fixed-Time & 28.4 $\pm$ 0.5 & 41.4 $\pm$ 0.6 & 4.2 $\pm$ 0.1 & 11 & 65.5 $\pm$ 8.6 & 8.3 $\pm$ 0.1 & 807.6 $\pm$ 249.0 \\
+ & Max-Pressure & 10.5 $\pm$ 0.6 & 16.3 $\pm$ 0.5 & 1.6 $\pm$ 0.1 & 6 & 41.0 $\pm$ 7.5 & 3.4 $\pm$ 0.1 & 557.5 $\pm$ 311.3 \\
+ & Q-Learning & 14.9 $\pm$ 2.3 & 20.3 $\pm$ 2.5 & 2.3 $\pm$ 0.3 & 9 & \textbf{93.6 $\pm$ 15.5} & 3.4 $\pm$ 0.4 & 567.8 $\pm$ 351.4 \\
+ & DQN & \textbf{4.5 $\pm$ 0.2} & \textbf{7.2 $\pm$ 0.3} & \textbf{0.6 $\pm$ 0.0} & \textbf{3} & 57.6 $\pm$ 8.4 & \textbf{2.1 $\pm$ 0.2} & \textbf{27.5 $\pm$ 9.2} \\
+\cmidrule{1-9}
+S2 (Med) & Fixed-Time & 30.0 $\pm$ 0.2 & 40.6 $\pm$ 0.2 & 10.7 $\pm$ 0.1 & 23 & 171.4 $\pm$ 12.1 & 21.8 $\pm$ 0.3 & 825.7 $\pm$ 80.1 \\
+ & Max-Pressure & 13.6 $\pm$ 0.9 & 20.3 $\pm$ 0.9 & 4.9 $\pm$ 0.3 & 12 & 95.0 $\pm$ 20.1 & 10.5 $\pm$ 0.3 & 607.7 $\pm$ 240.7 \\
+ & Q-Learning & 19.7 $\pm$ 2.3 & 25.9 $\pm$ 3.6 & 7.0 $\pm$ 0.8 & 18 & \textbf{254.9 $\pm$ 13.3} & 11.6 $\pm$ 1.2 & 528.3 $\pm$ 531.0 \\
+ & DQN & \textbf{7.1 $\pm$ 0.4} & \textbf{9.3 $\pm$ 0.4} & \textbf{2.6 $\pm$ 0.2} & \textbf{8} & 237.6 $\pm$ 35.0 & \textbf{6.1 $\pm$ 0.4} & \textbf{57.5 $\pm$ 18.8} \\
+\cmidrule{1-9}
+S3 (Peak) & Fixed-Time & 29.0 $\pm$ 0.2 & 39.8 $\pm$ 0.2 & 19.1 $\pm$ 0.1 & 40 & 391.7 $\pm$ 16.4 & 40.6 $\pm$ 0.3 & 444.3 $\pm$ 32.2 \\
+ & Max-Pressure & 14.1 $\pm$ 0.3 & 20.2 $\pm$ 0.4 & 9.2 $\pm$ 0.3 & 19 & 168.5 $\pm$ 22.0 & 20.3 $\pm$ 0.6 & 231.5 $\pm$ 70.3 \\
+ & Q-Learning & 34.3 $\pm$ 7.8 & 45.7 $\pm$ 9.5 & 23.1 $\pm$ 5.2 & 56 & 473.0 $\pm$ 26.8 & 36.5 $\pm$ 7.9 & 776.5 $\pm$ 295.6 \\
+ & DQN & \textbf{10.1 $\pm$ 0.5} & \textbf{13.1 $\pm$ 0.5} & \textbf{6.6 $\pm$ 0.3} & \textbf{16} & \textbf{523.4 $\pm$ 40.8} & \textbf{13.8 $\pm$ 0.6} & \textbf{36.5 $\pm$ 15.6} \\
+\cmidrule{1-9}
+S4 (Asym) & Fixed-Time & 30.2 $\pm$ 0.2 & 39.4 $\pm$ 0.3 & 17.2 $\pm$ 0.1 & 41 & 309.6 $\pm$ 16.3 & 36.7 $\pm$ 0.2 & 3082.5 $\pm$ 197.8 \\
+ & Max-Pressure & 12.6 $\pm$ 0.4 & 19.6 $\pm$ 0.6 & 7.2 $\pm$ 0.2 & 16 & 159.8 $\pm$ 26.8 & 16.4 $\pm$ 0.3 & 1657.3 $\pm$ 460.9 \\
+ & Q-Learning & 38.7 $\pm$ 13.8 & 54.3 $\pm$ 19.1 & 22.4 $\pm$ 8.1 & 53 & 351.4 $\pm$ 23.0 & 36.7 $\pm$ 12.5 & 2238.8 $\pm$ 1708.4 \\
+ & DQN & \textbf{8.3 $\pm$ 0.4} & \textbf{11.9 $\pm$ 0.5} & \textbf{4.7 $\pm$ 0.2} & \textbf{12} & \textbf{431.3 $\pm$ 38.3} & \textbf{10.8 $\pm$ 0.3} & \textbf{105.6 $\pm$ 51.5} \\
+\cmidrule{1-9}
+S5 (Burst) & Fixed-Time & 28.6 $\pm$ 0.1 & 39.3 $\pm$ 0.3 & 10.0 $\pm$ 0.1 & 33 & 190.8 $\pm$ 30.4 & 21.2 $\pm$ 0.2 & 558.0 $\pm$ 91.3 \\
+ & Max-Pressure & 13.4 $\pm$ 0.6 & 19.3 $\pm$ 0.6 & 4.7 $\pm$ 0.2 & 19 & 92.9 $\pm$ 13.3 & 10.5 $\pm$ 0.2 & 541.3 $\pm$ 241.3 \\
+ & Q-Learning & 22.3 $\pm$ 3.8 & 28.9 $\pm$ 4.9 & 7.9 $\pm$ 1.3 & 34 & \textbf{252.0 $\pm$ 27.4} & 12.3 $\pm$ 1.6 & 529.3 $\pm$ 330.1 \\
+ & DQN & \textbf{8.4 $\pm$ 0.3} & \textbf{11.9 $\pm$ 0.3} & \textbf{2.7 $\pm$ 0.1} & \textbf{16} & \textbf{252.0 $\pm$ 8.4} & \textbf{6.9 $\pm$ 0.3} & \textbf{29.9 $\pm$ 2.6} \\
+\bottomrule
+\end{tabular}
+\end{table*}

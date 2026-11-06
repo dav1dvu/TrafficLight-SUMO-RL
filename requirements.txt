@@ -6,9 +6,12 @@ sumolib>=1.21.0
 # Reinforcement Learning & Environment
 gymnasium>=0.29.0
 numpy>=1.24.0
+torch>=2.0.0
 
-# Data Management & Metrics
+# Data Management, Statistics & Visualization
 pandas>=2.0.0
+matplotlib>=3.7.0
+scipy>=1.10.0
 
 # Automated Testing
 pytest>=8.0.0

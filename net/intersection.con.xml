@@ -1,0 +1,25 @@
+<connections xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/connections_file.xsd">
+    <!-- North incoming (N2J0) -->
+    <connection from="N2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Right -->
+    <connection from="N2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Straight right lane -->
+    <connection from="N2J0" to="J02S" fromLane="1" toLane="1"/> <!-- Straight center lane -->
+    <connection from="N2J0" to="J02E" fromLane="2" toLane="1"/> <!-- Left -->
+
+    <!-- South incoming (S2J0) -->
+    <connection from="S2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Right -->
+    <connection from="S2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Straight right lane -->
+    <connection from="S2J0" to="J02N" fromLane="1" toLane="1"/> <!-- Straight center lane -->
+    <connection from="S2J0" to="J02W" fromLane="2" toLane="1"/> <!-- Left -->
+
+    <!-- East incoming (E2J0) -->
+    <connection from="E2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Right -->
+    <connection from="E2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Straight right lane -->
+    <connection from="E2J0" to="J02W" fromLane="1" toLane="1"/> <!-- Straight center lane -->
+    <connection from="E2J0" to="J02S" fromLane="2" toLane="1"/> <!-- Left -->
+
+    <!-- West incoming (W2J0) -->
+    <connection from="W2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Right -->
+    <connection from="W2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Straight right lane -->
+    <connection from="W2J0" to="J02E" fromLane="1" toLane="1"/> <!-- Straight center lane -->
+    <connection from="W2J0" to="J02N" fromLane="2" toLane="1"/> <!-- Left -->
+</connections>

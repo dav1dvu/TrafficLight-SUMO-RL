@@ -1,11 +1,83 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
-Nếu trong nội dung chính không đủ không gian cho các use case khác (ngoài các use case nghiệp vụ chính) thì đặc tả thêm cho các use case đó ở đây.
 
-\section{Đặc tả use case ``Thống kê tình hình mượn sách''}
-\ldots
+\section{Bảng tổng hợp kiểm định ANOVA một yếu tố qua 5 kịch bản}
+Bảng \ref{tab:anova_appendix} trình bày giá trị thống kê $F$ và mức ý nghĩa $p$-value của kiểm định One-way ANOVA đánh giá sự khác biệt giữa 4 thuật toán trên từng chỉ số đo đạc qua 5 kịch bản lưu lượng.
 
-\section{Đặc tả use case ``Đăng ký làm thẻ mượn''}
-\ldots
+\begin{table}[H]
+\centering
+\small
+\caption{Kết quả kiểm định One-way ANOVA cho 4 thuật toán qua 5 kịch bản}
+\label{tab:anova_appendix}
+\begin{tabular}{llccc}
+\toprule
+\textbf{Kịch bản} & \textbf{Chỉ số kỹ thuật} & \textbf{Giá trị $F$} & \textbf{Giá trị $p$} & \textbf{Ý nghĩa ($p < 0,001$)} \\
+\midrule
+S1 (Low) & Waiting Time (s) & 351,31 & $8,29 \times 10^{-15}$ & Có \\
+ & Trip Delay (s) & 615,12 & $9,91 \times 10^{-17}$ & Có \\
+ & Mean Queue (xe) & 370,44 & $5,46 \times 10^{-15}$ & Có \\
+ & Throughput (xe/h) & 21,87 & $6,61 \times 10^{-6}$ & Có \\
+\midrule
+S2 (Med) & Waiting Time (s) & 308,18 & $2,32 \times 10^{-14}$ & Có \\
+ & Trip Delay (s) & 239,76 & $1,66 \times 10^{-13}$ & Có \\
+ & Mean Queue (xe) & 311,86 & $2,12 \times 10^{-14}$ & Có \\
+ & Throughput (xe/h) & 54,03 & $1,36 \times 10^{-8}$ & Có \\
+\midrule
+S3 (Peak) & Waiting Time (s) & 44,73 & $5,27 \times 10^{-8}$ & Có \\
+ & Trip Delay (s) & 53,48 & $1,46 \times 10^{-8}$ & Có \\
+ & Mean Queue (xe) & 44,33 & $5,62 \times 10^{-8}$ & Có \\
+ & Throughput (xe/h) & 157,14 & $4,43 \times 10^{-12}$ & Có \\
+\midrule
+S4 (Asym) & Waiting Time (s) & 21,67 & $7,02 \times 10^{-6}$ & Có \\
+ & Trip Delay (s) & 20,22 & $1,08 \times 10^{-5}$ & Có \\
+ & Mean Queue (xe) & 21,21 & $8,04 \times 10^{-6}$ & Có \\
+ & Throughput (xe/h) & 87,15 & $3,98 \times 10^{-10}$ & Có \\
+\midrule
+S5 (Burst) & Waiting Time (s) & 107,89 & $7,92 \times 10^{-11}$ & Có \\
+ & Trip Delay (s) & 113,68 & $5,32 \times 10^{-11}$ & Có \\
+ & Mean Queue (xe) & 115,75 & $4,64 \times 10^{-11}$ & Có \\
+ & Throughput (xe/h) & 58,56 & $7,57 \times 10^{-9}$ & Có \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Bảng tổng hợp kiểm định Welch's t-test so với Fixed-Time Baseline}
+Bảng \ref{tab:ttest_appendix} trình bày chi tiết giá trị thống kê $t$, mức ý nghĩa $p$-value, độ lớn hiệu ứng Cohen's $d$, và mức độ cải thiện (\%) của thuật toán Deep Q-Network so với bộ điều khiển Fixed-Time.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Kiểm định Welch's t-test và độ lớn hiệu ứng Cohen's $d$ của DQN so với Fixed-Time}
+\label{tab:ttest_appendix}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Kịch bản} & \textbf{Chỉ số kỹ thuật} & \textbf{Giá trị $t$} & \textbf{Giá trị $p$} & \textbf{Cohen's $d$} & \textbf{Cải thiện (\%)} \\
+\midrule
+S1 (Low) & Waiting Time (s) & -101,80 & $1,36 \times 10^{-10}$ & -64,39 & +84,13\% \\
+ & Trip Delay (s) & -107,98 & $5,76 \times 10^{-11}$ & -68,29 & +82,71\% \\
+ & Mean Queue (xe) & -113,83 & $1,37 \times 10^{-9}$ & -71,99 & +85,00\% \\
+\midrule
+S2 (Med) & Waiting Time (s) & -118,45 & $4,15 \times 10^{-11}$ & -74,91 & +76,23\% \\
+ & Trip Delay (s) & -161,80 & $1,58 \times 10^{-13}$ & -102,33 & +77,04\% \\
+ & Mean Queue (xe) & -99,90 & $7,25 \times 10^{-11}$ & -63,18 & +75,99\% \\
+ & Throughput (xe/h) & 4,00 & 0,0106 & 2,53 & +38,66\% \\
+\midrule
+S3 (Peak) & Waiting Time (s) & -83,21 & $5,84 \times 10^{-9}$ & -52,63 & +65,28\% \\
+ & Trip Delay (s) & -108,21 & $8,31 \times 10^{-10}$ & -68,44 & +67,24\% \\
+ & Mean Queue (xe) & -83,55 & $6,86 \times 10^{-9}$ & -52,84 & +65,31\% \\
+ & Throughput (xe/h) & 6,70 & 0,0009 & 4,24 & +33,64\% \\
+\midrule
+S4 (Asym) & Waiting Time (s) & -115,52 & $2,06 \times 10^{-10}$ & -73,06 & +72,44\% \\
+ & Trip Delay (s) & -100,33 & $2,05 \times 10^{-11}$ & -63,45 & +69,89\% \\
+ & Mean Queue (xe) & -128,98 & $4,59 \times 10^{-12}$ & -81,58 & +72,94\% \\
+ & Throughput (xe/h) & 6,54 & 0,0009 & 4,13 & +39,30\% \\
+\midrule
+S5 (Burst) & Waiting Time (s) & -131,80 & $1,01 \times 10^{-10}$ & -83,36 & +70,52\% \\
+ & Trip Delay (s) & -162,88 & $2,69 \times 10^{-15}$ & -103,01 & +69,79\% \\
+ & Mean Queue (xe) & -121,53 & $1,36 \times 10^{-10}$ & -76,86 & +72,67\% \\
+ & Throughput (xe/h) & 4,33 & 0,0090 & 2,74 & +32,08\% \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \end{document}

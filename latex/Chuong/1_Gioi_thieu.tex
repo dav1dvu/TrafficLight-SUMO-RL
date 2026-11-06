@@ -1,56 +1,61 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
-	
-	Lưu ý: \textbf{Trước khi viết ĐATN, sinh viên cần đọc kỹ hướng dẫn và quy định chi tiết} về cách viết ĐATN trong Phụ lục A. Sinh viên tuân theo mẫu tài liệu này để viết báo cáo đồ án tốt nghiệp, vì tài liệu này đã được căn chỉnh, chỉnh sửa theo đúng chuẩn báo cáo kỹ thuật đồ án tốt nghiệp (ISO 7144:1986). Sinh viên viết trực tiếp vào file này, chỉ chỉnh sửa nội dung, và không viết trên file mới.
-	
-	\textbf{Khi đóng quyển ĐATN}, sinh viên cần lưu ý tuân thủ hướng dẫn ở phụ lục A.9
-	
-	\textbf{SV cần đặc biệt lưu ý cách hành văn}. Mỗi đoạn văn không được quá dài và cần có ý tứ rõ ràng, bao gồm duy nhất một ý chính và các ý phân tích bổ trợ để làm rõ hơn ý chính. Các câu văn trong đoạn phải đầy đủ chủ ngữ vị ngữ, cùng hướng đến chủ đề chung. Câu sau phải liên kết với câu trước, đoạn sau liên kết với đoạn trước. Trong văn phong khoa học, sinh viên không được dùng từ trong văn nói, không dùng các từ phóng đại, thái quá, các từ thiếu khách quan, thiên về cảm xúc, về quan điểm cá nhân như “tuyệt vời”, “cực hay”, “cực kỳ hữu ích”, v.v. Các câu văn cần được tối ưu hóa, đảm bảo rất khó để thể thêm hoặc bớt đi được dù chỉ một từ. Cách diễn đạt cần ngắn gọn, súc tích, không dài dòng.
-	
-	Mẫu ĐATN này được thiết kế phù hợp nhất với đa số các đề tài xây dựng phần mềm ứng dụng. Với các dạng đề tài khác (giải pháp, nghiên cứu, phần mềm đặc thù, v.v.), sinh viên dựa trên cấu trúc và hướng dẫn của báo cáo này để đề xuất và trao đổi với giáo viên hướng dẫn để thiết kế khung báo cáo đồ án cho phù hợp. Sinh viên lưu ý \textbf{trong mọi trường hợp, SV luôn phải sử dụng định dạng báo cáo này, và phải đọc kỹ toàn bộ các hướng dẫn từ đầu tới cuối.} Các hướng dẫn không chỉ áp dụng riêng cho đề tài ứng dụng, mà còn phù hợp với các dạng đề tài khác. Ngoài ra, trong mẫu ĐATN này đã được tích hợp một số hướng dẫn dành riêng cho đề tài nghiên cứu.
-	
-	Chương 1 có độ dài từ 3 đến 6 trang với các nội dung sau đây
-	
-	\section{Đặt vấn đề}
-	\label{section:1.1}
-	Khi đặt vấn đề, sinh viên cần làm nổi bật mức độ cấp thiết, tầm quan trọng và/hoặc quy mô của bài toán của mình.
-	
-	Gợi ý cách trình bày cho sinh viên: Xuất phát từ tình hình thực tế gì, dẫn đến vấn đề hoặc bài toán gì. Vấn đề hoặc bài toán đó, nếu được giải quyết, đem lại lợi ích gì, cho những ai, còn có thể được áp dụng vào các lĩnh vực khác nữa không. Sinh viên cần lưu ý phần này chỉ trình bày vấn đề, tuyệt đối không trình bày giải pháp.
-	
-	\section{Mục tiêu và phạm vi đề tài}
-	\label{section:1.2}
-	Sinh viên trước tiên cần trình bày tổng quan các kết quả của các nghiên cứu hiện nay cho bài toán giới thiệu ở phần \ref{section:1.1} (đối với đề tài nghiên cứu), hoặc về các sản phẩm hiện tại/về nhu cầu của người dùng (đối với đề tài ứng dụng). Tiếp đến, sinh viên tiến hành so sánh và đánh giá tổng quan các sản phẩm/nghiên cứu này.
-	
-	Dựa trên các phân tích và đánh giá ở trên, sinh viên khái quát lại các hạn chế hiện tại đang gặp phải. Trên cơ sở đó, sinh viên sẽ hướng tới giải quyết vấn đề cụ thể gì, khắc phục hạn chế gì, phát triển phần mềm \textbf{có các chức năng chính gì}, tạo nên đột phá gì, v.v.
-	
-	Trong phần này, sinh viên lưu ý chỉ trình bày tổng quan, không đi vào chi tiết của vấn đề hoặc giải pháp. Nội dung chi tiết sẽ được trình bày trong các chương tiếp theo, đặc biệt là trong Chương 5.
-	
-	\section{Định hướng giải pháp}
-	\label{section:1.3}
-	Từ việc xác định rõ nhiệm vụ cần giải quyết ở phần \ref{section:1.2}, sinh viên đề xuất định hướng giải pháp của mình theo trình tự sau: (i) Sinh viên trước tiên trình bày sẽ giải quyết vấn đề theo định hướng, phương pháp, thuật toán, kỹ thuật, hay công nghệ nào; Tiếp theo, (ii) sinh viên mô tả ngắn gọn giải pháp của mình là gì (khi đi theo định hướng/phương pháp nêu trên); và sau cùng, (iii) sinh viên trình bày đóng góp chính của đồ án là gì, kết quả đạt được là gì.
-	
-	Sinh viên lưu ý không giải thích hoặc phân tích chi tiết công nghệ/thuật toán trong phần này. Sinh viên chỉ cần nêu tên định hướng công nghệ/thuật toán, mô tả ngắn gọn trong một đến hai câu và giải thích nhanh lý do lựa chọn.
-	
-	\section{Bố cục đồ án}
-	\label{section:1.4}
-	Phần còn lại của báo cáo đồ án tốt nghiệp này được tổ chức như sau. 
-	
-	Chương 2 trình bày về v.v. 
-	
-	Trong Chương 3, em/tôi giới thiệu về v.v.
-	
-	\textbf{Chú ý:} Sinh viên cần viết mô tả thành đoạn văn đầy đủ về nội dung chương. Tuyệt đối không viết ý hay gạch đầu dòng. Chương 1 không cần mô tả trong phần này. 
-	
-	Ví dụ tham khảo mô tả chương trong phần bố cục đồ án tốt nghiệp: Chương *** trình bày đóng góp chính của đồ án, đó là một nền tảng ABC cho phép khai phá và tích hợp nhiều nguồn dữ liệu, trong đó mỗi nguồn dữ liệu lại có định dạng đặc thù riêng. Nền tảng ABC được phát triển dựa trên khái niệm DEF, là các module ngữ nghĩa trợ giúp người dùng tìm kiếm, tích hợp và hiển thị trực quan dữ liệu theo mô hình cộng tác và mô hình phân tán.
-	
-	\textbf{Chú ý:} Trong phần nội dung chính, mỗi chương của đồ án nên có phần Tổng quan và Kết chương. Hai phần này đều có định dạng văn bản “Normal”, sinh viên không cần tạo định dạng riêng, ví dụ như không in đậm/in nghiêng, không đóng khung, v.v. 
-	
-	Trong phần Tổng quan của chương N, sinh viên nên có sự liên kết với chương N-1 rồi trình bày sơ qua lý do có mặt của chương N và sự cần thiết của chương này trong đồ án. Sau đó giới thiệu những vấn đề sẽ trình bày trong chương này là gì, trong các đề mục lớn nào.
-	
-	Ví dụ về phần Tổng quan: Chương 3 đã thảo luận về nguồn gốc ra đời, cơ sở lý thuyết và các nhiệm vụ chính của bài toán tích hợp dữ liệu. Chương 4 này sẽ trình bày chi tiết các công cụ tích hợp dữ liệu theo hướng tiếp cận “mashup”. Với mục đích và phạm vi của đề tài, sáu nhóm công cụ tích hợp dữ liệu chính được trình bày bao gồm: (i) nhóm công cụ ABC trong phần 4.1, (ii) nhóm công cụ DEF trong phần 4.2, nhóm công cụ GHK trong phần 4.3, v.v.
-	
-	Trong phần Kết chương, sinh viên đưa ra một số kết luận quan trọng của chương. Những vấn đề mở ra trong Tổng quan cần được tóm tắt lại nội dung và cách giải quyết/thực hiện như thế nào. Sinh viên lưu ý không viết Kết chương giống hệt Tổng quan. Sau khi đọc phần Kết chương, người đọc sẽ nắm được sơ bộ nội dung và giải pháp cho các vấn đề đã trình bày trong chương. Trong Kết chương, Sinh viên nên có thêm câu liên kết tới chương tiếp theo.
-	
-	Ví dụ về phần Kết chương: Chương này đã phân tích chi tiết sáu nhóm công cụ tích hợp dữ liệu. Nhóm công cụ ABC và DEF thích hợp với những bài toán tích hợp dữ liệu phạm vi nhỏ. Trong khi đó, nhóm công cụ GHK lại chứng tỏ thế mạnh của mình với những bài toán cần độ chính xác cao, v.v. Từ kết quả nghiên cứu và phân tích về sáu nhóm công cụ tích hợp dữ liệu này, tôi đã thực hiện phát triển phần mềm tự động bóc tách và tích hợp dữ liệu sử dụng nhóm công cụ GHK. Phần này được trình bày trong chương tiếp theo – Chương 5.
-	
+
+\section{Đặt vấn đề}
+\label{section:1.1}
+
+Ùn tắc giao thông tại các đô thị lớn ở Việt Nam, đặc biệt là Hà Nội và Thành phố Hồ Chí Minh, đang gây ra những tổn thất kinh tế và ô nhiễm môi trường nghiêm trọng. Theo các báo cáo thống kê giao thông đô thị, tốc độ gia tăng phương tiện cá nhân trong thập kỷ qua luôn vượt xa tốc độ mở rộng của quỹ đất dành cho hạ tầng giao thông. Tình trạng này dẫn đến việc các nút giao đồng mức thường xuyên rơi vào trạng thái quá tải trong các khung giờ cao điểm. Việc các đoàn xe phải dừng chờ kéo dài không những làm lãng phí thời gian di chuyển của người dân mà còn làm tăng lượng phát thải khí nhà kính như $\text{CO}_2$ và các khí độc hại từ quá trình động cơ chạy không tải.
+
+Tại phần lớn các nút giao có đèn tín hiệu hiện nay ở Việt Nam, phương thức điều khiển phổ biến vẫn là hệ thống chu kỳ cố định (Fixed-Time Control). Thời lượng của các pha xanh, pha đỏ và chu kỳ đèn được cài đặt dựa trên các số liệu điều tra lưu lượng trong quá khứ hoặc tính toán theo các công thức kinh điển như công thức Webster \cite{webster1958traffic}. Tuy nhiên, lưu lượng giao thông thực tế luôn biến động theo thời gian trong ngày, chịu ảnh hưởng của thời tiết, các sự kiện đột xuất và dao động ngẫu nhiên của dòng phương tiện. Khi lưu lượng thực tế sai lệch so với kịch bản tính toán sẵn, hệ thống cố định bộc lộ rõ sự bất cập: các nhánh đường vắng xe vẫn nhận được thời gian đèn xanh không cần thiết, trong khi nhánh đường có hàng đợi dài lại bị ngắt pha sớm, gây tắc nghẽn cục bộ và lan truyền ùn tắc ra toàn mạng lưới.
+
+\section{Đặc thù dòng giao thông hỗn hợp tại Việt Nam}
+\label{section:1.2}
+
+Khác biệt lớn nhất giữa giao thông đô thị Việt Nam và các quốc gia phát triển nằm ở cơ cấu phương tiện và hành vi di chuyển của người tham gia giao thông \cite{nguyen2021motorcycle}. Trong các đô thị tại Việt Nam, xe máy chiếm tỷ lệ áp đảo từ 70\% đến 80\% tổng lượng phương tiện lưu thông trên đường. Dòng giao thông hỗn hợp (Mixed Traffic) này có những đặc trưng động học rất phức tạp:
+
+\begin{enumerate}
+    \item \textbf{Kích thước và tính cơ động không đồng nhất}: Xe máy có kích thước hình học nhỏ hơn nhiều so với ô tô con (chiều dài khoảng 1,9m so với 4,5m; chiều rộng khoảng 0,8m so với 1,8m). Xe máy có khả năng tăng tốc và phanh linh hoạt trong không gian hẹp.
+    \item \textbf{Hành vi di chuyển phi làn (Non-lane-based driving)}: Người điều khiển xe máy hiếm khi duy trì di chuyển ở giữa làn đường được kẻ vạch sơn chuẩn. Họ thường xuyên tận dụng các khoảng trống ngang giữa các ô tô hoặc lề đường để len lỏi (lane filtering) và vượt lên phía trước.
+    \item \textbf{Hiện tượng xếp hàng song song tại nút giao}: Khi gặp đèn đỏ, xe máy không dừng nối đuôi nhau theo hàng dọc mà thường tràn lên phía trước vạch dừng, dàn thành nhiều hàng ngang trong cùng một làn đường vật lý. Khi đèn xanh bật sáng, khối lượng xe máy này khởi hành đồng thời với gia tốc lớn, làm thay đổi hoàn toàn năng lực thông hành bão hòa của nút giao so với các tính toán lý thuyết dành cho dòng xe thuần ô tô \cite{le2022traffic}.
+\end{enumerate}
+
+Những đặc thù trên khiến cho các mô hình tính toán giao thông quy chuẩn quốc tế khó có thể áp dụng trực tiếp tại Việt Nam nếu không được hiệu chỉnh và mô hình hóa lại một cách sát thực tế.
+
+\section{Tính cấp thiết của điều khiển thích nghi và học tăng cường}
+\label{section:1.3}
+
+Để giải quyết vấn đề phân bổ thời gian đèn không phù hợp của hệ thống chu kỳ cố định, các phương pháp điều khiển đèn tín hiệu thích nghi (Adaptive Traffic Signal Control - ATSC) đã được nghiên cứu và ứng dụng rộng rãi \cite{wei2019survey}. Tiêu biểu trong số các thuật toán thích nghi dựa trên lý thuyết điều khiển là giải thuật Max-Pressure do Varaiya đề xuất \cite{varaiya2013max}. Thuật toán này điều phối pha đèn dựa trên chênh lệch áp lực phương tiện giữa các nhánh vào và nhánh ra nhằm tối đa hóa năng lực thoát xe của mạng lưới mà không đòi hỏi mô hình dự báo lưu lượng phức tạp. Tuy nhiên, việc áp dụng Max-Pressure cho dòng xe hỗn hợp đòi hỏi phải quy đổi áp lực phương tiện theo hệ số tương đương xe con (PCU) để phản ánh đúng mức độ chiếm dụng không gian của xe máy so với ô tô.
+
+Bên cạnh các phương pháp điều khiển cổ điển, sự phát triển của Trí tuệ nhân tạo, cụ thể là Học tăng cường (Reinforcement Learning - RL) và Học tăng cường sâu (Deep Reinforcement Learning - DRL), đã mở ra hướng tiếp cận mới đầy triển vọng cho bài toán điều khiển tín hiệu giao thông \cite{mnih2015human, ault2021resco}. Tác tử RL học chính sách điều khiển thông qua quá trình tương tác liên tục với môi trường mô phỏng: quan sát trạng thái các làn đường (mật độ xe, chiều dài hàng đợi), đưa ra hành động chuyển pha đèn và nhận tín hiệu phần thưởng dựa trên mức độ giảm thiểu thời gian chờ. Các giải thuật như Q-Learning dạng bảng \cite{watkins1992q} và Deep Q-Network (DQN) \cite{vidali2021deep} có khả năng tự động học được các chiến lược phân bổ pha xanh tối ưu trong điều kiện giao thông biến động phức tạp mà không cần con người lập trình tường minh từng quy tắc.
+
+Do đó, việc nghiên cứu, mô hình hóa vi mô dòng xe hỗn hợp và đánh giá định lượng hiệu quả của các giải thuật thích nghi và học tăng cường trên một nền tảng mô phỏng tin cậy là nhiệm vụ cấp thiết, có giá trị khoa học và thực tiễn cao.
+
+\section{Mục tiêu và phạm vi nghiên cứu}
+\label{section:1.4}
+
+Đồ án hướng tới các mục tiêu cụ thể sau:
+
+\begin{enumerate}
+    \item Xây dựng một mô hình nút giao 4 hướng chuẩn hóa đặc trưng cho giao thông đô thị Việt Nam trên phần mềm mô phỏng vi mô SUMO \cite{lopez2018microscopic}, sử dụng mô hình phân làn phụ vi mô (Sublane Model SL2015) với độ phân giải ngang 0,8m để mô phỏng chính xác hành vi len lỏi của xe máy (tỷ lệ 70\% xe máy và 30\% ô tô con).
+    \item Thiết lập 5 kịch bản lưu lượng mang tính thử thách cao: Lưu lượng thấp (S1), Lưu lượng trung bình (S2), Giờ cao điểm ùn tắc (S3), Lưu lượng bất đối xứng trục chính (S4) và Sóng xung kích phương tiện đột biến (S5).
+    \item Hiện thực hóa và chuẩn hóa 4 thuật toán điều khiển: Chu kỳ cố định (Fixed-Time), Điều khiển áp lực thích nghi (Max-Pressure có trọng số PCU), Học tăng cường dạng bảng (Tabular Q-Learning với 324 trạng thái), và Học tăng cường sâu (Deep Q-Network với mạng nơ-ron MLP và không gian trạng thái liên tục 30 chiều).
+    \item Thiết lập giao thức thực nghiệm 100 lượt chạy mô phỏng độc lập qua các hạt giống ngẫu nhiên (random seeds), thu thập 6 nhóm chỉ số kỹ thuật và thực hiện các kiểm định thống kê chuyên sâu (ANOVA, Welch's t-test) nhằm đưa ra kết luận khách quan về ưu, nhược điểm của từng phương pháp.
+\end{enumerate}
+
+Phạm vi nghiên cứu của đồ án giới hạn ở mô hình nút giao đơn lẻ 4 nhánh vuông góc, tập trung phân tích tương tác giữa xe máy và ô tô con dưới các chiến lược điều khiển tín hiệu khác nhau.
+
+\section{Bố cục đồ án}
+\label{section:1.5}
+
+Nội dung của Đồ án 2 được tổ chức thành 6 chương:
+
+\begin{itemize}
+    \item \textbf{Chương 1: Giới thiệu đề tài} - Trình bày bối cảnh thực tế về ùn tắc giao thông đô thị tại Việt Nam, đặc thù dòng xe máy len lỏi, tính cấp thiết của các phương pháp điều khiển thích nghi và học tăng cường, cùng mục tiêu và phạm vi nghiên cứu của đề tài.
+    \item \textbf{Chương 2: Khảo sát nghiên cứu liên quan} - Tổng quan các công trình nghiên cứu kinh điển về điều khiển chu kỳ cố định, giải thuật thích nghi Max-Pressure, các ứng dụng học tăng cường (Q-Learning, DQN) trong điều khiển tín hiệu đèn, các bộ benchmark chuẩn quốc tế và phân tích khoảng trống nghiên cứu đối với dòng xe hỗn hợp.
+    \item \textbf{Chương 3: Công nghệ và mô hình hóa hệ thống} - Trình bày cơ sở lý thuyết về công cụ mô phỏng vi mô SUMO, giao thức TraCI, mô hình phân làn phụ SL2015, cơ sở toán học của 4 thuật toán điều khiển và kiến trúc môi trường Gymnasium tích hợp.
+    \item \textbf{Chương 4: Thiết kế thực nghiệm và đánh giá kết quả} - Đặc tả chi tiết hồ sơ ngã tư 4 hướng và 5 kịch bản lưu lượng, trình bày bảng số liệu đối chứng qua 100 lượt mô phỏng, phân tích sâu bộ 5 biểu đồ trực quan hóa và kiểm định ý nghĩa thống kê ANOVA, Welch's t-test.
+    \item \textbf{Chương 5: Các giải pháp và đóng góp nổi bật} - Đánh giá 4 đóng góp chính của đồ án: chuẩn hóa ngã tư dòng xe hỗn hợp với Sublane Model, cải tiến hàm áp lực PCU-weighted và hàm thưởng RL, xây dựng bộ benchmark đối chứng toàn diện 100 simulations, và giải pháp cân bằng tính công bằng giữa các hướng di chuyển.
+    \item \textbf{Chương 6: Kết luận và hướng phát triển} - Tổng kết các kết quả đạt được so với mục tiêu đề ra, thẳng thắn nhìn nhận những hạn chế còn tồn tại và đề xuất định hướng nghiên cứu mở rộng sang mạng lưới đa nút giao MARL và tích hợp cảm biến camera thời gian thực.
+\end{itemize}
+
 \end{document}

@@ -1,0 +1,597 @@
+{
+  "anova_by_scenario": {
+    "low": {
+      "avg_waiting_time_s": {
+        "f_stat": 351.3103,
+        "p_value": 8.293842456748766e-15,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "avg_delay_s": {
+        "f_stat": 615.117,
+        "p_value": 9.913243666107771e-17,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "mean_queue_veh": {
+        "f_stat": 370.4352,
+        "p_value": 5.46281649917405e-15,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "throughput_veh_h": {
+        "f_stat": 21.8745,
+        "p_value": 6.612735950655804e-06,
+        "significant_005": true,
+        "significant_001": true
+      }
+    },
+    "medium": {
+      "avg_waiting_time_s": {
+        "f_stat": 308.1812,
+        "p_value": 2.323629041903491e-14,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "avg_delay_s": {
+        "f_stat": 239.7614,
+        "p_value": 1.6619751833815485e-13,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "mean_queue_veh": {
+        "f_stat": 311.8601,
+        "p_value": 2.1167685271955572e-14,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "throughput_veh_h": {
+        "f_stat": 54.0318,
+        "p_value": 1.3589595514382927e-08,
+        "significant_005": true,
+        "significant_001": true
+      }
+    },
+    "peak": {
+      "avg_waiting_time_s": {
+        "f_stat": 44.7288,
+        "p_value": 5.270482864648144e-08,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "avg_delay_s": {
+        "f_stat": 53.4832,
+        "p_value": 1.463142159250245e-08,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "mean_queue_veh": {
+        "f_stat": 44.3291,
+        "p_value": 5.617225935484531e-08,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "throughput_veh_h": {
+        "f_stat": 157.139,
+        "p_value": 4.434771074503685e-12,
+        "significant_005": true,
+        "significant_001": true
+      }
+    },
+    "asym": {
+      "avg_waiting_time_s": {
+        "f_stat": 21.6717,
+        "p_value": 7.015024084652473e-06,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "avg_delay_s": {
+        "f_stat": 20.2196,
+        "p_value": 1.084970331290488e-05,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "mean_queue_veh": {
+        "f_stat": 21.2108,
+        "p_value": 8.035811523559725e-06,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "throughput_veh_h": {
+        "f_stat": 87.1468,
+        "p_value": 3.978516025217146e-10,
+        "significant_005": true,
+        "significant_001": true
+      }
+    },
+    "burst": {
+      "avg_waiting_time_s": {
+        "f_stat": 107.8903,
+        "p_value": 7.920454107666165e-11,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "avg_delay_s": {
+        "f_stat": 113.68,
+        "p_value": 5.3204066110461204e-11,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "mean_queue_veh": {
+        "f_stat": 115.7543,
+        "p_value": 4.635162269222603e-11,
+        "significant_005": true,
+        "significant_001": true
+      },
+      "throughput_veh_h": {
+        "f_stat": 58.5644,
+        "p_value": 7.566711246384354e-09,
+        "significant_005": true,
+        "significant_001": true
+      }
+    }
+  },
+  "ttest_vs_fixed_time": {
+    "low": {
+      "Max-Pressure": {
+        "avg_waiting_time_s": {
+          "t_stat": -53.3587,
+          "p_value": 3.791859059270721e-11,
+          "cohens_d": -33.747,
+          "improvement_pct": 63.03,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -71.6289,
+          "p_value": 1.1600562209611771e-11,
+          "cohens_d": -45.302,
+          "improvement_pct": 60.53,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -56.7106,
+          "p_value": 2.0035343762965405e-11,
+          "cohens_d": -35.867,
+          "improvement_pct": 62.7,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": -4.8083,
+          "p_value": 0.0014162784025200355,
+          "cohens_d": -3.041,
+          "improvement_pct": -37.36,
+          "significant_005": true
+        }
+      },
+      "Q-Learning": {
+        "avg_waiting_time_s": {
+          "t_stat": -12.8721,
+          "p_value": 0.00012743886249193986,
+          "cohens_d": -8.141,
+          "improvement_pct": 47.44,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -18.4982,
+          "p_value": 1.9532071526777765e-05,
+          "cohens_d": -11.699,
+          "improvement_pct": 50.99,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -12.8868,
+          "p_value": 0.00013168406567219126,
+          "cohens_d": -8.15,
+          "improvement_pct": 46.85,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": 3.5455,
+          "p_value": 0.011337249560622615,
+          "cohens_d": 2.242,
+          "improvement_pct": 42.86,
+          "significant_005": true
+        }
+      },
+      "DQN": {
+        "avg_waiting_time_s": {
+          "t_stat": -101.8029,
+          "p_value": 1.3636148770681298e-10,
+          "cohens_d": -64.386,
+          "improvement_pct": 84.13,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -107.9799,
+          "p_value": 5.7634563501766806e-11,
+          "cohens_d": -68.292,
+          "improvement_pct": 82.71,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -113.8303,
+          "p_value": 1.3709572606201292e-09,
+          "cohens_d": -71.993,
+          "improvement_pct": 85.0,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": -1.4699,
+          "p_value": 0.17978970984439543,
+          "cohens_d": -0.93,
+          "improvement_pct": -12.09,
+          "significant_005": false
+        }
+      }
+    },
+    "medium": {
+      "Max-Pressure": {
+        "avg_waiting_time_s": {
+          "t_stat": -40.7836,
+          "p_value": 8.107737687173438e-07,
+          "cohens_d": -25.794,
+          "improvement_pct": 54.81,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -46.4814,
+          "p_value": 3.398939956605315e-07,
+          "cohens_d": -29.397,
+          "improvement_pct": 50.07,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -37.9773,
+          "p_value": 8.175243776526114e-07,
+          "cohens_d": -24.019,
+          "improvement_pct": 54.49,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": -7.263,
+          "p_value": 0.00022981770991747593,
+          "cohens_d": -4.594,
+          "improvement_pct": -44.54,
+          "significant_005": true
+        }
+      },
+      "Q-Learning": {
+        "avg_waiting_time_s": {
+          "t_stat": -10.06,
+          "p_value": 0.0005115230338149729,
+          "cohens_d": -6.362,
+          "improvement_pct": 34.27,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -9.0758,
+          "p_value": 0.0007856114170324434,
+          "cohens_d": -5.74,
+          "improvement_pct": 36.19,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -10.2799,
+          "p_value": 0.0004508648640010675,
+          "cohens_d": -6.502,
+          "improvement_pct": 34.11,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": 10.3754,
+          "p_value": 6.893781759899907e-06,
+          "cohens_d": 6.562,
+          "improvement_pct": 48.74,
+          "significant_005": true
+        }
+      },
+      "DQN": {
+        "avg_waiting_time_s": {
+          "t_stat": -118.4486,
+          "p_value": 4.148259734202658e-11,
+          "cohens_d": -74.913,
+          "improvement_pct": 76.23,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -161.8008,
+          "p_value": 1.58467184867352e-13,
+          "cohens_d": -102.332,
+          "improvement_pct": 77.04,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -99.8975,
+          "p_value": 7.250206999186299e-11,
+          "cohens_d": -63.181,
+          "improvement_pct": 75.99,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": 4.0,
+          "p_value": 0.010565256134680762,
+          "cohens_d": 2.53,
+          "improvement_pct": 38.66,
+          "significant_005": true
+        }
+      }
+    },
+    "peak": {
+      "Max-Pressure": {
+        "avg_waiting_time_s": {
+          "t_stat": -85.6361,
+          "p_value": 4.602988071517043e-10,
+          "cohens_d": -54.161,
+          "improvement_pct": 51.43,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -100.5876,
+          "p_value": 9.182875796343629e-11,
+          "cohens_d": -63.617,
+          "improvement_pct": 49.34,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -70.6769,
+          "p_value": 1.0292750706799024e-08,
+          "cohens_d": -44.7,
+          "improvement_pct": 51.75,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": -18.2195,
+          "p_value": 2.0407085047326837e-07,
+          "cohens_d": -11.523,
+          "improvement_pct": -56.99,
+          "significant_005": true
+        }
+      },
+      "Q-Learning": {
+        "avg_waiting_time_s": {
+          "t_stat": 1.5407,
+          "p_value": 0.198176753532947,
+          "cohens_d": 0.974,
+          "improvement_pct": -18.44,
+          "significant_005": false
+        },
+        "avg_delay_s": {
+          "t_stat": 1.389,
+          "p_value": 0.237118708306079,
+          "cohens_d": 0.878,
+          "improvement_pct": -14.82,
+          "significant_005": false
+        },
+        "mean_queue_veh": {
+          "t_stat": 1.6941,
+          "p_value": 0.16544351019266124,
+          "cohens_d": 1.071,
+          "improvement_pct": -20.83,
+          "significant_005": false
+        },
+        "throughput_veh_h": {
+          "t_stat": 5.7968,
+          "p_value": 0.0008117134624187894,
+          "cohens_d": 3.666,
+          "improvement_pct": 20.77,
+          "significant_005": true
+        }
+      },
+      "DQN": {
+        "avg_waiting_time_s": {
+          "t_stat": -83.2122,
+          "p_value": 5.844161413626301e-09,
+          "cohens_d": -52.628,
+          "improvement_pct": 65.28,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -108.2121,
+          "p_value": 8.307768473582411e-10,
+          "cohens_d": -68.439,
+          "improvement_pct": 67.24,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -83.5524,
+          "p_value": 6.864918957261643e-09,
+          "cohens_d": -52.843,
+          "improvement_pct": 65.31,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": 6.7046,
+          "p_value": 0.0009159996333315305,
+          "cohens_d": 4.24,
+          "improvement_pct": 33.64,
+          "significant_005": true
+        }
+      }
+    },
+    "asym": {
+      "Max-Pressure": {
+        "avg_waiting_time_s": {
+          "t_stat": -95.6578,
+          "p_value": 4.1949712049230377e-10,
+          "cohens_d": -60.499,
+          "improvement_pct": 58.27,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -68.8588,
+          "p_value": 4.248910681378615e-10,
+          "cohens_d": -43.55,
+          "improvement_pct": 50.21,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -83.0078,
+          "p_value": 1.1097798034082968e-09,
+          "cohens_d": -52.499,
+          "improvement_pct": 58.02,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": -10.6842,
+          "p_value": 2.0701358751628235e-05,
+          "cohens_d": -6.757,
+          "improvement_pct": -48.37,
+          "significant_005": true
+        }
+      },
+      "Q-Learning": {
+        "avg_waiting_time_s": {
+          "t_stat": 1.3794,
+          "p_value": 0.23985753038362415,
+          "cohens_d": 0.872,
+          "improvement_pct": -28.22,
+          "significant_005": false
+        },
+        "avg_delay_s": {
+          "t_stat": 1.742,
+          "p_value": 0.15643642601115046,
+          "cohens_d": 1.102,
+          "improvement_pct": -37.76,
+          "significant_005": false
+        },
+        "mean_queue_veh": {
+          "t_stat": 1.4324,
+          "p_value": 0.22528903184167726,
+          "cohens_d": 0.906,
+          "improvement_pct": -30.14,
+          "significant_005": false
+        },
+        "throughput_veh_h": {
+          "t_stat": 3.3129,
+          "p_value": 0.012353305059912043,
+          "cohens_d": 2.095,
+          "improvement_pct": 13.49,
+          "significant_005": true
+        }
+      },
+      "DQN": {
+        "avg_waiting_time_s": {
+          "t_stat": -115.5177,
+          "p_value": 2.0618890331530626e-10,
+          "cohens_d": -73.06,
+          "improvement_pct": 72.44,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -100.3283,
+          "p_value": 2.0496469540286576e-11,
+          "cohens_d": -63.453,
+          "improvement_pct": 69.89,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -128.9838,
+          "p_value": 4.594782462765588e-12,
+          "cohens_d": -81.576,
+          "improvement_pct": 72.94,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": 6.5364,
+          "p_value": 0.0009302883662070912,
+          "cohens_d": 4.134,
+          "improvement_pct": 39.3,
+          "significant_005": true
+        }
+      }
+    },
+    "burst": {
+      "Max-Pressure": {
+        "avg_waiting_time_s": {
+          "t_stat": -55.2009,
+          "p_value": 2.0093295418909487e-07,
+          "cohens_d": -34.912,
+          "improvement_pct": 53.19,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -69.5456,
+          "p_value": 2.9373507994599783e-09,
+          "cohens_d": -43.984,
+          "improvement_pct": 50.77,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -56.6265,
+          "p_value": 1.1487380659596126e-07,
+          "cohens_d": -35.814,
+          "improvement_pct": 52.89,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": -6.5892,
+          "p_value": 0.0008464395423856853,
+          "cohens_d": -4.167,
+          "improvement_pct": -51.32,
+          "significant_005": true
+        }
+      },
+      "Q-Learning": {
+        "avg_waiting_time_s": {
+          "t_stat": -3.6907,
+          "p_value": 0.02091407183134497,
+          "cohens_d": -2.334,
+          "improvement_pct": 22.04,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -4.7222,
+          "p_value": 0.009037832270106976,
+          "cohens_d": -2.987,
+          "improvement_pct": 26.55,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -3.6149,
+          "p_value": 0.022334628292106043,
+          "cohens_d": -2.286,
+          "improvement_pct": 21.39,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": 3.3404,
+          "p_value": 0.010384902312563971,
+          "cohens_d": 2.113,
+          "improvement_pct": 32.08,
+          "significant_005": true
+        }
+      },
+      "DQN": {
+        "avg_waiting_time_s": {
+          "t_stat": -131.8036,
+          "p_value": 1.0121142663816891e-10,
+          "cohens_d": -83.36,
+          "improvement_pct": 70.52,
+          "significant_005": true
+        },
+        "avg_delay_s": {
+          "t_stat": -162.8784,
+          "p_value": 2.6878635904054615e-15,
+          "cohens_d": -103.013,
+          "improvement_pct": 69.79,
+          "significant_005": true
+        },
+        "mean_queue_veh": {
+          "t_stat": -121.5338,
+          "p_value": 1.363049713759293e-10,
+          "cohens_d": -76.865,
+          "improvement_pct": 72.67,
+          "significant_005": true
+        },
+        "throughput_veh_h": {
+          "t_stat": 4.332,
+          "p_value": 0.008988396782665893,
+          "cohens_d": 2.74,
+          "improvement_pct": 32.08,
+          "significant_005": true
+        }
+      }
+    }
+  },
+  "overall_summary": {}
+}

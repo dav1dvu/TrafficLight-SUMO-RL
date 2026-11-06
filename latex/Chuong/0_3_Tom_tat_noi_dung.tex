@@ -2,19 +2,21 @@
 \begin{document}
 
 \begin{center}
-    \Large{\textbf{TÓM TẮT NỘI DUNG ĐỒ ÁN}}\\
+    \Large{\textbf{TÓM TẮT NỘI DUNG ĐỒ ÁN 2}}\\
 \end{center}
-\vspace{1cm}
-Sinh viên viết tóm tắt ĐATN của mình trong mục này, với 200 đến 350 từ. Theo trình tự, các nội dung tóm tắt cần có: (i) Giới thiệu vấn đề (tại sao có vấn đề đó, hiện tại được giải quyết chưa, có những hướng tiếp cận nào, các hướng này giải quyết như thế nào, hạn chế là gì), (ii) Hướng tiếp cận sinh viên lựa chọn là gì, vì sao chọn hướng đó, (iii) Tổng quan giải pháp của sinh viên theo hướng tiếp cận đã chọn, và (iv) Đóng góp chính của ĐATN là gì, kết quả đạt được sau cùng là gì. Sinh viên cần viết thành đoạn văn, không được viết ý hoặc gạch đầu dòng.
+\vspace{0.8cm}
 
-Phần tóm tắt cần nêu được các ý: vấn đề cần thực hiện; phương pháp thực hiện; công cụ sử dụng (phần mềm, phần cứng…); kết quả của đồ án có phù hợp với các vấn đề đã đặt ra hay không; tính thực tế của đồ án, định hướng phát triển mở rộng của đồ án (nếu có); các kiến thức và kỹ năng mà sinh viên đã đạt được.
+Đồ án tập trung giải quyết bài toán điều khiển tín hiệu đèn giao thông tại nút giao đô thị có dòng xe hỗn hợp đặc thù của Việt Nam, nơi xe máy chiếm xấp xỉ 70\% tổng lưu lượng. Khác với dòng xe thuần ô tô ở các nước phát triển, xe máy tại Việt Nam thường xuyên len lỏi giữa các làn đường và xếp hàng song song khi dừng chờ, khiến các hệ thống đèn chu kỳ cố định truyền thống bộc lộ rõ sự lãng phí thời gian xanh và gia tăng ùn tắc. 
 
-(Đối với luận văn thạc sĩ, phần tóm tắt được in trong một bản nộp riêng)
+Để giải quyết hạn chế này, đồ án xây dựng một mô hình nút giao 4 hướng chuẩn hóa trên nền tảng mô phỏng vi mô SUMO, kích hoạt cơ chế phân làn phụ SL2015 với độ phân giải ngang 0.8m nhằm tái hiện sát thực tế hành vi di chuyển phi làn của xe máy. Trên hạ tầng mô phỏng này, đồ án triển khai và so sánh đối chứng 4 thuật toán điều khiển: Chu kỳ cố định (Fixed-Time baseline theo công thức Webster), Điều khiển thích nghi áp lực hàng đợi (Max-Pressure tích hợp trọng số quy đổi xe con PCU), Học tăng cường dạng bảng (Tabular Q-Learning với 324 trạng thái rời rạc), và Học tăng cường sâu (Deep Q-Network với không gian trạng thái liên tục 30 chiều). Ma trận thực nghiệm gồm 100 lượt mô phỏng độc lập được thực thi trên 5 kịch bản lưu lượng khác nhau (thấp, trung bình, cao điểm, bất đối xứng và sóng phương tiện xung kích).
+
+Kết quả thực nghiệm cho thấy Deep Q-Network và Max-Pressure vượt trội so với phương pháp cố định truyền thống. Tại kịch bản cao điểm (2.450 xe/giờ), DQN giúp giảm 65,3\% thời gian chờ trung bình (từ 29,0s xuống 10,1s), tăng 33,6\% thông lượng thoát xe (từ 391,7 lên 523,4 xe/giờ) và cắt giảm 66,0\% phát thải $\text{CO}_2$. Trong kịch bản bất đối xứng, DQN cải thiện 96,6\% chỉ số công bằng thời gian chờ giữa các nhánh tiếp cận. Các kiểm định thống kê ANOVA ($F > 21,6, p < 0,001$) và Welch's t-test ($t = -83,21, p < 10^{-8}$) khẳng định tính ý nghĩa khoa học của các cải thiện đạt được.
+
+\vspace{0.8cm}
 \begin{flushright}
-Sinh viên thực hiện\\
-\begin{tabular}{@{}c@{}}
-\textit{(Ký và ghi rõ họ tên)}
-\end{tabular}
+    Sinh viên thực hiện\\
+    \vspace{1.2cm}
+    \textbf{Vũ Nguyễn Quốc Đạt}
 \end{flushright}
 
 \end{document}

@@ -1,0 +1,327 @@
+"""Reinforcement Learning Agent Training Script for SUMO Mixed Traffic Intersection.
+
+Trains:
+  1. Tabular Q-Learning Agent (40 episodes, scenario_medium, seed=42)
+  2. PyTorch Deep Q-Network Agent (40 episodes, scenario_medium, seed=42, replay_start=500, batch_size=64)
+
+Saves:
+  - Best checkpoints to models/saved_models/q_learning_trained.npz and models/saved_models/dqn_trained.pt
+  - Complete training convergence history to results/training_log.csv
+"""
+
+from __future__ import annotations
+
+import csv
+import logging
+import os
+import sys
+import time
+from typing import Any, Dict, List, Tuple
+
+# Ensure project root is in sys.path
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+import numpy as np
+import torch
+
+from env.sumo_env import SumoIntersectionEnv
+from controllers.q_learning import QLearningController
+from controllers.dqn import DQNController
+
+# Setup logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+)
+logger = logging.getLogger("TrainAgents")
+
+
+def train_q_learning(
+    episodes: int = 40,
+    sim_max_time: int = 1000,
+    seed: int = 42,
+    output_model_path: str = "models/saved_models/q_learning_trained.npz",
+) -> List[Dict[str, Any]]:
+    """Train Tabular Q-Learning agent on scenario_medium.
+
+    Args:
+        episodes: Total training episodes.
+        sim_max_time: Simulation time per episode in seconds.
+        seed: Random seed for environment and exploration.
+        output_model_path: Target path to save best Q-table.
+
+    Returns:
+        List of per-episode performance metric dictionaries.
+    """
+    logger.info("=" * 60)
+    logger.info(f"Starting Q-Learning Training ({episodes} episodes, sim_time={sim_max_time}s, seed={seed})")
+    logger.info("=" * 60)
+
+    # Initialize environment
+    env = SumoIntersectionEnv(
+        route_file="scenarios/scenario_medium.rou.xml",
+        sim_max_time=sim_max_time,
+        delta_time=5,
+        yellow_time=3,
+        min_green_time=5,
+        seed=seed,
+    )
+
+    # Initialize agent: epsilon_decay=0.9995 ensures steady decay across ~8,000 steps
+    agent = QLearningController(
+        learning_rate=0.1,
+        discount_factor=0.95,
+        epsilon=1.0,
+        epsilon_min=0.05,
+        epsilon_decay=0.9995,
+        training=True,
+        seed=seed,
+    )
+
+    history: List[Dict[str, Any]] = []
+    best_reward = -float("inf")
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_model_path)), exist_ok=True)
+
+    try:
+        for ep in range(1, episodes + 1):
+            t_start = time.time()
+            obs, info = env.reset(seed=seed)
+            agent.reset()
+
+            ep_reward = 0.0
+            ep_waiting_times: List[float] = []
+            ep_td_errors: List[float] = []
+            step_count = 0
+            done = False
+
+            while not done:
+                action = agent.act(obs, info)
+                next_obs, reward, terminated, truncated, info = env.step(action)
+                done = terminated or truncated
+
+                update_res = agent.update(obs, action, reward, next_obs, done, info)
+                if update_res is not None:
+                    ep_td_errors.append(abs(update_res["td_error"]))
+
+                ep_reward += reward
+                ep_waiting_times.append(info["total_waiting_time"])
+                obs = next_obs
+                step_count += 1
+
+            avg_wait = float(np.mean(ep_waiting_times)) if ep_waiting_times else 0.0
+            avg_td = float(np.mean(ep_td_errors)) if ep_td_errors else 0.0
+            elapsed = time.time() - t_start
+
+            record = {
+                "agent": "Q-Learning",
+                "episode": ep,
+                "cumulative_reward": round(ep_reward, 2),
+                "avg_waiting_time": round(avg_wait, 2),
+                "avg_loss": round(avg_td, 4),
+                "epsilon": round(agent.epsilon, 4),
+                "throughput": info.get("throughput", 0),
+                "duration_sec": round(elapsed, 2),
+            }
+            history.append(record)
+
+            logger.info(
+                f"[Q-Learning] Ep {ep:02d}/{episodes} | "
+                f"Reward: {ep_reward:8.1f} | "
+                f"Avg Wait: {avg_wait:6.1f}s | "
+                f"TD Error: {avg_td:6.3f} | "
+                f"Eps: {agent.epsilon:.3f} | "
+                f"Throughput: {info.get('throughput', 0)} veh | "
+                f"Time: {elapsed:4.1f}s"
+            )
+
+            # Checkpoint best model (highest cumulative reward)
+            if ep_reward > best_reward:
+                best_reward = ep_reward
+                agent.save(output_model_path)
+                logger.info(f"  >>> Best Q-Learning model saved at Episode {ep} (Reward: {best_reward:.1f})")
+
+    finally:
+        env.close()
+
+    logger.info(f"Q-Learning training complete. Best Reward: {best_reward:.1f}")
+    return history
+
+
+def train_dqn(
+    episodes: int = 40,
+    sim_max_time: int = 1000,
+    seed: int = 42,
+    replay_start_size: int = 500,
+    batch_size: int = 64,
+    output_model_path: str = "models/saved_models/dqn_trained.pt",
+) -> List[Dict[str, Any]]:
+    """Train Deep Q-Network agent on scenario_medium.
+
+    Args:
+        episodes: Total training episodes.
+        sim_max_time: Simulation time per episode in seconds.
+        seed: Random seed for PyTorch, NumPy, and environment.
+        replay_start_size: Minimum transitions in buffer before starting SGD updates.
+        batch_size: Mini-batch size for SGD updates.
+        output_model_path: Target path to save best neural network weights.
+
+    Returns:
+        List of per-episode performance metric dictionaries.
+    """
+    logger.info("=" * 60)
+    logger.info(
+        f"Starting DQN Training ({episodes} episodes, sim_time={sim_max_time}s, "
+        f"replay_start={replay_start_size}, batch_size={batch_size}, seed={seed})"
+    )
+    logger.info("=" * 60)
+
+    # Initialize environment
+    env = SumoIntersectionEnv(
+        route_file="scenarios/scenario_medium.rou.xml",
+        sim_max_time=sim_max_time,
+        delta_time=5,
+        yellow_time=3,
+        min_green_time=5,
+        seed=seed,
+    )
+
+    # Initialize DQN Agent
+    agent = DQNController(
+        obs_dim=30,
+        action_dim=4,
+        lr=1e-3,
+        gamma=0.99,
+        buffer_capacity=20000,
+        batch_size=batch_size,
+        replay_start_size=replay_start_size,
+        target_update_freq=500,
+        epsilon=1.0,
+        epsilon_min=0.05,
+        epsilon_decay=0.9995,
+        training=True,
+        seed=seed,
+    )
+
+    history: List[Dict[str, Any]] = []
+    best_reward = -float("inf")
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_model_path)), exist_ok=True)
+
+    try:
+        for ep in range(1, episodes + 1):
+            t_start = time.time()
+            obs, info = env.reset(seed=seed)
+            agent.reset()
+
+            ep_reward = 0.0
+            ep_waiting_times: List[float] = []
+            ep_losses: List[float] = []
+            step_count = 0
+            done = False
+
+            while not done:
+                action = agent.act(obs, info)
+                next_obs, reward, terminated, truncated, info = env.step(action)
+                done = terminated or truncated
+
+                update_res = agent.update(obs, action, reward, next_obs, done, info)
+                if update_res is not None:
+                    ep_losses.append(update_res["loss"])
+
+                ep_reward += reward
+                ep_waiting_times.append(info["total_waiting_time"])
+                obs = next_obs
+                step_count += 1
+
+            avg_wait = float(np.mean(ep_waiting_times)) if ep_waiting_times else 0.0
+            avg_loss = float(np.mean(ep_losses)) if ep_losses else 0.0
+            elapsed = time.time() - t_start
+
+            record = {
+                "agent": "DQN",
+                "episode": ep,
+                "cumulative_reward": round(ep_reward, 2),
+                "avg_waiting_time": round(avg_wait, 2),
+                "avg_loss": round(avg_loss, 4),
+                "epsilon": round(agent.epsilon, 4),
+                "throughput": info.get("throughput", 0),
+                "duration_sec": round(elapsed, 2),
+            }
+            history.append(record)
+
+            logger.info(
+                f"[DQN]        Ep {ep:02d}/{episodes} | "
+                f"Reward: {ep_reward:8.1f} | "
+                f"Avg Wait: {avg_wait:6.1f}s | "
+                f"Loss: {avg_loss:6.4f} | "
+                f"Eps: {agent.epsilon:.3f} | "
+                f"Buffer: {len(agent.buffer):5d} | "
+                f"Throughput: {info.get('throughput', 0)} veh | "
+                f"Time: {elapsed:4.1f}s"
+            )
+
+            # Checkpoint best model (highest cumulative reward)
+            if ep_reward > best_reward:
+                best_reward = ep_reward
+                agent.save(output_model_path)
+                logger.info(f"  >>> Best DQN model saved at Episode {ep} (Reward: {best_reward:.1f})")
+
+    finally:
+        env.close()
+
+    logger.info(f"DQN training complete. Best Reward: {best_reward:.1f}")
+    return history
+
+
+def main():
+    """Execute training for both Q-Learning and DQN agents and save metrics log."""
+    os.makedirs("results", exist_ok=True)
+    os.makedirs("models/saved_models", exist_ok=True)
+
+    log_file = "results/training_log.csv"
+
+    # 1. Train Q-Learning
+    ql_history = train_q_learning(
+        episodes=40,
+        sim_max_time=1000,
+        seed=42,
+        output_model_path="models/saved_models/q_learning_trained.npz",
+    )
+
+    # 2. Train DQN
+    dqn_history = train_dqn(
+        episodes=40,
+        sim_max_time=1000,
+        seed=42,
+        replay_start_size=500,
+        batch_size=64,
+        output_model_path="models/saved_models/dqn_trained.pt",
+    )
+
+    # 3. Save combined training log
+    all_records = ql_history + dqn_history
+    fieldnames = [
+        "agent",
+        "episode",
+        "cumulative_reward",
+        "avg_waiting_time",
+        "avg_loss",
+        "epsilon",
+        "throughput",
+        "duration_sec",
+    ]
+
+    with open(log_file, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(all_records)
+
+    logger.info(f"Successfully saved {len(all_records)} training log entries to {log_file}")
+
+
+if __name__ == "__main__":
+    main()
