@@ -22,27 +22,27 @@ from controllers.base_controller import BaseTrafficController
 class MaxPressureController(BaseTrafficController):
     """Adaptive Max-Pressure Traffic Signal Controller with PCU-weighted queues."""
 
-    # Incoming & Outgoing lane topology for each green phase
+    # Incoming & Outgoing lane topology for each green phase in asymmetric 4x4 (NS) and 2x2 (EW)
     PHASE_INCOMING_LANES: Dict[int, List[str]] = {
-        0: ["N2J0_0", "N2J0_1", "S2J0_0", "S2J0_1"],  # NS-Straight
-        1: ["N2J0_2", "S2J0_2"],                      # NS-Left
-        2: ["E2J0_0", "E2J0_1", "W2J0_0", "W2J0_1"],  # EW-Straight
-        3: ["E2J0_2", "W2J0_2"],                      # EW-Left
+        0: ["N2J0_0", "N2J0_1", "N2J0_2", "S2J0_0", "S2J0_1", "S2J0_2"],  # NS-Straight + Right
+        1: ["N2J0_3", "S2J0_3"],                                          # NS-Left
+        2: ["E2J0_0", "W2J0_0"],                                          # EW-Straight + Right
+        3: ["E2J0_1", "W2J0_1"],                                          # EW-Left
     }
 
     PHASE_OUTGOING_LANES: Dict[int, List[str]] = {
-        0: ["J02S_0", "J02S_1", "J02N_0", "J02N_1", "J02W_0", "J02E_0"],
+        0: ["J02S_0", "J02S_1", "J02S_2", "J02N_0", "J02N_1", "J02N_2", "J02W_0", "J02E_0"],
         1: ["J02E_1", "J02W_1"],
-        2: ["J02W_0", "J02W_1", "J02E_0", "J02E_1", "J02N_0", "J02S_0"],
-        3: ["J02S_1", "J02N_1"],
+        2: ["J02W_0", "J02E_0", "J02N_0", "J02S_0"],
+        3: ["J02S_2", "J02N_2"],
     }
 
     # Ordering of 12 incoming lanes in observation vector (indices 0..11)
     ORDERED_INCOMING_LANES: List[str] = [
-        "N2J0_0", "N2J0_1", "N2J0_2",
-        "S2J0_0", "S2J0_1", "S2J0_2",
-        "E2J0_0", "E2J0_1", "E2J0_2",
-        "W2J0_0", "W2J0_1", "W2J0_2",
+        "N2J0_0", "N2J0_1", "N2J0_2", "N2J0_3",
+        "S2J0_0", "S2J0_1", "S2J0_2", "S2J0_3",
+        "E2J0_0", "E2J0_1",
+        "W2J0_0", "W2J0_1",
     ]
 
     def __init__(

@@ -1,6 +1,6 @@
 # Internal team communications & agent directives
 .messages/
-AGENTS.md
+.agents/
 
 # Byte-compiled / optimized / DLL files
 **/__pycache__/

@@ -39,6 +39,39 @@ logging.basicConfig(
 logger = logging.getLogger("TrainAgents")
 
 
+def update_training_log(records: List[Dict[str, Any]], log_file: str = "results/training_log.csv") -> None:
+    """Save or merge agent training history into results/training_log.csv."""
+    os.makedirs(os.path.dirname(os.path.abspath(log_file)), exist_ok=True)
+    fieldnames = [
+        "agent",
+        "episode",
+        "cumulative_reward",
+        "avg_waiting_time",
+        "avg_loss",
+        "epsilon",
+        "throughput",
+        "duration_sec",
+    ]
+    existing: List[Dict[str, Any]] = []
+    if os.path.exists(log_file):
+        try:
+            with open(log_file, "r", encoding="utf-8") as f:
+                reader = csv.DictReader(f)
+                agent_names = {r["agent"] for r in records}
+                for row in reader:
+                    if row.get("agent") not in agent_names:
+                        existing.append(row)
+        except Exception:
+            existing = []
+
+    combined = existing + records
+    with open(log_file, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(combined)
+    logger.info(f"Updated training log ({len(combined)} total records) at {log_file}")
+
+
 def train_q_learning(
     episodes: int = 40,
     sim_max_time: int = 1000,
@@ -147,6 +180,7 @@ def train_q_learning(
     finally:
         env.close()
 
+    update_training_log(history)
     logger.info(f"Q-Learning training complete. Best Reward: {best_reward:.1f}")
     return history
 
@@ -157,6 +191,7 @@ def train_dqn(
     seed: int = 42,
     replay_start_size: int = 500,
     batch_size: int = 64,
+    target_update_episodes: int = 5,
     output_model_path: str = "models/saved_models/dqn_trained.pt",
 ) -> List[Dict[str, Any]]:
     """Train Deep Q-Network agent on scenario_medium.
@@ -198,7 +233,8 @@ def train_dqn(
         buffer_capacity=20000,
         batch_size=batch_size,
         replay_start_size=replay_start_size,
-        target_update_freq=500,
+        target_update_freq=None,  # Periodic episodic synchronization used
+        grad_clip_norm=1.0,
         epsilon=1.0,
         epsilon_min=0.05,
         epsilon_decay=0.9995,
@@ -264,6 +300,11 @@ def train_dqn(
                 f"Time: {elapsed:4.1f}s"
             )
 
+            # Synchronize target network periodically every target_update_episodes
+            if ep % target_update_episodes == 0:
+                agent.update_target_network()
+                logger.info(f"  >>> Target Network synchronized at Episode {ep}")
+
             # Checkpoint best model (highest cumulative reward)
             if ep_reward > best_reward:
                 best_reward = ep_reward
@@ -273,6 +314,7 @@ def train_dqn(
     finally:
         env.close()
 
+    update_training_log(history)
     logger.info(f"DQN training complete. Best Reward: {best_reward:.1f}")
     return history
 

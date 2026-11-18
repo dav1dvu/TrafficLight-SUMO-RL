@@ -63,7 +63,7 @@ def create_controller(algo_name: str, seed: int):
     """Instantiate and load the requested controller with frozen evaluation weights."""
     if algo_name == "Fixed-Time":
         return FixedTimeController(
-            phase_durations={0: 30.0, 1: 20.0, 2: 30.0, 3: 20.0},
+            phase_durations={0: 40.0, 1: 15.0, 2: 25.0, 3: 15.0},
             default_delta_time=5.0,
         )
     elif algo_name == "Max-Pressure":
@@ -123,7 +123,11 @@ def run_single_simulation(
     
     # Cumulative emissions
     total_co2_mg = 0.0
+    total_co2_moto_mg = 0.0
+    total_co2_car_mg = 0.0
     total_fuel_ml = 0.0
+    total_fuel_moto_ml = 0.0
+    total_fuel_car_ml = 0.0
 
     # Directional waiting times for fairness
     dir_wait_north = 0.0
@@ -134,7 +138,7 @@ def run_single_simulation(
     # Vehicle-level trip metrics: vid -> {depart, last_seen, accum_wait}
     vehicle_records: Dict[str, Dict[str, float]] = {}
 
-    # Dynamics for Figure 3
+    # Dynamics for Figure 3 and 7
     dynamics_records: List[Dict[str, Any]] = []
 
     step_dt = 5.0
@@ -157,16 +161,25 @@ def run_single_simulation(
 
             # Accumulate emissions over step duration
             co2_inst = float(info.get("co2_emission_mg", 0.0))
+            co2_moto_inst = float(info.get("co2_motorcycle_mg", 0.0))
+            co2_car_inst = float(info.get("co2_car_mg", 0.0))
             fuel_inst = float(info.get("fuel_consumption_ml", 0.0))
-            total_co2_mg += co2_inst * step_dt
-            total_fuel_ml += fuel_inst * step_dt
+            fuel_moto_inst = float(info.get("fuel_motorcycle_ml", 0.0))
+            fuel_car_inst = float(info.get("fuel_car_ml", 0.0))
 
-            # Directional waiting times
+            total_co2_mg += co2_inst * step_dt
+            total_co2_moto_mg += co2_moto_inst * step_dt
+            total_co2_car_mg += co2_car_inst * step_dt
+            total_fuel_ml += fuel_inst * step_dt
+            total_fuel_moto_ml += fuel_moto_inst * step_dt
+            total_fuel_car_ml += fuel_car_inst * step_dt
+
+            # Directional waiting times on 12 incoming lanes (4 NS, 4 SN, 2 EW, 2 WE)
             lw = info.get("lane_waiting_times", {})
-            wn = sum(lw.get(l, 0.0) for l in ["N2J0_0", "N2J0_1", "N2J0_2"])
-            ws = sum(lw.get(l, 0.0) for l in ["S2J0_0", "S2J0_1", "S2J0_2"])
-            we = sum(lw.get(l, 0.0) for l in ["E2J0_0", "E2J0_1", "E2J0_2"])
-            ww = sum(lw.get(l, 0.0) for l in ["W2J0_0", "W2J0_1", "W2J0_2"])
+            wn = sum(lw.get(l, 0.0) for l in ["N2J0_0", "N2J0_1", "N2J0_2", "N2J0_3"])
+            ws = sum(lw.get(l, 0.0) for l in ["S2J0_0", "S2J0_1", "S2J0_2", "S2J0_3"])
+            we = sum(lw.get(l, 0.0) for l in ["E2J0_0", "E2J0_1"])
+            ww = sum(lw.get(l, 0.0) for l in ["W2J0_0", "W2J0_1"])
 
             dir_wait_north += wn * step_dt
             dir_wait_south += ws * step_dt
@@ -201,6 +214,10 @@ def run_single_simulation(
                     "total_waiting_time": round(info.get("total_waiting_time", 0.0), 2),
                     "active_motorcycles": info.get("active_motorcycles", 0),
                     "active_cars": info.get("active_cars", 0),
+                    "co2_motorcycle_mg": round(co2_moto_inst, 2),
+                    "co2_car_mg": round(co2_car_inst, 2),
+                    "fuel_motorcycle_ml": round(fuel_moto_inst, 2),
+                    "fuel_car_ml": round(fuel_car_inst, 2),
                 })
 
             obs = next_obs
@@ -229,6 +246,8 @@ def run_single_simulation(
     peak_queue_pcu = float(np.max(queues_pcu)) if queues_pcu else 0.0
 
     total_co2_g = total_co2_mg / 1000.0  # Convert mg to grams
+    total_co2_moto_g = total_co2_moto_mg / 1000.0
+    total_co2_car_g = total_co2_car_mg / 1000.0
 
     # Directional Fairness Index: standard deviation of waiting times across N, S, E, W
     dir_waits = [dir_wait_north, dir_wait_south, dir_wait_east, dir_wait_west]
@@ -249,7 +268,11 @@ def run_single_simulation(
         "peak_queue_pcu": round(peak_queue_pcu, 2),
         "throughput_veh_h": round(throughput_veh_h, 2),
         "total_co2_g": round(total_co2_g, 2),
+        "co2_motorcycle_g": round(total_co2_moto_g, 2),
+        "co2_car_g": round(total_co2_car_g, 2),
         "total_fuel_ml": round(total_fuel_ml, 2),
+        "fuel_motorcycle_ml": round(total_fuel_moto_ml, 2),
+        "fuel_car_ml": round(total_fuel_car_ml, 2),
         "fairness_index_s": round(fairness_index_s, 2),
         "completed_trips": completed_trips,
         "collisions": int(info.get("collisions", 0)),
@@ -296,7 +319,11 @@ def run_benchmark_matrix(
         "peak_queue_pcu",
         "throughput_veh_h",
         "total_co2_g",
+        "co2_motorcycle_g",
+        "co2_car_g",
         "total_fuel_ml",
+        "fuel_motorcycle_ml",
+        "fuel_car_ml",
         "fairness_index_s",
         "completed_trips",
         "collisions",
@@ -366,7 +393,11 @@ def run_benchmark_matrix(
         "peak_queue_pcu",
         "throughput_veh_h",
         "total_co2_g",
+        "co2_motorcycle_g",
+        "co2_car_g",
         "total_fuel_ml",
+        "fuel_motorcycle_ml",
+        "fuel_car_ml",
         "fairness_index_s",
     ]
 

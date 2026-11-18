@@ -42,14 +42,14 @@ def dummy_info() -> dict:
         "active_motorcycles": 14,
         "active_cars": 6,
         "lane_queues": {
-            "N2J0_0": 2, "N2J0_1": 3, "N2J0_2": 1,
-            "S2J0_0": 1, "S2J0_1": 2, "S2J0_2": 0,
-            "E2J0_0": 4, "E2J0_1": 3, "E2J0_2": 2,
-            "W2J0_0": 1, "W2J0_1": 1, "W2J0_2": 1,
+            "N2J0_0": 2, "N2J0_1": 3, "N2J0_2": 1, "N2J0_3": 1,
+            "S2J0_0": 1, "S2J0_1": 2, "S2J0_2": 0, "S2J0_3": 1,
+            "E2J0_0": 4, "E2J0_1": 3,
+            "W2J0_0": 1, "W2J0_1": 1,
         },
         "outflow_lane_counts": {
-            "J02N_0": 1, "J02N_1": 0,
-            "J02S_0": 2, "J02S_1": 1,
+            "J02N_0": 1, "J02N_1": 0, "J02N_2": 0, "J02N_3": 0,
+            "J02S_0": 2, "J02S_1": 1, "J02S_2": 0, "J02S_3": 0,
             "J02E_0": 0, "J02E_1": 1,
             "J02W_0": 1, "J02W_1": 0,
         },
@@ -74,6 +74,32 @@ def test_controllers_initialization_and_actions(dummy_obs, dummy_info):
         action = ctrl.act(dummy_obs, dummy_info)
         assert isinstance(action, (int, np.integer)), f"{ctrl.__class__.__name__} action is not an integer"
         assert action in [0, 1, 2, 3], f"{ctrl.__class__.__name__} returned invalid action {action}"
+
+
+def test_fixed_time_webster_default_durations():
+    """Verify FixedTimeController default phase durations comply with Webster splits."""
+    ctrl = FixedTimeController()
+    assert ctrl.phase_durations[0] == 40.0
+    assert ctrl.phase_durations[1] == 15.0
+    assert ctrl.phase_durations[2] == 25.0
+    assert ctrl.phase_durations[3] == 15.0
+    assert sum(ctrl.phase_durations.values()) == 95.0
+
+
+def test_max_pressure_topology_links():
+    """Verify MaxPressureController lane topology reflects 16 links correctly."""
+    ctrl = MaxPressureController()
+    assert ctrl.PHASE_INCOMING_LANES[0] == ["N2J0_0", "N2J0_1", "N2J0_2", "S2J0_0", "S2J0_1", "S2J0_2"]
+    assert ctrl.PHASE_OUTGOING_LANES[0] == ["J02S_0", "J02S_1", "J02S_2", "J02N_0", "J02N_1", "J02N_2", "J02W_0", "J02E_0"]
+    assert ctrl.PHASE_INCOMING_LANES[1] == ["N2J0_3", "S2J0_3"]
+    assert ctrl.PHASE_OUTGOING_LANES[1] == ["J02E_1", "J02W_1"]
+    assert ctrl.PHASE_INCOMING_LANES[2] == ["E2J0_0", "W2J0_0"]
+    assert ctrl.PHASE_OUTGOING_LANES[2] == ["J02W_0", "J02E_0", "J02N_0", "J02S_0"]
+    assert ctrl.PHASE_INCOMING_LANES[3] == ["E2J0_1", "W2J0_1"]
+    assert ctrl.PHASE_OUTGOING_LANES[3] == ["J02S_2", "J02N_2"]
+    assert ctrl.min_green == 10.0
+    assert ctrl.motorcycle_pcu == 0.25
+    assert ctrl.car_pcu == 1.0
 
 
 def test_fixed_time_phase_progression():
@@ -117,7 +143,7 @@ def test_max_pressure_logic_and_min_green(dummy_obs):
     # Step 1: at t=0, starts at action 0
     info_0 = {
         "step_time": 0.0,
-        "lane_queues": {"N2J0_0": 0, "N2J0_1": 0, "S2J0_0": 0, "S2J0_1": 0, "E2J0_0": 20, "E2J0_1": 20},
+        "lane_queues": {"N2J0_0": 0, "N2J0_1": 0, "N2J0_2": 0, "S2J0_0": 0, "S2J0_1": 0, "S2J0_2": 0, "E2J0_0": 20, "W2J0_0": 20},
         "outflow_lane_counts": {},
         "active_motorcycles": 10,
         "active_cars": 10,
@@ -129,7 +155,7 @@ def test_max_pressure_logic_and_min_green(dummy_obs):
     # controller must hold action 0
     info_1 = {
         "step_time": 5.0,
-        "lane_queues": {"N2J0_0": 0, "N2J0_1": 0, "S2J0_0": 0, "S2J0_1": 0, "E2J0_0": 25, "E2J0_1": 25},
+        "lane_queues": {"N2J0_0": 0, "N2J0_1": 0, "N2J0_2": 0, "S2J0_0": 0, "S2J0_1": 0, "S2J0_2": 0, "E2J0_0": 25, "W2J0_0": 25},
         "outflow_lane_counts": {},
         "active_motorcycles": 10,
         "active_cars": 10,
@@ -140,7 +166,7 @@ def test_max_pressure_logic_and_min_green(dummy_obs):
     # Step 3: at t=12s (elapsed 12s >= min_green 10s), should switch to phase 2 (EW-Straight)
     info_2 = {
         "step_time": 12.0,
-        "lane_queues": {"N2J0_0": 0, "N2J0_1": 0, "S2J0_0": 0, "S2J0_1": 0, "E2J0_0": 25, "E2J0_1": 25},
+        "lane_queues": {"N2J0_0": 0, "N2J0_1": 0, "N2J0_2": 0, "S2J0_0": 0, "S2J0_1": 0, "S2J0_2": 0, "E2J0_0": 25, "W2J0_0": 25},
         "outflow_lane_counts": {},
         "active_motorcycles": 10,
         "active_cars": 10,

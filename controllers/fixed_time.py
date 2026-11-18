@@ -1,11 +1,12 @@
 """Fixed-Time Traffic Signal Controller.
 
 Implements baseline cyclic fixed-time control switching sequentially
-through 4 green phases with predetermined durations:
-  - Phase 0 (NS-Straight): 30s
-  - Phase 1 (NS-Left): 20s
-  - Phase 2 (EW-Straight): 30s
-  - Phase 3 (EW-Left): 20s
+through 4 green phases with Webster-optimized durations for asymmetric J0:
+  - Phase 0 (NS-Straight - Links 0..3 & 8..11): 40.0s
+  - Phase 1 (NS-Left - Links 4 & 12): 15.0s
+  - Phase 2 (EW-Straight - Links 5, 6 & 13, 14): 25.0s
+  - Phase 3 (EW-Left - Links 7 & 15): 15.0s
+Total green cycle: 95.0s (+ 12.0s yellow safety clearance = 107.0s cycle).
 
 Yellow safety clearance (3s) is automatically handled by SumoIntersectionEnv.
 Complies with python-pro and ml-engineer design standards.
@@ -25,10 +26,10 @@ class FixedTimeController(BaseTrafficController):
     """Cyclic Fixed-Time Traffic Signal Controller."""
 
     DEFAULT_PHASE_DURATIONS: Dict[int, float] = {
-        0: 30.0,  # NS-Straight Green
-        1: 20.0,  # NS-Left Turn Green
-        2: 30.0,  # EW-Straight Green
-        3: 20.0,  # EW-Left Turn Green
+        0: 40.0,  # NS-Straight Green (Links 0..3 & 8..11) - Major axis (4x4 lanes)
+        1: 15.0,  # NS-Left Turn Green (Links 4 & 12) - Major axis protected left
+        2: 25.0,  # EW-Straight Green (Links 5, 6 & 13, 14) - Minor axis (2x2 lanes)
+        3: 15.0,  # EW-Left Turn Green (Links 7 & 15) - Minor axis protected left
     }
 
     def __init__(

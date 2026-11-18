@@ -37,18 +37,25 @@ def compute_cohens_d(group1: np.ndarray, group2: np.ndarray) -> float:
 
 
 def perform_statistical_tests(raw_df: pd.DataFrame) -> Dict[str, Any]:
-    """Execute ANOVA and t-tests across all scenarios and algorithms."""
+    """Execute ANOVA, Paired Student t-tests, and 95% Confidence Intervals."""
     scenarios = ["low", "medium", "peak", "asym", "burst"]
     algos = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
-    metrics_to_test = ["avg_waiting_time_s", "avg_delay_s", "mean_queue_veh", "throughput_veh_h"]
+    metrics_to_test = [
+        "avg_waiting_time_s",
+        "avg_delay_s",
+        "mean_queue_veh",
+        "throughput_veh_h",
+        "total_co2_g",
+    ]
 
     test_results: Dict[str, Any] = {
         "anova_by_scenario": {},
-        "ttest_vs_fixed_time": {},
+        "paired_ttest_vs_fixed_time": {},
+        "confidence_intervals_95": {},
         "overall_summary": {},
     }
 
-    # 1. ANOVA per scenario
+    # 1. One-way ANOVA per scenario across 4 algorithms
     for sc in scenarios:
         sc_df = raw_df[raw_df["scenario"] == sc]
         test_results["anova_by_scenario"][sc] = {}
@@ -59,28 +66,30 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> Dict[str, Any]:
             test_results["anova_by_scenario"][sc][m] = {
                 "f_stat": round(float(f_stat), 4),
                 "p_value": float(p_val),
+                "p_value_scientific": f"{p_val:.4e}",
                 "significant_005": bool(p_val < 0.05),
                 "significant_001": bool(p_val < 0.001),
             }
 
-    # 2. t-tests vs Fixed-Time baseline
+    # 2. Paired Student t-test vs Fixed-Time baseline (matched by random seeds)
     for sc in scenarios:
         sc_df = raw_df[raw_df["scenario"] == sc]
-        ft_data = sc_df[sc_df["algorithm"] == "Fixed-Time"]
-        test_results["ttest_vs_fixed_time"][sc] = {}
+        ft_data = sc_df[sc_df["algorithm"] == "Fixed-Time"].sort_values("seed")
+        test_results["paired_ttest_vs_fixed_time"][sc] = {}
 
         for competitor in ["Max-Pressure", "Q-Learning", "DQN"]:
-            comp_data = sc_df[sc_df["algorithm"] == competitor]
-            test_results["ttest_vs_fixed_time"][sc][competitor] = {}
+            comp_data = sc_df[sc_df["algorithm"] == competitor].sort_values("seed")
+            test_results["paired_ttest_vs_fixed_time"][sc][competitor] = {}
 
             for m in metrics_to_test:
                 ft_vals = ft_data[m].values
                 comp_vals = comp_data[m].values
 
-                t_stat, p_val = stats.ttest_ind(comp_vals, ft_vals, equal_var=False)
+                # Paired t-test
+                t_stat, p_val = stats.ttest_rel(comp_vals, ft_vals)
                 d = compute_cohens_d(comp_vals, ft_vals)
 
-                # Improvement percentage (lower is better for wait/delay/queue, higher for throughput)
+                # Improvement percentage (lower is better for wait/delay/queue/CO2, higher for throughput)
                 ft_mean = float(np.mean(ft_vals))
                 comp_mean = float(np.mean(comp_vals))
                 if m == "throughput_veh_h":
@@ -88,12 +97,39 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> Dict[str, Any]:
                 else:
                     pct_change = ((ft_mean - comp_mean) / max(ft_mean, 1e-5)) * 100.0
 
-                test_results["ttest_vs_fixed_time"][sc][competitor][m] = {
+                test_results["paired_ttest_vs_fixed_time"][sc][competitor][m] = {
                     "t_stat": round(float(t_stat), 4),
                     "p_value": float(p_val),
+                    "p_value_scientific": f"{p_val:.4e}",
                     "cohens_d": round(float(d), 3),
                     "improvement_pct": round(float(pct_change), 2),
                     "significant_005": bool(p_val < 0.05),
+                    "significant_001": bool(p_val < 0.001),
+                }
+
+    # 3. 95% Confidence Intervals (CI 95%) for each (scenario, algorithm)
+    for sc in scenarios:
+        test_results["confidence_intervals_95"][sc] = {}
+        sc_df = raw_df[raw_df["scenario"] == sc]
+        for algo in algos:
+            test_results["confidence_intervals_95"][sc][algo] = {}
+            sub = sc_df[sc_df["algorithm"] == algo]
+            for m in metrics_to_test:
+                vals = sub[m].values
+                n = len(vals)
+                mean = float(np.mean(vals))
+                std = float(np.std(vals, ddof=1)) if n > 1 else 0.0
+                se = std / math.sqrt(n) if n > 1 else 0.0
+                t_crit = float(stats.t.ppf(0.975, df=n - 1)) if n > 1 else 1.96
+                ci_margin = t_crit * se
+                test_results["confidence_intervals_95"][sc][algo][m] = {
+                    "mean": round(mean, 2),
+                    "std": round(std, 2),
+                    "se": round(se, 3),
+                    "ci_margin": round(ci_margin, 2),
+                    "ci_95_lower": round(mean - ci_margin, 2),
+                    "ci_95_upper": round(mean + ci_margin, 2),
+                    "ci_display": f"[{mean - ci_margin:.2f}, {mean + ci_margin:.2f}]",
                 }
 
     return test_results
@@ -249,6 +285,136 @@ def generate_latex_table(summary_df: pd.DataFrame) -> str:
     return "\n".join(latex)
 
 
+def generate_statistical_report_md(test_results: Dict[str, Any]) -> str:
+    """Produce detailed academic Markdown report on hypothesis testing and CI 95%."""
+    scenarios = ["low", "medium", "peak", "asym", "burst"]
+    sc_display = {
+        "low": "S1: Low Flow (565 veh/h)",
+        "medium": "S2: Medium Flow (1,394 veh/h)",
+        "peak": "S3: Peak Congested (2,450 veh/h)",
+        "asym": "S4: Asymmetric (80% N-S)",
+        "burst": "S5: Wave Burst (3,000 veh/h)",
+    }
+
+    lines = [
+        "# BÁO CÁO KIỂM ĐỊNH Ý NGHĨA THỐNG KÊ (STATISTICAL SIGNIFICANCE REPORT)",
+        "",
+        "> **Tiêu chuẩn học thuật**: Paired Student's t-test (ghép cặp 5 random seeds [42, 101, 202, 303, 404]), One-Way ANOVA across 4 controllers, và 95% Confidence Intervals (Student-t distribution $df=4$).",
+        "",
+        "---",
+        "",
+        "## 1. Kết Quả One-Way ANOVA (F-Statistic & P-Value)",
+        "",
+        "| Kịch Bản | Chỉ Số (Metric) | F-Statistic | P-Value | Ý Nghĩa Thống Kê ($p < 0.001$) |",
+        "| :--- | :--- | :---: | :---: | :---: |",
+    ]
+
+    metrics_labels = {
+        "avg_waiting_time_s": "Waiting Time (s)",
+        "avg_delay_s": "Trip Delay (s)",
+        "mean_queue_veh": "Mean Queue (veh)",
+        "throughput_veh_h": "Throughput (veh/h)",
+        "total_co2_g": "CO2 Emissions (g)",
+    }
+
+    for sc in scenarios:
+        sc_name = sc_display[sc]
+        anova_sc = test_results.get("anova_by_scenario", {}).get(sc, {})
+        for m, m_lbl in metrics_labels.items():
+            res = anova_sc.get(m, {})
+            f_stat = res.get("f_stat", 0.0)
+            p_val_sci = res.get("p_value_scientific", "N/A")
+            sig_001 = "**PASSED (p < 0.001)**" if res.get("significant_001", False) else "p >= 0.001"
+            lines.append(f"| {sc_name} | {m_lbl} | {f_stat:.2f} | {p_val_sci} | {sig_001} |")
+
+    lines.extend([
+        "",
+        "---",
+        "",
+        "## 2. Kết Quả Paired Student's t-test (Đối Chứng vs Fixed-Time Webster)",
+        "",
+        "### A. DQN vs Fixed-Time",
+        "",
+        "| Kịch Bản | Chỉ Số | Mean Diff (%) | t-Statistic | P-Value | Cohen's d | Ý Nghĩa ($p < 0.05$) |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+    ])
+
+    for sc in scenarios:
+        sc_name = sc_display[sc]
+        dqn_res = test_results.get("paired_ttest_vs_fixed_time", {}).get(sc, {}).get("DQN", {})
+        for m, m_lbl in metrics_labels.items():
+            r = dqn_res.get(m, {})
+            pct = r.get("improvement_pct", 0.0)
+            t_s = r.get("t_stat", 0.0)
+            p_sci = r.get("p_value_scientific", "N/A")
+            d = r.get("cohens_d", 0.0)
+            sig = "**Significant (p < 0.05)**" if r.get("significant_005", False) else "Not significant"
+            lines.append(f"| {sc_name} | {m_lbl} | {pct:+.1f}% | {t_s:.2f} | {p_sci} | {d:.2f} | {sig} |")
+
+    lines.extend([
+        "",
+        "### B. Max-Pressure vs Fixed-Time",
+        "",
+        "| Kịch Bản | Chỉ Số | Mean Diff (%) | t-Statistic | P-Value | Cohen's d | Ý Nghĩa ($p < 0.05$) |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+    ])
+
+    for sc in scenarios:
+        sc_name = sc_display[sc]
+        mp_res = test_results.get("paired_ttest_vs_fixed_time", {}).get(sc, {}).get("Max-Pressure", {})
+        for m, m_lbl in metrics_labels.items():
+            r = mp_res.get(m, {})
+            pct = r.get("improvement_pct", 0.0)
+            t_s = r.get("t_stat", 0.0)
+            p_sci = r.get("p_value_scientific", "N/A")
+            d = r.get("cohens_d", 0.0)
+            sig = "**Significant (p < 0.05)**" if r.get("significant_005", False) else "Not significant"
+            lines.append(f"| {sc_name} | {m_lbl} | {pct:+.1f}% | {t_s:.2f} | {p_sci} | {d:.2f} | {sig} |")
+
+    lines.extend([
+        "",
+        "---",
+        "",
+        "## 3. Khoảng Tin Cậy 95% Confidence Intervals (CI 95%)",
+        "",
+        "### A. Thời Gian Chờ Trung Bình (Average Waiting Time - s)",
+        "",
+        "| Kịch Bản | Fixed-Time (CI 95%) | Max-Pressure (CI 95%) | Q-Learning (CI 95%) | DQN (CI 95%) |",
+        "| :--- | :---: | :---: | :---: | :---: |",
+    ])
+
+    ci_dict = test_results.get("confidence_intervals_95", {})
+    for sc in scenarios:
+        sc_name = sc_display[sc]
+        row_ci = []
+        for algo in ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]:
+            ci_val = ci_dict.get(sc, {}).get(algo, {}).get("avg_waiting_time_s", {})
+            m = ci_val.get("mean", 0.0)
+            margin = ci_val.get("ci_margin", 0.0)
+            row_ci.append(f"{m:.2f} ± {margin:.2f}")
+        lines.append(f"| {sc_name} | {row_ci[0]} | {row_ci[1]} | {row_ci[2]} | **{row_ci[3]}** |")
+
+    lines.extend([
+        "",
+        "### B. Tổng Lượng Phát Thải CO2 (Total CO2 Emissions - kg)",
+        "",
+        "| Kịch Bản | Fixed-Time (CI 95%) | Max-Pressure (CI 95%) | Q-Learning (CI 95%) | DQN (CI 95%) |",
+        "| :--- | :---: | :---: | :---: | :---: |",
+    ])
+
+    for sc in scenarios:
+        sc_name = sc_display[sc]
+        row_ci = []
+        for algo in ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]:
+            ci_val = ci_dict.get(sc, {}).get(algo, {}).get("total_co2_g", {})
+            m = ci_val.get("mean", 0.0) / 1000.0  # kg
+            margin = ci_val.get("ci_margin", 0.0) / 1000.0
+            row_ci.append(f"{m:.2f} ± {margin:.2f}")
+        lines.append(f"| {sc_name} | {row_ci[0]} | {row_ci[1]} | {row_ci[2]} | **{row_ci[3]}** |")
+
+    return "\n".join(lines)
+
+
 def main():
     raw_path = os.path.join(RESULTS_DIR, "raw_benchmark_metrics.csv")
     summary_path = os.path.join(RESULTS_DIR, "benchmark_summary.csv")
@@ -267,14 +433,21 @@ def main():
         json.dump(test_results, f, indent=2)
     print(f"[Export] Saved statistical test results to {json_path}")
 
-    # 2. Markdown Summary Table
+    # 2. Statistical Report Markdown
+    stat_report = generate_statistical_report_md(test_results)
+    report_path = os.path.join(RESULTS_DIR, "statistical_test_report.md")
+    with open(report_path, "w", encoding="utf-8") as f:
+        f.write(stat_report)
+    print(f"[Export] Saved statistical report to {report_path}")
+
+    # 3. Markdown Summary Table
     md_content = generate_markdown_summary_table(summary_df, test_results)
     md_path = os.path.join(RESULTS_DIR, "summary_table.md")
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(md_content)
     print(f"[Export] Saved markdown summary to {md_path}")
 
-    # 3. LaTeX Table
+    # 4. LaTeX Table
     tex_content = generate_latex_table(summary_df)
     tex_path = os.path.join(RESULTS_DIR, "summary_table.tex")
     with open(tex_path, "w", encoding="utf-8") as f:

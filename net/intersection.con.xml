@@ -1,25 +1,25 @@
 <connections xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/connections_file.xsd">
-    <!-- North incoming (N2J0) -->
-    <connection from="N2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Right -->
-    <connection from="N2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Straight right lane -->
-    <connection from="N2J0" to="J02S" fromLane="1" toLane="1"/> <!-- Straight center lane -->
-    <connection from="N2J0" to="J02E" fromLane="2" toLane="1"/> <!-- Left -->
+    <!-- North (N2J0: 4 lanes) -->
+    <connection from="N2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Right to West lane 0 -->
+    <connection from="N2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Straight to South lane 0 -->
+    <connection from="N2J0" to="J02S" fromLane="1" toLane="1"/> <!-- Straight to South lane 1 -->
+    <connection from="N2J0" to="J02S" fromLane="2" toLane="2"/> <!-- Straight to South lane 2 -->
+    <connection from="N2J0" to="J02E" fromLane="3" toLane="1"/> <!-- Left to East lane 1 -->
 
-    <!-- South incoming (S2J0) -->
-    <connection from="S2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Right -->
-    <connection from="S2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Straight right lane -->
-    <connection from="S2J0" to="J02N" fromLane="1" toLane="1"/> <!-- Straight center lane -->
-    <connection from="S2J0" to="J02W" fromLane="2" toLane="1"/> <!-- Left -->
+    <!-- South (S2J0: 4 lanes) -->
+    <connection from="S2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Right to East lane 0 -->
+    <connection from="S2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Straight to North lane 0 -->
+    <connection from="S2J0" to="J02N" fromLane="1" toLane="1"/> <!-- Straight to North lane 1 -->
+    <connection from="S2J0" to="J02N" fromLane="2" toLane="2"/> <!-- Straight to North lane 2 -->
+    <connection from="S2J0" to="J02W" fromLane="3" toLane="1"/> <!-- Left to West lane 1 -->
 
-    <!-- East incoming (E2J0) -->
-    <connection from="E2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Right -->
-    <connection from="E2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Straight right lane -->
-    <connection from="E2J0" to="J02W" fromLane="1" toLane="1"/> <!-- Straight center lane -->
-    <connection from="E2J0" to="J02S" fromLane="2" toLane="1"/> <!-- Left -->
+    <!-- East (E2J0: 2 lanes) -->
+    <connection from="E2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Right to North lane 0 -->
+    <connection from="E2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Straight to West lane 0 -->
+    <connection from="E2J0" to="J02S" fromLane="1" toLane="2"/> <!-- Left to South lane 2 (làn trong sát dải phân cách) -->
 
-    <!-- West incoming (W2J0) -->
-    <connection from="W2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Right -->
-    <connection from="W2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Straight right lane -->
-    <connection from="W2J0" to="J02E" fromLane="1" toLane="1"/> <!-- Straight center lane -->
-    <connection from="W2J0" to="J02N" fromLane="2" toLane="1"/> <!-- Left -->
+    <!-- West (W2J0: 2 lanes) -->
+    <connection from="W2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Right to South lane 0 -->
+    <connection from="W2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Straight to East lane 0 -->
+    <connection from="W2J0" to="J02N" fromLane="1" toLane="2"/> <!-- Left to North lane 2 (làn trong sát dải phân cách) -->
 </connections>

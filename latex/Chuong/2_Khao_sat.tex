@@ -19,7 +19,7 @@ Trong đó $L$ là tổng thời gian hao phí trong toàn chu kỳ (bao gồm t
     \label{eq:webster_split}
 \end{equation}
 
-Ưu điểm nổi bật của phương pháp Fixed-Time là tính đơn giản, chi phí triển khai thấp do không đòi hỏi các hệ thống cảm biến đo đếm xe thời gian thực. Tuy nhiên, nhược điểm chí mạng của phương pháp này là tính thụ động. Khi lưu lượng giao thông thực tế biến động khác xa so với số liệu thiết kế, hệ thống không thể tự điều chỉnh, dẫn đến hiện tượng lãng phí đèn xanh ở các hướng vắng xe và gây tắc nghẽn kéo dài tại các hướng đông xe.
+Ưu điểm nổi bật của phương pháp Fixed-Time là tính đơn giản, chi phí triển khai thấp do không đòi hỏi các hệ thống cảm biến đo đếm xe thời gian thực. Tuy nhiên, hạn chế lớn nhất của phương pháp này là tính thụ động. Khi lưu lượng giao thông thực tế biến động khác xa so với số liệu thiết kế, hệ thống không thể tự điều chỉnh, dẫn đến hiện tượng lãng phí đèn xanh ở các hướng vắng xe và gây tắc nghẽn kéo dài tại các hướng đông xe.
 
 \subsection{Điều khiển thích nghi và thuật toán Max-Pressure}
 
@@ -55,7 +55,7 @@ Khi áp dụng Tabular Q-Learning vào bài toán đèn giao thông, thách th�
 
 \subsection{Học tăng cường sâu (Deep Reinforcement Learning - DQN)}
 
-Năm 2015, nhóm nghiên cứu Google DeepMind đã tạo nên bước đột phá lớn khi giới thiệu Deep Q-Network (DQN) \cite{mnih2015human}, kết hợp mạng nơ-ron sâu với Q-Learning để giải quyết thành công các bài toán có không gian trạng thái liên tục và phức tạp. DQN sử dụng một mạng nơ-ron có trọng số $\theta$ làm hàm xấp xỉ giá trị $Q(s, a; \theta) \approx Q^*(s, a)$.
+Năm 2015, nhóm nghiên cứu Google DeepMind đã giới thiệu kiến trúc Deep Q-Network (DQN) \cite{mnih2015human}, kết hợp mạng nơ-ron sâu với Q-Learning để giải quyết thành công các bài toán có không gian trạng thái liên tục và phức tạp. DQN sử dụng một mạng nơ-ron có trọng số $\theta$ làm hàm xấp xỉ giá trị $Q(s, a; \theta) \approx Q^*(s, a)$.
 
 Để khắc phục hiện tượng mất ổn định và phân kỳ khi huấn luyện mạng nơ-ron với dữ liệu chuỗi thời gian, DQN giới thiệu hai cơ chế then chốt:
 \begin{enumerate}

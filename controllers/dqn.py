@@ -106,7 +106,8 @@ class DQNController(BaseTrafficController):
         buffer_capacity: int = 20000,
         batch_size: int = 64,
         replay_start_size: Optional[int] = None,
-        target_update_freq: int = 500,
+        target_update_freq: Optional[int] = 500,
+        grad_clip_norm: float = 1.0,
         tau: float = 0.005,
         use_soft_update: bool = False,
         epsilon: float = 1.0,
@@ -151,7 +152,8 @@ class DQNController(BaseTrafficController):
         self.gamma = float(gamma)
         self.batch_size = int(batch_size)
         self.replay_start_size = int(replay_start_size) if replay_start_size is not None else self.batch_size
-        self.target_update_freq = int(target_update_freq)
+        self.target_update_freq = int(target_update_freq) if target_update_freq is not None else None
+        self.grad_clip_norm = float(grad_clip_norm)
         self.tau = float(tau)
         self.use_soft_update = bool(use_soft_update)
         self.epsilon = float(epsilon)
@@ -179,6 +181,10 @@ class DQNController(BaseTrafficController):
         """Reset transient episode variables."""
         # Networks and buffer are preserved across episodes
         pass
+
+    def update_target_network(self) -> None:
+        """Synchronize target network weights with policy network."""
+        self.target_net.load_state_dict(self.policy_net.state_dict())
 
     def act(self, obs: np.ndarray, info: Optional[Dict[str, Any]] = None) -> int:
         """Select action via epsilon-greedy strategy.
@@ -240,7 +246,7 @@ class DQNController(BaseTrafficController):
         self.optimizer.zero_grad()
         loss.backward()
         # Gradient clipping to stabilize training
-        nn.utils.clip_grad_norm_(self.policy_net.parameters(), max_norm=10.0)
+        nn.utils.clip_grad_norm_(self.policy_net.parameters(), max_norm=self.grad_clip_norm)
         self.optimizer.step()
 
         self.total_steps += 1
@@ -250,8 +256,8 @@ class DQNController(BaseTrafficController):
             with torch.no_grad():
                 for param, target_param in zip(self.policy_net.parameters(), self.target_net.parameters()):
                     target_param.data.copy_(self.tau * param.data + (1.0 - self.tau) * target_param.data)
-        elif self.total_steps % self.target_update_freq == 0:
-            self.target_net.load_state_dict(self.policy_net.state_dict())
+        elif self.target_update_freq is not None and self.target_update_freq > 0 and self.total_steps % self.target_update_freq == 0:
+            self.update_target_network()
 
         # 8. Epsilon decay
         if self.training and self.epsilon > self.epsilon_min:

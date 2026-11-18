@@ -1,13 +1,17 @@
 <edges xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/edges_file.xsd">
-    <!-- Inflow edges (3 lanes) -->
-    <edge id="N2J0" from="N" to="J0" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="S2J0" from="S" to="J0" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="E2J0" from="E" to="J0" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="W2J0" from="W" to="J0" numLanes="3" speed="16.67" width="3.2"/>
+    <!-- Major Arterial Inflow edges (4 lanes, length 100m, speed 16.67 m/s, width 3.2m) -->
+    <edge id="N2J0" from="N" to="J0" numLanes="4" speed="16.67" width="3.2"/>
+    <edge id="S2J0" from="S" to="J0" numLanes="4" speed="16.67" width="3.2"/>
 
-    <!-- Outflow edges (2 lanes) -->
-    <edge id="J02N" from="J0" to="N" numLanes="2" speed="16.67" width="3.2"/>
-    <edge id="J02S" from="J0" to="S" numLanes="2" speed="16.67" width="3.2"/>
+    <!-- Minor Collector Inflow edges (2 lanes, length 100m, speed 16.67 m/s, width 3.2m) -->
+    <edge id="E2J0" from="E" to="J0" numLanes="2" speed="16.67" width="3.2"/>
+    <edge id="W2J0" from="W" to="J0" numLanes="2" speed="16.67" width="3.2"/>
+
+    <!-- Major Arterial Outflow edges (4 lanes, length 100m, speed 16.67 m/s, width 3.2m) -->
+    <edge id="J02N" from="J0" to="N" numLanes="4" speed="16.67" width="3.2"/>
+    <edge id="J02S" from="J0" to="S" numLanes="4" speed="16.67" width="3.2"/>
+
+    <!-- Minor Collector Outflow edges (2 lanes, length 100m, speed 16.67 m/s, width 3.2m) -->
     <edge id="J02E" from="J0" to="E" numLanes="2" speed="16.67" width="3.2"/>
     <edge id="J02W" from="J0" to="W" numLanes="2" speed="16.67" width="3.2"/>
 </edges>

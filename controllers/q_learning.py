@@ -103,16 +103,17 @@ class QLearningController(BaseTrafficController):
         """
         if info is not None and "lane_queues" in info and info["lane_queues"]:
             lq = info["lane_queues"]
-            q_north = float(lq.get("N2J0_0", 0) + lq.get("N2J0_1", 0) + lq.get("N2J0_2", 0))
-            q_south = float(lq.get("S2J0_0", 0) + lq.get("S2J0_1", 0) + lq.get("S2J0_2", 0))
-            q_east = float(lq.get("E2J0_0", 0) + lq.get("E2J0_1", 0) + lq.get("E2J0_2", 0))
-            q_west = float(lq.get("W2J0_0", 0) + lq.get("W2J0_1", 0) + lq.get("W2J0_2", 0))
+            q_north = float(lq.get("N2J0_0", 0) + lq.get("N2J0_1", 0) + lq.get("N2J0_2", 0) + lq.get("N2J0_3", 0))
+            q_south = float(lq.get("S2J0_0", 0) + lq.get("S2J0_1", 0) + lq.get("S2J0_2", 0) + lq.get("S2J0_3", 0))
+            q_east = float(lq.get("E2J0_0", 0) + lq.get("E2J0_1", 0))
+            q_west = float(lq.get("W2J0_0", 0) + lq.get("W2J0_1", 0))
         else:
             # Observation indices 0..11 are queues normalized by 25.0
-            q_north = float(np.sum(obs[0:3])) * 25.0
-            q_south = float(np.sum(obs[3:6])) * 25.0
-            q_east = float(np.sum(obs[6:9])) * 25.0
-            q_west = float(np.sum(obs[9:12])) * 25.0
+            # N: 4 lanes (0:4), S: 4 lanes (4:8), E: 2 lanes (8:10), W: 2 lanes (10:12)
+            q_north = float(np.sum(obs[0:4])) * 25.0
+            q_south = float(np.sum(obs[4:8])) * 25.0
+            q_east = float(np.sum(obs[8:10])) * 25.0
+            q_west = float(np.sum(obs[10:12])) * 25.0
 
         # Bin each approach
         b_n = self._bin_queue(q_north)

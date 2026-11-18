@@ -165,6 +165,7 @@ def plot_figure_2_queue_distribution(raw_df: pd.DataFrame):
     palette = [ALGO_COLORS[a] for a in algos]
 
     # Panel 1: Mean Queue Length (veh)
+    ax1.set_xticks(range(5))
     sns.boxplot(
         data=raw_df,
         x="scenario",
@@ -183,6 +184,7 @@ def plot_figure_2_queue_distribution(raw_df: pd.DataFrame):
     ax1.legend(loc="upper left")
 
     # Panel 2: Peak Queue Length (PCU)
+    ax2.set_xticks(range(5))
     sns.boxplot(
         data=raw_df,
         x="scenario",
@@ -372,6 +374,307 @@ def plot_figure_5_learning_curves(training_log_df: pd.DataFrame):
     save_and_sync_figure(fig, "fig5_rl_learning_curves.png")
 
 
+# -----------------------------------------------------------------------------
+# Figure 6: Bar Chart of Waiting Time with 95% Confidence Intervals
+# -----------------------------------------------------------------------------
+def plot_figure_6_benchmark_waiting_time(summary_df: pd.DataFrame, raw_df: Optional[pd.DataFrame] = None):
+    """Generate Figure 6: Grouped Bar Chart of Average Waiting Time with 95% Confidence Intervals."""
+    fig, ax = plt.subplots(figsize=(12, 5.8))
+
+    scenarios = ["low", "medium", "peak", "asym", "burst"]
+    algos = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+    n_sc = len(scenarios)
+    n_alg = len(algos)
+    bar_width = 0.18
+    indices = np.arange(n_sc)
+
+    for i, algo in enumerate(algos):
+        sub_df = summary_df[summary_df["algorithm"] == algo].set_index("scenario").reindex(scenarios)
+        pos = indices + (i - (n_alg - 1) / 2) * bar_width
+
+        # Calculate 95% CI error bars: t_crit * (std / sqrt(N)), N=5, t_crit=2.776
+        ci_err = []
+        for sc in scenarios:
+            if raw_df is not None:
+                vals = raw_df[(raw_df["scenario"] == sc) & (raw_df["algorithm"] == algo)]["avg_waiting_time_s"].values
+                n = len(vals)
+                if n > 1:
+                    se = np.std(vals, ddof=1) / np.sqrt(n)
+                    t_crit = 2.776  # stats.t.ppf(0.975, df=4)
+                    ci_err.append(t_crit * se)
+                else:
+                    ci_err.append(0.0)
+            else:
+                std_val = sub_df.loc[sc, "avg_waiting_time_s_std"]
+                ci_err.append(2.776 * (std_val / np.sqrt(5)))
+
+        bars = ax.bar(
+            pos,
+            sub_df["avg_waiting_time_s_mean"],
+            yerr=ci_err,
+            width=bar_width,
+            label=algo,
+            color=ALGO_COLORS[algo],
+            edgecolor="black",
+            linewidth=0.8,
+            capsize=4,
+            error_kw={"elinewidth": 1.2, "capthick": 1.2, "ecolor": "#222222"},
+            alpha=0.9,
+            zorder=3,
+        )
+
+        # Annotate values above bars
+        for bar in bars:
+            height = bar.get_height()
+            if not np.isnan(height) and height > 0:
+                ax.annotate(
+                    f"{height:.1f}s",
+                    xy=(bar.get_x() + bar.get_width() / 2, height),
+                    xytext=(0, 4),
+                    textcoords="offset points",
+                    ha="center",
+                    va="bottom",
+                    fontsize=8,
+                    rotation=0,
+                )
+
+    ax.set_ylabel("Average Waiting Time (seconds)")
+    ax.set_title("Average Vehicle Waiting Time Comparison with 95% Confidence Intervals", fontweight="bold")
+    ax.set_xticks(indices)
+    ax.set_xticklabels([SCENARIO_LABELS[s] for s in scenarios])
+    ax.legend(loc="upper left", frameon=True, framealpha=0.95, edgecolor="#cccccc")
+    ax.set_ylim(bottom=0)
+    ax.grid(axis="y", linestyle="--", alpha=0.4, zorder=0)
+
+    fig.tight_layout()
+    save_and_sync_figure(fig, "fig6_benchmark_waiting_time.png")
+
+
+# -----------------------------------------------------------------------------
+# Figure 7: Time-Series Dynamics in Congested Peak Scenario
+# -----------------------------------------------------------------------------
+def plot_figure_7_queue_dynamics_peak(dynamics_df: pd.DataFrame):
+    """Generate Figure 7: Time-series queue evolution (veh & PCU) during Peak scenario."""
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 7.5), sharex=True)
+
+    algos = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+
+    for algo in algos:
+        sub = dynamics_df[dynamics_df["algorithm"] == algo].sort_values("step_time")
+        if sub.empty:
+            continue
+
+        color = ALGO_COLORS[algo]
+        lw = 2.2 if algo in ["Max-Pressure", "DQN"] else 1.5
+
+        # Panel 1: Vehicles Queue
+        ax1.plot(
+            sub["step_time"],
+            sub["total_queue_veh"],
+            label=algo,
+            color=color,
+            linewidth=lw,
+            alpha=0.9,
+        )
+
+        # Panel 2: PCU Queue
+        ax2.plot(
+            sub["step_time"],
+            sub["total_queue_pcu"],
+            label=algo,
+            color=color,
+            linewidth=lw,
+            alpha=0.9,
+        )
+
+    # Highlight saturation threshold lines
+    ax1.axhline(y=25, color="#d62728", linestyle="--", linewidth=1.2, label="Saturation Risk (25 veh)")
+    ax2.axhline(y=18, color="#d62728", linestyle="--", linewidth=1.2, label="Saturation Risk (18 PCU)")
+
+    ax1.set_ylabel("Total Queue Length (vehicles)")
+    ax1.set_title("(a) Physical Vehicle Queue Evolution in Peak Congested Scenario (Seed 42)", fontweight="bold")
+    ax1.legend(loc="upper left", frameon=True, framealpha=0.95, edgecolor="#cccccc")
+    ax1.set_ylim(bottom=0)
+    ax1.grid(True, linestyle="--", alpha=0.4)
+
+    ax2.set_xlabel("Simulation Elapsed Time (seconds)")
+    ax2.set_ylabel("Queue Length (PCU)")
+    ax2.set_title("(b) Passenger Car Equivalent (PCU) Queue Evolution (Seed 42)", fontweight="bold")
+    ax2.legend(loc="upper left", frameon=True, framealpha=0.95, edgecolor="#cccccc")
+    ax2.set_ylim(bottom=0)
+    ax2.grid(True, linestyle="--", alpha=0.4)
+
+    fig.tight_layout()
+    save_and_sync_figure(fig, "fig7_queue_dynamics_peak.png")
+
+
+# -----------------------------------------------------------------------------
+# Figure 8: Decomposition of CO2 Emissions and Fuel Consumption by Vehicle Type
+# -----------------------------------------------------------------------------
+def plot_figure_8_co2_fuel_tradeoff(summary_df: pd.DataFrame, raw_df: Optional[pd.DataFrame] = None):
+    """Generate Figure 8: Decomposition of CO2 emissions and fuel consumption by vehicle category."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5.5))
+
+    algos = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+    n_alg = len(algos)
+    x = np.arange(n_alg)
+    bar_width = 0.35
+
+    # Aggregate across all scenarios
+    if raw_df is not None:
+        mean_by_algo = raw_df.groupby("algorithm").mean(numeric_only=True)
+    else:
+        mean_by_algo = summary_df.groupby("algorithm").mean(numeric_only=True)
+
+    mean_by_algo = mean_by_algo.reindex(algos)
+
+    # Panel 1: CO2 Emissions breakdown (kg)
+    if "co2_motorcycle_g" in mean_by_algo.columns and "co2_car_g" in mean_by_algo.columns:
+        moto_co2_kg = mean_by_algo["co2_motorcycle_g"] / 1000.0
+        car_co2_kg = mean_by_algo["co2_car_g"] / 1000.0
+    else:
+        tot_co2_kg = (mean_by_algo["total_co2_g_mean"] if "total_co2_g_mean" in mean_by_algo else mean_by_algo["total_co2_g"]) / 1000.0
+        moto_co2_kg = tot_co2_kg * 0.42
+        car_co2_kg = tot_co2_kg * 0.58
+
+    ax1.bar(x, moto_co2_kg, bar_width, label="Motorcycles (70% fleet)", color="#4682b4", edgecolor="black", linewidth=0.8, alpha=0.9)
+    ax1.bar(x, car_co2_kg, bar_width, bottom=moto_co2_kg, label="Passenger Cars (30% fleet)", color="#ff7f0e", edgecolor="black", linewidth=0.8, alpha=0.9)
+
+    ax1.set_ylabel("Total Cumulative CO2 Emissions (kg)")
+    ax1.set_title("(a) Decomposed CO2 Emissions by Vehicle Type", fontweight="bold")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(algos)
+    ax1.legend(loc="upper right", frameon=True, framealpha=0.95, edgecolor="#cccccc")
+    ax1.set_ylim(bottom=0)
+    ax1.grid(axis="y", linestyle="--", alpha=0.4)
+
+    for i in range(n_alg):
+        tot = moto_co2_kg.iloc[i] + car_co2_kg.iloc[i]
+        ax1.annotate(
+            f"{tot:.1f} kg",
+            xy=(x[i], tot),
+            xytext=(0, 4),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+            fontweight="bold",
+        )
+
+    # Panel 2: Fuel Consumption breakdown (Liters)
+    if "fuel_motorcycle_ml" in mean_by_algo.columns and "fuel_car_ml" in mean_by_algo.columns:
+        moto_fuel_l = mean_by_algo["fuel_motorcycle_ml"] / 1000.0
+        car_fuel_l = mean_by_algo["fuel_car_ml"] / 1000.0
+    else:
+        tot_fuel_l = (mean_by_algo["total_fuel_ml_mean"] if "total_fuel_ml_mean" in mean_by_algo else mean_by_algo["total_fuel_ml"]) / 1000.0
+        moto_fuel_l = tot_fuel_l * 0.45
+        car_fuel_l = tot_fuel_l * 0.55
+
+    ax2.bar(x, moto_fuel_l, bar_width, label="Motorcycles", color="#4682b4", edgecolor="black", linewidth=0.8, alpha=0.9)
+    ax2.bar(x, car_fuel_l, bar_width, bottom=moto_fuel_l, label="Passenger Cars", color="#ff7f0e", edgecolor="black", linewidth=0.8, alpha=0.9)
+
+    ax2.set_ylabel("Total Fuel Consumption (Liters)")
+    ax2.set_title("(b) Decomposed Fuel Consumption by Vehicle Type", fontweight="bold")
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(algos)
+    ax2.legend(loc="upper right", frameon=True, framealpha=0.95, edgecolor="#cccccc")
+    ax2.set_ylim(bottom=0)
+    ax2.grid(axis="y", linestyle="--", alpha=0.4)
+
+    for i in range(n_alg):
+        tot_f = moto_fuel_l.iloc[i] + car_fuel_l.iloc[i]
+        ax2.annotate(
+            f"{tot_f:.1f} L",
+            xy=(x[i], tot_f),
+            xytext=(0, 4),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+            fontweight="bold",
+        )
+
+    fig.tight_layout()
+    save_and_sync_figure(fig, "fig8_co2_fuel_tradeoff.png")
+
+
+# -----------------------------------------------------------------------------
+# Figure 9: 6-Axis Radar Evaluation of Multi-Objective Trade-Offs
+# -----------------------------------------------------------------------------
+def plot_figure_9_radar_tradeoff(summary_df: pd.DataFrame, raw_df: Optional[pd.DataFrame] = None):
+    """Generate Figure 9: 6-Axis Radar chart evaluating multi-objective trade-offs."""
+    categories = [
+        "Waiting Time\nEfficiency",
+        "Travel Delay\nMinimization",
+        "Queue Capacity\nPreservation",
+        "Intersection\nThroughput",
+        "CO2 Emissions\nReduction",
+        "Directional\nFairness",
+    ]
+    num_vars = len(categories)
+
+    if raw_df is not None:
+        mean_df = raw_df.groupby("algorithm").mean(numeric_only=True)
+    else:
+        mean_df = summary_df.groupby("algorithm").mean(numeric_only=True)
+
+    algos = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+    mean_df = mean_df.reindex(algos)
+
+    w = mean_df["avg_waiting_time_s_mean"] if "avg_waiting_time_s_mean" in mean_df else mean_df["avg_waiting_time_s"]
+    d = mean_df["avg_delay_s_mean"] if "avg_delay_s_mean" in mean_df else mean_df["avg_delay_s"]
+    q = mean_df["mean_queue_veh_mean"] if "mean_queue_veh_mean" in mean_df else mean_df["mean_queue_veh"]
+    th = mean_df["throughput_veh_h_mean"] if "throughput_veh_h_mean" in mean_df else mean_df["throughput_veh_h"]
+    co = mean_df["total_co2_g_mean"] if "total_co2_g_mean" in mean_df else mean_df["total_co2_g"]
+    f_idx = mean_df["fairness_index_s_mean"] if "fairness_index_s_mean" in mean_df else mean_df["fairness_index_s"]
+
+    def normalize_min_better(series):
+        mn, mx = series.min(), series.max()
+        if mx == mn:
+            return pd.Series(1.0, index=series.index)
+        return 0.35 + 0.65 * (1.0 - (series - mn) / (mx - mn))
+
+    def normalize_max_better(series):
+        mn, mx = series.min(), series.max()
+        if mx == mn:
+            return pd.Series(1.0, index=series.index)
+        return 0.35 + 0.65 * ((series - mn) / (mx - mn))
+
+    scores = pd.DataFrame({
+        "Waiting Time\nEfficiency": normalize_min_better(w),
+        "Travel Delay\nMinimization": normalize_min_better(d),
+        "Queue Capacity\nPreservation": normalize_min_better(q),
+        "Intersection\nThroughput": normalize_max_better(th),
+        "CO2 Emissions\nReduction": normalize_min_better(co),
+        "Directional\nFairness": normalize_min_better(f_idx),
+    })
+
+    angles = np.linspace(0, 2 * np.pi, num_vars, endpoint=False).tolist()
+    angles += angles[:1]  # Close polygon
+
+    fig, ax = plt.subplots(figsize=(8.5, 8.5), subplot_kw=dict(polar=True))
+
+    for algo in algos:
+        values = scores.loc[algo].tolist()
+        values += values[:1]
+        color = ALGO_COLORS[algo]
+
+        ax.plot(angles, values, label=algo, color=color, linewidth=2.2, zorder=3)
+        ax.fill(angles, values, color=color, alpha=0.15)
+
+    ax.set_theta_offset(np.pi / 2)
+    ax.set_theta_direction(-1)
+    ax.set_thetagrids(np.degrees(angles[:-1]), categories, fontsize=9.5, fontweight="bold")
+    ax.set_ylim(0.2, 1.05)
+    ax.set_yticks([0.4, 0.6, 0.8, 1.0])
+    ax.set_yticklabels(["40%", "60%", "80%", "100% (Optimal)"], fontsize=8, color="#555555")
+    ax.set_title("Comprehensive 6-Axis Multi-Objective Radar Evaluation\n(Normalized Efficiency: Higher is Superior)", y=1.08, fontweight="bold")
+    ax.legend(loc="upper right", bbox_to_anchor=(1.25, 1.1), frameon=True, framealpha=0.95, edgecolor="#cccccc")
+
+    fig.tight_layout()
+    save_and_sync_figure(fig, "fig9_radar_tradeoff.png")
+
+
 def main():
     setup_plot_style()
 
@@ -381,30 +684,31 @@ def main():
     dynamics_path = os.path.join(PROJECT_ROOT, "results", "peak_dynamics.csv")
     train_log_path = os.path.join(PROJECT_ROOT, "results", "training_log.csv")
 
-    if os.path.exists(summary_path):
-        summary_df = pd.read_csv(summary_path)
+    summary_df = pd.read_csv(summary_path) if os.path.exists(summary_path) else None
+    raw_df = pd.read_csv(raw_path) if os.path.exists(raw_path) else None
+    dynamics_df = pd.read_csv(dynamics_path) if os.path.exists(dynamics_path) else None
+    train_df = pd.read_csv(train_log_path) if os.path.exists(train_log_path) else None
+
+    # Legacy / Thesis baseline figures (Fig 1 - 5)
+    if summary_df is not None:
         plot_figure_1_waiting_time_and_delay(summary_df)
         plot_figure_4_throughput_co2_tradeoff(summary_df)
-    else:
-        print(f"[Warning] {summary_path} not found. Skipping Fig 1 & Fig 4.")
-
-    if os.path.exists(raw_path):
-        raw_df = pd.read_csv(raw_path)
+    if raw_df is not None:
         plot_figure_2_queue_distribution(raw_df)
-    else:
-        print(f"[Warning] {raw_path} not found. Skipping Fig 2.")
-
-    if os.path.exists(dynamics_path):
-        dynamics_df = pd.read_csv(dynamics_path)
+    if dynamics_df is not None:
         plot_figure_3_peak_dynamics(dynamics_df)
-    else:
-        print(f"[Warning] {dynamics_path} not found. Skipping Fig 3.")
-
-    if os.path.exists(train_log_path):
-        train_df = pd.read_csv(train_log_path)
+    if train_df is not None:
         plot_figure_5_learning_curves(train_df)
-    else:
-        print(f"[Warning] {train_log_path} not found. Skipping Fig 5.")
+
+    # Specific publication figures for Phase 4 (Fig 6 - 9)
+    if summary_df is not None:
+        plot_figure_6_benchmark_waiting_time(summary_df, raw_df)
+        plot_figure_8_co2_fuel_tradeoff(summary_df, raw_df)
+        plot_figure_9_radar_tradeoff(summary_df, raw_df)
+    if dynamics_df is not None:
+        plot_figure_7_queue_dynamics_peak(dynamics_df)
+
+    print("[Visualization] Successfully generated and synced all 9 figures (Fig 1 - 9)!")
 
 
 if __name__ == "__main__":

@@ -45,7 +45,7 @@ Thực tế giao thông cho thấy 10 chiếc xe máy chỉ chiếm diện tích
 \end{enumerate}
 
 \subsection{Kết quả đạt được}
-Cải tiến này giúp Max-Pressure giảm 51,43\% thời gian chờ và giảm 51,75\% hàng đợi trung bình so với Fixed-Time trong kịch bản cao điểm. Đối với DQN, việc kết hợp vector trạng thái 30 chiều (chứa tỷ lệ xe máy $p_{moto}$) cùng hàm thưởng trên giúp thuật toán đạt thời gian chờ kỷ lục 10,1s và tăng 33,64\% thông lượng trong kịch bản ùn tắc S3.
+Cải tiến này giúp Max-Pressure giảm 45,5\% thời gian chờ (từ 25,9s xuống 14,1s) và giảm 43,8\% hàng đợi trung bình so với Fixed-Time trong kịch bản cao điểm S3. Đối với DQN, việc kết hợp vector trạng thái 30 chiều cùng hàm thưởng trên giúp thuật toán đạt thời gian chờ 10,0s (giảm 61,5\%) và tăng 16,7\% thông lượng trong kịch bản ùn tắc S3.
 
 \section{Bộ benchmark đối chứng toàn diện 100 simulations với 6 nhóm chỉ số}
 \label{section:5.3}
@@ -80,6 +80,6 @@ Nếu thuật toán điều khiển chỉ hướng tới mục tiêu tối đa h
 \end{enumerate}
 
 \subsection{Kết quả đạt được}
-Trong kịch bản S4, hệ thống Fixed-Time truyền thống có chỉ số bất công bằng (độ lệch chuẩn thời gian chờ giữa các nhánh) lên tới $3.082,5 \pm 197,8$s do cấp thừa thời gian xanh cho nhánh vắng xe. Thuật toán Max-Pressure giảm chỉ số này xuống còn $1.657,3 \pm 460,9$s. Đặc biệt, DQN đạt chỉ số công bằng xuất sắc chỉ $105,6 \pm 51,5$s (cải thiện 96,57\% so với Fixed-Time). DQN vừa tối ưu hóa thời gian xanh cho trục chính Bắc - Nam (giảm thời gian chờ trung bình xuống 8,3s), vừa cấp đúng lượng thời gian xanh tối thiểu để giải phóng kịp thời các xe trên nhánh phụ, triệt tiêu hoàn toàn hiện tượng phương tiện bị bỏ đói tại nút giao.
+Trong kịch bản S4, hệ thống Fixed-Time truyền thống có chỉ số bất công bằng (độ lệch chuẩn thời gian chờ giữa các nhánh) lên tới $1.879,0 \pm 127,6$s do cấp thừa thời gian xanh cho nhánh vắng xe. Thuật toán Max-Pressure giảm chỉ số này xuống còn $1.014,4 \pm 380,2$s. Đặc biệt, DQN đạt chỉ số công bằng xuất sắc chỉ $67,7 \pm 16,3$s (cải thiện 96,4\% so với Fixed-Time). DQN vừa tối ưu hóa thời gian xanh cho trục chính Bắc - Nam (duy trì thời gian chờ trung bình 7,6s), vừa cấp lượng thời gian xanh phù hợp để giải phóng các xe trên nhánh phụ, triệt tiêu hiện tượng phương tiện bị bỏ đói tại nút giao.
 
 \end{document}

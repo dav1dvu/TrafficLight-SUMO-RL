@@ -1,48 +1,52 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-\section{Cấu hình hình học ngã tư (\texttt{intersection.net.xml})}
-Mô hình nút giao 4 hướng gồm 4 nhánh tiếp cận đối xứng vuông góc:
+\section{Cấu hình hình học ngã tư bất đối xứng (\texttt{intersection.net.xml})}
+Mô hình nút giao bất đối xứng gồm trục chính Bắc - Nam (4 làn vào / 4 làn ra mỗi hướng) và trục phụ Đông - Tây (2 làn vào / 2 làn ra mỗi hướng):
 \begin{itemize}
-    \item Nhánh Bắc (\texttt{N2J0}): Chiều dài 100m, gồm 3 làn vào (\texttt{N2J0\_0}, \texttt{N2J0\_1}, \texttt{N2J0\_2}) và 2 làn ra (\texttt{J02N\_0}, \texttt{J02N\_1}).
-    \item Nhánh Nam (\texttt{S2J0}): Chiều dài 100m, gồm 3 làn vào (\texttt{S2J0\_0}, \texttt{S2J0\_1}, \texttt{S2J0\_2}) và 2 làn ra (\texttt{J02S\_0}, \texttt{J02S\_1}).
-    \item Nhánh Đông (\texttt{E2J0}): Chiều dài 100m, gồm 3 làn vào (\texttt{E2J0\_0}, \texttt{E2J0\_1}, \texttt{E2J0\_2}) và 2 làn ra (\texttt{J02E\_0}, \texttt{J02E\_1}).
-    \item Nhánh Tây (\texttt{W2J0}): Chiều dài 100m, gồm 3 làn vào (\texttt{W2J0\_0}, \texttt{W2J0\_1}, \texttt{W2J0\_2}) và 2 làn ra (\texttt{J02W\_0}, \texttt{J02W\_1}).
+    \item Nhánh Bắc (\texttt{N2J0}): Chiều dài 100m, gồm 4 làn vào (\texttt{N2J0\_0} đến \texttt{N2J0\_3}) và 4 làn ra (\texttt{J02N\_0} đến \texttt{J02N\_3}), mặt cắt 12,8m, dải phân cách giữa 2,0m.
+    \item Nhánh Nam (\texttt{S2J0}): Chiều dài 100m, gồm 4 làn vào (\texttt{S2J0\_0} đến \texttt{S2J0\_3}) và 4 làn ra (\texttt{J02S\_0} đến \texttt{J02S\_3}), mặt cắt 12,8m, dải phân cách giữa 2,0m.
+    \item Nhánh Đông (\texttt{E2J0}): Chiều dài 100m, gồm 2 làn vào (\texttt{E2J0\_0}, \texttt{E2J0\_1}) và 2 làn ra (\texttt{J02E\_0}, \texttt{J02E\_1}), mặt cắt 6,4m.
+    \item Nhánh Tây (\texttt{W2J0}): Chiều dài 100m, gồm 2 làn vào (\texttt{W2J0\_0}, \texttt{W2J0\_1}) và 2 làn ra (\texttt{J02W\_0}, \texttt{J02W\_1}), mặt cắt 6,4m.
 \end{itemize}
 
 \section{Định nghĩa chủng loại phương tiện (\texttt{mixed\_vehicles.add.xml})}
 Đoạn mã XML định nghĩa hành vi xe máy và ô tô con kích hoạt mô hình Sublane:
+{\scriptsize
 \begin{verbatim}
 <additional>
-    <!-- Xe máy: chiếm 1 dải làn phụ 0.8m, len lỏi tự do -->
+    <!-- Xe máy: chiếm 1 dải làn phụ 0.8m, len lỏi tự do (minGapLat=0.2m) -->
     <vType id="motorcycle" length="1.9" width="0.8" maxSpeed="16.6" 
-           minGap="0.5" minGapLat="0.5" accel="2.5" decel="4.5" 
+           minGap="0.5" minGapLat="0.2" accel="2.5" decel="4.5" 
            latAlignment="arbitrary" lcSublane="1.0" vClass="motorcycle" 
            guiShape="motorcycle" color="yellow"/>
 
-    <!-- Ô tô con: chiếm 2-3 dải làn phụ, căn giữa làn -->
+    <!-- Ô tô con: chiếm 2-3 dải làn phụ, căn giữa làn (minGapLat=0.6m) -->
     <vType id="passenger_car" length="4.5" width="1.8" maxSpeed="16.6" 
-           minGap="1.5" accel="2.0" decel="4.0" 
+           minGap="1.5" minGapLat="0.6" accel="2.0" decel="4.0" 
            latAlignment="center" vClass="passenger" 
            guiShape="passenger" color="blue"/>
 </additional>
 \end{verbatim}
+}
 
 \section{Cấu hình điều khiển đèn tín hiệu (\texttt{intersection.tll.xml})}
-Bảng phân bổ các pha đèn tín hiệu gồm 8 pha (4 pha xanh và 4 pha vàng chuyển tiếp):
+Bảng phân bổ 8 pha đèn tín hiệu (4 pha xanh và 4 pha vàng bảo vệ) với chuỗi trạng thái 16 ký tự:
+{\scriptsize
 \begin{verbatim}
 <tlLogics version="1.20">
     <tlLogic id="J0" type="static" programID="0" offset="0">
-        <phase duration="30" state="GGgrrrGGgrrr" name="NS_STRAIGHT"/>
-        <phase duration="3"  state="yyyrrryyyrrr" name="NS_STRAIGHT_YELLOW"/>
-        <phase duration="20" state="rrrGrrrrrGrr" name="NS_LEFT"/>
-        <phase duration="3"  state="rrryrrrrryrr" name="NS_LEFT_YELLOW"/>
-        <phase duration="30" state="rrrGGgrrrGGg" name="EW_STRAIGHT"/>
-        <phase duration="3"  state="rrryyyrrryyy" name="EW_STRAIGHT_YELLOW"/>
-        <phase duration="20" state="rrrrrrGrrrrr" name="EW_LEFT"/>
-        <phase duration="3"  state="rrrrrryrrrrr" name="EW_LEFT_YELLOW"/>
+        <phase duration="30" state="GGGGrrrrGGGGrrrr" name="NS_STRAIGHT"/>
+        <phase duration="3"  state="yyyyrrrryyyyrrrr" name="NS_STRAIGHT_YELLOW"/>
+        <phase duration="20" state="rrrrGrrrrrrrGrrr" name="NS_LEFT"/>
+        <phase duration="3"  state="rrrryrrrrrrryrrr" name="NS_LEFT_YELLOW"/>
+        <phase duration="30" state="rrrrrGGrrrrrrGGr" name="EW_STRAIGHT"/>
+        <phase duration="3"  state="rrrrryyrrrrrryyr" name="EW_STRAIGHT_YELLOW"/>
+        <phase duration="20" state="rrrrrrrGrrrrrrrG" name="EW_LEFT"/>
+        <phase duration="3"  state="rrrrrrryrrrrrrry" name="EW_LEFT_YELLOW"/>
     </tlLogic>
 </tlLogics>
 \end{verbatim}
+}
 
 \end{document}

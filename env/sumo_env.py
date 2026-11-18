@@ -63,15 +63,15 @@ class SumoIntersectionEnv(gym.Env):
     }
 
     INCOMING_LANES: List[str] = [
-        "N2J0_0", "N2J0_1", "N2J0_2",
-        "S2J0_0", "S2J0_1", "S2J0_2",
-        "E2J0_0", "E2J0_1", "E2J0_2",
-        "W2J0_0", "W2J0_1", "W2J0_2",
+        "N2J0_0", "N2J0_1", "N2J0_2", "N2J0_3",
+        "S2J0_0", "S2J0_1", "S2J0_2", "S2J0_3",
+        "E2J0_0", "E2J0_1",
+        "W2J0_0", "W2J0_1",
     ]
 
     OUTGOING_LANES: List[str] = [
-        "J02N_0", "J02N_1",
-        "J02S_0", "J02S_1",
+        "J02N_0", "J02N_1", "J02N_2", "J02N_3",
+        "J02S_0", "J02S_1", "J02S_2", "J02S_3",
         "J02E_0", "J02E_1",
         "J02W_0", "J02W_1",
     ]
@@ -339,6 +339,10 @@ class SumoIntersectionEnv(gym.Env):
 
         active_motorcycles = 0
         active_cars = 0
+        co2_motorcycle_mg = 0.0
+        co2_car_mg = 0.0
+        fuel_motorcycle_ml = 0.0
+        fuel_car_ml = 0.0
 
         for lane in self.INCOMING_LANES:
             q_cnt = self.traci_conn.lane.getLastStepHaltingNumber(lane)
@@ -356,13 +360,19 @@ class SumoIntersectionEnv(gym.Env):
             # Compute PCU and fleet counts
             for vid in veh_ids:
                 vtype = self.traci_conn.vehicle.getTypeID(vid)
-                co2_total += self.traci_conn.vehicle.getCO2Emission(vid)
-                fuel_total += self.traci_conn.vehicle.getFuelConsumption(vid)
+                co2_val = self.traci_conn.vehicle.getCO2Emission(vid)
+                fuel_val = self.traci_conn.vehicle.getFuelConsumption(vid)
+                co2_total += co2_val
+                fuel_total += fuel_val
                 if "motorcycle" in vtype:
                     active_motorcycles += 1
+                    co2_motorcycle_mg += co2_val
+                    fuel_motorcycle_ml += fuel_val
                     total_queue_pcu += 0.25 if self.traci_conn.vehicle.getSpeed(vid) < 0.1 else 0.0
                 else:
                     active_cars += 1
+                    co2_car_mg += co2_val
+                    fuel_car_ml += fuel_val
                     total_queue_pcu += 1.0 if self.traci_conn.vehicle.getSpeed(vid) < 0.1 else 0.0
 
         # Outflow lane counts for Max-Pressure calculation
@@ -386,7 +396,11 @@ class SumoIntersectionEnv(gym.Env):
             "active_motorcycles": active_motorcycles,
             "active_cars": active_cars,
             "co2_emission_mg": round(co2_total, 2),
+            "co2_motorcycle_mg": round(co2_motorcycle_mg, 2),
+            "co2_car_mg": round(co2_car_mg, 2),
             "fuel_consumption_ml": round(fuel_total, 2),
+            "fuel_motorcycle_ml": round(fuel_motorcycle_ml, 2),
+            "fuel_car_ml": round(fuel_car_ml, 2),
             "collisions": collisions,
             "teleports": teleports,
             "lane_queues": lane_queues,

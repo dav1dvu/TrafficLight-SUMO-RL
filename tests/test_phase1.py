@@ -9,8 +9,12 @@ Validates:
   5. Multi-scenario compatibility (switching across scenarios).
 """
 
+import os
 import sys
 import numpy as np
+
+# Ensure project root is in sys.path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from env.sumo_env import SumoIntersectionEnv
 

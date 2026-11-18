@@ -1,17 +1,17 @@
 <tlLogics xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/tllogic_file.xsd">
     <tlLogic id="J0" type="static" programID="0" offset="0">
         <!-- Phase 0: North-South Straight Green (30s) -->
-        <phase duration="30" state="GGGrrrrrGGGrrrrr"/>
+        <phase duration="30" state="GGGGrrrrGGGGrrrr"/>
         <!-- Phase 1: North-South Straight Yellow (3s) -->
-        <phase duration="3"  state="yyyrrrrryyyrrrrr"/>
+        <phase duration="3"  state="yyyyrrrryyyyrrrr"/>
         <!-- Phase 2: North-South Left Turn Green (20s) -->
-        <phase duration="20" state="rrrGrrrrrrrGrrrr"/>
+        <phase duration="20" state="rrrrGrrrrrrrGrrr"/>
         <!-- Phase 3: North-South Left Yellow (3s) -->
-        <phase duration="3"  state="rrryrrrrrrryrrrr"/>
+        <phase duration="3"  state="rrrryrrrrrrryrrr"/>
         <!-- Phase 4: East-West Straight Green (30s) -->
-        <phase duration="30" state="rrrrGGGrrrrrGGGr"/>
+        <phase duration="30" state="rrrrrGGrrrrrrGGr"/>
         <!-- Phase 5: East-West Straight Yellow (3s) -->
-        <phase duration="3"  state="rrrryyyrrrrryyyr"/>
+        <phase duration="3"  state="rrrrryyrrrrrryyr"/>
         <!-- Phase 6: East-West Left Turn Green (20s) -->
         <phase duration="20" state="rrrrrrrGrrrrrrrG"/>
         <!-- Phase 7: East-West Left Yellow (3s) -->

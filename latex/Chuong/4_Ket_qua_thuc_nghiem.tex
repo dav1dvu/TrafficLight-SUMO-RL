@@ -4,25 +4,25 @@
 \section{Thiết kế kịch bản thực nghiệm}
 \label{section:4.1}
 
-Để đánh giá toàn diện và khách quan hiệu năng của 4 thuật toán điều khiển, đồ án thiết lập một hồ sơ nút giao 4 hướng chuẩn hóa kết hợp cùng 5 kịch bản lưu lượng mô phỏng các trạng thái vận hành giao thông đô thị từ mức thông thoáng đến ùn tắc nghiêm trọng.
+Để đánh giá toàn diện và khách quan hiệu năng của 4 thuật toán điều khiển, đồ án thiết lập một hồ sơ nút giao bất đối xứng chuẩn hóa kết hợp cùng 5 kịch bản lưu lượng mô phỏng các trạng thái vận hành giao thông đô thị từ mức thông thoáng đến ùn tắc nghiêm trọng.
 
-\subsection{Đặc tả hồ sơ ngã tư 4 hướng chuẩn hóa}
+\subsection{Đặc tả hồ sơ ngã tư bất đối xứng 4x2}
 
-Mô hình mạng lưới giao thông \texttt{net/intersection.net.xml} được xây dựng với cấu trúc hình học ngã tư 4 hướng vuông góc đối xứng (Bắc - N, Nam - S, Đông - E, Tây - W):
+Mô hình mạng lưới giao thông \texttt{net/intersection.net.xml} được xây dựng với cấu trúc hình học ngã tư 4 hướng bất đối xứng gồm trục chính xuyên tâm và trục phụ gom dòng:
 \begin{itemize}
-    \item \textbf{Nhánh đường tiếp cận vào (Inflow approaches)}: Mỗi hướng gồm 3 làn đường dài 100m. Làn số 0 (ngoài cùng bên phải) phục vụ phương tiện đi thẳng và rẽ phải; làn số 1 (ở giữa) phục vụ đi thẳng; làn số 2 (trong cùng bên trái) phục vụ rẽ trái và đi thẳng.
-    \item \textbf{Nhánh đường thoát ra (Outflow approaches)}: Mỗi hướng gồm 2 làn đường dài 100m với tốc độ thiết kế tối đa 50 km/h.
-    \item \textbf{Cơ cấu luồng xe}: Tỷ lệ xe máy chiếm 70\% và ô tô con chiếm 30\%. Hướng rẽ của các phương tiện tuân theo phân bổ xác suất thực tế tại ngã tư: 40\% đi thẳng, 40\% rẽ phải và 20\% rẽ trái.
+    \item \textbf{Trục chính Bắc - Nam (Đại lộ xuyên tâm)}: Mỗi hướng tiếp cận gồm 4 làn đường vào và 4 làn đường ra dài 100m. Chiều rộng mỗi làn là $3,2$m, tạo nên mặt cắt $12,8$m cho mỗi chiều, có dải phân cách giữa rộng $2,0$m. Trên mỗi nhánh vào, Làn 0 (ngoài cùng) phục vụ đi thẳng và rẽ phải; Làn 1 và Làn 2 (làn giữa) phục vụ đi thẳng tốc độ cao; Làn 3 (sát dải phân cách) phục vụ rẽ trái bảo vệ.
+    \item \textbf{Trục phụ Đông - Tây (Đường nhánh gom dòng)}: Mỗi hướng tiếp cận gồm 2 làn đường vào và 2 làn đường ra dài 100m, bề rộng mặt cắt $6,4$m ($2 \times 3,2$m). Làn 0 phục vụ đi thẳng và rẽ phải; Làn 1 phục vụ rẽ trái bảo vệ nhập vào Làn 2 của đại lộ.
+    \item \textbf{Cơ cấu luồng xe}: Tỷ lệ xe máy chiếm 70\% và ô tô con chiếm 30\%. Hướng rẽ của các phương tiện được phân bổ phù hợp với hình học: trục chính gồm 55\% đi thẳng, 30\% rẽ phải và 15\% rẽ trái; trục phụ gồm 35\% đi thẳng, 35\% rẽ phải và 30\% rẽ trái.
 \end{itemize}
 
 \subsection{5 kịch bản lưu lượng thử nghiệm}
 
-Dựa trên công cụ \texttt{randomTrips.py} và \texttt{duarouter} của SUMO, đồ án sinh 5 kịch bản luồng xe với các đặc tính tải khác nhau:
+Dựa trên công cụ \texttt{randomTrips.py} và \texttt{duarouter} của SUMO, đồ án sinh 5 kịch bản luồng xe với tỷ lệ lưu lượng tổng trục chính : trục phụ là 2 : 1:
 \begin{enumerate}
-    \item \textbf{Kịch bản S1 - Lưu lượng thấp (Low Flow, 565 xe/giờ)}: Dòng xe phân bổ đều trên 4 nhánh tiếp cận, mật độ thưa thớt, không xảy ra xung đột hàng đợi.
+    \item \textbf{Kịch bản S1 - Lưu lượng thấp (Low Flow, 565 xe/giờ)}: Dòng xe thưa thớt, phân bổ đều theo tỷ lệ mặt cắt, kiểm tra khả năng tối ưu hóa chu kỳ đèn khi mật độ phương tiện thấp.
     \item \textbf{Kịch bản S2 - Lưu lượng trung bình cân bằng (Medium Flow, 1.394 xe/giờ)}: Dòng xe ổn định, mật độ vừa phải, kiểm tra khả năng duy trì lưu thông nhịp nhàng của các thuật toán.
-    \item \textbf{Kịch bản S3 - Giờ cao điểm ùn tắc (Congested Peak, 2.450 xe/giờ)}: Lưu lượng dòng xe vượt quá năng lực thoát tự nhiên của nút giao nếu áp dụng chu kỳ cố định, hàng đợi tích tụ nhanh, nguy cơ tràn nút giao rất cao.
-    \item \textbf{Kịch bản S4 - Bất đối xứng trục chính (Asymmetric Rush Hour)}: Mô phỏng trục hướng tâm giờ đi làm với 80\% tổng lưu lượng tập trung vào trục Bắc - Nam (khoảng 1.600 xe/giờ) và chỉ 20\% lưu lượng trên trục Đông - Tây (khoảng 400 xe/giờ).
+    \item \textbf{Kịch bản S3 - Giờ cao điểm ùn tắc (Congested Peak, 2.450 xe/giờ)}: Lưu lượng dòng xe vượt quá năng lực thoát tự nhiên của chu kỳ cố định, hàng đợi tích tụ nhanh, áp lực giải phóng phương tiện rất lớn.
+    \item \textbf{Kịch bản S4 - Bất đối xứng lệch trục (Asymmetric Rush Hour)}: Mô phỏng lưu lượng giờ đi làm với 80\% tổng lưu lượng tập trung vào trục Bắc - Nam (khoảng 1.600 xe/giờ) và chỉ 20\% lưu lượng trên trục Đông - Tây (khoảng 400 xe/giờ).
     \item \textbf{Kịch bản S5 - Sóng phương tiện xung kích (Wave Burst, 3.000 xe/giờ)}: Lưu lượng nền trung bình xen kẽ các đợt bùng nổ phương tiện đột biến trong các khoảng thời gian ngắn 60 giây, kiểm tra khả năng phản xạ và dọn hàng đợi tức thời của bộ điều khiển.
 \end{enumerate}
 
@@ -32,161 +32,168 @@ Mỗi thuật toán trong số 4 thuật toán (Fixed-Time, Max-Pressure, Tabula
 \begin{equation}
     4 \text{ thuật toán} \times 5 \text{ kịch bản} \times 5 \text{ seeds} = 100 \text{ lượt mô phỏng độc lập}
 \end{equation}
-Toàn bộ quá trình chạy thực nghiệm đạt độ tin cậy tuyệt đối: 0 vụ va chạm (collisions) và 0 phương tiện bị dịch chuyển cưỡng bức (teleports).
+Toàn bộ quá trình chạy thực nghiệm ghi nhận 0 vụ va chạm (collisions) và 0 phương tiện bị dịch chuyển cưỡng bức (teleports).
 
 \section{Kết quả tổng thể và phân tích bảng số liệu đối chứng}
 \label{section:4.2}
 
-Bảng \ref{tab:benchmark_summary} trình bày tổng hợp kết quả đo đạc trung bình và độ lệch chuẩn của 6 nhóm chỉ số kỹ thuật chính qua 100 lượt mô phỏng.
+Bảng \ref{tab:benchmark_summary} trình bày tổng hợp kết quả đo đạc trung bình và độ lệch chuẩn của các chỉ số kỹ thuật chính qua 100 lượt mô phỏng trên nút giao bất đối xứng.
 
 \begin{table*}[tbp]
 \centering
 \small
 \caption{Bảng tổng hợp so sánh hiệu năng 4 thuật toán điều khiển đèn tín hiệu qua 100 lượt mô phỏng SUMO (Trung bình $\pm$ Độ lệch chuẩn qua 5 random seeds)}
 \label{tab:benchmark_summary}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llccccccc}
 \toprule
-\textbf{Kịch bản} & \textbf{Thuật toán} & \textbf{Wait Time (s)} & \textbf{Delay (s)} & \textbf{Mean Q (xe)} & \textbf{Peak Q} & \textbf{Thông lượng} & \textbf{CO$_2$ (kg)} & \textbf{Fairness (s)} \\
+\textbf{Kịch bản} & \textbf{Thuật toán} & \textbf{Wait Time (s)} & \textbf{Delay (s)} & \textbf{Mean Q (veh)} & \textbf{Peak Q} & \textbf{Throughput (veh/h)} & \textbf{CO$_2$ (kg)} & \textbf{Fairness (s)} \\
 \midrule
-S1 (Low) & Fixed-Time & 28,4 $\pm$ 0,5 & 41,4 $\pm$ 0,6 & 4,2 $\pm$ 0,1 & 11 & 65,5 $\pm$ 8,6 & 8,3 $\pm$ 0,1 & 807,6 $\pm$ 249,0 \\
- & Max-Pressure & 10,5 $\pm$ 0,6 & 16,3 $\pm$ 0,5 & 1,6 $\pm$ 0,1 & 6 & 41,0 $\pm$ 7,5 & 3,4 $\pm$ 0,1 & 557,5 $\pm$ 311,3 \\
- & Q-Learning & 14,9 $\pm$ 2,3 & 20,3 $\pm$ 2,5 & 2,3 $\pm$ 0,3 & 9 & \textbf{93,6 $\pm$ 15,5} & 3,4 $\pm$ 0,4 & 567,8 $\pm$ 351,4 \\
- & DQN & \textbf{4,5 $\pm$ 0,2} & \textbf{7,2 $\pm$ 0,3} & \textbf{0,6 $\pm$ 0,0} & \textbf{3} & 57,6 $\pm$ 8,4 & \textbf{2,1 $\pm$ 0,2} & \textbf{27,5 $\pm$ 9,2} \\
+S1 (Low) & Fixed-Time & 29.7 $\pm$ 0.3 & 41.1 $\pm$ 0.3 & 4.5 $\pm$ 0.1 & 12 & 66.2 $\pm$ 8.3 & 8.9 $\pm$ 0.1 & 2091.6 $\pm$ 320.9 \\
+ & Max-Pressure & 9.4 $\pm$ 1.3 & 15.6 $\pm$ 1.2 & 1.5 $\pm$ 0.2 & 6 & 74.2 $\pm$ 9.7 & 3.6 $\pm$ 0.2 & 261.4 $\pm$ 89.5 \\
+ & Q-Learning & 15.8 $\pm$ 1.0 & 21.5 $\pm$ 1.1 & 2.5 $\pm$ 0.2 & 9 & 82.8 $\pm$ 20.8 & 4.1 $\pm$ 0.3 & 718.1 $\pm$ 367.9 \\
+ & DQN & \textbf{4.6 $\pm$ 0.3} & \textbf{7.4 $\pm$ 0.4} & \textbf{0.7 $\pm$ 0.0} & \textbf{4} & \textbf{95.8 $\pm$ 12.1} & \textbf{2.1 $\pm$ 0.2} & \textbf{111.1 $\pm$ 50.2} \\
 \cmidrule{1-9}
-S2 (Med) & Fixed-Time & 30,0 $\pm$ 0,2 & 40,6 $\pm$ 0,2 & 10,7 $\pm$ 0,1 & 23 & 171,4 $\pm$ 12,1 & 21,8 $\pm$ 0,3 & 825,7 $\pm$ 80,1 \\
- & Max-Pressure & 13,6 $\pm$ 0,9 & 20,3 $\pm$ 0,9 & 4,9 $\pm$ 0,3 & 12 & 95,0 $\pm$ 20,1 & 10,5 $\pm$ 0,3 & 607,7 $\pm$ 240,7 \\
- & Q-Learning & 19,7 $\pm$ 2,3 & 25,9 $\pm$ 3,6 & 7,0 $\pm$ 0,8 & 18 & \textbf{254,9 $\pm$ 13,3} & 11,6 $\pm$ 1,2 & 528,3 $\pm$ 531,0 \\
- & DQN & \textbf{7,1 $\pm$ 0,4} & \textbf{9,3 $\pm$ 0,4} & \textbf{2,6 $\pm$ 0,2} & \textbf{8} & 237,6 $\pm$ 35,0 & \textbf{6,1 $\pm$ 0,4} & \textbf{57,5 $\pm$ 18,8} \\
+S2 (Med) & Fixed-Time & 26.6 $\pm$ 0.0 & 36.6 $\pm$ 0.3 & 9.7 $\pm$ 0.0 & 27 & 187.2 $\pm$ 16.9 & 19.6 $\pm$ 0.1 & 782.7 $\pm$ 103.8 \\
+ & Max-Pressure & 11.9 $\pm$ 0.4 & 18.5 $\pm$ 0.6 & 4.5 $\pm$ 0.1 & 12 & 108.7 $\pm$ 26.9 & 9.7 $\pm$ 0.2 & 349.0 $\pm$ 139.7 \\
+ & Q-Learning & 18.0 $\pm$ 3.9 & 23.4 $\pm$ 4.5 & 6.8 $\pm$ 1.4 & 21 & \textbf{265.0 $\pm$ 23.4} & 10.9 $\pm$ 1.9 & 410.8 $\pm$ 265.2 \\
+ & DQN & \textbf{5.7 $\pm$ 0.2} & \textbf{8.1 $\pm$ 0.4} & \textbf{2.1 $\pm$ 0.1} & \textbf{7} & 223.9 $\pm$ 15.4 & \textbf{5.6 $\pm$ 0.1} & \textbf{134.8 $\pm$ 88.5} \\
 \cmidrule{1-9}
-S3 (Peak) & Fixed-Time & 29,0 $\pm$ 0,2 & 39,8 $\pm$ 0,2 & 19,1 $\pm$ 0,1 & 40 & 391,7 $\pm$ 16,4 & 40,6 $\pm$ 0,3 & 444,3 $\pm$ 32,2 \\
- & Max-Pressure & 14,1 $\pm$ 0,3 & 20,2 $\pm$ 0,4 & 9,2 $\pm$ 0,3 & 19 & 168,5 $\pm$ 22,0 & 20,3 $\pm$ 0,6 & 231,5 $\pm$ 70,3 \\
- & Q-Learning & 34,3 $\pm$ 7,8 & 45,7 $\pm$ 9,5 & 23,1 $\pm$ 5,2 & 56 & 473,0 $\pm$ 26,8 & 36,5 $\pm$ 7,9 & 776,5 $\pm$ 295,6 \\
- & DQN & \textbf{10,1 $\pm$ 0,5} & \textbf{13,1 $\pm$ 0,5} & \textbf{6,6 $\pm$ 0,3} & \textbf{16} & \textbf{523,4 $\pm$ 40,8} & \textbf{13,8 $\pm$ 0,6} & \textbf{36,5 $\pm$ 15,6} \\
+S3 (Peak) & Fixed-Time & 25.9 $\pm$ 0.3 & 35.8 $\pm$ 0.2 & 17.6 $\pm$ 0.2 & 41 & 409.7 $\pm$ 17.3 & 37.7 $\pm$ 0.2 & 1121.9 $\pm$ 62.2 \\
+ & Max-Pressure & 14.1 $\pm$ 0.6 & 20.7 $\pm$ 0.8 & 9.9 $\pm$ 0.4 & 21 & 205.2 $\pm$ 23.6 & 21.7 $\pm$ 0.6 & 567.5 $\pm$ 138.9 \\
+ & Q-Learning & 33.7 $\pm$ 2.2 & 46.2 $\pm$ 3.4 & 23.9 $\pm$ 1.6 & 58 & 442.1 $\pm$ 47.6 & 39.0 $\pm$ 2.7 & 817.0 $\pm$ 495.5 \\
+ & DQN & \textbf{10.0 $\pm$ 0.5} & \textbf{14.2 $\pm$ 0.8} & \textbf{6.8 $\pm$ 0.3} & \textbf{15} & \textbf{478.1 $\pm$ 39.1} & \textbf{14.5 $\pm$ 0.7} & \textbf{102.3 $\pm$ 27.5} \\
 \cmidrule{1-9}
-S4 (Asym) & Fixed-Time & 30,2 $\pm$ 0,2 & 39,4 $\pm$ 0,3 & 17,2 $\pm$ 0,1 & 41 & 309,6 $\pm$ 16,3 & 36,7 $\pm$ 0,2 & 3.082,5 $\pm$ 197,8 \\
- & Max-Pressure & 12,6 $\pm$ 0,4 & 19,6 $\pm$ 0,6 & 7,2 $\pm$ 0,2 & 16 & 159,8 $\pm$ 26,8 & 16,4 $\pm$ 0,3 & 1.657,3 $\pm$ 460,9 \\
- & Q-Learning & 38,7 $\pm$ 13,8 & 54,3 $\pm$ 19,1 & 22,4 $\pm$ 8,1 & 53 & 351,4 $\pm$ 23,0 & 36,7 $\pm$ 12,5 & 2.238,8 $\pm$ 1.708,4 \\
- & DQN & \textbf{8,3 $\pm$ 0,4} & \textbf{11,9 $\pm$ 0,5} & \textbf{4,7 $\pm$ 0,2} & \textbf{12} & \textbf{431,3 $\pm$ 38,3} & \textbf{10,8 $\pm$ 0,3} & \textbf{105,6 $\pm$ 51,5} \\
+S4 (Asym) & Fixed-Time & 27.1 $\pm$ 0.2 & 37.6 $\pm$ 0.2 & 15.2 $\pm$ 0.1 & 43 & 306.0 $\pm$ 22.3 & 32.6 $\pm$ 0.2 & 1879.0 $\pm$ 127.6 \\
+ & Max-Pressure & 12.1 $\pm$ 0.7 & 18.4 $\pm$ 0.8 & 6.9 $\pm$ 0.4 & 18 & 162.0 $\pm$ 22.5 & 16.0 $\pm$ 0.8 & 1014.4 $\pm$ 380.2 \\
+ & Q-Learning & 26.2 $\pm$ 8.8 & 35.6 $\pm$ 11.2 & 15.1 $\pm$ 5.2 & 40 & \textbf{399.6 $\pm$ 18.4} & 24.8 $\pm$ 7.1 & 842.3 $\pm$ 481.3 \\
+ & DQN & \textbf{7.6 $\pm$ 0.5} & \textbf{10.8 $\pm$ 0.7} & \textbf{4.3 $\pm$ 0.2} & \textbf{13} & 391.0 $\pm$ 17.6 & \textbf{10.2 $\pm$ 0.4} & \textbf{67.7 $\pm$ 16.3} \\
 \cmidrule{1-9}
-S5 (Burst) & Fixed-Time & 28,6 $\pm$ 0,1 & 39,3 $\pm$ 0,3 & 10,0 $\pm$ 0,1 & 33 & 190,8 $\pm$ 30,4 & 21,2 $\pm$ 0,2 & 558,0 $\pm$ 91,3 \\
- & Max-Pressure & 13,4 $\pm$ 0,6 & 19,3 $\pm$ 0,6 & 4,7 $\pm$ 0,2 & 19 & 92,9 $\pm$ 13,3 & 10,5 $\pm$ 0,2 & 541,3 $\pm$ 241,3 \\
- & Q-Learning & 22,3 $\pm$ 3,8 & 28,9 $\pm$ 4,9 & 7,9 $\pm$ 1,3 & 34 & \textbf{252,0 $\pm$ 27,4} & 12,3 $\pm$ 1,6 & 529,3 $\pm$ 330,1 \\
- & DQN & \textbf{8,4 $\pm$ 0,3} & \textbf{11,9 $\pm$ 0,3} & \textbf{2,7 $\pm$ 0,1} & \textbf{16} & \textbf{252,0 $\pm$ 8,4} & \textbf{6,9 $\pm$ 0,3} & \textbf{29,9 $\pm$ 2,6} \\
+S5 (Burst) & Fixed-Time & 29.1 $\pm$ 0.2 & 38.3 $\pm$ 0.1 & 10.8 $\pm$ 0.1 & 34 & 197.3 $\pm$ 18.9 & 22.6 $\pm$ 0.3 & 979.4 $\pm$ 120.6 \\
+ & Max-Pressure & 14.3 $\pm$ 0.9 & 20.6 $\pm$ 0.8 & 5.4 $\pm$ 0.4 & 22 & 113.0 $\pm$ 22.6 & 12.0 $\pm$ 0.8 & 471.2 $\pm$ 154.9 \\
+ & Q-Learning & 27.1 $\pm$ 1.4 & 36.2 $\pm$ 2.8 & 10.5 $\pm$ 0.6 & 35 & \textbf{266.4 $\pm$ 39.0} & 16.5 $\pm$ 0.9 & 965.3 $\pm$ 770.4 \\
+ & DQN & \textbf{10.7 $\pm$ 0.5} & \textbf{14.5 $\pm$ 0.9} & \textbf{3.9 $\pm$ 0.1} & \textbf{17} & 262.1 $\pm$ 16.6 & \textbf{8.2 $\pm$ 0.2} & \textbf{87.6 $\pm$ 29.2} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
 
-Từ bảng số liệu đối chứng, có thể rút ra một số nhận xét quan trọng:
+Số liệu thực nghiệm phản ánh rõ nét sự khác biệt giữa các giải thuật:
 
 \begin{enumerate}
-    \item \textbf{Hiệu năng vượt trội của DQN}: Trên cả 5 kịch bản, thuật toán DQN liên tục đạt thời gian chờ và độ trễ hành trình thấp nhất. Đặc biệt tại kịch bản cao điểm S3, DQN đạt thời gian chờ 10,1s (giảm 65,3\% so với 29,0s của Fixed-Time), đồng thời đạt thông lượng cao nhất là 523,4 xe/giờ (tăng 33,6\% so với Fixed-Time).
-    \item \textbf{Sự ổn định của Max-Pressure}: Thuật toán Max-Pressure có trọng số PCU thể hiện hiệu năng rất tốt mà không cần bất kỳ quá trình huấn luyện ngoại tuyến nào. Thời gian chờ của Max-Pressure tại kịch bản cao điểm chỉ là 14,1s (giảm 51,4\% so với Fixed-Time). Hàng đợi cực đại được kiểm soát ở mức 19 xe, chỉ bằng một nửa so với 40 xe của Fixed-Time.
-    \item \textbf{Hạn chế của Tabular Q-Learning}: Thuật toán Q-Learning dạng bảng hoạt động tốt ở các mức lưu lượng thấp và trung bình (S1, S2) nhưng bị suy giảm hiệu năng rõ rệt ở kịch bản cao điểm S3 (thời gian chờ tăng lên 34,3s, hàng đợi cực đại lên tới 56 xe). Nguyên nhân là do việc phân 3 mức hàng đợi quá thô khiến tác tử không phân biệt được sự khác biệt giữa hàng đợi 16 xe và hàng đợi 40 xe, dẫn đến việc đưa ra các hành động chuyển pha chưa tối ưu.
-    \item \textbf{Khả năng thích ứng luồng bất đối xứng}: Trong kịch bản S4, Fixed-Time lãng phí nghiêm trọng thời gian xanh cho nhánh Đông - Tây vắng xe, khiến chỉ số bất công bằng thời gian chờ vọt lên 3.082,5s. DQN giải quyết triệt để tình trạng này với chỉ số công bằng chỉ còn 105,6s (cải thiện 96,6\%), đồng thời cắt giảm thời gian chờ từ 30,2s xuống 8,3s.
+    \item \textbf{Hiệu năng điều khiển của DQN}: Trên cả 5 kịch bản tải, thuật toán DQN đạt giá trị tối ưu về thời gian chờ và độ trễ hành trình. Tại kịch bản cao điểm S3, DQN đạt thời gian chờ $10,0$s (giảm 61,5\% so với $25,9$s của Fixed-Time), thông lượng đạt $478,1$ xe/giờ (tăng 16,7\% so với Fixed-Time $409,7$ xe/giờ). Đồng thời, lượng phát thải $\text{CO}_2$ giảm từ $37,7$ kg xuống $14,5$ kg (giảm 61,5\%).
+    \item \textbf{Khả năng vận hành của Max-Pressure}: Thuật toán Max-Pressure với trọng số PCU thể hiện tính thích ứng cao mà không cần quá trình huấn luyện ngoại tuyến. Thời gian chờ của Max-Pressure tại kịch bản cao điểm S3 là $14,1$s (giảm 45,5\% so với Fixed-Time), hàng đợi đỉnh điểm dừng ở mức 21 xe, chỉ bằng một nửa so với 41 xe của Fixed-Time.
+    \item \textbf{Đặc tính của Tabular Q-Learning}: Thuật toán Q-Learning dạng bảng vận hành ổn định tại các mức lưu lượng thấp (S1: $15,8$s) và trung bình (S2: $18,0$s). Khi lưu lượng tăng cao ở kịch bản S3, thời gian chờ tăng lên $33,7$s và hàng đợi cực đại lên tới 58 xe. Việc phân 3 mức hàng đợi khiến tác tử không phân biệt được sự tích tụ giữa mức 16 xe và 40 xe, dẫn đến các quyết định chuyển pha chậm trễ.
+    \item \textbf{Khả năng thích ứng luồng bất đối xứng}: Trong kịch bản S4, Fixed-Time phân bổ thời lượng xanh cứng nhắc cho trục phụ vắng xe, khiến chỉ số bất công bằng vọt lên $1.879,0$s. DQN tự động phân bổ pha xanh linh hoạt theo áp lực hàng đợi, đưa chỉ số công bằng về mức $67,7$s (cải thiện 96,4\%), đồng thời duy trì thời gian chờ chỉ $7,6$s trên toàn nút giao.
 \end{enumerate}
 
 \section{Phân tích chuyên sâu qua bộ biểu đồ trực quan hóa}
 \label{section:4.3}
 
-Để làm rõ cơ chế vận hành và tính ổn định của các thuật toán, 5 biểu đồ trực quan hóa chuẩn DPI=300 được phân tích chi tiết dưới đây.
+Để làm rõ cơ chế thích nghi động và độ ổn định của các thuật toán, 4 biểu đồ trực quan hóa chuẩn DPI=300 được phân tích chi tiết.
 
-\subsection{So sánh thời gian chờ và độ trễ hành trình}
+\subsection{So sánh thời gian chờ trung bình và khoảng tin cậy 95\%}
 
-Hình \ref{fig:waiting_delay} biểu diễn biểu đồ cột so sánh thời gian chờ trung bình (Waiting Time) và độ trễ hành trình (Trip Delay) của 4 thuật toán trên 5 kịch bản.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]{Hinhve/fig1_waiting_time_delay_comparison.png}
-    \caption{So sánh thời gian chờ trung bình và độ trễ hành trình của 4 thuật toán trên 5 kịch bản lưu lượng}
-    \label{fig:waiting_delay}
-\end{figure}
-
-Dữ liệu hình ảnh cho thấy đường biểu diễn của Fixed-Time gần như nằm ngang ở mức 28,4s - 30,2s thời gian chờ, phản ánh tính thụ động hoàn toàn của chu kỳ cứng. Trong khi đó, DQN duy trì thời gian chờ cực kỳ thấp (từ 4,5s ở kịch bản thấp đến 10,1s ở kịch bản cao điểm). Max-Pressure bám sát phía sau với mức chờ từ 10,5s đến 14,1s. Sự tương quan chặt chẽ giữa thời gian chờ và độ trễ hành trình khẳng định việc tối ưu hóa pha đèn giúp phương tiện lưu thoát liên tục qua nút giao mà không bị giữ lại ở các pha dừng không cần thiết.
-
-\subsection{Độ ổn định phân bổ hàng đợi qua các hạt giống ngẫu nhiên}
-
-Hình \ref{fig:queue_dist} minh họa phân bổ độ dài hàng đợi (Queue Length Distribution) dưới dạng biểu đồ hộp (box plot) qua 5 hạt giống ngẫu nhiên độc lập.
+Hình \ref{fig:benchmark_waiting_time} thể hiện biểu đồ cột so sánh thời gian chờ trung bình của 4 thuật toán trên 5 kịch bản lưu lượng kèm khoảng tin cậy 95\% (CI 95\%).
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{Hinhve/fig2_queue_length_distribution.png}
-    \caption{Phân bổ độ dài hàng đợi phương tiện qua 5 hạt giống ngẫu nhiên độc lập}
-    \label{fig:queue_dist}
+    \includegraphics[width=0.95\textwidth]{Hinhve/fig6_benchmark_waiting_time.png}
+    \caption{So sánh thời gian chờ trung bình kèm khoảng tin cậy 95\% của 4 thuật toán qua 5 kịch bản}
+    \label{fig:benchmark_waiting_time}
 \end{figure}
 
-Biểu đồ hộp cho thấy DQN có khoảng tứ phân vị (IQR) rất hẹp và trung vị thấp nhất trên tất cả các kịch bản. Tại kịch bản S3, hàng đợi của DQN dao động tập trung trong khoảng 6 - 7 xe, trong khi Fixed-Time có trung vị lên tới 19 xe. Đáng chú ý, Tabular Q-Learning có dải biến động rất rộng (IQR kéo dài từ 18 đến 28 xe), thể hiện tính nhạy cảm cao với các chuỗi ngẫu nhiên khi lưu lượng giao thông tăng cao. Max-Pressure thể hiện độ ổn định rất cao với phương sai hàng đợi nhỏ, chứng minh tính chất tiệm cận tối ưu của giải thuật áp lực.
+Dữ liệu hình ảnh cho thấy Fixed-Time duy trì đường biểu diễn nằm ngang ở mức 25,9s - 29,7s, phản ánh tính thụ động của chu kỳ tĩnh. Thuật toán DQN duy trì thời gian chờ ở mức thấp nhất xuyên suốt 5 kịch bản (từ 4,6s ở kịch bản thấp đến 10,0s ở kịch bản cao điểm). Khoảng tin cậy 95\% của DQN qua 5 seeds rất hẹp (S1: $[4,23; 4,91]$s; S2: $[5,37; 5,93]$s; S3: $[9,34; 10,58]$s; S4: $[6,93; 8,21]$s; S5: $[10,12; 11,26]$s). Max-Pressure bám sát phía sau với mức chờ từ 9,4s đến 14,3s, khẳng định độ vững chắc của thuật toán thích nghi dựa trên chênh lệch áp lực.
 
-\subsection{Động thái biến thiên hàng đợi theo thời gian trong kịch bản cao điểm}
+\subsection{Động thái chuỗi thời gian hàng đợi trong kịch bản cao điểm S3}
 
-Hình \ref{fig:peak_dynamics} thể hiện chuỗi thời gian biến thiên của tổng độ dài hàng đợi tại ngã tư trong suốt 1.000 giây mô phỏng của kịch bản cao điểm S3.
+Hình \ref{fig:queue_dynamics_peak} thể hiện diễn biến chuỗi thời gian phân giải cao của độ dài hàng đợi (theo số lượng xe thực tế và theo đơn vị quy đổi PCU) trong suốt 1.000 giây mô phỏng của kịch bản cao điểm S3 (hạt giống 42).
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{Hinhve/fig3_peak_queue_dynamics.png}
-    \caption{Biến thiên độ dài hàng đợi theo thời gian trong kịch bản cao điểm S3 (Peak Congested)}
-    \label{fig:peak_dynamics}
+    \includegraphics[width=0.95\textwidth]{Hinhve/fig7_queue_dynamics_peak.png}
+    \caption{Diễn biến hàng đợi theo thời gian thực (số xe và PCU) trong kịch bản cao điểm S3}
+    \label{fig:queue_dynamics_peak}
 \end{figure}
 
-Đây là minh chứng rõ nét nhất về khả năng chống tràn nút giao:
+Biểu đồ chuỗi thời gian phản ánh trực quan động học tích tụ phương tiện:
 \begin{itemize}
-    \item Đường màu đỏ của Fixed-Time liên tục dao động với biên độ rất lớn, đỉnh hàng đợi vọt lên 40 xe ở nửa sau chu kỳ mô phỏng. Do chu kỳ cố định 112s không xả kịp dòng xe máy len lỏi đến liên tục, hàng đợi chu kỳ trước cộng dồn vào chu kỳ sau gây nghẽn nghiêm trọng.
-    \item Đường màu cam của Tabular Q-Learning có xu hướng trôi dạt dần lên trên, đỉnh hàng đợi đạt 56 xe vào giây thứ 800 do tác tử bị kẹt trong các quyết định sai lầm khi trạng thái vượt ngưỡng phân mức.
-    \item Ngược lại, đường màu xanh lục của DQN và màu xanh lam của Max-Pressure duy trì hàng đợi ở mức cực kỳ thấp và phẳng. DQN giữ tổng hàng đợi luôn dưới 16 xe trong toàn bộ 1.000 giây. Ngay khi có dấu hiệu tích tụ xe máy, thuật toán lập tức kích hoạt pha xanh giải tỏa và chuyển pha dứt khoát, triệt tiêu hoàn toàn nguy cơ tràn nút giao.
+    \item Fixed-Time liên tục dao động với biên độ lớn, đỉnh hàng đợi vọt lên 41 xe ở nửa sau chu kỳ mô phỏng. Chu kỳ cố định 112s không giải tỏa kịp lượng xe máy đến dồn dập, khiến hàng đợi chu kỳ trước cộng dồn vào chu kỳ sau và tiệm cận ngưỡng tràn nút giao.
+    \item Tabular Q-Learning có xu hướng trôi dạt hàng đợi lên cao, đỉnh điểm đạt 58 xe tại thời điểm giây thứ 800 do tác tử bị hạn chế bởi bảng tra cứu rời rạc.
+    \item Ngược lại, DQN và Max-Pressure duy trì hàng đợi ở mức thấp và ổn định. Đường biểu diễn của DQN luôn nằm dưới ngưỡng 15 xe trong toàn bộ 1.000 giây. Ngay khi phát hiện phương tiện tích tụ trên trục chính Bắc - Nam, thuật toán lập tức kích hoạt pha xanh giải tỏa kịp thời.
+    \item Đường biểu diễn hàng đợi theo PCU luôn thấp hơn số xe thực tế, phản ánh chính xác đặc thù của dòng xe hỗn hợp gồm 70\% xe máy với hệ số quy đổi $PCU = 0,25$.
 \end{itemize}
 
-\subsection{Đánh đổi giữa thông lượng và phát thải khí nhà kính}
+\subsection{Phân rã lượng phát thải khí nhà kính và tiêu thụ nhiên liệu}
 
-Hình \ref{fig:tradeoff} mô tả không gian đánh đổi đa mục tiêu giữa thông lượng thoát xe (Throughput) và lượng phát thải $\text{CO}_2$.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.90\textwidth]{Hinhve/fig4_throughput_co2_tradeoff.png}
-    \caption{Đánh đổi giữa thông lượng thoát xe và tổng phát thải CO$_2$ (Pareto Frontier)}
-    \label{fig:tradeoff}
-\end{figure}
-
-Trong quy hoạch giao thông bền vững, mục tiêu lý tưởng là đạt thông lượng tối đa đồng thời phát thải tối thiểu (nằm ở góc dưới bên phải của đồ thị). Kết quả thực nghiệm cho thấy DQN đạt được vị trí tối ưu Pareto: trong kịch bản S3, DQN đạt thông lượng cao nhất (523,4 xe/giờ) nhưng chỉ phát thải 13,8 kg $\text{CO}_2$. Ngược lại, Fixed-Time chỉ đạt 391,7 xe/giờ nhưng phát thải tới 40,6 kg $\text{CO}_2$ (cao gấp gần 3 lần). Nguyên nhân là do hiện tượng dừng - chạy liên tục (stop-and-go) dưới chu kỳ cố định khiến động cơ xe máy và ô tô phải tăng ga liên tục từ trạng thái đứng yên, giai đoạn tiêu thụ nhiên liệu và sinh khí thải đậm đặc nhất theo mô hình HBEFA.
-
-\subsection{Đường cong hội tụ huấn luyện của các thuật toán RL}
-
-Hình \ref{fig:learning_curves} biểu diễn tiến trình huấn luyện qua các tập (episodes) của Tabular Q-Learning và Deep Q-Network.
+Hình \ref{fig:co2_fuel_tradeoff} trình bày biểu đồ phân rã lượng phát thải khí $\text{CO}_2$ và tiêu thụ nhiên liệu giữa xe máy và ô tô con trên 5 kịch bản lưu lượng.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{Hinhve/fig5_rl_learning_curves.png}
-    \caption{Đường cong học tập (Cumulative Reward và Average Waiting Time) của Tabular Q-Learning và DQN qua các episode huấn luyện}
-    \label{fig:learning_curves}
+    \includegraphics[width=0.95\textwidth]{Hinhve/fig8_co2_fuel_tradeoff.png}
+    \caption{Phân rã lượng phát thải CO$_2$ và tiêu thụ nhiên liệu giữa xe máy và ô tô con}
+    \label{fig:co2_fuel_tradeoff}
 \end{figure}
 
-Quá trình học tập phản ánh rõ sự khác biệt về kiến trúc:
+Phân tích định lượng từ mô hình phát thải HBEFA3 chỉ ra cơ cấu tiêu thụ năng lượng:
 \begin{itemize}
-    \item Tabular Q-Learning hội tụ tương đối nhanh sau khoảng 25 tập, phần thưởng tích lũy tăng từ $-1.500$ lên khoảng $-400$, thời gian chờ giảm từ 293s xuống 81,9s. Tuy nhiên, sau đó đường cong đi ngang và dao động do bảng tra cứu bị giới hạn bởi độ phân giải của hàm phân mức.
-    \item DQN khởi đầu với mức phần thưởng thấp do chiến lược khám phá $\epsilon$-greedy cao ($\epsilon = 1,0$). Từ tập thứ 10 trở đi, nhờ bộ đệm tái lặp trải nghiệm 20.000 mẫu và hàm mất mát Smooth L1 Loss, đường phần thưởng tăng vọt mượt mà và ổn định ở mức $-150$ đến $-120$. Thời gian chờ trung bình giảm ngoạn mục từ 155s xuống chỉ còn 22,6s ở cuối quá trình huấn luyện, khẳng định năng lực tổng quát hóa vượt trội của mạng nơ-ron sâu.
+    \item Mặc dù xe máy chiếm 70\% tổng số lượng phương tiện, ô tô con có định mức phát thải và tiêu thụ nhiên liệu trên mỗi xe cao hơn nhiều lần.
+    \item Dưới sự điều khiển của Fixed-Time, hiện tượng dừng - khởi động liên tục (stop-and-go) khiến cả xe máy lẫn ô tô phải tăng tốc đột ngột từ trạng thái dừng chờ, làm tiêu hao nhiên liệu cực đại. Tại kịch bản S3, Fixed-Time phát sinh $37,7$ kg $\text{CO}_2$ (trong đó xe máy chiếm $24,0$ kg và ô tô chiếm $13,7$ kg) cùng $12,03$ lít nhiên liệu.
+    \item DQN duy trì dòng chảy giao thông liền mạch, giảm số lần dừng xe không cần thiết. Tại kịch bản S3, DQN hạ tổng lượng $\text{CO}_2$ xuống $14,5$ kg (xe máy $9,3$ kg, ô tô $5,2$ kg) và lượng nhiên liệu xuống $4,63$ lít, tương ứng mức cắt giảm 61,5\% phát thải khí nhà kính.
 \end{itemize}
 
-\section{Kiểm định ý nghĩa thống kê}
+\subsection{Đánh giá toàn diện đa mục tiêu trên biểu đồ radar 6 trục}
+
+Hình \ref{fig:radar_tradeoff} thể hiện biểu đồ radar đa mục tiêu 6 trục (Thời gian chờ, Độ trễ hành trình, Hàng đợi, Thông lượng, Phát thải $\text{CO}_2$, và Độ công bằng hướng) được chuẩn hóa theo thang đo $[0, 1]$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{Hinhve/fig9_radar_tradeoff.png}
+    \caption{Biểu đồ radar đa mục tiêu 6 trục đánh giá toàn diện 4 thuật toán điều khiển}
+    \label{fig:radar_tradeoff}
+\end{figure}
+
+Trong biểu đồ radar, các trục chi phí (thời gian chờ, độ trễ, hàng đợi, phát thải, bất công bằng) được chuẩn hóa sao cho giá trị càng gần tâm càng tốt, trong khi trục thông lượng có giá trị càng xa tâm càng tối ưu. Kết quả trực quan chứng minh DQN tạo thành một đa giác co hẹp tối ưu về phía tâm ở các trục chi phí và vươn rộng ở trục thông lượng, thể hiện sự vượt trội toàn diện trên nhiều mục tiêu quản lý giao thông đô thị.
+
+\section{Kiểm định ý nghĩa thống kê và cơ chế kỹ thuật giao thông}
 \label{section:4.4}
-
-Để đảm bảo các kết luận rút ra không phải do ngẫu nhiên từ hạt giống sinh xe, đồ án thực hiện kiểm định giả thuyết thống kê chuyên sâu trên file kết quả \texttt{results/statistical\_tests.json}.
 
 \subsection{Kiểm định phân tích phương sai một yếu tố (One-Way ANOVA)}
 
-Kiểm định ANOVA được áp dụng để kiểm tra giả thuyết không $H_0$: không có sự khác biệt về giá trị trung bình giữa 4 thuật toán trên từng kịch bản lưu lượng. Kết quả tính toán cho thấy trên toàn bộ 5 kịch bản:
-\begin{itemize}
-    \item Thời gian chờ trung bình: giá trị thống kê $F$ dao động từ $21,67$ (kịch bản S4) đến $351,31$ (kịch bản S1), giá trị $p \ll 0,001$.
-    \item Độ trễ hành trình: giá trị $F$ từ $20,22$ đến $615,12$, $p < 10^{-5}$.
-    \item Độ dài hàng đợi trung bình: giá trị $F$ từ $21,21$ đến $370,44$, $p < 10^{-5}$.
-    \item Thông lượng: giá trị $F$ từ $21,87$ đến $157,14$, $p < 10^{-5}$.
-\end{itemize}
-Vì toàn bộ giá trị $p$-value đều nhỏ hơn mức ý nghĩa $\alpha = 0,001$, giả thuyết $H_0$ bị bác bỏ hoàn toàn. Điều này khẳng định sự khác biệt về hiệu năng giữa 4 thuật toán là có ý nghĩa thống kê ở mức độ tin cậy trên 99,9\%.
+Để kiểm tra xem sự khác biệt giữa 4 thuật toán có phản ánh quy luật bản chất hay chỉ do ngẫu nhiên, đồ án áp dụng kiểm định One-Way ANOVA trên toàn bộ dữ liệu 100 simulations với giả thuyết không $H_0$: không có sự khác biệt về giá trị trung bình giữa các thuật toán.
 
-\subsection{Kiểm định cặp Welch's t-test và kích thước hiệu ứng Cohen's d}
-
-Để đánh giá mức độ vượt trội của từng thuật toán so với mốc đối chứng Fixed-Time, kiểm định t-test cho hai mẫu phương sai không bằng nhau (Welch's t-test) và chỉ số độ lớn hiệu ứng Cohen's $d$ được tính toán. Kết quả tại kịch bản cao điểm S3 cho thấy:
+Kết quả kiểm định đối với chỉ số thời gian chờ trung bình (Waiting Time) cho thấy:
 \begin{itemize}
-    \item \textbf{DQN so với Fixed-Time}: Thời gian chờ giảm 65,28\% với $t = -83,21$, $p = 5,84 \times 10^{-9}$ và Cohen's $d = -52,63$. Độ trễ giảm 67,24\% với $t = -108,21$, $p < 10^{-9}$, $d = -68,44$. Thông lượng tăng 33,64\% với $t = 6,70$, $p = 9,16 \times 10^{-4}$, $d = 4,24$.
-    \item \textbf{Max-Pressure so với Fixed-Time}: Thời gian chờ giảm 51,43\% với $t = -85,64$, $p = 4,60 \times 10^{-10}$ và Cohen's $d = -54,16$. Hàng đợi trung bình giảm 51,75\% với $t = -70,68$, $p < 10^{-8}$.
+    \item Kịch bản S1 (Low): $F = 852,61$, $p = 7,42 \times 10^{-18} \ll 0,001$.
+    \item Kịch bản S2 (Med): $F = 105,53$, $p = 9,37 \times 10^{-11} \ll 0,001$.
+    \item Kịch bản S3 (Peak): $F = 415,88$, $p = 2,19 \times 10^{-15} \ll 0,001$.
+    \item Kịch bản S4 (Asym): $F = 24,82$, $p = 2,94 \times 10^{-6} \ll 0,001$.
+    \item Kịch bản S5 (Burst): $F = 559,04$, $p = 2,11 \times 10^{-16} \ll 0,001$.
 \end{itemize}
-Theo quy chuẩn thống kê, giá trị tuyệt đối $|d| > 0,8$ được coi là hiệu ứng rất lớn (large effect). Các giá trị Cohen's $d$ trong thực nghiệm đều vượt xa ngưỡng này (tuyệt đối $> 4,0$, đặc biệt đạt $> 50$ đối với thời gian chờ), khẳng định sự vượt trội có tính áp đảo về mặt thực nghiệm của DQN và Max-Pressure so với điều khiển cố định truyền thống.
+
+Trên toàn bộ 5 kịch bản, giá trị thống kê $F$ đều vượt xa giá trị tới hạn ($F > 24,82$) và mức ý nghĩa $p \ll 0,001$. Do đó, giả thuyết không $H_0$ bị bác bỏ trên mức độ tin cậy $99,9\%$.
+
+\subsection{Kiểm định Paired Student's t-test và độ lớn hiệu ứng Cohen's d}
+
+Để đánh giá mức độ vượt trội của DQN so với mốc đối chứng Fixed-Time Webster, kiểm định Paired Student's t-test được thực hiện qua việc ghép cặp 5 random seeds:
+\begin{itemize}
+    \item \textbf{Kịch bản S1 (Low)}: Thời gian chờ giảm 84,6\% ($t = -194,83, p = 4,16 \times 10^{-9}$, Cohen's $d = -90,97$). Độ trễ giảm 82,0\% ($t = -113,08, p = 3,67 \times 10^{-8}$).
+    \item \textbf{Kịch bản S2 (Med)}: Thời gian chờ giảm 78,8\% ($t = -195,65, p = 4,09 \times 10^{-9}$, Cohen's $d = -129,15$). Độ trễ giảm 77,8\% ($t = -239,15, p = 1,83 \times 10^{-9}$).
+    \item \textbf{Kịch bản S3 (Peak)}: Thời gian chờ giảm 61,5\% ($t = -60,03, p = 4,61 \times 10^{-7}$, Cohen's $d = -38,83$). Phát thải $\text{CO}_2$ giảm 61,5\% ($t = -72,36, p = 2,19 \times 10^{-7}$). Thông lượng tăng 16,7\% ($t = 3,02, p = 0,039$).
+    \item \textbf{Kịch bản S4 (Asym)}: Thời gian chờ giảm 72,1\% ($t = -73,71, p = 2,03 \times 10^{-7}$, Cohen's $d = -51,65$). Thông lượng tăng 27,8\% ($t = 6,74, p = 0,0025$).
+    \item \textbf{Kịch bản S5 (Burst)}: Thời gian chờ giảm 63,3\% ($t = -65,34, p = 3,29 \times 10^{-7}$, Cohen's $d = -51,64$). Thông lượng tăng 32,9\% ($t = 4,83, p = 0,0085$).
+\end{itemize}
+
+Theo chuẩn thống kê Cohen, giá trị tuyệt đối $|d| > 0,8$ biểu thị hiệu ứng rất lớn. Toàn bộ các kiểm định so sánh giữa DQN và Fixed-Time đều đạt $|d| > 35$ (riêng tại S2 đạt $d = -129,15$), chứng minh bước nhảy vọt hiệu năng xuất phát từ bản chất thuật toán thích nghi chứ không phải do biến động phương sai ngẫu nhiên.
+
+\subsection{Cơ chế kỹ thuật giao thông trên nút giao bất đối xứng}
+
+Sự vượt trội của DQN và Max-Pressure trên nút giao bất đối xứng 4x2 bắt nguồn từ hai cơ chế kỹ thuật giao thông chính:
+
+\begin{enumerate}
+    \item \textbf{Cơ chế cấp quyền ưu tiên động (Dynamic Priority) cho trục chính}: Trục chính Bắc - Nam tiếp nhận tỷ trọng lưu lượng gấp đôi so với trục phụ Đông - Tây ($Q_{\text{chính}} : Q_{\text{phụ}} = 2 : 1$), đồng thời có mặt cắt rộng gấp đôi (4 làn tiếp cận so với 2 làn). Khi dòng xe đến dồn dập vào giờ cao điểm, hàng đợi trên 4 làn đại lộ tích lũy nhanh chóng. Thuật toán Max-Pressure thông qua hàm tính tổng áp lực $P_0 = \sum_{l \in In(0)} w(l)q(l)$ tự động kéo dài pha xanh cho trục chính nhằm giải tỏa khối áp lực lớn. Tương tự, mạng DQN tiếp nhận vector trạng thái 30 chiều nhận biết được mật độ tích tụ trên 4 làn Bắc - Nam và ưu tiên duy trì pha xanh cho trục chính, tránh tình trạng chia sẻ pha xanh máy móc 50/50 như Fixed-Time.
+    \item \textbf{Khả năng tận dụng 16 dải phân làn phụ (Sublanes) ảo}: Trên trục chính gồm 4 làn đường rộng $12,8$m, mô hình SL2015 chia thành $4 \times 4 = 16$ dải làn phụ có độ rộng $0,8$m. Với đặc thù 70\% xe máy có bề rộng $0,8$m và căn chỉnh tự do (\texttt{latAlignment = "arbitrary"}), lượng xe máy dừng chờ có thể dàn hàng ngang từ 8 đến 12 xe cùng lúc trước vạch dừng. Khi pha xanh được kích hoạt, các tác tử DQN và Max-Pressure tận dụng toàn bộ 16 sublanes ảo để giải phóng đồng thời lượng xe máy khổng lồ này với tốc độ thoát dòng cực cao.
+    \item \textbf{Ngăn ngừa nghẽn trục phụ (Directional Fairness)}: Mặc dù ưu tiên trục chính, cả DQN và Max-Pressure không bỏ đói trục phụ Đông - Tây. Khi trục phụ bắt đầu tích lũy hàng đợi trên 2 làn tiếp cận, áp lực cục bộ của trục phụ tăng nhanh. Tác tử DQN nhận biết được độ trễ tích lũy thông qua hàm phần thưởng phạt thời gian chờ tích lũy $w_l$, chủ động chèn các pha xanh ngắn vừa đủ (10 - 15 giây) để dọn sạch phương tiện trên nhánh phụ rồi nhanh chóng trả lại quyền ưu tiên cho trục chính, duy trì chỉ số công bằng thời gian chờ ở mức $67,7$s.
+\end{enumerate}
 
 \end{document}

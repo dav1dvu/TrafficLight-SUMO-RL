@@ -17,10 +17,10 @@
     \end{itemize}
     \item \textbf{Thực nghiệm quy mô lớn và kiểm định khoa học}: Ma trận thực nghiệm gồm 100 lượt mô phỏng độc lập qua 5 kịch bản lưu lượng và 5 hạt giống ngẫu nhiên đã được thực hiện. Kết quả định lượng khẳng định tính vượt trội của Deep Q-Network và Max-Pressure so với hệ thống chu kỳ cố định:
     \begin{itemize}
-        \item Trong kịch bản cao điểm (S3), DQN giúp giảm 65,28\% thời gian chờ trung bình (từ 29,0s xuống 10,1s), giảm 67,24\% độ trễ hành trình, tăng 33,64\% thông lượng thoát xe (từ 391,7 lên 523,4 xe/giờ) và cắt giảm 66,0\% lượng phát thải $\text{CO}_2$.
-        \item Thuật toán Max-Pressure có trọng số PCU chứng minh là giải pháp thích nghi xuất sắc không cần huấn luyện, giảm 51,43\% thời gian chờ và kiểm soát hàng đợi cực đại ở mức 19 xe (so với 40 xe của Fixed-Time).
-        \item Trong kịch bản bất đối xứng (S4), DQN cải thiện 96,57\% chỉ số công bằng thời gian chờ, triệt tiêu hoàn toàn hiện tượng bỏ đói phương tiện trên nhánh phụ.
-        \item Kiểm định ANOVA ($F > 21,6, p < 0,001$) và Welch's t-test ($t = -83,21, |d| > 4,0$) khẳng định các kết quả đạt được có ý nghĩa thống kê vượt trội ở mức độ tin cậy cao.
+        \item Trong kịch bản cao điểm (S3), DQN giúp giảm 61,5\% thời gian chờ trung bình (từ 25,9s xuống 10,0s), giảm 60,4\% độ trễ hành trình (từ 35,8s xuống 14,2s), tăng 16,7\% thông lượng thoát xe (từ 409,7 lên 478,1 xe/giờ) và cắt giảm 61,5\% lượng phát thải $\text{CO}_2$ (từ 37,7 kg xuống 14,5 kg).
+        \item Thuật toán Max-Pressure có trọng số PCU chứng minh là giải pháp thích nghi hiệu quả không cần huấn luyện, giảm 45,5\% thời gian chờ và kiểm soát hàng đợi cực đại ở mức 21 xe (so với 41 xe của Fixed-Time).
+        \item Trong kịch bản bất đối xứng (S4), DQN cải thiện 96,4\% chỉ số công bằng thời gian chờ (từ 1.879,0s xuống 67,7s), triệt tiêu hiện tượng bỏ đói phương tiện trên nhánh phụ.
+        \item Kiểm định ANOVA ($F > 24,8, p < 0,001$) và Paired Student's t-test ($t = -60,03, p < 10^{-6}, |d| > 38$) khẳng định các kết quả đạt được có ý nghĩa thống kê vượt trội ở mức độ tin cậy cao.
     \end{itemize}
 \end{enumerate}
 

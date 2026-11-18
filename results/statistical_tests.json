@@ -2,593 +2,1855 @@
   "anova_by_scenario": {
     "low": {
       "avg_waiting_time_s": {
-        "f_stat": 351.3103,
-        "p_value": 8.293842456748766e-15,
+        "f_stat": 852.6132,
+        "p_value": 7.424242612951004e-18,
+        "p_value_scientific": "7.4242e-18",
         "significant_005": true,
         "significant_001": true
       },
       "avg_delay_s": {
-        "f_stat": 615.117,
-        "p_value": 9.913243666107771e-17,
+        "f_stat": 1323.2875,
+        "p_value": 2.24673979023337e-19,
+        "p_value_scientific": "2.2467e-19",
         "significant_005": true,
         "significant_001": true
       },
       "mean_queue_veh": {
-        "f_stat": 370.4352,
-        "p_value": 5.46281649917405e-15,
+        "f_stat": 890.3494,
+        "p_value": 5.262006982091561e-18,
+        "p_value_scientific": "5.2620e-18",
         "significant_005": true,
         "significant_001": true
       },
       "throughput_veh_h": {
-        "f_stat": 21.8745,
-        "p_value": 6.612735950655804e-06,
+        "f_stat": 4.2962,
+        "p_value": 0.021033200094580186,
+        "p_value_scientific": "2.1033e-02",
+        "significant_005": true,
+        "significant_001": false
+      },
+      "total_co2_g": {
+        "f_stat": 1037.8464,
+        "p_value": 1.5548022976581654e-18,
+        "p_value_scientific": "1.5548e-18",
         "significant_005": true,
         "significant_001": true
       }
     },
     "medium": {
       "avg_waiting_time_s": {
-        "f_stat": 308.1812,
-        "p_value": 2.323629041903491e-14,
+        "f_stat": 105.5298,
+        "p_value": 9.370178820000777e-11,
+        "p_value_scientific": "9.3702e-11",
         "significant_005": true,
         "significant_001": true
       },
       "avg_delay_s": {
-        "f_stat": 239.7614,
-        "p_value": 1.6619751833815485e-13,
+        "f_stat": 133.0722,
+        "p_value": 1.594926285521026e-11,
+        "p_value_scientific": "1.5949e-11",
         "significant_005": true,
         "significant_001": true
       },
       "mean_queue_veh": {
-        "f_stat": 311.8601,
-        "p_value": 2.1167685271955572e-14,
+        "f_stat": 98.5295,
+        "p_value": 1.5765581938537644e-10,
+        "p_value_scientific": "1.5766e-10",
         "significant_005": true,
         "significant_001": true
       },
       "throughput_veh_h": {
-        "f_stat": 54.0318,
-        "p_value": 1.3589595514382927e-08,
+        "f_stat": 49.2446,
+        "p_value": 2.6525557420877427e-08,
+        "p_value_scientific": "2.6526e-08",
+        "significant_005": true,
+        "significant_001": true
+      },
+      "total_co2_g": {
+        "f_stat": 197.2845,
+        "p_value": 7.602815579839813e-13,
+        "p_value_scientific": "7.6028e-13",
         "significant_005": true,
         "significant_001": true
       }
     },
     "peak": {
       "avg_waiting_time_s": {
-        "f_stat": 44.7288,
-        "p_value": 5.270482864648144e-08,
+        "f_stat": 415.8837,
+        "p_value": 2.1929648126586004e-15,
+        "p_value_scientific": "2.1930e-15",
         "significant_005": true,
         "significant_001": true
       },
       "avg_delay_s": {
-        "f_stat": 53.4832,
-        "p_value": 1.463142159250245e-08,
+        "f_stat": 331.6795,
+        "p_value": 1.304036818455497e-14,
+        "p_value_scientific": "1.3040e-14",
         "significant_005": true,
         "significant_001": true
       },
       "mean_queue_veh": {
-        "f_stat": 44.3291,
-        "p_value": 5.617225935484531e-08,
+        "f_stat": 395.6138,
+        "p_value": 3.252800754622943e-15,
+        "p_value_scientific": "3.2528e-15",
         "significant_005": true,
         "significant_001": true
       },
       "throughput_veh_h": {
-        "f_stat": 157.139,
-        "p_value": 4.434771074503685e-12,
+        "f_stat": 64.3406,
+        "p_value": 3.799007543736101e-09,
+        "p_value_scientific": "3.7990e-09",
+        "significant_005": true,
+        "significant_001": true
+      },
+      "total_co2_g": {
+        "f_stat": 360.6713,
+        "p_value": 6.742391835108903e-15,
+        "p_value_scientific": "6.7424e-15",
         "significant_005": true,
         "significant_001": true
       }
     },
     "asym": {
       "avg_waiting_time_s": {
-        "f_stat": 21.6717,
-        "p_value": 7.015024084652473e-06,
+        "f_stat": 24.8183,
+        "p_value": 2.9368709368820754e-06,
+        "p_value_scientific": "2.9369e-06",
         "significant_005": true,
         "significant_001": true
       },
       "avg_delay_s": {
-        "f_stat": 20.2196,
-        "p_value": 1.084970331290488e-05,
+        "f_stat": 27.3534,
+        "p_value": 1.5506790150381868e-06,
+        "p_value_scientific": "1.5507e-06",
         "significant_005": true,
         "significant_001": true
       },
       "mean_queue_veh": {
-        "f_stat": 21.2108,
-        "p_value": 8.035811523559725e-06,
+        "f_stat": 23.0437,
+        "p_value": 4.743291964078522e-06,
+        "p_value_scientific": "4.7433e-06",
         "significant_005": true,
         "significant_001": true
       },
       "throughput_veh_h": {
-        "f_stat": 87.1468,
-        "p_value": 3.978516025217146e-10,
+        "f_stat": 147.1548,
+        "p_value": 7.358533088434769e-12,
+        "p_value_scientific": "7.3585e-12",
+        "significant_005": true,
+        "significant_001": true
+      },
+      "total_co2_g": {
+        "f_stat": 37.8104,
+        "p_value": 1.717533253365224e-07,
+        "p_value_scientific": "1.7175e-07",
         "significant_005": true,
         "significant_001": true
       }
     },
     "burst": {
       "avg_waiting_time_s": {
-        "f_stat": 107.8903,
-        "p_value": 7.920454107666165e-11,
+        "f_stat": 559.039,
+        "p_value": 2.114364718400773e-16,
+        "p_value_scientific": "2.1144e-16",
         "significant_005": true,
         "significant_001": true
       },
       "avg_delay_s": {
-        "f_stat": 113.68,
-        "p_value": 5.3204066110461204e-11,
+        "f_stat": 288.9839,
+        "p_value": 3.850214566021223e-14,
+        "p_value_scientific": "3.8502e-14",
         "significant_005": true,
         "significant_001": true
       },
       "mean_queue_veh": {
-        "f_stat": 115.7543,
-        "p_value": 4.635162269222603e-11,
+        "f_stat": 487.3224,
+        "p_value": 6.267422568532376e-16,
+        "p_value_scientific": "6.2674e-16",
         "significant_005": true,
         "significant_001": true
       },
       "throughput_veh_h": {
-        "f_stat": 58.5644,
-        "p_value": 7.566711246384354e-09,
+        "f_stat": 38.6514,
+        "p_value": 1.4734818127101491e-07,
+        "p_value_scientific": "1.4735e-07",
+        "significant_005": true,
+        "significant_001": true
+      },
+      "total_co2_g": {
+        "f_stat": 518.3935,
+        "p_value": 3.8434735710653734e-16,
+        "p_value_scientific": "3.8435e-16",
         "significant_005": true,
         "significant_001": true
       }
     }
   },
-  "ttest_vs_fixed_time": {
+  "paired_ttest_vs_fixed_time": {
     "low": {
       "Max-Pressure": {
         "avg_waiting_time_s": {
-          "t_stat": -53.3587,
-          "p_value": 3.791859059270721e-11,
-          "cohens_d": -33.747,
-          "improvement_pct": 63.03,
-          "significant_005": true
+          "t_stat": -32.3391,
+          "p_value": 5.450981120637383e-06,
+          "p_value_scientific": "5.4510e-06",
+          "cohens_d": -22.351,
+          "improvement_pct": 68.39,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -71.6289,
-          "p_value": 1.1600562209611771e-11,
-          "cohens_d": -45.302,
-          "improvement_pct": 60.53,
-          "significant_005": true
+          "t_stat": -41.4513,
+          "p_value": 2.0244841987800486e-06,
+          "p_value_scientific": "2.0245e-06",
+          "cohens_d": -27.981,
+          "improvement_pct": 61.91,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -56.7106,
-          "p_value": 2.0035343762965405e-11,
-          "cohens_d": -35.867,
-          "improvement_pct": 62.7,
-          "significant_005": true
+          "t_stat": -32.668,
+          "p_value": 5.2354407720618825e-06,
+          "p_value_scientific": "5.2354e-06",
+          "cohens_d": -23.359,
+          "improvement_pct": 67.81,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": -4.8083,
-          "p_value": 0.0014162784025200355,
-          "cohens_d": -3.041,
-          "improvement_pct": -37.36,
-          "significant_005": true
+          "t_stat": 1.6219,
+          "p_value": 0.18015182755781547,
+          "p_value_scientific": "1.8015e-01",
+          "cohens_d": 0.877,
+          "improvement_pct": 11.96,
+          "significant_005": false,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -55.4218,
+          "p_value": 6.345791895226565e-07,
+          "p_value_scientific": "6.3458e-07",
+          "cohens_d": -35.052,
+          "improvement_pct": 59.54,
+          "significant_005": true,
+          "significant_001": true
         }
       },
       "Q-Learning": {
         "avg_waiting_time_s": {
-          "t_stat": -12.8721,
-          "p_value": 0.00012743886249193986,
-          "cohens_d": -8.141,
-          "improvement_pct": 47.44,
-          "significant_005": true
+          "t_stat": -30.0163,
+          "p_value": 7.3369167088786765e-06,
+          "p_value_scientific": "7.3369e-06",
+          "cohens_d": -18.325,
+          "improvement_pct": 46.69,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -18.4982,
-          "p_value": 1.9532071526777765e-05,
-          "cohens_d": -11.699,
-          "improvement_pct": 50.99,
-          "significant_005": true
+          "t_stat": -42.5051,
+          "p_value": 1.8314181081533348e-06,
+          "p_value_scientific": "1.8314e-06",
+          "cohens_d": -23.452,
+          "improvement_pct": 47.69,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -12.8868,
-          "p_value": 0.00013168406567219126,
-          "cohens_d": -8.15,
-          "improvement_pct": 46.85,
-          "significant_005": true
+          "t_stat": -29.2488,
+          "p_value": 8.134731684563597e-06,
+          "p_value_scientific": "8.1347e-06",
+          "cohens_d": -17.084,
+          "improvement_pct": 44.84,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": 3.5455,
-          "p_value": 0.011337249560622615,
-          "cohens_d": 2.242,
-          "improvement_pct": 42.86,
-          "significant_005": true
+          "t_stat": 2.0057,
+          "p_value": 0.11536410603034124,
+          "p_value_scientific": "1.1536e-01",
+          "cohens_d": 1.044,
+          "improvement_pct": 25.0,
+          "significant_005": false,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -37.4281,
+          "p_value": 3.0429742444582187e-06,
+          "p_value_scientific": "3.0430e-06",
+          "cohens_d": -23.724,
+          "improvement_pct": 53.78,
+          "significant_005": true,
+          "significant_001": true
         }
       },
       "DQN": {
         "avg_waiting_time_s": {
-          "t_stat": -101.8029,
-          "p_value": 1.3636148770681298e-10,
-          "cohens_d": -64.386,
-          "improvement_pct": 84.13,
-          "significant_005": true
+          "t_stat": -194.8256,
+          "p_value": 4.163810313762183e-09,
+          "p_value_scientific": "4.1638e-09",
+          "cohens_d": -90.975,
+          "improvement_pct": 84.64,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -107.9799,
-          "p_value": 5.7634563501766806e-11,
-          "cohens_d": -68.292,
-          "improvement_pct": 82.71,
-          "significant_005": true
+          "t_stat": -113.0835,
+          "p_value": 3.6671458866126034e-08,
+          "p_value_scientific": "3.6671e-08",
+          "cohens_d": -88.147,
+          "improvement_pct": 82.02,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -113.8303,
-          "p_value": 1.3709572606201292e-09,
-          "cohens_d": -71.993,
-          "improvement_pct": 85.0,
-          "significant_005": true
+          "t_stat": -138.7444,
+          "p_value": 1.6185994655386715e-08,
+          "p_value_scientific": "1.6186e-08",
+          "cohens_d": -86.522,
+          "improvement_pct": 84.88,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": -1.4699,
-          "p_value": 0.17978970984439543,
-          "cohens_d": -0.93,
-          "improvement_pct": -12.09,
-          "significant_005": false
+          "t_stat": 8.4577,
+          "p_value": 0.0010708345870734466,
+          "p_value_scientific": "1.0708e-03",
+          "cohens_d": 2.846,
+          "improvement_pct": 44.57,
+          "significant_005": true,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -58.0268,
+          "p_value": 5.28173453146863e-07,
+          "p_value_scientific": "5.2817e-07",
+          "cohens_d": -38.951,
+          "improvement_pct": 76.07,
+          "significant_005": true,
+          "significant_001": true
         }
       }
     },
     "medium": {
       "Max-Pressure": {
         "avg_waiting_time_s": {
-          "t_stat": -40.7836,
-          "p_value": 8.107737687173438e-07,
-          "cohens_d": -25.794,
-          "improvement_pct": 54.81,
-          "significant_005": true
+          "t_stat": -85.9509,
+          "p_value": 1.0983908170489665e-07,
+          "p_value_scientific": "1.0984e-07",
+          "cohens_d": -52.878,
+          "improvement_pct": 55.06,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -46.4814,
-          "p_value": 3.398939956605315e-07,
-          "cohens_d": -29.397,
-          "improvement_pct": 50.07,
-          "significant_005": true
+          "t_stat": -56.1326,
+          "p_value": 6.030783630624155e-07,
+          "p_value_scientific": "6.0308e-07",
+          "cohens_d": -41.114,
+          "improvement_pct": 49.57,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -37.9773,
-          "p_value": 8.175243776526114e-07,
-          "cohens_d": -24.019,
-          "improvement_pct": 54.49,
-          "significant_005": true
+          "t_stat": -77.1746,
+          "p_value": 1.6895359469463457e-07,
+          "p_value_scientific": "1.6895e-07",
+          "cohens_d": -51.809,
+          "improvement_pct": 53.56,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": -7.263,
-          "p_value": 0.00022981770991747593,
-          "cohens_d": -4.594,
-          "improvement_pct": -44.54,
-          "significant_005": true
+          "t_stat": -10.8459,
+          "p_value": 0.000410078983250148,
+          "p_value_scientific": "4.1008e-04",
+          "cohens_d": -3.498,
+          "improvement_pct": -41.92,
+          "significant_005": true,
+          "significant_001": true
+        },
+        "total_co2_g": {
+          "t_stat": -98.9804,
+          "p_value": 6.246814225844675e-08,
+          "p_value_scientific": "6.2468e-08",
+          "cohens_d": -67.451,
+          "improvement_pct": 50.4,
+          "significant_005": true,
+          "significant_001": true
         }
       },
       "Q-Learning": {
         "avg_waiting_time_s": {
-          "t_stat": -10.06,
-          "p_value": 0.0005115230338149729,
-          "cohens_d": -6.362,
-          "improvement_pct": 34.27,
-          "significant_005": true
+          "t_stat": -4.9894,
+          "p_value": 0.007546708475510821,
+          "p_value_scientific": "7.5467e-03",
+          "cohens_d": -3.154,
+          "improvement_pct": 32.35,
+          "significant_005": true,
+          "significant_001": false
         },
         "avg_delay_s": {
-          "t_stat": -9.0758,
-          "p_value": 0.0007856114170324434,
-          "cohens_d": -5.74,
-          "improvement_pct": 36.19,
-          "significant_005": true
+          "t_stat": -6.8303,
+          "p_value": 0.002403000418556604,
+          "p_value_scientific": "2.4030e-03",
+          "cohens_d": -4.128,
+          "improvement_pct": 36.15,
+          "significant_005": true,
+          "significant_001": false
         },
         "mean_queue_veh": {
-          "t_stat": -10.2799,
-          "p_value": 0.0004508648640010675,
-          "cohens_d": -6.502,
-          "improvement_pct": 34.11,
-          "significant_005": true
+          "t_stat": -4.4947,
+          "p_value": 0.010866923266441831,
+          "p_value_scientific": "1.0867e-02",
+          "cohens_d": -2.859,
+          "improvement_pct": 30.19,
+          "significant_005": true,
+          "significant_001": false
         },
         "throughput_veh_h": {
-          "t_stat": 10.3754,
-          "p_value": 6.893781759899907e-06,
-          "cohens_d": 6.562,
-          "improvement_pct": 48.74,
-          "significant_005": true
+          "t_stat": 4.7068,
+          "p_value": 0.00926169675951442,
+          "p_value_scientific": "9.2617e-03",
+          "cohens_d": 3.809,
+          "improvement_pct": 41.54,
+          "significant_005": true,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -10.3933,
+          "p_value": 0.0004839522969937467,
+          "p_value_scientific": "4.8395e-04",
+          "cohens_d": -6.551,
+          "improvement_pct": 44.13,
+          "significant_005": true,
+          "significant_001": true
         }
       },
       "DQN": {
         "avg_waiting_time_s": {
-          "t_stat": -118.4486,
-          "p_value": 4.148259734202658e-11,
-          "cohens_d": -74.913,
-          "improvement_pct": 76.23,
-          "significant_005": true
+          "t_stat": -195.6476,
+          "p_value": 4.094281597107345e-09,
+          "p_value_scientific": "4.0943e-09",
+          "cohens_d": -129.146,
+          "improvement_pct": 78.75,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -161.8008,
-          "p_value": 1.58467184867352e-13,
-          "cohens_d": -102.332,
-          "improvement_pct": 77.04,
-          "significant_005": true
+          "t_stat": -239.1501,
+          "p_value": 1.8340808979777438e-09,
+          "p_value_scientific": "1.8341e-09",
+          "cohens_d": -84.447,
+          "improvement_pct": 77.8,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -99.8975,
-          "p_value": 7.250206999186299e-11,
-          "cohens_d": -63.181,
-          "improvement_pct": 75.99,
-          "significant_005": true
+          "t_stat": -254.2489,
+          "p_value": 1.4357209540826589e-09,
+          "p_value_scientific": "1.4357e-09",
+          "cohens_d": -135.989,
+          "improvement_pct": 78.18,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": 4.0,
-          "p_value": 0.010565256134680762,
-          "cohens_d": 2.53,
-          "improvement_pct": 38.66,
-          "significant_005": true
+          "t_stat": 3.0026,
+          "p_value": 0.0398397731249298,
+          "p_value_scientific": "3.9840e-02",
+          "cohens_d": 2.275,
+          "improvement_pct": 19.62,
+          "significant_005": true,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -156.1442,
+          "p_value": 1.0090870267839657e-08,
+          "p_value_scientific": "1.0091e-08",
+          "cohens_d": -130.125,
+          "improvement_pct": 71.61,
+          "significant_005": true,
+          "significant_001": true
         }
       }
     },
     "peak": {
       "Max-Pressure": {
         "avg_waiting_time_s": {
-          "t_stat": -85.6361,
-          "p_value": 4.602988071517043e-10,
-          "cohens_d": -54.161,
-          "improvement_pct": 51.43,
-          "significant_005": true
+          "t_stat": -36.6551,
+          "p_value": 3.307216064769946e-06,
+          "p_value_scientific": "3.3072e-06",
+          "cohens_d": -25.94,
+          "improvement_pct": 45.45,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -100.5876,
-          "p_value": 9.182875796343629e-11,
-          "cohens_d": -63.617,
-          "improvement_pct": 49.34,
-          "significant_005": true
+          "t_stat": -37.3532,
+          "p_value": 3.067377340812367e-06,
+          "p_value_scientific": "3.0674e-06",
+          "cohens_d": -26.355,
+          "improvement_pct": 42.15,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -70.6769,
-          "p_value": 1.0292750706799024e-08,
-          "cohens_d": -44.7,
-          "improvement_pct": 51.75,
-          "significant_005": true
+          "t_stat": -37.1133,
+          "p_value": 3.1472639438406735e-06,
+          "p_value_scientific": "3.1473e-06",
+          "cohens_d": -24.933,
+          "improvement_pct": 44.06,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": -18.2195,
-          "p_value": 2.0407085047326837e-07,
-          "cohens_d": -11.523,
-          "improvement_pct": -56.99,
-          "significant_005": true
+          "t_stat": -31.0796,
+          "p_value": 6.386448074657507e-06,
+          "p_value_scientific": "6.3864e-06",
+          "cohens_d": -9.873,
+          "improvement_pct": -49.91,
+          "significant_005": true,
+          "significant_001": true
+        },
+        "total_co2_g": {
+          "t_stat": -53.9389,
+          "p_value": 7.072122841133977e-07,
+          "p_value_scientific": "7.0721e-07",
+          "cohens_d": -33.745,
+          "improvement_pct": 42.46,
+          "significant_005": true,
+          "significant_001": true
         }
       },
       "Q-Learning": {
         "avg_waiting_time_s": {
-          "t_stat": 1.5407,
-          "p_value": 0.198176753532947,
-          "cohens_d": 0.974,
-          "improvement_pct": -18.44,
-          "significant_005": false
+          "t_stat": 7.8461,
+          "p_value": 0.0014253340221807391,
+          "p_value_scientific": "1.4253e-03",
+          "cohens_d": 4.919,
+          "improvement_pct": -30.43,
+          "significant_005": true,
+          "significant_001": false
         },
         "avg_delay_s": {
-          "t_stat": 1.389,
-          "p_value": 0.237118708306079,
-          "cohens_d": 0.878,
-          "improvement_pct": -14.82,
-          "significant_005": false
+          "t_stat": 7.0945,
+          "p_value": 0.0020846055777801282,
+          "p_value_scientific": "2.0846e-03",
+          "cohens_d": 4.37,
+          "improvement_pct": -29.1,
+          "significant_005": true,
+          "significant_001": false
         },
         "mean_queue_veh": {
-          "t_stat": 1.6941,
-          "p_value": 0.16544351019266124,
-          "cohens_d": 1.071,
-          "improvement_pct": -20.83,
-          "significant_005": false
+          "t_stat": 8.6556,
+          "p_value": 0.0009801183047196244,
+          "p_value_scientific": "9.8012e-04",
+          "cohens_d": 5.366,
+          "improvement_pct": -35.77,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": 5.7968,
-          "p_value": 0.0008117134624187894,
-          "cohens_d": 3.666,
-          "improvement_pct": 20.77,
-          "significant_005": true
+          "t_stat": 1.4979,
+          "p_value": 0.20851157358636793,
+          "p_value_scientific": "2.0851e-01",
+          "cohens_d": 0.905,
+          "improvement_pct": 7.91,
+          "significant_005": false,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": 1.0843,
+          "p_value": 0.3392188316661826,
+          "p_value_scientific": "3.3922e-01",
+          "cohens_d": 0.67,
+          "improvement_pct": -3.38,
+          "significant_005": false,
+          "significant_001": false
         }
       },
       "DQN": {
         "avg_waiting_time_s": {
-          "t_stat": -83.2122,
-          "p_value": 5.844161413626301e-09,
-          "cohens_d": -52.628,
-          "improvement_pct": 65.28,
-          "significant_005": true
+          "t_stat": -60.0308,
+          "p_value": 4.6116124120478275e-07,
+          "p_value_scientific": "4.6116e-07",
+          "cohens_d": -38.83,
+          "improvement_pct": 61.5,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -108.2121,
-          "p_value": 8.307768473582411e-10,
-          "cohens_d": -68.439,
-          "improvement_pct": 67.24,
-          "significant_005": true
+          "t_stat": -51.0355,
+          "p_value": 8.821674847323412e-07,
+          "p_value_scientific": "8.8217e-07",
+          "cohens_d": -36.134,
+          "improvement_pct": 60.37,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -83.5524,
-          "p_value": 6.864918957261643e-09,
-          "cohens_d": -52.843,
-          "improvement_pct": 65.31,
-          "significant_005": true
+          "t_stat": -61.2802,
+          "p_value": 4.247174372618297e-07,
+          "p_value_scientific": "4.2472e-07",
+          "cohens_d": -42.414,
+          "improvement_pct": 61.15,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": 6.7046,
-          "p_value": 0.0009159996333315305,
-          "cohens_d": 4.24,
-          "improvement_pct": 33.64,
-          "significant_005": true
+          "t_stat": 3.0155,
+          "p_value": 0.039337157596443066,
+          "p_value_scientific": "3.9337e-02",
+          "cohens_d": 2.264,
+          "improvement_pct": 16.7,
+          "significant_005": true,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -72.3572,
+          "p_value": 2.1861011337175163e-07,
+          "p_value_scientific": "2.1861e-07",
+          "cohens_d": -47.746,
+          "improvement_pct": 61.51,
+          "significant_005": true,
+          "significant_001": true
         }
       }
     },
     "asym": {
       "Max-Pressure": {
         "avg_waiting_time_s": {
-          "t_stat": -95.6578,
-          "p_value": 4.1949712049230377e-10,
-          "cohens_d": -60.499,
-          "improvement_pct": 58.27,
-          "significant_005": true
+          "t_stat": -54.6768,
+          "p_value": 6.698423260019e-07,
+          "p_value_scientific": "6.6984e-07",
+          "cohens_d": -30.707,
+          "improvement_pct": 55.53,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -68.8588,
-          "p_value": 4.248910681378615e-10,
-          "cohens_d": -43.55,
-          "improvement_pct": 50.21,
-          "significant_005": true
+          "t_stat": -67.3343,
+          "p_value": 2.9145259082887246e-07,
+          "p_value_scientific": "2.9145e-07",
+          "cohens_d": -32.056,
+          "improvement_pct": 50.93,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -83.0078,
-          "p_value": 1.1097798034082968e-09,
-          "cohens_d": -52.499,
-          "improvement_pct": 58.02,
-          "significant_005": true
+          "t_stat": -47.116,
+          "p_value": 1.213880089366171e-06,
+          "p_value_scientific": "1.2139e-06",
+          "cohens_d": -26.407,
+          "improvement_pct": 54.36,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": -10.6842,
-          "p_value": 2.0701358751628235e-05,
-          "cohens_d": -6.757,
-          "improvement_pct": -48.37,
-          "significant_005": true
+          "t_stat": -32.6599,
+          "p_value": 5.240640008759864e-06,
+          "p_value_scientific": "5.2406e-06",
+          "cohens_d": -6.426,
+          "improvement_pct": -47.06,
+          "significant_005": true,
+          "significant_001": true
+        },
+        "total_co2_g": {
+          "t_stat": -48.9937,
+          "p_value": 1.0384455501877543e-06,
+          "p_value_scientific": "1.0384e-06",
+          "cohens_d": -29.236,
+          "improvement_pct": 50.79,
+          "significant_005": true,
+          "significant_001": true
         }
       },
       "Q-Learning": {
         "avg_waiting_time_s": {
-          "t_stat": 1.3794,
-          "p_value": 0.23985753038362415,
-          "cohens_d": 0.872,
-          "improvement_pct": -28.22,
-          "significant_005": false
+          "t_stat": -0.2302,
+          "p_value": 0.8292018206758212,
+          "p_value_scientific": "8.2920e-01",
+          "cohens_d": -0.147,
+          "improvement_pct": 3.38,
+          "significant_005": false,
+          "significant_001": false
         },
         "avg_delay_s": {
-          "t_stat": 1.742,
-          "p_value": 0.15643642601115046,
-          "cohens_d": 1.102,
-          "improvement_pct": -37.76,
-          "significant_005": false
+          "t_stat": -0.3869,
+          "p_value": 0.7185494570062524,
+          "p_value_scientific": "7.1855e-01",
+          "cohens_d": -0.249,
+          "improvement_pct": 5.23,
+          "significant_005": false,
+          "significant_001": false
         },
         "mean_queue_veh": {
-          "t_stat": 1.4324,
-          "p_value": 0.22528903184167726,
-          "cohens_d": 0.906,
-          "improvement_pct": -30.14,
-          "significant_005": false
+          "t_stat": -0.0307,
+          "p_value": 0.9769879043428732,
+          "p_value_scientific": "9.7699e-01",
+          "cohens_d": -0.02,
+          "improvement_pct": 0.48,
+          "significant_005": false,
+          "significant_001": false
         },
         "throughput_veh_h": {
-          "t_stat": 3.3129,
-          "p_value": 0.012353305059912043,
-          "cohens_d": 2.095,
-          "improvement_pct": 13.49,
-          "significant_005": true
+          "t_stat": 7.1293,
+          "p_value": 0.0020466380442528014,
+          "p_value_scientific": "2.0466e-03",
+          "cohens_d": 4.578,
+          "improvement_pct": 30.59,
+          "significant_005": true,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -2.414,
+          "p_value": 0.07323614338873932,
+          "p_value_scientific": "7.3236e-02",
+          "cohens_d": -1.546,
+          "improvement_pct": 23.81,
+          "significant_005": false,
+          "significant_001": false
         }
       },
       "DQN": {
         "avg_waiting_time_s": {
-          "t_stat": -115.5177,
-          "p_value": 2.0618890331530626e-10,
-          "cohens_d": -73.06,
-          "improvement_pct": 72.44,
-          "significant_005": true
+          "t_stat": -73.7099,
+          "p_value": 2.0300907147029615e-07,
+          "p_value_scientific": "2.0301e-07",
+          "cohens_d": -51.652,
+          "improvement_pct": 72.08,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -100.3283,
-          "p_value": 2.0496469540286576e-11,
-          "cohens_d": -63.453,
-          "improvement_pct": 69.89,
-          "significant_005": true
+          "t_stat": -76.4853,
+          "p_value": 1.751234499047957e-07,
+          "p_value_scientific": "1.7512e-07",
+          "cohens_d": -53.144,
+          "improvement_pct": 71.38,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -128.9838,
-          "p_value": 4.594782462765588e-12,
-          "cohens_d": -81.576,
-          "improvement_pct": 72.94,
-          "significant_005": true
+          "t_stat": -82.5332,
+          "p_value": 1.2918507658817524e-07,
+          "p_value_scientific": "1.2919e-07",
+          "cohens_d": -59.614,
+          "improvement_pct": 71.87,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": 6.5364,
-          "p_value": 0.0009302883662070912,
-          "cohens_d": 4.134,
-          "improvement_pct": 39.3,
-          "significant_005": true
+          "t_stat": 6.7401,
+          "p_value": 0.002525197624946094,
+          "p_value_scientific": "2.5252e-03",
+          "cohens_d": 4.228,
+          "improvement_pct": 27.76,
+          "significant_005": true,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -133.4012,
+          "p_value": 1.893869687090936e-08,
+          "p_value_scientific": "1.8939e-08",
+          "cohens_d": -70.616,
+          "improvement_pct": 68.72,
+          "significant_005": true,
+          "significant_001": true
         }
       }
     },
     "burst": {
       "Max-Pressure": {
         "avg_waiting_time_s": {
-          "t_stat": -55.2009,
-          "p_value": 2.0093295418909487e-07,
-          "cohens_d": -34.912,
-          "improvement_pct": 53.19,
-          "significant_005": true
+          "t_stat": -28.2507,
+          "p_value": 9.341439259171499e-06,
+          "p_value_scientific": "9.3414e-06",
+          "cohens_d": -21.371,
+          "improvement_pct": 50.76,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -69.5456,
-          "p_value": 2.9373507994599783e-09,
-          "cohens_d": -43.984,
-          "improvement_pct": 50.77,
-          "significant_005": true
+          "t_stat": -52.1632,
+          "p_value": 8.08411887113202e-07,
+          "p_value_scientific": "8.0841e-07",
+          "cohens_d": -32.796,
+          "improvement_pct": 46.15,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -56.6265,
-          "p_value": 1.1487380659596126e-07,
-          "cohens_d": -35.814,
-          "improvement_pct": 52.89,
-          "significant_005": true
+          "t_stat": -26.868,
+          "p_value": 1.1408049162326147e-05,
+          "p_value_scientific": "1.1408e-05",
+          "cohens_d": -20.072,
+          "improvement_pct": 49.81,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": -6.5892,
-          "p_value": 0.0008464395423856853,
-          "cohens_d": -4.167,
-          "improvement_pct": -51.32,
-          "significant_005": true
+          "t_stat": -6.4751,
+          "p_value": 0.0029315044271921195,
+          "p_value_scientific": "2.9315e-03",
+          "cohens_d": -4.043,
+          "improvement_pct": -42.7,
+          "significant_005": true,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -23.6302,
+          "p_value": 1.901570591733488e-05,
+          "p_value_scientific": "1.9016e-05",
+          "cohens_d": -18.701,
+          "improvement_pct": 47.07,
+          "significant_005": true,
+          "significant_001": true
         }
       },
       "Q-Learning": {
         "avg_waiting_time_s": {
-          "t_stat": -3.6907,
-          "p_value": 0.02091407183134497,
-          "cohens_d": -2.334,
-          "improvement_pct": 22.04,
-          "significant_005": true
+          "t_stat": -3.5149,
+          "p_value": 0.024562586415671526,
+          "p_value_scientific": "2.4563e-02",
+          "cohens_d": -2.155,
+          "improvement_pct": 7.17,
+          "significant_005": true,
+          "significant_001": false
         },
         "avg_delay_s": {
-          "t_stat": -4.7222,
-          "p_value": 0.009037832270106976,
-          "cohens_d": -2.987,
-          "improvement_pct": 26.55,
-          "significant_005": true
+          "t_stat": -1.6513,
+          "p_value": 0.17402826506398453,
+          "p_value_scientific": "1.7403e-01",
+          "cohens_d": -1.063,
+          "improvement_pct": 5.56,
+          "significant_005": false,
+          "significant_001": false
         },
         "mean_queue_veh": {
-          "t_stat": -3.6149,
-          "p_value": 0.022334628292106043,
-          "cohens_d": -2.286,
-          "improvement_pct": 21.39,
-          "significant_005": true
+          "t_stat": -1.5455,
+          "p_value": 0.19712259350372985,
+          "p_value_scientific": "1.9712e-01",
+          "cohens_d": -0.914,
+          "improvement_pct": 3.52,
+          "significant_005": false,
+          "significant_001": false
         },
         "throughput_veh_h": {
-          "t_stat": 3.3404,
-          "p_value": 0.010384902312563971,
-          "cohens_d": 2.113,
-          "improvement_pct": 32.08,
-          "significant_005": true
+          "t_stat": 3.3815,
+          "p_value": 0.02774809306579345,
+          "p_value_scientific": "2.7748e-02",
+          "cohens_d": 2.253,
+          "improvement_pct": 35.04,
+          "significant_005": true,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -15.6165,
+          "p_value": 9.818193716164314e-05,
+          "p_value_scientific": "9.8182e-05",
+          "cohens_d": -9.403,
+          "improvement_pct": 27.16,
+          "significant_005": true,
+          "significant_001": true
         }
       },
       "DQN": {
         "avg_waiting_time_s": {
-          "t_stat": -131.8036,
-          "p_value": 1.0121142663816891e-10,
-          "cohens_d": -83.36,
-          "improvement_pct": 70.52,
-          "significant_005": true
+          "t_stat": -65.3423,
+          "p_value": 3.286212832311288e-07,
+          "p_value_scientific": "3.2862e-07",
+          "cohens_d": -51.644,
+          "improvement_pct": 63.32,
+          "significant_005": true,
+          "significant_001": true
         },
         "avg_delay_s": {
-          "t_stat": -162.8784,
-          "p_value": 2.6878635904054615e-15,
-          "cohens_d": -103.013,
-          "improvement_pct": 69.79,
-          "significant_005": true
+          "t_stat": -54.118,
+          "p_value": 6.979071398386544e-07,
+          "p_value_scientific": "6.9791e-07",
+          "cohens_d": -37.232,
+          "improvement_pct": 62.12,
+          "significant_005": true,
+          "significant_001": true
         },
         "mean_queue_veh": {
-          "t_stat": -121.5338,
-          "p_value": 1.363049713759293e-10,
-          "cohens_d": -76.865,
-          "improvement_pct": 72.67,
-          "significant_005": true
+          "t_stat": -69.3897,
+          "p_value": 2.584455463042257e-07,
+          "p_value_scientific": "2.5845e-07",
+          "cohens_d": -56.636,
+          "improvement_pct": 64.41,
+          "significant_005": true,
+          "significant_001": true
         },
         "throughput_veh_h": {
-          "t_stat": 4.332,
-          "p_value": 0.008988396782665893,
-          "cohens_d": 2.74,
-          "improvement_pct": 32.08,
-          "significant_005": true
+          "t_stat": 4.828,
+          "p_value": 0.00847373223171712,
+          "p_value_scientific": "8.4737e-03",
+          "cohens_d": 3.64,
+          "improvement_pct": 32.85,
+          "significant_005": true,
+          "significant_001": false
+        },
+        "total_co2_g": {
+          "t_stat": -66.7149,
+          "p_value": 3.024188759732069e-07,
+          "p_value_scientific": "3.0242e-07",
+          "cohens_d": -58.456,
+          "improvement_pct": 63.71,
+          "significant_005": true,
+          "significant_001": true
+        }
+      }
+    }
+  },
+  "confidence_intervals_95": {
+    "low": {
+      "Fixed-Time": {
+        "avg_waiting_time_s": {
+          "mean": 29.74,
+          "std": 0.28,
+          "se": 0.126,
+          "ci_margin": 0.35,
+          "ci_95_lower": 29.39,
+          "ci_95_upper": 30.09,
+          "ci_display": "[29.39, 30.09]"
+        },
+        "avg_delay_s": {
+          "mean": 41.06,
+          "std": 0.34,
+          "se": 0.153,
+          "ci_margin": 0.42,
+          "ci_95_lower": 40.64,
+          "ci_95_upper": 41.49,
+          "ci_display": "[40.64, 41.49]"
+        },
+        "mean_queue_veh": {
+          "mean": 4.54,
+          "std": 0.05,
+          "se": 0.021,
+          "ci_margin": 0.06,
+          "ci_95_lower": 4.48,
+          "ci_95_upper": 4.59,
+          "ci_display": "[4.48, 4.59]"
+        },
+        "throughput_veh_h": {
+          "mean": 66.24,
+          "std": 8.29,
+          "se": 3.706,
+          "ci_margin": 10.29,
+          "ci_95_lower": 55.95,
+          "ci_95_upper": 76.53,
+          "ci_display": "[55.95, 76.53]"
+        },
+        "total_co2_g": {
+          "mean": 8919.99,
+          "std": 104.7,
+          "se": 46.825,
+          "ci_margin": 130.01,
+          "ci_95_lower": 8789.99,
+          "ci_95_upper": 9050.0,
+          "ci_display": "[8789.99, 9050.00]"
+        }
+      },
+      "Max-Pressure": {
+        "avg_waiting_time_s": {
+          "mean": 9.4,
+          "std": 1.26,
+          "se": 0.562,
+          "ci_margin": 1.56,
+          "ci_95_lower": 7.84,
+          "ci_95_upper": 10.96,
+          "ci_display": "[7.84, 10.96]"
+        },
+        "avg_delay_s": {
+          "mean": 15.64,
+          "std": 1.24,
+          "se": 0.554,
+          "ci_margin": 1.54,
+          "ci_95_lower": 14.1,
+          "ci_95_upper": 17.18,
+          "ci_display": "[14.10, 17.18]"
+        },
+        "mean_queue_veh": {
+          "mean": 1.46,
+          "std": 0.18,
+          "se": 0.081,
+          "ci_margin": 0.22,
+          "ci_95_lower": 1.24,
+          "ci_95_upper": 1.68,
+          "ci_display": "[1.24, 1.68]"
+        },
+        "throughput_veh_h": {
+          "mean": 74.16,
+          "std": 9.73,
+          "se": 4.35,
+          "ci_margin": 12.08,
+          "ci_95_lower": 62.08,
+          "ci_95_upper": 86.24,
+          "ci_display": "[62.08, 86.24]"
+        },
+        "total_co2_g": {
+          "mean": 3609.24,
+          "std": 186.95,
+          "se": 83.606,
+          "ci_margin": 232.13,
+          "ci_95_lower": 3377.11,
+          "ci_95_upper": 3841.36,
+          "ci_display": "[3377.11, 3841.36]"
+        }
+      },
+      "Q-Learning": {
+        "avg_waiting_time_s": {
+          "mean": 15.85,
+          "std": 1.03,
+          "se": 0.463,
+          "ci_margin": 1.28,
+          "ci_95_lower": 14.57,
+          "ci_95_upper": 17.14,
+          "ci_display": "[14.57, 17.14]"
+        },
+        "avg_delay_s": {
+          "mean": 21.48,
+          "std": 1.13,
+          "se": 0.506,
+          "ci_margin": 1.4,
+          "ci_95_lower": 20.07,
+          "ci_95_upper": 22.88,
+          "ci_display": "[20.07, 22.88]"
+        },
+        "mean_queue_veh": {
+          "mean": 2.5,
+          "std": 0.16,
+          "se": 0.072,
+          "ci_margin": 0.2,
+          "ci_95_lower": 2.3,
+          "ci_95_upper": 2.7,
+          "ci_display": "[2.30, 2.70]"
+        },
+        "throughput_veh_h": {
+          "mean": 82.8,
+          "std": 20.84,
+          "se": 9.318,
+          "ci_margin": 25.87,
+          "ci_95_lower": 56.93,
+          "ci_95_upper": 108.67,
+          "ci_display": "[56.93, 108.67]"
+        },
+        "total_co2_g": {
+          "mean": 4122.76,
+          "std": 266.11,
+          "se": 119.009,
+          "ci_margin": 330.42,
+          "ci_95_lower": 3792.34,
+          "ci_95_upper": 4453.18,
+          "ci_display": "[3792.34, 4453.18]"
+        }
+      },
+      "DQN": {
+        "avg_waiting_time_s": {
+          "mean": 4.57,
+          "std": 0.27,
+          "se": 0.122,
+          "ci_margin": 0.34,
+          "ci_95_lower": 4.23,
+          "ci_95_upper": 4.91,
+          "ci_display": "[4.23, 4.91]"
+        },
+        "avg_delay_s": {
+          "mean": 7.38,
+          "std": 0.42,
+          "se": 0.187,
+          "ci_margin": 0.52,
+          "ci_95_lower": 6.86,
+          "ci_95_upper": 7.9,
+          "ci_display": "[6.86, 7.90]"
+        },
+        "mean_queue_veh": {
+          "mean": 0.69,
+          "std": 0.04,
+          "se": 0.019,
+          "ci_margin": 0.05,
+          "ci_95_lower": 0.63,
+          "ci_95_upper": 0.74,
+          "ci_display": "[0.63, 0.74]"
+        },
+        "throughput_veh_h": {
+          "mean": 95.76,
+          "std": 12.1,
+          "se": 5.412,
+          "ci_margin": 15.03,
+          "ci_95_lower": 80.73,
+          "ci_95_upper": 110.79,
+          "ci_display": "[80.73, 110.79]"
+        },
+        "total_co2_g": {
+          "mean": 2134.14,
+          "std": 223.02,
+          "se": 99.738,
+          "ci_margin": 276.92,
+          "ci_95_lower": 1857.22,
+          "ci_95_upper": 2411.06,
+          "ci_display": "[1857.22, 2411.06]"
+        }
+      }
+    },
+    "medium": {
+      "Fixed-Time": {
+        "avg_waiting_time_s": {
+          "mean": 26.6,
+          "std": 0.03,
+          "se": 0.011,
+          "ci_margin": 0.03,
+          "ci_95_lower": 26.57,
+          "ci_95_upper": 26.63,
+          "ci_display": "[26.57, 26.63]"
+        },
+        "avg_delay_s": {
+          "mean": 36.62,
+          "std": 0.26,
+          "se": 0.117,
+          "ci_margin": 0.33,
+          "ci_95_lower": 36.29,
+          "ci_95_upper": 36.95,
+          "ci_display": "[36.29, 36.95]"
+        },
+        "mean_queue_veh": {
+          "mean": 9.72,
+          "std": 0.02,
+          "se": 0.007,
+          "ci_margin": 0.02,
+          "ci_95_lower": 9.7,
+          "ci_95_upper": 9.74,
+          "ci_display": "[9.70, 9.74]"
+        },
+        "throughput_veh_h": {
+          "mean": 187.2,
+          "std": 16.89,
+          "se": 7.551,
+          "ci_margin": 20.97,
+          "ci_95_lower": 166.23,
+          "ci_95_upper": 208.17,
+          "ci_display": "[166.23, 208.17]"
+        },
+        "total_co2_g": {
+          "mean": 19578.14,
+          "std": 116.95,
+          "se": 52.3,
+          "ci_margin": 145.21,
+          "ci_95_lower": 19432.94,
+          "ci_95_upper": 19723.35,
+          "ci_display": "[19432.94, 19723.35]"
+        }
+      },
+      "Max-Pressure": {
+        "avg_waiting_time_s": {
+          "mean": 11.95,
+          "std": 0.39,
+          "se": 0.175,
+          "ci_margin": 0.49,
+          "ci_95_lower": 11.47,
+          "ci_95_upper": 12.44,
+          "ci_display": "[11.47, 12.44]"
+        },
+        "avg_delay_s": {
+          "mean": 18.47,
+          "std": 0.57,
+          "se": 0.254,
+          "ci_margin": 0.7,
+          "ci_95_lower": 17.76,
+          "ci_95_upper": 19.17,
+          "ci_display": "[17.76, 19.17]"
+        },
+        "mean_queue_veh": {
+          "mean": 4.52,
+          "std": 0.14,
+          "se": 0.063,
+          "ci_margin": 0.18,
+          "ci_95_lower": 4.34,
+          "ci_95_upper": 4.69,
+          "ci_display": "[4.34, 4.69]"
+        },
+        "throughput_veh_h": {
+          "mean": 108.72,
+          "std": 26.87,
+          "se": 12.016,
+          "ci_margin": 33.36,
+          "ci_95_lower": 75.36,
+          "ci_95_upper": 142.08,
+          "ci_display": "[75.36, 142.08]"
+        },
+        "total_co2_g": {
+          "mean": 9709.79,
+          "std": 170.68,
+          "se": 76.332,
+          "ci_margin": 211.93,
+          "ci_95_lower": 9497.86,
+          "ci_95_upper": 9921.72,
+          "ci_display": "[9497.86, 9921.72]"
+        }
+      },
+      "Q-Learning": {
+        "avg_waiting_time_s": {
+          "mean": 17.99,
+          "std": 3.86,
+          "se": 1.726,
+          "ci_margin": 4.79,
+          "ci_95_lower": 13.2,
+          "ci_95_upper": 22.79,
+          "ci_display": "[13.20, 22.79]"
+        },
+        "avg_delay_s": {
+          "mean": 23.38,
+          "std": 4.53,
+          "se": 2.025,
+          "ci_margin": 5.62,
+          "ci_95_lower": 17.76,
+          "ci_95_upper": 29.0,
+          "ci_display": "[17.76, 29.00]"
+        },
+        "mean_queue_veh": {
+          "mean": 6.79,
+          "std": 1.45,
+          "se": 0.649,
+          "ci_margin": 1.8,
+          "ci_95_lower": 4.99,
+          "ci_95_upper": 8.59,
+          "ci_display": "[4.99, 8.59]"
+        },
+        "throughput_veh_h": {
+          "mean": 264.96,
+          "std": 23.41,
+          "se": 10.471,
+          "ci_margin": 29.07,
+          "ci_95_lower": 235.89,
+          "ci_95_upper": 294.03,
+          "ci_display": "[235.89, 294.03]"
+        },
+        "total_co2_g": {
+          "mean": 10938.49,
+          "std": 1861.34,
+          "se": 832.416,
+          "ci_margin": 2311.16,
+          "ci_95_lower": 8627.33,
+          "ci_95_upper": 13249.65,
+          "ci_display": "[8627.33, 13249.65]"
+        }
+      },
+      "DQN": {
+        "avg_waiting_time_s": {
+          "mean": 5.65,
+          "std": 0.23,
+          "se": 0.102,
+          "ci_margin": 0.28,
+          "ci_95_lower": 5.37,
+          "ci_95_upper": 5.94,
+          "ci_display": "[5.37, 5.94]"
+        },
+        "avg_delay_s": {
+          "mean": 8.13,
+          "std": 0.4,
+          "se": 0.178,
+          "ci_margin": 0.5,
+          "ci_95_lower": 7.63,
+          "ci_95_upper": 8.62,
+          "ci_display": "[7.63, 8.62]"
+        },
+        "mean_queue_veh": {
+          "mean": 2.12,
+          "std": 0.08,
+          "se": 0.035,
+          "ci_margin": 0.1,
+          "ci_95_lower": 2.03,
+          "ci_95_upper": 2.22,
+          "ci_display": "[2.03, 2.22]"
+        },
+        "throughput_veh_h": {
+          "mean": 223.92,
+          "std": 15.36,
+          "se": 6.868,
+          "ci_margin": 19.07,
+          "ci_95_lower": 204.85,
+          "ci_95_upper": 242.99,
+          "ci_display": "[204.85, 242.99]"
+        },
+        "total_co2_g": {
+          "mean": 5557.72,
+          "std": 97.68,
+          "se": 43.685,
+          "ci_margin": 121.29,
+          "ci_95_lower": 5436.43,
+          "ci_95_upper": 5679.01,
+          "ci_display": "[5436.43, 5679.01]"
+        }
+      }
+    },
+    "peak": {
+      "Fixed-Time": {
+        "avg_waiting_time_s": {
+          "mean": 25.86,
+          "std": 0.29,
+          "se": 0.131,
+          "ci_margin": 0.36,
+          "ci_95_lower": 25.5,
+          "ci_95_upper": 26.23,
+          "ci_display": "[25.50, 26.23]"
+        },
+        "avg_delay_s": {
+          "mean": 35.82,
+          "std": 0.18,
+          "se": 0.08,
+          "ci_margin": 0.22,
+          "ci_95_lower": 35.6,
+          "ci_95_upper": 36.04,
+          "ci_display": "[35.60, 36.04]"
+        },
+        "mean_queue_veh": {
+          "mean": 17.63,
+          "std": 0.19,
+          "se": 0.084,
+          "ci_margin": 0.23,
+          "ci_95_lower": 17.39,
+          "ci_95_upper": 17.86,
+          "ci_display": "[17.39, 17.86]"
+        },
+        "throughput_veh_h": {
+          "mean": 409.68,
+          "std": 17.34,
+          "se": 7.755,
+          "ci_margin": 21.53,
+          "ci_95_lower": 388.15,
+          "ci_95_upper": 431.21,
+          "ci_display": "[388.15, 431.21]"
+        },
+        "total_co2_g": {
+          "mean": 37725.69,
+          "std": 207.61,
+          "se": 92.844,
+          "ci_margin": 257.78,
+          "ci_95_lower": 37467.92,
+          "ci_95_upper": 37983.47,
+          "ci_display": "[37467.92, 37983.47]"
+        }
+      },
+      "Max-Pressure": {
+        "avg_waiting_time_s": {
+          "mean": 14.11,
+          "std": 0.57,
+          "se": 0.255,
+          "ci_margin": 0.71,
+          "ci_95_lower": 13.4,
+          "ci_95_upper": 14.82,
+          "ci_display": "[13.40, 14.82]"
+        },
+        "avg_delay_s": {
+          "mean": 20.72,
+          "std": 0.79,
+          "se": 0.353,
+          "ci_margin": 0.98,
+          "ci_95_lower": 19.74,
+          "ci_95_upper": 21.7,
+          "ci_display": "[19.74, 21.70]"
+        },
+        "mean_queue_veh": {
+          "mean": 9.86,
+          "std": 0.4,
+          "se": 0.178,
+          "ci_margin": 0.49,
+          "ci_95_lower": 9.37,
+          "ci_95_upper": 10.35,
+          "ci_display": "[9.37, 10.35]"
+        },
+        "throughput_veh_h": {
+          "mean": 205.2,
+          "std": 23.61,
+          "se": 10.557,
+          "ci_margin": 29.31,
+          "ci_95_lower": 175.89,
+          "ci_95_upper": 234.51,
+          "ci_display": "[175.89, 234.51]"
+        },
+        "total_co2_g": {
+          "mean": 21708.42,
+          "std": 638.36,
+          "se": 285.483,
+          "ci_margin": 792.63,
+          "ci_95_lower": 20915.79,
+          "ci_95_upper": 22501.05,
+          "ci_display": "[20915.79, 22501.05]"
+        }
+      },
+      "Q-Learning": {
+        "avg_waiting_time_s": {
+          "mean": 33.73,
+          "std": 2.24,
+          "se": 1.003,
+          "ci_margin": 2.79,
+          "ci_95_lower": 30.95,
+          "ci_95_upper": 36.52,
+          "ci_display": "[30.95, 36.52]"
+        },
+        "avg_delay_s": {
+          "mean": 46.24,
+          "std": 3.37,
+          "se": 1.507,
+          "ci_margin": 4.18,
+          "ci_95_lower": 42.06,
+          "ci_95_upper": 50.42,
+          "ci_display": "[42.06, 50.42]"
+        },
+        "mean_queue_veh": {
+          "mean": 23.93,
+          "std": 1.65,
+          "se": 0.738,
+          "ci_margin": 2.05,
+          "ci_95_lower": 21.88,
+          "ci_95_upper": 25.98,
+          "ci_display": "[21.88, 25.98]"
+        },
+        "throughput_veh_h": {
+          "mean": 442.08,
+          "std": 47.58,
+          "se": 21.28,
+          "ci_margin": 59.08,
+          "ci_95_lower": 383.0,
+          "ci_95_upper": 501.16,
+          "ci_display": "[383.00, 501.16]"
+        },
+        "total_co2_g": {
+          "mean": 39000.28,
+          "std": 2681.56,
+          "se": 1199.23,
+          "ci_margin": 3329.6,
+          "ci_95_lower": 35670.68,
+          "ci_95_upper": 42329.87,
+          "ci_display": "[35670.68, 42329.87]"
+        }
+      },
+      "DQN": {
+        "avg_waiting_time_s": {
+          "mean": 9.96,
+          "std": 0.5,
+          "se": 0.223,
+          "ci_margin": 0.62,
+          "ci_95_lower": 9.34,
+          "ci_95_upper": 10.58,
+          "ci_display": "[9.34, 10.58]"
+        },
+        "avg_delay_s": {
+          "mean": 14.19,
+          "std": 0.83,
+          "se": 0.37,
+          "ci_margin": 1.03,
+          "ci_95_lower": 13.17,
+          "ci_95_upper": 15.22,
+          "ci_display": "[13.17, 15.22]"
+        },
+        "mean_queue_veh": {
+          "mean": 6.85,
+          "std": 0.31,
+          "se": 0.137,
+          "ci_margin": 0.38,
+          "ci_95_lower": 6.47,
+          "ci_95_upper": 7.23,
+          "ci_display": "[6.47, 7.23]"
+        },
+        "throughput_veh_h": {
+          "mean": 478.08,
+          "std": 39.06,
+          "se": 17.466,
+          "ci_margin": 48.49,
+          "ci_95_lower": 429.59,
+          "ci_95_upper": 526.57,
+          "ci_display": "[429.59, 526.57]"
+        },
+        "total_co2_g": {
+          "mean": 14521.25,
+          "std": 655.2,
+          "se": 293.013,
+          "ci_margin": 813.53,
+          "ci_95_lower": 13707.72,
+          "ci_95_upper": 15334.79,
+          "ci_display": "[13707.72, 15334.79]"
+        }
+      }
+    },
+    "asym": {
+      "Fixed-Time": {
+        "avg_waiting_time_s": {
+          "mean": 27.13,
+          "std": 0.16,
+          "se": 0.071,
+          "ci_margin": 0.2,
+          "ci_95_lower": 26.94,
+          "ci_95_upper": 27.33,
+          "ci_display": "[26.94, 27.33]"
+        },
+        "avg_delay_s": {
+          "mean": 37.58,
+          "std": 0.21,
+          "se": 0.092,
+          "ci_margin": 0.25,
+          "ci_95_lower": 37.33,
+          "ci_95_upper": 37.83,
+          "ci_display": "[37.33, 37.83]"
+        },
+        "mean_queue_veh": {
+          "mean": 15.15,
+          "std": 0.07,
+          "se": 0.033,
+          "ci_margin": 0.09,
+          "ci_95_lower": 15.06,
+          "ci_95_upper": 15.24,
+          "ci_display": "[15.06, 15.24]"
+        },
+        "throughput_veh_h": {
+          "mean": 306.0,
+          "std": 22.34,
+          "se": 9.99,
+          "ci_margin": 27.74,
+          "ci_95_lower": 278.26,
+          "ci_95_upper": 333.74,
+          "ci_display": "[278.26, 333.74]"
+        },
+        "total_co2_g": {
+          "mean": 32600.68,
+          "std": 166.97,
+          "se": 74.672,
+          "ci_margin": 207.32,
+          "ci_95_lower": 32393.36,
+          "ci_95_upper": 32808.01,
+          "ci_display": "[32393.36, 32808.01]"
+        }
+      },
+      "Max-Pressure": {
+        "avg_waiting_time_s": {
+          "mean": 12.07,
+          "std": 0.68,
+          "se": 0.302,
+          "ci_margin": 0.84,
+          "ci_95_lower": 11.23,
+          "ci_95_upper": 12.9,
+          "ci_display": "[11.23, 12.90]"
+        },
+        "avg_delay_s": {
+          "mean": 18.44,
+          "std": 0.82,
+          "se": 0.366,
+          "ci_margin": 1.02,
+          "ci_95_lower": 17.42,
+          "ci_95_upper": 19.46,
+          "ci_display": "[17.42, 19.46]"
+        },
+        "mean_queue_veh": {
+          "mean": 6.92,
+          "std": 0.43,
+          "se": 0.194,
+          "ci_margin": 0.54,
+          "ci_95_lower": 6.38,
+          "ci_95_upper": 7.46,
+          "ci_display": "[6.38, 7.46]"
+        },
+        "throughput_veh_h": {
+          "mean": 162.0,
+          "std": 22.48,
+          "se": 10.054,
+          "ci_margin": 27.92,
+          "ci_95_lower": 134.08,
+          "ci_95_upper": 189.92,
+          "ci_display": "[134.08, 189.92]"
+        },
+        "total_co2_g": {
+          "mean": 16042.7,
+          "std": 783.36,
+          "se": 350.33,
+          "ci_margin": 972.67,
+          "ci_95_lower": 15070.03,
+          "ci_95_upper": 17015.37,
+          "ci_display": "[15070.03, 17015.37]"
+        }
+      },
+      "Q-Learning": {
+        "avg_waiting_time_s": {
+          "mean": 26.21,
+          "std": 8.85,
+          "se": 3.959,
+          "ci_margin": 10.99,
+          "ci_95_lower": 15.22,
+          "ci_95_upper": 37.21,
+          "ci_display": "[15.22, 37.21]"
+        },
+        "avg_delay_s": {
+          "mean": 35.62,
+          "std": 11.16,
+          "se": 4.989,
+          "ci_margin": 13.85,
+          "ci_95_lower": 21.76,
+          "ci_95_upper": 49.47,
+          "ci_display": "[21.76, 49.47]"
+        },
+        "mean_queue_veh": {
+          "mean": 15.08,
+          "std": 5.2,
+          "se": 2.325,
+          "ci_margin": 6.45,
+          "ci_95_lower": 8.63,
+          "ci_95_upper": 21.53,
+          "ci_display": "[8.63, 21.53]"
+        },
+        "throughput_veh_h": {
+          "mean": 399.6,
+          "std": 18.36,
+          "se": 8.209,
+          "ci_margin": 22.79,
+          "ci_95_lower": 376.81,
+          "ci_95_upper": 422.39,
+          "ci_display": "[376.81, 422.39]"
+        },
+        "total_co2_g": {
+          "mean": 24838.86,
+          "std": 7100.11,
+          "se": 3175.268,
+          "ci_margin": 8815.96,
+          "ci_95_lower": 16022.9,
+          "ci_95_upper": 33654.82,
+          "ci_display": "[16022.90, 33654.82]"
+        }
+      },
+      "DQN": {
+        "avg_waiting_time_s": {
+          "mean": 7.57,
+          "std": 0.51,
+          "se": 0.229,
+          "ci_margin": 0.64,
+          "ci_95_lower": 6.94,
+          "ci_95_upper": 8.21,
+          "ci_display": "[6.94, 8.21]"
+        },
+        "avg_delay_s": {
+          "mean": 10.76,
+          "std": 0.68,
+          "se": 0.306,
+          "ci_margin": 0.85,
+          "ci_95_lower": 9.91,
+          "ci_95_upper": 11.6,
+          "ci_display": "[9.91, 11.60]"
+        },
+        "mean_queue_veh": {
+          "mean": 4.26,
+          "std": 0.25,
+          "se": 0.111,
+          "ci_margin": 0.31,
+          "ci_95_lower": 3.95,
+          "ci_95_upper": 4.57,
+          "ci_display": "[3.95, 4.57]"
+        },
+        "throughput_veh_h": {
+          "mean": 390.96,
+          "std": 17.56,
+          "se": 7.854,
+          "ci_margin": 21.81,
+          "ci_95_lower": 369.15,
+          "ci_95_upper": 412.77,
+          "ci_display": "[369.15, 412.77]"
+        },
+        "total_co2_g": {
+          "mean": 10198.48,
+          "std": 416.41,
+          "se": 186.225,
+          "ci_margin": 517.04,
+          "ci_95_lower": 9681.43,
+          "ci_95_upper": 10715.52,
+          "ci_display": "[9681.43, 10715.52]"
+        }
+      }
+    },
+    "burst": {
+      "Fixed-Time": {
+        "avg_waiting_time_s": {
+          "mean": 29.14,
+          "std": 0.22,
+          "se": 0.098,
+          "ci_margin": 0.27,
+          "ci_95_lower": 28.87,
+          "ci_95_upper": 29.41,
+          "ci_display": "[28.87, 29.41]"
+        },
+        "avg_delay_s": {
+          "mean": 38.31,
+          "std": 0.13,
+          "se": 0.059,
+          "ci_margin": 0.16,
+          "ci_95_lower": 38.15,
+          "ci_95_upper": 38.48,
+          "ci_display": "[38.15, 38.48]"
+        },
+        "mean_queue_veh": {
+          "mean": 10.85,
+          "std": 0.08,
+          "se": 0.036,
+          "ci_margin": 0.1,
+          "ci_95_lower": 10.75,
+          "ci_95_upper": 10.95,
+          "ci_display": "[10.75, 10.95]"
+        },
+        "throughput_veh_h": {
+          "mean": 197.28,
+          "std": 18.95,
+          "se": 8.473,
+          "ci_margin": 23.53,
+          "ci_95_lower": 173.75,
+          "ci_95_upper": 220.81,
+          "ci_display": "[173.75, 220.81]"
+        },
+        "total_co2_g": {
+          "mean": 22643.77,
+          "std": 264.55,
+          "se": 118.311,
+          "ci_margin": 328.48,
+          "ci_95_lower": 22315.29,
+          "ci_95_upper": 22972.26,
+          "ci_display": "[22315.29, 22972.26]"
+        }
+      },
+      "Max-Pressure": {
+        "avg_waiting_time_s": {
+          "mean": 14.35,
+          "std": 0.95,
+          "se": 0.427,
+          "ci_margin": 1.18,
+          "ci_95_lower": 13.16,
+          "ci_95_upper": 15.53,
+          "ci_display": "[13.16, 15.53]"
+        },
+        "avg_delay_s": {
+          "mean": 20.63,
+          "std": 0.75,
+          "se": 0.336,
+          "ci_margin": 0.93,
+          "ci_95_lower": 19.7,
+          "ci_95_upper": 21.56,
+          "ci_display": "[19.70, 21.56]"
+        },
+        "mean_queue_veh": {
+          "mean": 5.44,
+          "std": 0.37,
+          "se": 0.166,
+          "ci_margin": 0.46,
+          "ci_95_lower": 4.98,
+          "ci_95_upper": 5.91,
+          "ci_display": "[4.98, 5.91]"
+        },
+        "throughput_veh_h": {
+          "mean": 113.04,
+          "std": 22.57,
+          "se": 10.093,
+          "ci_margin": 28.02,
+          "ci_95_lower": 85.02,
+          "ci_95_upper": 141.06,
+          "ci_display": "[85.02, 141.06]"
+        },
+        "total_co2_g": {
+          "mean": 11986.23,
+          "std": 761.27,
+          "se": 340.452,
+          "ci_margin": 945.25,
+          "ci_95_lower": 11040.99,
+          "ci_95_upper": 12931.48,
+          "ci_display": "[11040.99, 12931.48]"
+        }
+      },
+      "Q-Learning": {
+        "avg_waiting_time_s": {
+          "mean": 27.05,
+          "std": 1.35,
+          "se": 0.606,
+          "ci_margin": 1.68,
+          "ci_95_lower": 25.37,
+          "ci_95_upper": 28.73,
+          "ci_display": "[25.37, 28.73]"
+        },
+        "avg_delay_s": {
+          "mean": 36.18,
+          "std": 2.83,
+          "se": 1.267,
+          "ci_margin": 3.52,
+          "ci_95_lower": 32.66,
+          "ci_95_upper": 39.7,
+          "ci_display": "[32.66, 39.70]"
+        },
+        "mean_queue_veh": {
+          "mean": 10.46,
+          "std": 0.59,
+          "se": 0.262,
+          "ci_margin": 0.73,
+          "ci_95_lower": 9.74,
+          "ci_95_upper": 11.19,
+          "ci_display": "[9.74, 11.19]"
+        },
+        "throughput_veh_h": {
+          "mean": 266.4,
+          "std": 39.02,
+          "se": 17.452,
+          "ci_margin": 48.45,
+          "ci_95_lower": 217.95,
+          "ci_95_upper": 314.85,
+          "ci_display": "[217.95, 314.85]"
+        },
+        "total_co2_g": {
+          "mean": 16492.79,
+          "std": 886.48,
+          "se": 396.448,
+          "ci_margin": 1100.72,
+          "ci_95_lower": 15392.08,
+          "ci_95_upper": 17593.51,
+          "ci_display": "[15392.08, 17593.51]"
+        }
+      },
+      "DQN": {
+        "avg_waiting_time_s": {
+          "mean": 10.69,
+          "std": 0.46,
+          "se": 0.204,
+          "ci_margin": 0.57,
+          "ci_95_lower": 10.12,
+          "ci_95_upper": 11.25,
+          "ci_display": "[10.12, 11.25]"
+        },
+        "avg_delay_s": {
+          "mean": 14.51,
+          "std": 0.89,
+          "se": 0.4,
+          "ci_margin": 1.11,
+          "ci_95_lower": 13.4,
+          "ci_95_upper": 15.62,
+          "ci_display": "[13.40, 15.62]"
+        },
+        "mean_queue_veh": {
+          "mean": 3.86,
+          "std": 0.15,
+          "se": 0.069,
+          "ci_margin": 0.19,
+          "ci_95_lower": 3.67,
+          "ci_95_upper": 4.05,
+          "ci_display": "[3.67, 4.05]"
+        },
+        "throughput_veh_h": {
+          "mean": 262.08,
+          "std": 16.58,
+          "se": 7.413,
+          "ci_margin": 20.58,
+          "ci_95_lower": 241.5,
+          "ci_95_upper": 282.66,
+          "ci_display": "[241.50, 282.66]"
+        },
+        "total_co2_g": {
+          "mean": 8216.55,
+          "std": 227.68,
+          "se": 101.822,
+          "ci_margin": 282.7,
+          "ci_95_lower": 7933.84,
+          "ci_95_upper": 8499.25,
+          "ci_display": "[7933.84, 8499.25]"
         }
       }
     }
