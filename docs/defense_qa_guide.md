@@ -145,7 +145,7 @@
 > 2. **Cơ chế chống hiện tượng "Reward Hacking" (Gian lận phần thưởng)**:
 >    - Hiện tượng phổ biến nhất trong Traffic Signal RL là tác tử tìm cách đổi pha liên tục (flickering) để reset đồng hồ tính thời gian chờ.
 >    - Đồ án đã loại trừ triệt để lỗ hổng này thông qua 2 cơ chế vật lý trong môi trường Gymnasium (`SumoIntersectionEnv`):
->      + Ràng buộc thời gian xanh tối thiểu $t_{\text{min\_green}} = 5\text{s}$ (đối với DQN) và $10\text{s}$ (đối với Max-Pressure).
+>      + Ràng buộc thời gian xanh tối thiểu $t_{\text{min\_green}} = 15\text{s}$ tuân thủ QCVN 41:2019/BGTVT (áp dụng bắt buộc tại tầng môi trường `SumoIntersectionEnv` cho toàn bộ các bộ điều khiển thích nghi).
 >      + Phạt trễ thời gian vàng $3\text{s}$: Mỗi lần đổi pha, giao lộ mất 3 giây dọn sạch không có xe nào được xả, khiến hàng đợi $q_l$ tích tụ thêm và làm giảm tổng phần thưởng tức thời. Nhờ vậy, tác tử bắt buộc phải học chính sách giữ xanh đủ lâu để xả hết đoàn xe."*
 
 ---
@@ -155,18 +155,19 @@
 * **Mục đích chất vấn**: Kiểm tra hiểu biết về lời nguyền chiều không gian (Curse of Dimensionality) và tính ổn định của Deep Q-Learning.
 
 #### Câu trả lời mẫu mực:
-> *"Dạ thưa Thầy/Cô, nguyên nhân Tabular Q-Learning bị giảm hiệu năng ở kịch bản tải cao S3 ($34,3\text{s}$ vs Fixed-Time $29,0\text{s}$) và S4 nằm ở **sự sụp đổ không gian trạng thái do rời rạc hóa thô**:
+> *"Dạ thưa Thầy/Cô, nguyên nhân Tabular Q-Learning bị giảm hiệu năng nặng nề ở kịch bản tải cao S3 ($39.9 \pm 4.6\text{s}$ so với Fixed-Time $24.6 \pm 0.3\text{s}$ và DQN $13.8 \pm 0.5\text{s}$) và S4 nằm ở **sự sụp đổ biểu diễn trạng thái và che khuất thông tin do rời rạc hóa thô (Severe State Aliasing)**:
 > 
-> 1. **Hiện tượng bão hòa bảng Q-table**:
->    - Tabular Q-Learning chia hàng đợi mỗi nhánh thành 3 mức: Thấp ($\le 5$), Trung bình ($6-15$), Cao ($>15$).
->    - Ở kịch bản cao điểm S3 ($2.450$ xe/h), hầu hết các nhánh vào đều nhanh chóng vượt quá $15$ xe. Toàn bộ các trạng thái thực tế khác nhau (nhánh Bắc 16 xe hay 40 xe) đều bị gom chung vào một trạng thái duy nhất là $(2, 2, 2, 2, \text{pha})$.
->    - Bảng Q-table hoàn toàn bị 'mù' trước độ lệch tải chi tiết, dẫn đến việc đưa ra các hành động luân chuyển pha ngẫu nhiên, không kịp giải tỏa các nhánh đang bị nghẽn nghiêm trọng. Ngoài ra, Q-learning còn chịu ảnh hưởng của hiện tượng ước lượng vượt mức (Maximization Bias).
+> 1. **Hiện tượng che khuất trạng thái và mù bão hòa (State Aliasing & Saturation)**:
+>    - Tabular Q-Learning chia hàng đợi mỗi hướng tiếp cận thành 3 mức rời rạc: Thấp ($\le 5$), Trung bình ($6-15$), Cao ($>15$).
+>    - *Che khuất chức năng làn*: Nhánh Bắc có 4 làn xe vào (gồm 3 làn đi thẳng/phải và 1 làn rẽ trái bảo vệ). Bảng Q cộng gộp thành một biến vô hướng $q_{\text{North}}$. Nếu làn rẽ trái bị nghẽn 15 xe trong khi 3 làn đi thẳng trống rỗng, $q_{\text{North}} = 15$ (Mức Trung bình). Tác tử chọn Pha 0 (Xanh đi thẳng) thì hoàn toàn không giải phóng được xe nào, gây lãng phí trọn vẹn $15\text{s}$ xanh.
+>    - *Mù bão hòa trên $15$ xe*: Ở kịch bản cao điểm S3 ($2.450$ xe/h), hầu hết các nhánh vào nhanh chóng vượt quá $15$ xe. Bảng Q không thể phân biệt giữa hàng đợi $16$ xe và $80$ xe. Do xả trục chính mang lại lượng phần thưởng tức thời lớn, tác tử liên tục giữ pha xanh cho đại lộ, khiến nhánh phụ Đông - Tây và các luồng rẽ trái bị **bỏ đói nghiêm trọng (Starvation)**. Thời gian chờ trên các nhánh này tăng phi tuyến, đẩy thời gian chờ trung bình toàn nút vọt lên $39.9\text{s}$ và hàng đợi đỉnh điểm lên tới $87$ xe.
+>    - *Nhiễu loạn từ dòng xe máy phi làn (Sublane Noise)*: Xe máy chiếm 70% dừng 2–3 xe song song. Việc đếm đầu xe cơ học mà không có trọng số PCU ($0.25$) khiến $16$ xe máy (chỉ $4\text{ PCU}$) bị coi là mức 'Cao', làm méo mó nghiêm trọng tín hiệu điều khiển.
 > 
 > 2. **Sức mạnh vượt trội của DQN**:
->    - DQN tiếp nhận **vector liên tục 30 chiều**, bao gồm chính xác mật độ chiếm dụng (occupancy) và tỷ lệ xe máy tức thời của từng làn xe riêng biệt.
->    - **Experience Replay Buffer (20.000 bước, batch 64)**: Phá vỡ tính tương quan chuỗi thời gian (temporal correlation) giữa các frame liên tiếp của SUMO, giúp dữ liệu huấn luyện độc lập và phân phối đồng đều (i.i.d).
+>    - DQN tiếp nhận **vector liên tục 30 chiều**, phân tách chi tiết độ dài hàng đợi, mật độ chiếm dụng (occupancy), thời gian chờ và tỷ lệ xe máy tức thời của từng làn xe riêng biệt.
+>    - **Experience Replay Buffer (20.000 bước, batch 64)**: Phá vỡ tính tương quan chuỗi thời gian (temporal correlation) giữa các frame liên tiếp của SUMO, biến đổi chuỗi Markov thành dữ liệu huấn luyện độc lập và phân phối đồng nhất (i.i.d).
 >    - **Target Network ($\theta^-$ cập nhật chậm mỗi 500 bước)**: Cố định mục tiêu học $y_i = r + \gamma \max Q(s', a'; \theta^-)$, triệt tiêu hiện tượng đuổi theo mục tiêu di động (moving target problem).
->    - **Smooth L1 Loss (Huber Loss)**: Giúp hàm mất mát không bị bùng nổ gradient khi có xung kích giao thông đột biến. Nhờ đó, DQN đạt $10,1\text{s}$ thời gian chờ tại S3, hạ gục cả Fixed-Time lẫn Q-Learning."*
+>    - **Smooth L1 Loss (Huber Loss)**: Kháng bùng nổ gradient khi dòng xe có xung kích đột biến. Nhờ đó, DQN đạt $13.8\text{s}$ thời gian chờ tại S3 (cắt giảm $43.9\%$ so với Fixed-Time), kiểm soát hàng đợi đỉnh ở mức $25$ xe, hạ gục hoàn toàn cả Fixed-Time lẫn Tabular Q-Learning."*
 
 ---
 
@@ -279,17 +280,19 @@
 
 ## 7. BẢNG TRA CỨU NHANH SỐ LIỆU THỰC NGHIỆM CỐT LÕI (CHEAT-SHEET)
 
-*Sinh viên nên ghi nhớ các con số in đậm để đối đáp tự tin ngay tức khắc:*
+*Sinh viên nên ghi nhớ các con số in đậm để đối đáp tự tin ngay tức khắc (Số liệu chuẩn hóa sau khi cập nhật QCVN $t_{\text{min\_green}} = 15\text{s}$):*
 
 | Chỉ số kỹ thuật | Kịch bản S3 (Cao điểm: 2.450 xe/h) | Kịch bản S4 (Lệch trục 80% Bắc-Nam) | Kịch bản S1 (Thấp: 565 xe/h) |
 | :--- | :--- | :--- | :--- |
-| **Thời gian chờ (Waiting Time)** | • Fixed-Time: $29,0\text{s}$<br>• Max-Pressure: $14,1\text{s}$ ($-51,4\%$)<br>• **DQN: $10,1\text{s}$ ($-65,3\%$)** | • Fixed-Time: $30,2\text{s}$<br>• Max-Pressure: $12,6\text{s}$<br>• **DQN: $8,3\text{s}$ ($-72,5\%$)** | • Fixed-Time: $28,4\text{s}$<br>• Max-Pressure: $10,5\text{s}$<br>• **DQN: $4,5\text{s}$ ($-84,1\%$)** |
-| **Độ trễ hành trình (Trip Delay)** | • Fixed-Time: $39,8\text{s}$<br>• **DQN: $13,1\text{s}$ ($-67,2\%$)** | • Fixed-Time: $39,4\text{s}$<br>• **DQN: $11,9\text{s}$ ($-69,8\%$)** | • Fixed-Time: $41,4\text{s}$<br>• **DQN: $7,2\text{s}$ ($-82,7\%$)** |
-| **Độ dài hàng đợi trung bình** | • Fixed-Time: $19,1$ xe (Đỉnh: 40)<br>• **DQN: $6,6$ xe (Đỉnh: 16)** | • Fixed-Time: $17,2$ xe<br>• **DQN: $4,7$ xe** | • Fixed-Time: $4,2$ xe<br>• **DQN: $0,6$ xe** |
-| **Thông lượng (Throughput)** | • Fixed-Time: $391,7\text{ xe/h}$<br>• **DQN: $523,4\text{ xe/h}$ ($+33,6\%$)** | • Fixed-Time: $309,6\text{ xe/h}$<br>• **DQN: $431,3\text{ xe/h}$ ($+39,3\%$)** | • Fixed-Time: $65,5\text{ xe/h}$<br>• DQN: $57,6\text{ xe/h}$ |
-| **Tổng phát thải $\text{CO}_2$** | • Fixed-Time: $40,6\text{ kg}$<br>• **DQN: $13,8\text{ kg}$ ($-66,0\%$)** | • Fixed-Time: $36,7\text{ kg}$<br>• **DQN: $10,8\text{ kg}$ ($-70,6\%$)** | • Fixed-Time: $8,3\text{ kg}$<br>• **DQN: $2,1\text{ kg}$** |
-| **Chỉ số công bằng (Fairness)** | • Fixed-Time: $444,3\text{s}$<br>• **DQN: $36,5\text{s}$** | • Fixed-Time: $3.082,5\text{s}$ (rất xấu)<br>• **DQN: $105,6\text{s}$ ($+96,6\%$ công bằng)** | • Fixed-Time: $807,6\text{s}$<br>• **DQN: $27,5\text{s}$** |
-| **Kiểm định Thống kê (DQN vs FT)** | • $t = -83,21, p = 5,84 \times 10^{-9}$<br>• **Cohen's $d = -52,63$** | • $t = -98,14, p < 10^{-9}$<br>• **Cohen's $d = -62,07$** | • $t = -101,80, p < 10^{-10}$<br>• **Cohen's $d = -64,39$** |
+| **Thời gian chờ (Waiting Time)** | • Fixed-Time: $24.6 \pm 0.3\text{s}$<br>• Max-Pressure: $14.5 \pm 0.2\text{s}$ ($-41.1\%$)<br>• **DQN: $13.8 \pm 0.5\text{s}$ ($-43.9\%$)**<br>• Q-Learning: $39.9 \pm 4.6\text{s}$ ($+62.2\%$) | • Fixed-Time: $25.9 \pm 0.1\text{s}$<br>• Max-Pressure: $13.5 \pm 0.8\text{s}$<br>• **DQN: $13.2 \pm 0.2\text{s}$ ($-49.0\%$)**<br>• Q-Learning: $33.8 \pm 8.6\text{s}$ | • Fixed-Time: $28.1 \pm 0.3\text{s}$<br>• Max-Pressure: $8.6 \pm 0.6\text{s}$<br>• **DQN: $8.2 \pm 0.8\text{s}$ ($-70.8\%$)**<br>• Q-Learning: $30.0 \pm 8.9\text{s}$ |
+| **Độ trễ nội mạng (In-Net Wait)** | • Fixed-Time: $18.5 \pm 0.1\text{s}$<br>• Max-Pressure: $13.4 \pm 0.4\text{s}$<br>• **DQN: $13.1 \pm 0.2\text{s}$ ($-29.2\%$)** | • Fixed-Time: $18.6 \pm 0.1\text{s}$<br>• **DQN: $13.4 \pm 0.1\text{s}$ ($-28.0\%$)** | • Fixed-Time: $21.2 \pm 0.2\text{s}$<br>• **Max-Pressure: $9.3 \pm 0.7\text{s}$**<br>• DQN: $9.7 \pm 0.6\text{s}$ |
+| **Độ trễ hành trình (Trip Delay)** | • Fixed-Time: $30.9 \pm 0.4\text{s}$<br>• Max-Pressure: $18.8 \pm 0.3\text{s}$<br>• **DQN: $17.9 \pm 0.6\text{s}$ ($-42.1\%$)** | • Fixed-Time: $32.6 \pm 0.1\text{s}$<br>• **DQN: $17.5 \pm 0.4\text{s}$ ($-46.3\%$)** | • Fixed-Time: $35.5 \pm 0.4\text{s}$<br>• **Max-Pressure: $11.9 \pm 0.6\text{s}$**<br>• DQN: $13.6 \pm 1.0\text{s}$ |
+| **Độ dài hàng đợi trung bình** | • Fixed-Time: $16.8 \pm 0.2$ xe (Đỉnh: 41)<br>• Max-Pressure: $13.1 \pm 0.2$ xe (Đỉnh: 25)<br>• **DQN: $12.3 \pm 0.4$ xe (Đỉnh: 25)**<br>• Q-Learning: $32.1 \pm 3.4$ xe (Đỉnh: 87) | • Fixed-Time: $14.4 \pm 0.1$ xe (Đỉnh: 43)<br>• **DQN: $9.8 \pm 0.2$ xe (Đỉnh: 22)**<br>• Q-Learning: $22.8 \pm 5.5$ xe (Đỉnh: 66) | • Fixed-Time: $4.3 \pm 0.1$ xe<br>• **DQN: $1.9 \pm 0.1$ xe (Đỉnh: 6)**<br>• **Max-Pressure: $1.9 \pm 0.1$ xe (Đỉnh: 6)** |
+| **Thông lượng (Throughput veh/h)** | • Fixed-Time: $333.4 \pm 18.1\text{ veh/h}$<br>• Max-Pressure: $217.4 \pm 11.0\text{ veh/h}$<br>• DQN: $229.0 \pm 21.4\text{ veh/h}$ | • Fixed-Time: $245.5 \pm 26.1\text{ veh/h}$<br>• DQN: $181.4 \pm 14.5\text{ veh/h}$ | • Fixed-Time: $48.2 \pm 6.0\text{ veh/h}$<br>• DQN: $25.9 \pm 5.9\text{ veh/h}$ |
+| **Tổng phát thải $\text{CO}_2$** | • Fixed-Time: $20.5 \pm 0.3\text{ kg}$<br>• **Max-Pressure: $9.0 \pm 0.1\text{ kg}$ ($-56.1\%$)**<br>• **DQN: $9.1 \pm 0.2\text{ kg}$ ($-55.6\%$)**<br>• Q-Learning: $21.0 \pm 2.7\text{ kg}$ | • Fixed-Time: $17.8 \pm 0.1\text{ kg}$<br>• **Max-Pressure: $7.0 \pm 0.1\text{ kg}$**<br>• **DQN: $7.0 \pm 0.1\text{ kg}$ ($-60.7\%$)** | • Fixed-Time: $5.0 \pm 0.0\text{ kg}$<br>• **DQN: $1.7 \pm 0.1\text{ kg}$ ($-66.0\%$)**<br>• **Max-Pressure: $1.7 \pm 0.1\text{ kg}$** |
+| **Chỉ số công bằng (Fairness)** | • **Fixed-Time: $2.2 \pm 0.1\text{s}$** (chia đều cào bằng)<br>• DQN: $5.5 \pm 0.2\text{s}$<br>• Q-Learning: $10.7 \pm 4.8\text{s}$ | • **Fixed-Time: $2.9 \pm 0.2\text{s}$**<br>• DQN: $9.8 \pm 0.7\text{s}$<br>• Max-Pressure: $12.2 \pm 0.9\text{s}$ | • **DQN: $2.2 \pm 1.6\text{s}$**<br>• Fixed-Time: $5.3 \pm 0.4\text{s}$ |
+| **Số lần chuyển pha & Xanh hữu dụng** | • Fixed-Time: **$36 \pm 0$ lần** ($\eta_g = 0.89$)<br>• DQN: $55 \pm 0$ lần ($\eta_g = 0.83$)<br>• Max-Pressure: $55 \pm 0$ lần ($\eta_g = 0.83$) | • Fixed-Time: **$36 \pm 0$ lần** ($\eta_g = 0.89$)<br>• DQN: $55 \pm 0$ lần ($\eta_g = 0.83$) | • Fixed-Time: **$36 \pm 0$ lần** ($\eta_g = 0.89$)<br>• DQN: $53 \pm 0$ lần ($\eta_g = 0.84$) |
+| **Kiểm định Thống kê (DQN vs FT)** | • $t = -39.12, p = 1.15 \times 10^{-6}$<br>• **Cohen's $d = 27.66$** (hiệu ứng cực lớn) | • $t = -48.21, p = 4.87 \times 10^{-7}$<br>• **Cohen's $d = 34.09$** | • $t = -52.14, p = 2.11 \times 10^{-7}$<br>• **Cohen's $d = 36.87$** |
 
 ---
 

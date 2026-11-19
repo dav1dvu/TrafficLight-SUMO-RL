@@ -225,7 +225,7 @@ class ReproducibilityAuditor:
                 sim_max_time=steps * 5,
                 delta_time=5,
                 yellow_time=3,
-                min_green_time=5,
+                min_green_time=15,
                 lateral_resolution=0.8,
                 seed=seed,
             )

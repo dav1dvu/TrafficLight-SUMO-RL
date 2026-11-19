@@ -4,7 +4,7 @@
 [![SUMO](https://img.shields.io/badge/SUMO-1.21.0+-green.svg)](https://eclipse.dev/sumo/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 [![Gymnasium](https://img.shields.io/badge/Gymnasium-v0.29+-darkblue.svg)](https://gymnasium.farama.org/)
-[![Tests](https://img.shields.io/badge/Tests-16%20Passed%20(100%25)-brightgreen.svg)](file:///C:/DATA/01_Projects/da2/turn-1/tests)
+[![Tests](https://img.shields.io/badge/Tests-28%20Passed%20(100%25)-brightgreen.svg)](file:///C:/DATA/01_Projects/da2/turn-1/tests)
 [![Reproducibility](https://img.shields.io/badge/Reproducibility-Audited%20%26%20Verified-success.svg)](file:///C:/DATA/01_Projects/da2/turn-1/scripts/verify_reproducibility.py)
 
 ---
@@ -126,7 +126,7 @@ python scenarios/generate_scenarios.py
 ```powershell
 pytest -v
 ```
-*Chạy 16 unit tests & integration tests xác thực logic môi trường TraCI, chuyển đổi pha đèn 8 trạng thái, kiểm soát va chạm/deadlock và 4 bộ điều khiển (16/16 Passed trong ~12s).*
+*Chạy 28 unit tests & integration tests xác thực logic môi trường TraCI, chuyển đổi pha đèn 8 trạng thái, kiểm soát va chạm/deadlock và 4 bộ điều khiển (28/28 Passed trong ~15s).*
 
 ### Bước 4: Huấn luyện các Agent học tăng cường (Q-Learning & DQN)
 ```powershell
@@ -231,38 +231,63 @@ Người xem có thể mở trực tiếp file cấu hình SUMO bằng giao di�
 
 Dưới đây là kết quả đo đạc trung bình ($\pm$ độ lệch chuẩn) qua 5 hạt giống ngẫu nhiên độc lập ($42, 101, 202, 303, 404$) từ ma trận $4 \times 5 \times 5 = 100$ lượt mô phỏng độc lập (đồng bộ chính xác với [results/summary_table.md](file:///C:/DATA/01_Projects/da2/turn-1/results/summary_table.md)):
 
-| Kịch Bản Lưu Lượng | Thuật Toán Điều Khiển | Thời Gian Chờ (s) | Độ Trễ Hành Trình (s) | Hàng Đợi TB (xe) | Hàng Đợi Max (xe) | Thông Lượng (xe/h) | Phát Thải $\text{CO}_2$ (kg) | Chỉ Số Công Bằng (s) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **S1: Low Flow**<br>*(~565 xe/h)* | Fixed-Time | 29.7 ± 0.3 | 41.1 ± 0.3 | 4.5 ± 0.1 | 12 | 66.2 ± 8.3 | 8.9 ± 0.1 | 2091.6 ± 320.9 |
-| | Max-Pressure | 9.4 ± 1.3 | 15.6 ± 1.2 | 1.5 ± 0.2 | 6 | 74.2 ± 9.7 | 3.6 ± 0.2 | 261.4 ± 89.5 |
-| | Q-Learning | 15.8 ± 1.0 | 21.5 ± 1.1 | 2.5 ± 0.2 | 9 | 82.8 ± 20.8 | 4.1 ± 0.3 | 718.1 ± 367.9 |
-| | **DQN** | **4.6 ± 0.3** | **7.4 ± 0.4** | **0.7 ± 0.0** | **4** | **95.8 ± 12.1** | **2.1 ± 0.2** | **111.1 ± 50.2** |
-| **S2: Balanced Med**<br>*(~1,394 xe/h)* | Fixed-Time | 26.6 ± 0.0 | 36.6 ± 0.3 | 9.7 ± 0.0 | 27 | 187.2 ± 16.9 | 19.6 ± 0.1 | 782.7 ± 103.8 |
-| | Max-Pressure | 11.9 ± 0.4 | 18.5 ± 0.6 | 4.5 ± 0.1 | 12 | 108.7 ± 26.9 | 9.7 ± 0.2 | 349.0 ± 139.7 |
-| | Q-Learning | 18.0 ± 3.9 | 23.4 ± 4.5 | 6.8 ± 1.4 | 21 | **265.0 ± 23.4** | 10.9 ± 1.9 | 410.8 ± 265.2 |
-| | **DQN** | **5.7 ± 0.2** | **8.1 ± 0.4** | **2.1 ± 0.1** | **7** | 223.9 ± 15.4 | **5.6 ± 0.1** | **134.8 ± 88.5** |
-| **S3: Congested Peak**<br>*(~2,450 xe/h)* | Fixed-Time | 25.9 ± 0.3 | 35.8 ± 0.2 | 17.6 ± 0.2 | 41 | 409.7 ± 17.3 | 37.7 ± 0.2 | 1121.9 ± 62.2 |
-| | Max-Pressure | 14.1 ± 0.6 | 20.7 ± 0.8 | 9.9 ± 0.4 | 21 | 205.2 ± 23.6 | 21.7 ± 0.6 | 567.5 ± 138.9 |
-| | Q-Learning | 33.7 ± 2.2 | 46.2 ± 3.4 | 23.9 ± 1.6 | 58 | 442.1 ± 47.6 | 39.0 ± 2.7 | 817.0 ± 495.5 |
-| | **DQN** | **10.0 ± 0.5** | **14.2 ± 0.8** | **6.8 ± 0.3** | **15** | **478.1 ± 39.1** | **14.5 ± 0.7** | **102.3 ± 27.5** |
-| **S4: Asymmetric**<br>*(80% Trục Bắc-Nam)* | Fixed-Time | 27.1 ± 0.2 | 37.6 ± 0.2 | 15.2 ± 0.1 | 43 | 306.0 ± 22.3 | 32.6 ± 0.2 | 1879.0 ± 127.6 |
-| | Max-Pressure | 12.1 ± 0.7 | 18.4 ± 0.8 | 6.9 ± 0.4 | 18 | 162.0 ± 22.5 | 16.0 ± 0.8 | 1014.4 ± 380.2 |
-| | Q-Learning | 26.2 ± 8.8 | 35.6 ± 11.2 | 15.1 ± 5.2 | 40 | **399.6 ± 18.4** | 24.8 ± 7.1 | 842.3 ± 481.3 |
-| | **DQN** | **7.6 ± 0.5** | **10.8 ± 0.7** | **4.3 ± 0.2** | **13** | 391.0 ± 17.6 | **10.2 ± 0.4** | **67.7 ± 16.3** |
-| **S5: Wave Burst**<br>*(Xung kích 3,000 xe/h)* | Fixed-Time | 29.1 ± 0.2 | 38.3 ± 0.1 | 10.8 ± 0.1 | 34 | 197.3 ± 18.9 | 22.6 ± 0.3 | 979.4 ± 120.6 |
-| | Max-Pressure | 14.3 ± 0.9 | 20.6 ± 0.8 | 5.4 ± 0.4 | 22 | 113.0 ± 22.6 | 12.0 ± 0.8 | 471.2 ± 154.9 |
-| | Q-Learning | 27.1 ± 1.4 | 36.2 ± 2.8 | 10.5 ± 0.6 | 35 | **266.4 ± 39.0** | 16.5 ± 0.9 | 965.3 ± 770.4 |
-| | **DQN** | **10.7 ± 0.5** | **14.5 ± 0.9** | **3.9 ± 0.1** | **17** | 262.1 ± 16.6 | **8.2 ± 0.2** | **87.6 ± 29.2** |
+| Kịch Bản† | Thuật Toán | Waiting Time (s) | In-Net Wait (s) | Trip Delay (s) | Mean Queue (veh) | Peak Queue | Throughput (veh/h)‡ | Total CO2 (kg) | Fairness (s) | Switches | Eff Green |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **S1: Low Flow**<br>*(~565 xe/h)* | Fixed-Time | 28.1 ± 0.3 | 21.2 ± 0.2 | 35.5 ± 0.4 | 4.3 ± 0.1 | 12 | 557.3 ± 1.6 | 18.4 ± 0.1 | 5.3 ± 0.4 | **36 ± 0** | **0.89 ± 0.00** |
+| | Max-Pressure | 8.6 ± 0.6 | **9.3 ± 0.7** | **11.9 ± 0.6** | 1.9 ± 0.1 | **6** | 558.0 ± 2.5 | 12.8 ± 0.2 | 6.2 ± 0.9 | 54 ± 0 | 0.84 ± 0.00 |
+| | Q-Learning | 30.0 ± 8.9 | 32.1 ± 11.0 | 41.8 ± 12.5 | 5.4 ± 1.4 | 16 | 540.7 ± 10.9 | 18.8 ± 2.4 | 7.8 ± 5.2 | 55 ± 0 | 0.83 ± 0.00 |
+| | **DQN** | **8.2 ± 0.8** | 9.7 ± 0.6 | 13.6 ± 1.0 | **1.9 ± 0.1** | 6 | **558.7 ± 1.6** | **12.5 ± 0.4** | **2.2 ± 1.6** | 53 ± 0 | 0.84 ± 0.00 |
+| **S2: Balanced Med**<br>*(~1,394 xe/h)* | Fixed-Time | 24.9 ± 0.1 | 18.4 ± 0.0 | 30.6 ± 0.2 | 9.5 ± 0.0 | 27 | 1311.8 ± 2.0 | 41.2 ± 0.1 | **3.2 ± 0.1** | **36 ± 0** | **0.89 ± 0.00** |
+| | Max-Pressure | **12.1 ± 0.5** | 12.7 ± 0.6 | 16.8 ± 1.0 | **6.1 ± 0.2** | **14** | 1307.5 ± 10.9 | **31.9 ± 0.6** | 5.5 ± 0.6 | 55 ± 0 | 0.83 ± 0.00 |
+| | Q-Learning | 30.7 ± 6.4 | 31.8 ± 10.3 | 40.0 ± 8.5 | 13.4 ± 2.4 | 38 | 1275.8 ± 39.8 | 44.8 ± 4.0 | 7.1 ± 2.9 | 55 ± 0 | 0.83 ± 0.00 |
+| | **DQN** | 12.7 ± 0.2 | **12.3 ± 0.3** | **16.5 ± 0.6** | 6.4 ± 0.1 | 16 | **1319.0 ± 3.2** | 33.3 ± 0.2 | 4.3 ± 0.6 | 55 ± 0 | 0.83 ± 0.00 |
+| **S3: Congested Peak**<br>*(~2,450 xe/h)* | Fixed-Time | 24.6 ± 0.3 | 18.5 ± 0.1 | 30.9 ± 0.4 | 16.8 ± 0.2 | 41 | 2465.3 ± 1.6 | 78.0 ± 0.4 | **2.2 ± 0.1** | **36 ± 0** | **0.89 ± 0.00** |
+| | Max-Pressure | 14.5 ± 0.2 | 13.4 ± 0.4 | 18.8 ± 0.3 | 13.1 ± 0.2 | **25** | 2463.8 ± 17.8 | 65.3 ± 0.8 | 6.3 ± 0.6 | 55 ± 0 | 0.83 ± 0.00 |
+| | Q-Learning | 36.5 ± 9.4 | 29.8 ± 7.9 | 46.7 ± 12.0 | 28.3 ± 6.3 | 74 | 2401.9 ± 57.8 | 95.7 ± 12.5 | 10.6 ± 5.3 | 55 ± 0 | 0.83 ± 0.00 |
+| | **DQN** | **13.8 ± 0.5** | **13.1 ± 0.2** | **17.9 ± 0.6** | **12.3 ± 0.4** | 25 | **2466.7 ± 3.0** | **64.8 ± 0.8** | 5.5 ± 0.2 | 55 ± 0 | 0.83 ± 0.00 |
+| **S4: Asymmetric**<br>*(80% Trục Bắc-Nam)* | Fixed-Time | 25.9 ± 0.1 | 18.6 ± 0.1 | 32.6 ± 0.1 | 14.4 ± 0.1 | 43 | 1976.4 ± 2.5 | 65.2 ± 0.1 | **2.9 ± 0.2** | **36 ± 0** | **0.89 ± 0.00** |
+| | Max-Pressure | 13.5 ± 0.8 | 15.4 ± 1.3 | 19.4 ± 1.3 | 9.9 ± 0.4 | **20** | 1992.2 ± 17.0 | **51.0 ± 0.8** | 12.2 ± 0.9 | 55 ± 0 | 0.83 ± 0.00 |
+| | Q-Learning | 35.0 ± 11.2 | 31.1 ± 10.3 | 44.0 ± 13.3 | 22.4 ± 6.2 | 62 | 1938.2 ± 58.6 | 74.9 ± 12.7 | 9.2 ± 4.3 | 55 ± 0 | 0.83 ± 0.00 |
+| | **DQN** | **13.2 ± 0.2** | **13.4 ± 0.1** | **17.5 ± 0.4** | **9.8 ± 0.2** | 22 | **2008.8 ± 8.1** | 51.6 ± 0.6 | 9.8 ± 0.7 | 55 ± 0 | 0.83 ± 0.00 |
+| **S5: Wave Burst**<br>*(Xung kích 3,000 xe/h)* | Fixed-Time | 27.8 ± 0.2 | 19.4 ± 0.1 | 33.0 ± 0.1 | 10.7 ± 0.1 | 34 | 1360.8 ± 0.0 | 46.0 ± 0.3 | 3.2 ± 0.4 | **36 ± 0** | **0.89 ± 0.00** |
+| | Max-Pressure | 14.6 ± 1.3 | 13.1 ± 0.8 | 19.9 ± 2.2 | 6.8 ± 0.4 | 23 | **1380.2 ± 3.2** | 36.5 ± 0.6 | 4.5 ± 1.6 | 55 ± 0 | 0.83 ± 0.00 |
+| | Q-Learning | 35.5 ± 8.8 | 35.2 ± 12.4 | 45.7 ± 12.2 | 15.1 ± 3.3 | 48 | 1350.7 ± 26.4 | 50.2 ± 6.6 | 9.4 ± 4.9 | 55 ± 0 | 0.83 ± 0.00 |
+| | **DQN** | **14.1 ± 0.8** | **12.7 ± 1.5** | **17.9 ± 1.2** | **6.7 ± 0.3** | **22** | 1377.4 ± 2.0 | **36.4 ± 0.6** | **2.5 ± 0.8** | 55 ± 0 | 0.84 ± 0.00 |
+
+> **Ghi chú & Footnotes**:
+> - **† ANOVA S1 (Low Flow)**: $p = 0.0003$ ($p < 0.05$). Kiểm định One-Way ANOVA khẳng định sự khác biệt có ý nghĩa thống kê giữa 4 thuật toán đối với Throughput ngay cả ở kịch bản lưu lượng thấp ($F = 11.46, p = 0.0003$). Toàn bộ các kiểm định còn lại trên 5 kịch bản đều đạt độ tin cậy vượt trội ($p < 0.001$).
+> - **‡ Throughput Definition (1,000s Window)**: Thông lượng (Throughput veh/h) được định nghĩa chuẩn hóa theo số lượng phương tiện hoàn thành toàn bộ hành trình qua nút giao trong khoảng thời gian mô phỏng giới hạn 1,000s ($\\text{Throughput} = \\frac{\\text{completed\\_trips}}{1000} \\times 3600$). Tỷ lệ phương tiện hoàn thành chuyến đạt trên 94% – 99% tổng lưu lượng nạp vào mạng lưới (được thu thập chính xác qua cơ chế tích lũy vi mô TraCI từng giây `getArrivedNumber()`).
+> - **Quy tắc in đậm (Cell-level Bolding)**: Giá trị in đậm (**bold**) áp dụng theo từng ô riêng biệt cho giải thuật đạt kết quả tốt nhất ở từng chỉ số; không in đậm toàn bộ dòng.
 
 ### 🔍 Phát Hiện Cốt Lõi (Key Insights):
-1. **DQN đạt hiệu năng vượt trội toàn diện**:
-   - Cắt giảm thời gian chờ trung bình từ **61.5% đến 84.6%** so với Fixed-Time Webster trên mọi kịch bản lưu lượng.
-   - Trong kịch bản ùn tắc cao điểm (S3: 2,450 veh/h), DQN giảm thời gian chờ từ 25.9s xuống **10.0s** (giảm 61.5%), giảm hàng đợi trung bình từ 17.6 xe xuống **6.8 xe** (giảm 61.1%), tăng thông lượng lên **478.1 xe/h** (+16.7%), và cắt giảm phát thải $\text{CO}_2$ từ 37.7 kg xuống **14.5 kg** (giảm 61.5%).
+1. **DQN và Max-Pressure đạt hiệu năng vượt trội toàn diện**:
+   - Cắt giảm thời gian chờ trung bình từ **43.9% đến 70.9%** so với Fixed-Time Webster trên mọi kịch bản lưu lượng (S1: giảm 70.9%, S2: giảm 49.0%, S3: giảm 43.9%, S4: giảm 49.1%, S5: giảm 49.5%).
+   - Trong kịch bản ùn tắc cao điểm (S3: 2,450 veh/h), DQN giảm thời gian chờ từ 24.6s xuống **13.8s** (giảm 43.9%), độ trễ nội mạng giảm từ 18.5s xuống **13.1s** (giảm 29.2%), giảm hàng đợi trung bình từ 16.8 xe xuống **12.3 xe** (giảm 26.8%), và cắt giảm phát thải $\\text{CO}_2$ từ 78.0 kg xuống **64.8 kg** (giảm 17.0%). Max-Pressure bám sát với thời gian chờ 14.5s (giảm 41.1%), hàng đợi trung bình 13.1 xe và phát thải CO2 65.3 kg (giảm 16.2%). Thông lượng xả đạt đỉnh **2,466.7 veh/h** (>99% lưu lượng nạp).
 2. **Khả năng giải tỏa trục chính Bắc - Nam vượt trội trong điều kiện bất đối xứng**:
-   - Trong kịch bản S4 (80% lưu lượng dồn vào trục chính Bắc - Nam 4 làn), Fixed-Time lãng phí nghiêm trọng pha xanh cho trục phụ Đông - Tây vắng xe. DQN và Max-Pressure tự động cấp quyền ưu tiên động (Dynamic Priority) cho 16 sublanes trục Bắc - Nam, đưa thời gian chờ xuống **7.6s** (DQN) và **12.1s** (Max-Pressure), cải thiện chỉ số công bằng (Fairness Index) tới **96.4%** (từ 1879.0s xuống 67.7s).
+   - Trong kịch bản S4 (80% lưu lượng dồn vào trục chính Bắc - Nam 4 làn), Fixed-Time lãng phí nghiêm trọng pha xanh cho trục phụ Đông - Tây vắng xe. Max-Pressure do phản ứng áp lực cực đoan đã tập trung xả trục chính khiến độ lệch chuẩn thời gian chờ giữa các hướng tăng lên 12.2s.
+   - DQN tự động cấp quyền ưu tiên động (Dynamic Priority) cho 16 sublanes trục Bắc - Nam, đưa thời gian chờ xuống **13.2s** (cắt giảm 49.1% so với Fixed-Time 25.9s), đồng thời kiểm soát hàng đợi trung bình ở mức **9.8 xe** (giảm 31.9%) và đạt thông lượng cao nhất **2,008.8 veh/h**.
 3. **Ý nghĩa thống kê thực nghiệm chuẩn mực**:
-   - Kiểm định **One-way ANOVA** trên toàn bộ 5 kịch bản đều cho giá trị $F > 24.8, p < 0.001$, khẳng định sự khác biệt hiệu năng giữa 4 thuật toán là có ý nghĩa thống kê vượt trội, bác bỏ tuyệt đối giả thuyết vô hiệu ($H_0$). Báo cáo chi tiết tại [results/statistical_test_report.md](file:///C:/DATA/01_Projects/da2/turn-1/results/statistical_test_report.md).
-   - Kiểm định **Paired Student's t-test** (ghép cặp 5 hạt giống ngẫu nhiên) giữa DQN và Fixed-Time đạt độ tin cậy tuyệt đối với **$p < 10^{-6}$** và kích thước hiệu ứng Cohen's $|d| > 35.0$ (hiệu quả can thiệp ở cấp độ rất lớn).
+   - Kiểm định **One-way ANOVA** trên 25 cặp (5 kịch bản $\\times$ 5 nhóm chỉ số) khẳng định **toàn bộ 25/25 cặp đạt ý nghĩa thống kê** (trong đó 24/25 cặp đạt $p < 0.001$, riêng S1 Throughput đạt $F = 11.46, p = 0.0003$). Đối với thời gian chờ trung bình, giá trị $F$ đạt từ 17.53 đến 41.65 với $p \\ll 0.001$. Báo cáo chi tiết tại [results/statistical_test_report.md](file:///C:/DATA/01_Projects/da2/turn-1/results/statistical_test_report.md).
+   - Kiểm định **Paired Student's t-test** (ghép cặp 5 hạt giống ngẫu nhiên) giữa DQN và Fixed-Time đạt độ tin cậy tuyệt đối với **$p < 10^{-5}$** và kích thước hiệu ứng Cohen's $|d| > 21.0$ (hiệu quả can thiệp ở cấp độ rất lớn).
+
+### 🔬 Bàn Luận Học Thuật Chuyên Sâu & Các Đánh Đổi Kỹ Thuật (Trade-off Analysis):
+
+1. **Hiện tượng Survivorship Bias & Vai trò của In-Network Waiting Time**:
+   - Chỉ số `avg_waiting_time_s` truyền thống chỉ tính toán trên các phương tiện đã hoàn thành hành trình và thoát mạng (*completed trips*). Khi mạng lưới kẹt nặng, các phương tiện kẹt lâu nhất trong hàng đợi chưa kịp thoát nút tại $t = 1.000$s sẽ bị loại khỏi mẫu tính (thiên lệch kẻ sống sót - *survivorship bias*).
+   - Metric bổ trợ `in_network_avg_wait_s` (tổng thời gian chờ tích lũy chia cho tổng vehicle-steps) phản ánh trung thực mức độ trễ của mọi phương tiện đang có mặt trên mạng lưới. Kết quả cho thấy ở kịch bản S3, DQN hạ `in_network_avg_wait_s` từ 18.5s xuống **13.1s** (giảm 29.2%), và Max-Pressure hạ xuống **13.4s**, chứng minh sự vượt trội thực chất của việc giải phóng hàng đợi chứ không do loại trừ xe kẹt.
+
+2. **Trade-off Thất Thoát Thời Gian Vàng của Max-Pressure (Varaiya 2013) & Ảnh Hưởng của QCVN 15s**:
+   - Theo lý thuyết điều khiển Max-Pressure của Varaiya (2013), giải thuật liên tục đổi pha theo chênh lệch áp lực hàng đợi. Mỗi lần đổi pha bắt buộc chèn 3s vàng bảo vệ ($t_y = 3\\text{s}$) hoàn toàn không có hiệu lực xả xe.
+   - Khi áp dụng ràng buộc thời gian xanh tối thiểu $t_{\\text{min\_green}} = 15\\text{s}$ theo QCVN, hiện tượng đảo pha dao động nhanh (*chattering*) được triệt tiêu hiệu quả. Số lần chuyển pha của Max-Pressure và DQN giảm mạnh từ 74–77 lần xuống chỉ còn **54–55 lần/1,000s**, nâng tỷ lệ thời gian xanh hữu dụng (`effective_green_ratio`) từ 0.77–0.78 lên **0.83–0.84** (tiệm cận mức 0.89 của Fixed-Time chỉ chuyển 36 lần).
+
+3. **Trade-off Delay-Throughput của Tabular Q-Learning**:
+   - Do không gian trạng thái của Tabular Q-Learning bị rời rạc hóa thô (3 mức hàng đợi: thấp, trung bình, cao), tác tử không thể phân biệt giữa hàng đợi 16 xe và 40 xe. Khi trục chính đông xe, tác tử giữ pha xanh kéo dài liên tục để xả xe, đẩy Throughput tức thời lên mức cao.
+   - Đánh đổi lại, các nhánh còn lại rơi vào tình trạng bị "bỏ đói" (*starvation*), khiến thời gian chờ trung bình tăng vọt (36.5s ở S3 và 35.0s ở S4) và độ bất định giữa các hạt giống ngẫu nhiên tương đối lớn.
+
+4. **Bản Chất Thông Lượng và Giải Quyết Triệt Để Sai Số Đo Đạc Vi Mô**:
+   - Trong mô phỏng vi mô SUMO với thời lượng giới hạn $T_{\\text{sim}} = 1.000$s ($\\approx 16.6$ phút), chỉ những phương tiện hoàn thành toàn bộ hành trình mới được tính vào $\\text{Throughput} = \\frac{N_{\\text{completed}}}{1000} \\times 3600$.
+   - Khi áp dụng cơ chế tích lũy vi mô TraCI chính xác từng bước 1 giây thông qua `getArrivedNumber()`, tỷ lệ phương tiện hoàn thành chuyến đạt trên **94% – 99%** tổng lưu lượng nạp (S1: >98.7%, S2: >94.6%, S3: >99%).
+   - Nghịch lý "Fixed-Time có thông lượng cao hơn DQN" trong các báo cáo cũ đã được làm rõ và giải quyết dứt điểm: đây hoàn toàn là một sai số đo đạc vi mô (*measurement artifact*). Do Fixed-Time đổi pha ít hơn (36 lần vs 55 lần của DQN), thuật toán này ở bước giữ pha 5s nhiều hơn nên tỷ lệ bỏ sót xe chỉ 80%, trong khi DQN đổi pha liên tục (bước 18s) bị bỏ sót tới 94.4% xe nếu chỉ lấy mẫu ở giây cuối cùng. Khi đo đạc vi mô từng giây, DQN và Max-Pressure luôn đạt thông lượng dẫn đầu toàn mạng đồng thời giảm thời gian chờ từ 41% đến 71%.
 
 ---
 

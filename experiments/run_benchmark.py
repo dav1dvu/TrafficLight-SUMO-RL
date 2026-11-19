@@ -108,7 +108,7 @@ def run_single_simulation(
         sim_max_time=sim_max_time,
         delta_time=5,
         yellow_time=3,
-        min_green_time=5,
+        min_green_time=15,
         lateral_resolution=0.8,
         seed=seed,
     )
@@ -129,14 +129,14 @@ def run_single_simulation(
     total_fuel_moto_ml = 0.0
     total_fuel_car_ml = 0.0
 
-    # Directional waiting times for fairness
-    dir_wait_north = 0.0
-    dir_wait_south = 0.0
-    dir_wait_east = 0.0
-    dir_wait_west = 0.0
+    # In-network telemetry trackers
+    cum_waiting_time = 0.0
+    total_vehicle_steps = 0
+    phase_switch_count = 0
+    prev_action: Optional[int] = None
 
-    # Vehicle-level trip metrics: vid -> {depart, last_seen, accum_wait}
-    vehicle_records: Dict[str, Dict[str, float]] = {}
+    # Vehicle-level trip metrics: vid -> {depart, last_seen, accum_wait, direction}
+    vehicle_records: Dict[str, Dict[str, Any]] = {}
 
     # Dynamics for Figure 3 and 7
     dynamics_records: List[Dict[str, Any]] = []
@@ -148,6 +148,10 @@ def run_single_simulation(
     try:
         while not done:
             action = controller.act(obs, info)
+            if prev_action is not None and action != prev_action:
+                phase_switch_count += 1
+            prev_action = action
+
             next_obs, reward, terminated, truncated, info = env.step(action)
             done = terminated or truncated
             step_count += 1
@@ -159,34 +163,28 @@ def run_single_simulation(
             queues_veh.append(q_veh)
             queues_pcu.append(q_pcu)
 
-            # Accumulate emissions over step duration
-            co2_inst = float(info.get("co2_emission_mg", 0.0))
-            co2_moto_inst = float(info.get("co2_motorcycle_mg", 0.0))
-            co2_car_inst = float(info.get("co2_car_mg", 0.0))
-            fuel_inst = float(info.get("fuel_consumption_ml", 0.0))
-            fuel_moto_inst = float(info.get("fuel_motorcycle_ml", 0.0))
-            fuel_car_inst = float(info.get("fuel_car_ml", 0.0))
+            # In-network telemetry accumulation
+            step_wait = float(info.get("total_waiting_time", 0.0))
+            step_vehs = int(info.get("active_motorcycles", 0) + info.get("active_cars", 0))
+            cum_waiting_time += step_wait
+            total_vehicle_steps += step_vehs
 
-            total_co2_mg += co2_inst * step_dt
-            total_co2_moto_mg += co2_moto_inst * step_dt
-            total_co2_car_mg += co2_car_inst * step_dt
-            total_fuel_ml += fuel_inst * step_dt
-            total_fuel_moto_ml += fuel_moto_inst * step_dt
-            total_fuel_car_ml += fuel_car_inst * step_dt
+            # Accumulate emissions over step duration directly from micro-step environment telemetry
+            step_co2 = float(info.get("step_co2_mg", info.get("co2_emission_mg", 0.0)))
+            step_co2_moto = float(info.get("step_co2_motorcycle_mg", info.get("co2_motorcycle_mg", 0.0)))
+            step_co2_car = float(info.get("step_co2_car_mg", info.get("co2_car_mg", 0.0)))
+            step_fuel = float(info.get("step_fuel_ml", info.get("fuel_consumption_ml", 0.0)))
+            step_fuel_moto = float(info.get("step_fuel_motorcycle_ml", info.get("fuel_motorcycle_ml", 0.0)))
+            step_fuel_car = float(info.get("step_fuel_car_ml", info.get("fuel_car_ml", 0.0)))
 
-            # Directional waiting times on 12 incoming lanes (4 NS, 4 SN, 2 EW, 2 WE)
-            lw = info.get("lane_waiting_times", {})
-            wn = sum(lw.get(l, 0.0) for l in ["N2J0_0", "N2J0_1", "N2J0_2", "N2J0_3"])
-            ws = sum(lw.get(l, 0.0) for l in ["S2J0_0", "S2J0_1", "S2J0_2", "S2J0_3"])
-            we = sum(lw.get(l, 0.0) for l in ["E2J0_0", "E2J0_1"])
-            ww = sum(lw.get(l, 0.0) for l in ["W2J0_0", "W2J0_1"])
+            total_co2_mg += step_co2
+            total_co2_moto_mg += step_co2_moto
+            total_co2_car_mg += step_co2_car
+            total_fuel_ml += step_fuel
+            total_fuel_moto_ml += step_fuel_moto
+            total_fuel_car_ml += step_fuel_car
 
-            dir_wait_north += wn * step_dt
-            dir_wait_south += ws * step_dt
-            dir_wait_east += we * step_dt
-            dir_wait_west += ww * step_dt
-
-            # Active vehicle tracking for individual delays
+            # Active vehicle tracking for individual delays and directional fairness
             conn = env.traci_conn
             if conn is not None:
                 active_vids = conn.vehicle.getIDList()
@@ -196,7 +194,28 @@ def run_single_simulation(
                             dep = float(conn.vehicle.getDeparture(vid))
                         except Exception:
                             dep = sim_time
-                        vehicle_records[vid] = {"depart": dep, "accum_wait": 0.0, "last_seen": sim_time}
+
+                        # Determine origin direction (N, S, E, W) from vehicle ID or route/road
+                        direction = "UNKNOWN"
+                        parts = vid.split("_")
+                        if len(parts) >= 2 and parts[1] in ("N", "S", "E", "W"):
+                            direction = parts[1]
+                        else:
+                            try:
+                                road = conn.vehicle.getRoadID(vid)
+                                for d, edge in [("N", "N2J0"), ("S", "S2J0"), ("E", "E2J0"), ("W", "W2J0")]:
+                                    if edge in road:
+                                        direction = d
+                                        break
+                            except Exception:
+                                pass
+
+                        vehicle_records[vid] = {
+                            "depart": dep,
+                            "accum_wait": 0.0,
+                            "last_seen": sim_time,
+                            "direction": direction,
+                        }
                     try:
                         vehicle_records[vid]["accum_wait"] = float(conn.vehicle.getAccumulatedWaitingTime(vid))
                         vehicle_records[vid]["last_seen"] = sim_time
@@ -214,10 +233,10 @@ def run_single_simulation(
                     "total_waiting_time": round(info.get("total_waiting_time", 0.0), 2),
                     "active_motorcycles": info.get("active_motorcycles", 0),
                     "active_cars": info.get("active_cars", 0),
-                    "co2_motorcycle_mg": round(co2_moto_inst, 2),
-                    "co2_car_mg": round(co2_car_inst, 2),
-                    "fuel_motorcycle_ml": round(fuel_moto_inst, 2),
-                    "fuel_car_ml": round(fuel_car_inst, 2),
+                    "co2_motorcycle_mg": round(step_co2_moto, 2),
+                    "co2_car_mg": round(step_co2_car, 2),
+                    "fuel_motorcycle_ml": round(step_fuel_moto, 2),
+                    "fuel_car_ml": round(step_fuel_car, 2),
                 })
 
             obs = next_obs
@@ -249,18 +268,35 @@ def run_single_simulation(
     total_co2_moto_g = total_co2_moto_mg / 1000.0
     total_co2_car_g = total_co2_car_mg / 1000.0
 
-    # Directional Fairness Index: standard deviation of waiting times across N, S, E, W
-    dir_waits = [dir_wait_north, dir_wait_south, dir_wait_east, dir_wait_west]
-    total_dir_sum = sum(dir_waits)
-    # Normalize per direction in seconds of average wait
-    dir_means = [w / max(1, completed_trips / 4) for w in dir_waits]
-    fairness_index_s = float(np.std(dir_means))
+    # In-network average waiting time (cumulative waiting time / total vehicle steps)
+    in_network_avg_wait_s = (
+        float(cum_waiting_time / total_vehicle_steps)
+        if total_vehicle_steps > 0
+        else 0.0
+    )
+
+    # Phase-switch and lost-time metrics (Varaiya 2013)
+    effective_green_ratio = float(max(0.0, 1.0 - (phase_switch_count * 3.0 / float(sim_max_time))))
+
+    # Directional Fairness Index: standard deviation of average waiting time across N, S, E, W
+    dir_avg_waits: List[float] = []
+    for d in ["N", "S", "E", "W"]:
+        d_waits = [
+            rec["accum_wait"]
+            for rec in vehicle_records.values()
+            if rec.get("direction") == d
+        ]
+        w_d = float(np.mean(d_waits)) if d_waits else 0.0
+        dir_avg_waits.append(w_d)
+
+    fairness_index_s = float(np.std(dir_avg_waits))
 
     metrics = {
         "algorithm": algorithm,
         "scenario": scenario,
         "seed": seed,
         "avg_waiting_time_s": round(avg_waiting_time_s, 2),
+        "in_network_avg_wait_s": round(in_network_avg_wait_s, 2),
         "avg_delay_s": round(avg_delay_s, 2),
         "mean_queue_veh": round(mean_queue_veh, 2),
         "peak_queue_veh": peak_queue_veh,
@@ -274,6 +310,8 @@ def run_single_simulation(
         "fuel_motorcycle_ml": round(total_fuel_moto_ml, 2),
         "fuel_car_ml": round(total_fuel_car_ml, 2),
         "fairness_index_s": round(fairness_index_s, 2),
+        "phase_switch_count": int(phase_switch_count),
+        "effective_green_ratio": round(effective_green_ratio, 4),
         "completed_trips": completed_trips,
         "collisions": int(info.get("collisions", 0)),
         "teleports": int(info.get("teleports", 0)),
@@ -312,6 +350,7 @@ def run_benchmark_matrix(
         "scenario",
         "seed",
         "avg_waiting_time_s",
+        "in_network_avg_wait_s",
         "avg_delay_s",
         "mean_queue_veh",
         "peak_queue_veh",
@@ -325,6 +364,8 @@ def run_benchmark_matrix(
         "fuel_motorcycle_ml",
         "fuel_car_ml",
         "fairness_index_s",
+        "phase_switch_count",
+        "effective_green_ratio",
         "completed_trips",
         "collisions",
         "teleports",
@@ -367,8 +408,10 @@ def run_benchmark_matrix(
                 dt = time.time() - t0
                 logger.info(
                     f"       Done in {dt:4.1f}s | Wait: {metrics['avg_waiting_time_s']:5.1f}s | "
+                    f"InNetWait: {metrics['in_network_avg_wait_s']:5.1f}s | "
                     f"Delay: {metrics['avg_delay_s']:5.1f}s | Mean Q: {metrics['mean_queue_veh']:4.1f} | "
-                    f"Thru: {metrics['throughput_veh_h']:6.1f} veh/h | CO2: {metrics['total_co2_g']:7.1f}g"
+                    f"Thru: {metrics['throughput_veh_h']:6.1f} veh/h | Fairness: {metrics['fairness_index_s']:4.1f}s | "
+                    f"Switches: {metrics['phase_switch_count']:2d} (EffGreen: {metrics['effective_green_ratio']:.2f})"
                 )
 
     total_benchmark_time = time.time() - t_global_start
@@ -386,6 +429,7 @@ def run_benchmark_matrix(
     raw_df = pd.DataFrame(raw_results)
     metric_cols = [
         "avg_waiting_time_s",
+        "in_network_avg_wait_s",
         "avg_delay_s",
         "mean_queue_veh",
         "peak_queue_veh",
@@ -399,6 +443,8 @@ def run_benchmark_matrix(
         "fuel_motorcycle_ml",
         "fuel_car_ml",
         "fairness_index_s",
+        "phase_switch_count",
+        "effective_green_ratio",
     ]
 
     summary_rows: List[Dict[str, Any]] = []

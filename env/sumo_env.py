@@ -86,7 +86,7 @@ class SumoIntersectionEnv(gym.Env):
         sim_max_time: int = 3600,
         delta_time: int = 5,
         yellow_time: int = 3,
-        min_green_time: int = 5,
+        min_green_time: int = 15,
         lateral_resolution: float = 0.8,
         seed: Optional[int] = 42,
         gui_delay: Optional[float] = None,
@@ -133,6 +133,7 @@ class SumoIntersectionEnv(gym.Env):
         # Cumulative Metrics
         self.total_completed_trips: int = 0
         self.total_accumulated_delay: float = 0.0
+        self._vehicle_type_cache: Dict[str, str] = {}
 
     def _resolve_scenario_path(self, scenario: str) -> str:
         """Resolve a scenario name or file path to an absolute path."""
@@ -207,6 +208,7 @@ class SumoIntersectionEnv(gym.Env):
         self.current_phase_time = 0
         self.total_completed_trips = 0
         self.total_accumulated_delay = 0.0
+        self._vehicle_type_cache.clear()
 
         # Set initial green phase (NS-Straight)
         self.traci_conn.trafficlight.setPhase(
@@ -216,6 +218,59 @@ class SumoIntersectionEnv(gym.Env):
         obs = self._compute_observation()
         info = self._compute_info()
         return obs, info
+
+    def _execute_micro_step(self) -> Tuple[int, float, float, float, float, float, float]:
+        """Execute a single 1-second SUMO simulation step and collect micro-step telemetry.
+
+        Returns:
+            Tuple of:
+            - arrived_count: number of vehicles reaching destination in this 1s step
+            - co2_total_mg: total CO2 emission in mg in this 1s step
+            - co2_moto_mg: motorcycle CO2 emission in mg in this 1s step
+            - co2_car_mg: passenger car CO2 emission in mg in this 1s step
+            - fuel_total_ml: total fuel consumption in ml in this 1s step
+            - fuel_moto_ml: motorcycle fuel consumption in ml in this 1s step
+            - fuel_car_ml: passenger car fuel consumption in ml in this 1s step
+        """
+        self.traci_conn.simulationStep()
+        self.sim_step += 1
+
+        arrived = self.traci_conn.simulation.getArrivedNumber()
+
+        co2_total = 0.0
+        co2_moto = 0.0
+        co2_car = 0.0
+        fuel_total = 0.0
+        fuel_moto = 0.0
+        fuel_car = 0.0
+
+        active_vids = self.traci_conn.vehicle.getIDList()
+        for vid in active_vids:
+            vtype = self._vehicle_type_cache.get(vid)
+            if vtype is None:
+                try:
+                    vtype = self.traci_conn.vehicle.getTypeID(vid)
+                    self._vehicle_type_cache[vid] = vtype
+                except Exception:
+                    vtype = "vType_car"
+
+            try:
+                co2_val = float(self.traci_conn.vehicle.getCO2Emission(vid))
+                fuel_val = float(self.traci_conn.vehicle.getFuelConsumption(vid))
+            except Exception:
+                continue
+
+            co2_total += co2_val
+            fuel_total += fuel_val
+
+            if "motorcycle" in vtype:
+                co2_moto += co2_val
+                fuel_moto += fuel_val
+            else:
+                co2_car += co2_val
+                fuel_car += fuel_val
+
+        return arrived, co2_total, co2_moto, co2_car, fuel_total, fuel_moto, fuel_car
 
     def step(
         self, action: int
@@ -228,6 +283,14 @@ class SumoIntersectionEnv(gym.Env):
         if not self.action_space.contains(action):
             raise ValueError(f"Invalid action {action}. Must be in {self.action_space}.")
 
+        step_arrived = 0
+        step_co2_mg = 0.0
+        step_co2_moto_mg = 0.0
+        step_co2_car_mg = 0.0
+        step_fuel_ml = 0.0
+        step_fuel_moto_ml = 0.0
+        step_fuel_car_ml = 0.0
+
         # Handle phase switching
         if action != self.current_action:
             # 1. Yellow Transition Phase for previous action
@@ -235,8 +298,14 @@ class SumoIntersectionEnv(gym.Env):
             self.traci_conn.trafficlight.setPhase(self.tls_id, yellow_phase_idx)
 
             for _ in range(self.yellow_time):
-                self.traci_conn.simulationStep()
-                self.sim_step += 1
+                arr, c, cm, cc, f, fm, fc = self._execute_micro_step()
+                step_arrived += arr
+                step_co2_mg += c
+                step_co2_moto_mg += cm
+                step_co2_car_mg += cc
+                step_fuel_ml += f
+                step_fuel_moto_ml += fm
+                step_fuel_car_ml += fc
 
             # 2. Switch to new green phase
             self.current_action = action
@@ -247,23 +316,44 @@ class SumoIntersectionEnv(gym.Env):
             # Advance by remaining green time (min_green_time or delta_time)
             run_green_seconds = max(self.min_green_time, self.delta_time - self.yellow_time)
             for _ in range(run_green_seconds):
-                self.traci_conn.simulationStep()
-                self.sim_step += 1
+                arr, c, cm, cc, f, fm, fc = self._execute_micro_step()
                 self.current_phase_time += 1
+                step_arrived += arr
+                step_co2_mg += c
+                step_co2_moto_mg += cm
+                step_co2_car_mg += cc
+                step_fuel_ml += f
+                step_fuel_moto_ml += fm
+                step_fuel_car_ml += fc
         else:
             # Keep existing green phase for delta_time seconds
             for _ in range(self.delta_time):
-                self.traci_conn.simulationStep()
-                self.sim_step += 1
+                arr, c, cm, cc, f, fm, fc = self._execute_micro_step()
                 self.current_phase_time += 1
+                step_arrived += arr
+                step_co2_mg += c
+                step_co2_moto_mg += cm
+                step_co2_car_mg += cc
+                step_fuel_ml += f
+                step_fuel_moto_ml += fm
+                step_fuel_car_ml += fc
 
-        # Track completed trips
-        arrived_this_step = self.traci_conn.simulation.getArrivedNumber()
-        self.total_completed_trips += arrived_this_step
+        # Track completed trips across all micro-steps
+        self.total_completed_trips += step_arrived
+
+        step_metrics = {
+            "step_arrived": step_arrived,
+            "step_co2_mg": step_co2_mg,
+            "step_co2_motorcycle_mg": step_co2_moto_mg,
+            "step_co2_car_mg": step_co2_car_mg,
+            "step_fuel_ml": step_fuel_ml,
+            "step_fuel_motorcycle_ml": step_fuel_moto_ml,
+            "step_fuel_car_ml": step_fuel_car_ml,
+        }
 
         obs = self._compute_observation()
         reward = self._compute_reward()
-        info = self._compute_info()
+        info = self._compute_info(step_metrics=step_metrics)
 
         # Termination condition
         terminated = self.sim_step >= self.sim_max_time
@@ -296,7 +386,13 @@ class SumoIntersectionEnv(gym.Env):
             veh_ids = self.traci_conn.lane.getLastStepVehicleIDs(lane)
             for vid in veh_ids:
                 total_veh += 1
-                vtype = self.traci_conn.vehicle.getTypeID(vid)
+                vtype = self._vehicle_type_cache.get(vid)
+                if vtype is None:
+                    try:
+                        vtype = self.traci_conn.vehicle.getTypeID(vid)
+                        self._vehicle_type_cache[vid] = vtype
+                    except Exception:
+                        vtype = "vType_car"
                 if "motorcycle" in vtype:
                     moto_count += 1
         moto_ratio = float(moto_count / total_veh) if total_veh > 0 else 0.70
@@ -323,7 +419,9 @@ class SumoIntersectionEnv(gym.Env):
         reward = -(total_queue + 0.1 * (total_wait / max(len(self.INCOMING_LANES), 1)))
         return float(reward)
 
-    def _compute_info(self) -> Dict[str, Any]:
+    def _compute_info(
+        self, step_metrics: Optional[Dict[str, float]] = None
+    ) -> Dict[str, Any]:
         """Extract comprehensive telemetry metrics for benchmarking and control."""
         lane_queues: Dict[str, int] = {}
         lane_queues_meters: Dict[str, float] = {}
@@ -334,15 +432,11 @@ class SumoIntersectionEnv(gym.Env):
         total_queue_veh = 0
         total_queue_pcu = 0.0
         total_waiting_time = 0.0
-        co2_total = 0.0
-        fuel_total = 0.0
 
         active_motorcycles = 0
         active_cars = 0
-        co2_motorcycle_mg = 0.0
-        co2_car_mg = 0.0
-        fuel_motorcycle_ml = 0.0
-        fuel_car_ml = 0.0
+        inst_co2_total = 0.0
+        inst_fuel_total = 0.0
 
         for lane in self.INCOMING_LANES:
             q_cnt = self.traci_conn.lane.getLastStepHaltingNumber(lane)
@@ -359,21 +453,30 @@ class SumoIntersectionEnv(gym.Env):
 
             # Compute PCU and fleet counts
             for vid in veh_ids:
-                vtype = self.traci_conn.vehicle.getTypeID(vid)
-                co2_val = self.traci_conn.vehicle.getCO2Emission(vid)
-                fuel_val = self.traci_conn.vehicle.getFuelConsumption(vid)
-                co2_total += co2_val
-                fuel_total += fuel_val
+                vtype = self._vehicle_type_cache.get(vid)
+                if vtype is None:
+                    try:
+                        vtype = self.traci_conn.vehicle.getTypeID(vid)
+                        self._vehicle_type_cache[vid] = vtype
+                    except Exception:
+                        vtype = "vType_car"
+
+                try:
+                    co2_val = float(self.traci_conn.vehicle.getCO2Emission(vid))
+                    fuel_val = float(self.traci_conn.vehicle.getFuelConsumption(vid))
+                    speed = float(self.traci_conn.vehicle.getSpeed(vid))
+                except Exception:
+                    continue
+
+                inst_co2_total += co2_val
+                inst_fuel_total += fuel_val
+
                 if "motorcycle" in vtype:
                     active_motorcycles += 1
-                    co2_motorcycle_mg += co2_val
-                    fuel_motorcycle_ml += fuel_val
-                    total_queue_pcu += 0.25 if self.traci_conn.vehicle.getSpeed(vid) < 0.1 else 0.0
+                    total_queue_pcu += 0.25 if speed < 0.1 else 0.0
                 else:
                     active_cars += 1
-                    co2_car_mg += co2_val
-                    fuel_car_ml += fuel_val
-                    total_queue_pcu += 1.0 if self.traci_conn.vehicle.getSpeed(vid) < 0.1 else 0.0
+                    total_queue_pcu += 1.0 if speed < 0.1 else 0.0
 
         # Outflow lane counts for Max-Pressure calculation
         outflow_lane_counts: Dict[str, int] = {
@@ -385,6 +488,24 @@ class SumoIntersectionEnv(gym.Env):
         collisions = self.traci_conn.simulation.getCollidingVehiclesNumber()
         teleports = self.traci_conn.simulation.getStartingTeleportNumber()
 
+        # Step accumulated emission metrics
+        if step_metrics is not None:
+            step_arrived = int(step_metrics.get("step_arrived", 0))
+            step_co2 = float(step_metrics.get("step_co2_mg", 0.0))
+            step_co2_moto = float(step_metrics.get("step_co2_motorcycle_mg", 0.0))
+            step_co2_car = float(step_metrics.get("step_co2_car_mg", 0.0))
+            step_fuel = float(step_metrics.get("step_fuel_ml", 0.0))
+            step_fuel_moto = float(step_metrics.get("step_fuel_motorcycle_ml", 0.0))
+            step_fuel_car = float(step_metrics.get("step_fuel_car_ml", 0.0))
+        else:
+            step_arrived = 0
+            step_co2 = 0.0
+            step_co2_moto = 0.0
+            step_co2_car = 0.0
+            step_fuel = 0.0
+            step_fuel_moto = 0.0
+            step_fuel_car = 0.0
+
         return {
             "step_time": self.sim_step,
             "current_action": self.current_action,
@@ -392,15 +513,26 @@ class SumoIntersectionEnv(gym.Env):
             "total_queue": total_queue_veh,
             "total_queue_pcu": round(total_queue_pcu, 2),
             "total_waiting_time": round(total_waiting_time, 2),
+            "step_arrived": step_arrived,
             "throughput": self.total_completed_trips,
+            "arrived_vehicles": self.total_completed_trips,
+            "completed_trips": self.total_completed_trips,
             "active_motorcycles": active_motorcycles,
             "active_cars": active_cars,
-            "co2_emission_mg": round(co2_total, 2),
-            "co2_motorcycle_mg": round(co2_motorcycle_mg, 2),
-            "co2_car_mg": round(co2_car_mg, 2),
-            "fuel_consumption_ml": round(fuel_total, 2),
-            "fuel_motorcycle_ml": round(fuel_motorcycle_ml, 2),
-            "fuel_car_ml": round(fuel_car_ml, 2),
+            "step_co2_mg": round(step_co2, 2),
+            "step_co2_motorcycle_mg": round(step_co2_moto, 2),
+            "step_co2_car_mg": round(step_co2_car, 2),
+            "step_fuel_ml": round(step_fuel, 2),
+            "step_fuel_motorcycle_ml": round(step_fuel_moto, 2),
+            "step_fuel_car_ml": round(step_fuel_car, 2),
+            "co2_emission_mg": round(step_co2, 2),
+            "co2_motorcycle_mg": round(step_co2_moto, 2),
+            "co2_car_mg": round(step_co2_car, 2),
+            "fuel_consumption_ml": round(step_fuel, 2),
+            "fuel_motorcycle_ml": round(step_fuel_moto, 2),
+            "fuel_car_ml": round(step_fuel_car, 2),
+            "inst_co2_emission_mg": round(inst_co2_total, 2),
+            "inst_fuel_consumption_ml": round(inst_fuel_total, 2),
             "collisions": collisions,
             "teleports": teleports,
             "lane_queues": lane_queues,

@@ -73,18 +73,20 @@ def update_training_log(records: List[Dict[str, Any]], log_file: str = "results/
 
 
 def train_q_learning(
-    episodes: int = 40,
+    episodes: int = 50,
     sim_max_time: int = 1000,
     seed: int = 42,
     output_model_path: str = "models/saved_models/q_learning_trained.npz",
+    scenarios: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
-    """Train Tabular Q-Learning agent on scenario_medium.
+    """Train Tabular Q-Learning agent across multiple traffic scenarios for state space coverage.
 
     Args:
         episodes: Total training episodes.
         sim_max_time: Simulation time per episode in seconds.
         seed: Random seed for environment and exploration.
-        output_model_path: Target path to save best Q-table.
+        output_model_path: Target path to save trained Q-table.
+        scenarios: List of scenarios to cycle through (default: low, medium, peak, asym, burst).
 
     Returns:
         List of per-episode performance metric dictionaries.
@@ -93,17 +95,21 @@ def train_q_learning(
     logger.info(f"Starting Q-Learning Training ({episodes} episodes, sim_time={sim_max_time}s, seed={seed})")
     logger.info("=" * 60)
 
-    # Initialize environment
+    if scenarios is None:
+        scenarios = ["low", "medium", "peak", "asym", "burst"]
+
+    # Initialize environment with first scenario
+    initial_route = f"scenarios/scenario_{scenarios[0]}.rou.xml"
     env = SumoIntersectionEnv(
-        route_file="scenarios/scenario_medium.rou.xml",
+        route_file=initial_route,
         sim_max_time=sim_max_time,
         delta_time=5,
         yellow_time=3,
-        min_green_time=5,
+        min_green_time=15,
         seed=seed,
     )
 
-    # Initialize agent: epsilon_decay=0.9995 ensures steady decay across ~8,000 steps
+    # Initialize agent: epsilon_decay=0.9995 ensures steady decay across training steps
     agent = QLearningController(
         learning_rate=0.1,
         discount_factor=0.95,
@@ -122,7 +128,10 @@ def train_q_learning(
     try:
         for ep in range(1, episodes + 1):
             t_start = time.time()
-            obs, info = env.reset(seed=seed)
+            ep_scenario = scenarios[(ep - 1) % len(scenarios)]
+            ep_seed = seed + ep
+
+            obs, info = env.reset(seed=ep_seed, options={"scenario": ep_scenario})
             agent.reset()
 
             ep_reward = 0.0
@@ -149,6 +158,10 @@ def train_q_learning(
             avg_td = float(np.mean(ep_td_errors)) if ep_td_errors else 0.0
             elapsed = time.time() - t_start
 
+            # Calculate state space coverage
+            visited_states = int(np.sum(np.any(agent.q_table != 0, axis=1)))
+            coverage_pct = float(visited_states / agent.NUM_STATES * 100.0)
+
             record = {
                 "agent": "Q-Learning",
                 "episode": ep,
@@ -162,20 +175,30 @@ def train_q_learning(
             history.append(record)
 
             logger.info(
-                f"[Q-Learning] Ep {ep:02d}/{episodes} | "
+                f"[Q-Learning] Ep {ep:02d}/{episodes} ({ep_scenario:>6s}) | "
                 f"Reward: {ep_reward:8.1f} | "
                 f"Avg Wait: {avg_wait:6.1f}s | "
                 f"TD Error: {avg_td:6.3f} | "
                 f"Eps: {agent.epsilon:.3f} | "
+                f"Coverage: {visited_states}/{agent.NUM_STATES} ({coverage_pct:4.1f}%) | "
                 f"Throughput: {info.get('throughput', 0)} veh | "
                 f"Time: {elapsed:4.1f}s"
             )
 
-            # Checkpoint best model (highest cumulative reward)
+            # Checkpoint best model
             if ep_reward > best_reward:
                 best_reward = ep_reward
                 agent.save(output_model_path)
-                logger.info(f"  >>> Best Q-Learning model saved at Episode {ep} (Reward: {best_reward:.1f})")
+                logger.info(f"  >>> Best Q-Learning checkpoint saved at Episode {ep} (Reward: {best_reward:.1f})")
+
+        # Always save final trained model to ensure maximum state coverage
+        agent.save(output_model_path)
+        visited_final = int(np.sum(np.any(agent.q_table != 0, axis=1)))
+        coverage_final = float(visited_final / agent.NUM_STATES * 100.0)
+        logger.info(
+            f"Final Q-Table saved to {output_model_path}. "
+            f"State coverage: {visited_final}/{agent.NUM_STATES} ({coverage_final:.1f}%)"
+        )
 
     finally:
         env.close()
@@ -220,7 +243,7 @@ def train_dqn(
         sim_max_time=sim_max_time,
         delta_time=5,
         yellow_time=3,
-        min_green_time=5,
+        min_green_time=15,
         seed=seed,
     )
 
@@ -320,49 +343,62 @@ def train_dqn(
 
 
 def main():
-    """Execute training for both Q-Learning and DQN agents and save metrics log."""
+    """Execute training for Q-Learning and/or DQN agents and save metrics log."""
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Train RL agents for SUMO mixed traffic.")
+    parser.add_argument(
+        "--agent",
+        choices=["q_learning", "dqn", "all"],
+        default="all",
+        help="Which agent(s) to train: q_learning, dqn, or all (default: all).",
+    )
+    parser.add_argument(
+        "--episodes",
+        type=int,
+        default=50,
+        help="Number of training episodes (default: 50).",
+    )
+    parser.add_argument(
+        "--sim-time",
+        type=int,
+        default=1000,
+        help="Simulation duration per episode in seconds (default: 1000).",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Random seed (default: 42).",
+    )
+    args = parser.parse_args()
+
     os.makedirs("results", exist_ok=True)
     os.makedirs("models/saved_models", exist_ok=True)
 
-    log_file = "results/training_log.csv"
+    all_records: List[Dict[str, Any]] = []
 
-    # 1. Train Q-Learning
-    ql_history = train_q_learning(
-        episodes=40,
-        sim_max_time=1000,
-        seed=42,
-        output_model_path="models/saved_models/q_learning_trained.npz",
-    )
+    if args.agent in ("q_learning", "all"):
+        ql_history = train_q_learning(
+            episodes=args.episodes,
+            sim_max_time=args.sim_time,
+            seed=args.seed,
+            output_model_path="models/saved_models/q_learning_trained.npz",
+        )
+        all_records.extend(ql_history)
 
-    # 2. Train DQN
-    dqn_history = train_dqn(
-        episodes=40,
-        sim_max_time=1000,
-        seed=42,
-        replay_start_size=500,
-        batch_size=64,
-        output_model_path="models/saved_models/dqn_trained.pt",
-    )
+    if args.agent in ("dqn", "all"):
+        dqn_history = train_dqn(
+            episodes=min(args.episodes, 40),
+            sim_max_time=args.sim_time,
+            seed=args.seed,
+            replay_start_size=500,
+            batch_size=64,
+            output_model_path="models/saved_models/dqn_trained.pt",
+        )
+        all_records.extend(dqn_history)
 
-    # 3. Save combined training log
-    all_records = ql_history + dqn_history
-    fieldnames = [
-        "agent",
-        "episode",
-        "cumulative_reward",
-        "avg_waiting_time",
-        "avg_loss",
-        "epsilon",
-        "throughput",
-        "duration_sec",
-    ]
-
-    with open(log_file, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(all_records)
-
-    logger.info(f"Successfully saved {len(all_records)} training log entries to {log_file}")
+    logger.info(f"Training completed successfully for agent={args.agent}.")
 
 
 if __name__ == "__main__":

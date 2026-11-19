@@ -18,7 +18,7 @@ def env_fixture():
         sim_max_time=300,
         delta_time=5,
         yellow_time=3,
-        min_green_time=5,
+        min_green_time=15,
         lateral_resolution=0.8,
         seed=42,
     )
@@ -53,9 +53,9 @@ def test_step_execution_and_phase_switching(env_fixture):
     assert info1["step_time"] == 5
     assert info1["current_action"] == 0
 
-    # Step with different action (should execute 3s yellow + 5s green = 8s)
+    # Step with different action (should execute 3s yellow + 15s green = 18s)
     obs2, r2, term2, trunc2, info2 = env_fixture.step(1)
-    assert info2["step_time"] == 5 + 8  # 13s
+    assert info2["step_time"] == 5 + 18  # 23s
     assert info2["current_action"] == 1
     assert info2["current_phase_name"] == "NS_LEFT"
 

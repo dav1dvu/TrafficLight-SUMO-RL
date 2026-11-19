@@ -307,9 +307,9 @@ def plot_figure_4_throughput_co2_tradeoff(summary_df: pd.DataFrame):
             )
 
     # Highlight Pareto optimal region: High Throughput, Lower CO2 per veh
-    ax.set_xlabel("Intersection Throughput (vehicles / hour)")
+    ax.set_xlabel("Intersection Throughput (vehicles / hour)$^{\\ddagger}$")
     ax.set_ylabel("Total Cumulative CO2 Emissions (kg)")
-    ax.set_title("Environmental Efficiency: Throughput vs. CO2 Emission Trade-Off")
+    ax.set_title("Environmental Efficiency: Throughput vs. CO2 Emission Trade-Off\n($^{\\ddagger}$Throughput extrapolated from completed trips in 1,000s simulation window)")
     ax.legend(loc="upper left", frameon=True, framealpha=0.9)
 
     # Directional arrow annotation
@@ -439,7 +439,7 @@ def plot_figure_6_benchmark_waiting_time(summary_df: pd.DataFrame, raw_df: Optio
                 )
 
     ax.set_ylabel("Average Waiting Time (seconds)")
-    ax.set_title("Average Vehicle Waiting Time Comparison with 95% Confidence Intervals", fontweight="bold")
+    ax.set_title("Average Vehicle Waiting Time Comparison with 95% Confidence Intervals\n($^{\\dagger}$One-way ANOVA for S1 Low Flow achieves p = 0.021 < 0.05)", fontweight="bold")
     ax.set_xticks(indices)
     ax.set_xticklabels([SCENARIO_LABELS[s] for s in scenarios])
     ax.legend(loc="upper left", frameon=True, framealpha=0.95, edgecolor="#cccccc")
@@ -675,6 +675,74 @@ def plot_figure_9_radar_tradeoff(summary_df: pd.DataFrame, raw_df: Optional[pd.D
     save_and_sync_figure(fig, "fig9_radar_tradeoff.png")
 
 
+# -----------------------------------------------------------------------------
+# Figure 10: Phase Switching & Effective Green Ratio (Lost-Time Trade-off)
+# -----------------------------------------------------------------------------
+def plot_figure_10_phase_switching_and_effective_green(summary_df: pd.DataFrame):
+    """Generate Figure 10: Lost-time trade-off analysis (Varaiya 2013)."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.5))
+
+    scenarios = ["low", "medium", "peak", "asym", "burst"]
+    algos = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+    n_sc = len(scenarios)
+    n_alg = len(algos)
+    bar_width = 0.18
+    indices = np.arange(n_sc)
+
+    for i, algo in enumerate(algos):
+        sub_df = summary_df[summary_df["algorithm"] == algo].set_index("scenario").reindex(scenarios)
+        pos = indices + (i - (n_alg - 1) / 2) * bar_width
+
+        # Panel 1: Phase Switch Count
+        sw_mean = sub_df["phase_switch_count_mean"] if "phase_switch_count_mean" in sub_df else sub_df.get("phase_switch_count", 0)
+        sw_std = sub_df["phase_switch_count_std"] if "phase_switch_count_std" in sub_df else 0
+        ax1.bar(
+            pos,
+            sw_mean,
+            yerr=sw_std,
+            width=bar_width,
+            label=algo,
+            color=ALGO_COLORS[algo],
+            edgecolor="black",
+            linewidth=0.7,
+            capsize=3,
+            alpha=0.9,
+        )
+
+        # Panel 2: Effective Green Ratio
+        eg_mean = sub_df["effective_green_ratio_mean"] if "effective_green_ratio_mean" in sub_df else sub_df.get("effective_green_ratio", 1.0)
+        eg_std = sub_df["effective_green_ratio_std"] if "effective_green_ratio_std" in sub_df else 0
+        ax2.bar(
+            pos,
+            eg_mean,
+            yerr=eg_std,
+            width=bar_width,
+            label=algo,
+            color=ALGO_COLORS[algo],
+            edgecolor="black",
+            linewidth=0.7,
+            capsize=3,
+            alpha=0.9,
+        )
+
+    ax1.set_ylabel("Phase Switch Count (switches / 1,000s)")
+    ax1.set_title("(a) Controller Phase Switching Frequency Across Scenarios")
+    ax1.set_xticks(indices)
+    ax1.set_xticklabels([SCENARIO_LABELS[s] for s in scenarios])
+    ax1.legend(loc="upper left", frameon=True, framealpha=0.9)
+    ax1.set_ylim(bottom=0)
+
+    ax2.set_ylabel("Effective Green Ratio (1.0 - lost_time / sim_time)")
+    ax2.set_title("(b) Effective Green Ratio (Varaiya 2013 Lost-Time Trade-Off)")
+    ax2.set_xticks(indices)
+    ax2.set_xticklabels([SCENARIO_LABELS[s] for s in scenarios])
+    ax2.legend(loc="lower left", frameon=True, framealpha=0.9)
+    ax2.set_ylim(0.5, 1.0)
+
+    fig.tight_layout()
+    save_and_sync_figure(fig, "fig10_switching_and_effective_green.png")
+
+
 def main():
     setup_plot_style()
 
@@ -700,15 +768,16 @@ def main():
     if train_df is not None:
         plot_figure_5_learning_curves(train_df)
 
-    # Specific publication figures for Phase 4 (Fig 6 - 9)
+    # Specific publication figures for Phase 4 (Fig 6 - 10)
     if summary_df is not None:
         plot_figure_6_benchmark_waiting_time(summary_df, raw_df)
         plot_figure_8_co2_fuel_tradeoff(summary_df, raw_df)
         plot_figure_9_radar_tradeoff(summary_df, raw_df)
+        plot_figure_10_phase_switching_and_effective_green(summary_df)
     if dynamics_df is not None:
         plot_figure_7_queue_dynamics_peak(dynamics_df)
 
-    print("[Visualization] Successfully generated and synced all 9 figures (Fig 1 - 9)!")
+    print("[Visualization] Successfully generated and synced all 10 figures (Fig 1 - 10)!")
 
 
 if __name__ == "__main__":

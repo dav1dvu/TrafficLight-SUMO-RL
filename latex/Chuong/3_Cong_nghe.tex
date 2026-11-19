@@ -181,9 +181,9 @@ Trong đó $q(l)$ là số lượng phương tiện đang dừng chờ trên là
 \end{equation}
 với $PCU_{moto} = 0,25$ và $PCU_{car} = 1,0$.
 
-Nhằm triệt tiêu hiện tượng chập chờn tín hiệu đèn do biến động ngẫu nhiên tức thời, thuật toán áp đặt ràng buộc thời gian xanh tối thiểu:
+Nhằm triệt tiêu hiện tượng chập chờn tín hiệu đèn do biến động ngẫu nhiên tức thời và tuân thủ Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ (QCVN 41:2019/BGTVT), thuật toán áp đặt ràng buộc thời gian xanh tối thiểu:
 \begin{equation}
-    t_{green} \ge t_{\text{min\_green}} = 10 \text{ giây}
+    t_{green} \ge t_{\text{min\_green}} = 15 \text{ giây}
 \end{equation}
 Khi pha hiện tại đã duy trì đủ thời gian tối thiểu, bộ điều khiển lựa chọn pha xanh có áp lực giải tỏa lớn nhất:
 \begin{equation}
@@ -269,7 +269,7 @@ Quy trình thực thi trong phương thức \texttt{step(action)} diễn ra theo
 \begin{enumerate}
     \item Tiếp nhận hành động $a \in \{0, 1, 2, 3\}$ từ bộ điều khiển.
     \item Nếu $a$ trùng với pha xanh hiện tại, hệ thống cho mô phỏng SUMO bước tiếp thời lượng $\Delta t = 5$ giây.
-    \item Nếu $a$ khác với pha xanh hiện tại, hệ thống chuyển sang pha đèn vàng chuyển tiếp trong 3 giây (\texttt{yellow\_time = 3}), sau đó kích hoạt pha xanh mới và duy trì thời gian xanh tối thiểu (\texttt{min\_green\_time = 5s}).
+    \item Nếu $a$ khác với pha xanh hiện tại, hệ thống chuyển sang pha đèn vàng chuyển tiếp trong 3 giây (\texttt{yellow\_time = 3}), sau đó kích hoạt pha xanh mới và duy trì thời gian xanh tối thiểu (\texttt{min\_green\_time = 15s}).
     \item Trích xuất dữ liệu đo đạc gồm: thời gian chờ, độ trễ hành trình, độ dài hàng đợi theo số xe và theo PCU, lượng phát thải khí nhà kính và tiêu thụ nhiên liệu từ mô hình HBEFA.
     \item Tính toán phần thưởng $r$ theo Công thức \ref{eq:reward_formula} và trả về bộ tuple chuẩn: \texttt{(obs, reward, terminated, truncated, info)}.
 \end{enumerate}

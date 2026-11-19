@@ -41,6 +41,8 @@ class QLearningController(BaseTrafficController):
         epsilon_decay: float = 0.995,
         training: bool = True,
         seed: Optional[int] = None,
+        motorcycle_pcu: float = 0.25,
+        car_pcu: float = 1.0,
     ) -> None:
         """Initialize Tabular Q-Learning Controller.
 
@@ -54,6 +56,8 @@ class QLearningController(BaseTrafficController):
             epsilon_decay: Multiplicative decay factor per update step.
             training: Whether controller is in training (exploratory) mode.
             seed: Optional random seed for reproducible exploration.
+            motorcycle_pcu: Passenger Car Unit weight for motorcycles (default 0.25).
+            car_pcu: Passenger Car Unit weight for passenger cars (default 1.0).
         """
         super().__init__(action_dim=action_dim, obs_dim=obs_dim)
         self.alpha = float(learning_rate)
@@ -62,6 +66,8 @@ class QLearningController(BaseTrafficController):
         self.epsilon_min = float(epsilon_min)
         self.epsilon_decay = float(epsilon_decay)
         self.training = bool(training)
+        self.motorcycle_pcu = float(motorcycle_pcu)
+        self.car_pcu = float(car_pcu)
 
         self.rng = np.random.default_rng(seed)
         self.q_table = np.zeros((self.NUM_STATES, self.action_dim), dtype=np.float32)
@@ -75,13 +81,78 @@ class QLearningController(BaseTrafficController):
         self.last_state = None
         self.last_action = None
 
+    def _compute_pcu_weight(
+        self, obs: np.ndarray, info: Optional[Dict[str, Any]] = None
+    ) -> float:
+        """Compute average PCU factor based on fleet composition (motorcycle=0.25, car=1.0)."""
+        if info is not None:
+            q_tot = info.get("total_queue", 0)
+            q_pcu = info.get("total_queue_pcu", 0.0)
+            if q_tot > 0 and q_pcu > 0:
+                return float(q_pcu) / float(q_tot)
+
+            active_moto = info.get("active_motorcycles", 0)
+            active_cars = info.get("active_cars", 0)
+            total = active_moto + active_cars
+            if total > 0:
+                p_moto = float(active_moto) / float(total)
+                return p_moto * self.motorcycle_pcu + (1.0 - p_moto) * self.car_pcu
+
+        if len(obs) > 28:
+            p_moto = float(np.clip(obs[28], 0.0, 1.0))
+        else:
+            p_moto = 0.70
+
+        return p_moto * self.motorcycle_pcu + (1.0 - p_moto) * self.car_pcu
+
+    def _get_current_phase(
+        self, obs: np.ndarray, info: Optional[Dict[str, Any]] = None
+    ) -> int:
+        """Extract current active green phase index in [0, 3]."""
+        if info is not None and "current_action" in info:
+            return int(info["current_action"]) % self.action_dim
+        if self.last_action is not None:
+            return int(self.last_action) % self.action_dim
+        if len(obs) >= 28:
+            return int(np.argmax(obs[24:28])) % self.action_dim
+        return 0
+
+    def _get_phase_demands(
+        self, obs: np.ndarray, info: Optional[Dict[str, Any]] = None
+    ) -> List[float]:
+        """Extract PCU-weighted queues for each of the 4 green phases.
+
+        Phase 0 (NS-Straight): N2J0_0..2, S2J0_0..2
+        Phase 1 (NS-Left):     N2J0_3, S2J0_3
+        Phase 2 (EW-Straight): E2J0_0, W2J0_0
+        Phase 3 (EW-Left):     E2J0_1, W2J0_1
+        """
+        pcu_weight = self._compute_pcu_weight(obs, info)
+
+        if info is not None and "lane_queues" in info and info["lane_queues"]:
+            lq = info["lane_queues"]
+            q0 = float(
+                lq.get("N2J0_0", 0) + lq.get("N2J0_1", 0) + lq.get("N2J0_2", 0) +
+                lq.get("S2J0_0", 0) + lq.get("S2J0_1", 0) + lq.get("S2J0_2", 0)
+            ) * pcu_weight
+            q1 = float(lq.get("N2J0_3", 0) + lq.get("S2J0_3", 0)) * pcu_weight
+            q2 = float(lq.get("E2J0_0", 0) + lq.get("W2J0_0", 0)) * pcu_weight
+            q3 = float(lq.get("E2J0_1", 0) + lq.get("W2J0_1", 0)) * pcu_weight
+        else:
+            q0 = float(np.sum(obs[0:3]) + np.sum(obs[4:7])) * 25.0 * pcu_weight
+            q1 = float(obs[3] + obs[7]) * 25.0 * pcu_weight
+            q2 = float(obs[8] + obs[10]) * 25.0 * pcu_weight
+            q3 = float(obs[9] + obs[11]) * 25.0 * pcu_weight
+
+        return [q0, q1, q2, q3]
+
     @staticmethod
     def _bin_queue(queue_count: float) -> int:
-        """Discretize queue count into 3 categories:
+        """Discretize PCU-weighted queue count into 3 categories:
 
-        - 0 (Low): 0 to 5 vehicles
-        - 1 (Medium): 6 to 15 vehicles
-        - 2 (High): > 15 vehicles
+        - 0 (Low): 0 to 5.0 PCU
+        - 1 (Medium): > 5.0 to 15.0 PCU
+        - 2 (High): > 15.0 PCU
         """
         if queue_count <= 5.0:
             return 0
@@ -92,7 +163,7 @@ class QLearningController(BaseTrafficController):
     def discretize_state(
         self, obs: np.ndarray, info: Optional[Dict[str, Any]] = None
     ) -> int:
-        """Discretize 30-dim continuous observation into an index in [0, 323].
+        """Discretize 30-dim continuous observation into an index in [0, 323] with PCU weighting.
 
         Args:
             obs: Continuous observation vector of shape (30,).
@@ -101,19 +172,21 @@ class QLearningController(BaseTrafficController):
         Returns:
             int: Discrete state index in [0, 323].
         """
+        pcu_weight = self._compute_pcu_weight(obs, info)
+
         if info is not None and "lane_queues" in info and info["lane_queues"]:
             lq = info["lane_queues"]
-            q_north = float(lq.get("N2J0_0", 0) + lq.get("N2J0_1", 0) + lq.get("N2J0_2", 0) + lq.get("N2J0_3", 0))
-            q_south = float(lq.get("S2J0_0", 0) + lq.get("S2J0_1", 0) + lq.get("S2J0_2", 0) + lq.get("S2J0_3", 0))
-            q_east = float(lq.get("E2J0_0", 0) + lq.get("E2J0_1", 0))
-            q_west = float(lq.get("W2J0_0", 0) + lq.get("W2J0_1", 0))
+            q_north = float(lq.get("N2J0_0", 0) + lq.get("N2J0_1", 0) + lq.get("N2J0_2", 0) + lq.get("N2J0_3", 0)) * pcu_weight
+            q_south = float(lq.get("S2J0_0", 0) + lq.get("S2J0_1", 0) + lq.get("S2J0_2", 0) + lq.get("S2J0_3", 0)) * pcu_weight
+            q_east = float(lq.get("E2J0_0", 0) + lq.get("E2J0_1", 0)) * pcu_weight
+            q_west = float(lq.get("W2J0_0", 0) + lq.get("W2J0_1", 0)) * pcu_weight
         else:
             # Observation indices 0..11 are queues normalized by 25.0
             # N: 4 lanes (0:4), S: 4 lanes (4:8), E: 2 lanes (8:10), W: 2 lanes (10:12)
-            q_north = float(np.sum(obs[0:4])) * 25.0
-            q_south = float(np.sum(obs[4:8])) * 25.0
-            q_east = float(np.sum(obs[8:10])) * 25.0
-            q_west = float(np.sum(obs[10:12])) * 25.0
+            q_north = float(np.sum(obs[0:4])) * 25.0 * pcu_weight
+            q_south = float(np.sum(obs[4:8])) * 25.0 * pcu_weight
+            q_east = float(np.sum(obs[8:10])) * 25.0 * pcu_weight
+            q_west = float(np.sum(obs[10:12])) * 25.0 * pcu_weight
 
         # Bin each approach
         b_n = self._bin_queue(q_north)
@@ -125,19 +198,17 @@ class QLearningController(BaseTrafficController):
         queue_idx = b_n * 27 + b_s * 9 + b_e * 3 + b_w
 
         # Extract active phase index (0..3)
-        if info is not None and "current_action" in info:
-            phase = int(info["current_action"]) % self.action_dim
-        elif len(obs) >= 28:
-            phase = int(np.argmax(obs[24:28]))
-        else:
-            phase = 0
+        phase = self._get_current_phase(obs, info)
 
         # Total 324 states
         state_idx = phase * self.NUM_QUEUE_STATES + queue_idx
         return int(np.clip(state_idx, 0, self.NUM_STATES - 1))
 
     def act(self, obs: np.ndarray, info: Optional[Dict[str, Any]] = None) -> int:
-        """Choose action using epsilon-greedy policy.
+        """Choose action using epsilon-greedy policy with heuristic fallback for unvisited states.
+
+        When evaluating and all Q-values are 0 (unvisited state), falls back to servicing the
+        approach with the largest queue or holding current phase if queues are balanced.
 
         Args:
             obs: Observation vector.
@@ -147,14 +218,30 @@ class QLearningController(BaseTrafficController):
             int: Discrete action index in [0, action_dim - 1].
         """
         state_idx = self.discretize_state(obs, info)
+        current_phase = self._get_current_phase(obs, info)
 
         if self.training and self.rng.random() < self.epsilon:
             action = int(self.rng.integers(0, self.action_dim))
         else:
             q_values = self.q_table[state_idx]
-            max_q = np.max(q_values)
-            best_actions = np.flatnonzero(np.isclose(q_values, max_q, atol=1e-5))
-            action = int(self.rng.choice(best_actions))
+            # When evaluating and all Q-values are 0 (unvisited state)
+            if not self.training and np.all(np.isclose(q_values, 0.0, atol=1e-5)):
+                phase_demands = self._get_phase_demands(obs, info)
+                max_demand = max(phase_demands)
+                curr_demand = phase_demands[current_phase]
+
+                # Hold current phase if queues are empty, balanced, or current phase is already servicing highest queue
+                if max_demand <= 1e-4 or (max_demand - min(phase_demands)) <= 1.0 or curr_demand >= max_demand - 1.0:
+                    action = current_phase
+                else:
+                    action = int(np.argmax(phase_demands))
+            else:
+                max_q = np.max(q_values)
+                best_actions = np.flatnonzero(np.isclose(q_values, max_q, atol=1e-5))
+                if current_phase in best_actions:
+                    action = current_phase
+                else:
+                    action = int(self.rng.choice(best_actions))
 
         self.last_state = state_idx
         self.last_action = action
@@ -213,6 +300,8 @@ class QLearningController(BaseTrafficController):
             epsilon_decay=np.array([self.epsilon_decay], dtype=np.float32),
             action_dim=np.array([self.action_dim], dtype=np.int32),
             obs_dim=np.array([self.obs_dim], dtype=np.int32),
+            motorcycle_pcu=np.array([self.motorcycle_pcu], dtype=np.float32),
+            car_pcu=np.array([self.car_pcu], dtype=np.float32),
         )
 
     def load(self, filepath: str) -> None:
@@ -237,5 +326,9 @@ class QLearningController(BaseTrafficController):
                 self.action_dim = int(data["action_dim"][0])
             if "obs_dim" in data:
                 self.obs_dim = int(data["obs_dim"][0])
+            if "motorcycle_pcu" in data:
+                self.motorcycle_pcu = float(data["motorcycle_pcu"][0])
+            if "car_pcu" in data:
+                self.car_pcu = float(data["car_pcu"][0])
 
         self.reset()

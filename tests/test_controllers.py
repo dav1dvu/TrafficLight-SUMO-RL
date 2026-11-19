@@ -311,7 +311,7 @@ def test_controller_100_steps_in_sumo_env(controller_class, kwargs):
         sim_max_time=3600,
         delta_time=5,
         yellow_time=3,
-        min_green_time=5,
+        min_green_time=15,
         lateral_resolution=0.8,
         seed=42,
     )
