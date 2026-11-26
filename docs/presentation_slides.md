@@ -135,7 +135,7 @@ Lớp: Hệ thống thông tin quản lý K68
 ### Đóng góp chính:
 * **Đề xuất trọng số PCU trong Max-Pressure**: Quy đổi xe máy = 0.25 PCU, ô tô = 1.0 PCU giúp cân bằng áp lực chính xác trên 16 signal links.
 * **Hàm thưởng tối ưu cho DQN**: Kết hợp độ dài hàng đợi và thời gian chờ tích lũy.
-* **Kết quả thực nghiệm vượt trội**: DQN giảm **44.1% đến 70.9% thời gian chờ** (duy trì thông lượng đỉnh **2,466.7 veh/h** và giảm **17.0% phát thải $\text{CO}_2$** ở cao điểm S3; ANOVA 42/45 phép kiểm định $p < 0.001$, Paired t-test S3 $t = -49.19$, Cohen's $|d| = 26.84$). Semi-MDP Q-Learning (144 trạng thái) cũng cắt giảm **35.5% đến 47.8%** thời gian chờ trên toàn bộ 5 kịch bản.
+* **Kết quả thực nghiệm**: DQN giảm **39.7% đến 54.9%** thời gian chờ (dẫn đầu S2 `14.7s` và S1 `12.0s`, giảm **17.6% phát thải $\text{CO}_2$** ở S3), Max-Pressure dẫn đầu S3 `16.4s` (-41.3%), S4 `13.1s` (-50.4%) và S5 `15.1s` (-47.3%); ANOVA **39/45** phép thử $p < 0.05$ (**34/45** $p < 0.001$), Paired t-test S3 DQN $t = -19.41$, $|d| = 9.36$. Semi-MDP Q-Learning (144 trạng thái) cũng cắt giảm **33.6% đến 42.8%** thời gian chờ trên 5 kịch bản đa seed.
 
 ---
 
@@ -165,12 +165,12 @@ flowchart LR
   * **Trục phụ Đông - Tây (Đường gom)**: 2 làn vào / 2 làn ra mỗi hướng, bề rộng mặt cắt 6.4m (Tỷ lệ rẽ: 35% thẳng, 35% phải, 30% trái).
   * **Tỷ lệ phân bổ lưu lượng tổng**: Trục chính : Trục phụ = 2 : 1. Gồm **16 Signal Links** theo chiều kim đồng hồ (North: 5, East: 3, South: 5, West: 3).
 
-### 5 Kịch bản lưu lượng giao thông:
-1. **S1 - Low Flow (Thấp)**: ~565 xe/h, luồng xe thông thoáng.
-2. **S2 - Balanced Medium (Trung bình)**: ~1,394 xe/h, trạng thái giao thông thường nhật.
-3. **S3 - Congested Peak (Cao điểm)**: ~2,450 xe/h, tích tụ hàng đợi nhanh.
-4. **S4 - Asymmetric (Bất đối xứng)**: 80% lưu lượng dồn vào trục Bắc - Nam (1,600 xe/h).
-5. **S5 - Wave Burst (Sóng xung kích)**: Xung kích lưu lượng ~3,000 xe/h trong thời gian ngắn.
+### 5 Kịch bản lưu lượng giao thông (5 seeds luồng Poisson độc lập):
+1. **S1 - Low Flow (Thấp)**: ~600 xe/h, luồng xe thông thoáng.
+2. **S2 - Medium Flow (Trung bình)**: ~1,400 xe/h, trạng thái giao thông thường nhật.
+3. **S3 - Peak Congested (Cao điểm)**: ~2,400 xe/h, tích tụ hàng đợi nhanh.
+4. **S4 - Asymmetric (Bất đối xứng)**: 80% lưu lượng dồn vào trục Bắc - Nam (2,000 xe/h).
+5. **S5 - Wave Burst (Sóng xung kích)**: Nền 800 xe/h xen kẽ hai đợt xung kích 3,000 xe/h.
 
 ---
 
@@ -184,7 +184,7 @@ flowchart LR
   * Pha 4: Xanh đi thẳng Đông - Tây (`rrrrrGGrrrrrrGGr`, $30\text{s}$) $\rightarrow$ Pha 5: Vàng ($3\text{s}$)
   * Pha 6: Xanh rẽ trái Đông - Tây (`rrrrrrrGrrrrrrrG`, $20\text{s}$) $\rightarrow$ Pha 7: Vàng ($3\text{s}$)
 * **Chu kỳ tổng**: $C = 30 + 3 + 20 + 3 + 30 + 3 + 20 + 3 = 112\text{s}$.
-* **Hạn chế nghiêm trọng**: Tại kịch bản S4 (80% N-S), phân bổ cứng nhắc 50/50 khiến xe trục chính phải chờ tới **25.9s**, lãng phí pha xanh cho nhánh phụ vắng xe dù chỉ số công bằng danh nghĩa thấp ($2.9\text{s}$).
+* **Hạn chế nghiêm trọng**: Tại kịch bản S4 (80% N-S), phân bổ cứng nhắc 50/50 khiến xe trục chính phải chờ tới **26.4s**, lãng phí pha xanh cho nhánh phụ vắng xe dù chỉ số công bằng danh nghĩa thấp ($2.2\text{s}$).
 
 ---
 
@@ -200,7 +200,7 @@ flowchart LR
 * **Quy tắc chuyển pha**: $m^* = \arg\max_m P_m$.
   * Áp dụng thời gian xanh tối thiểu $t_{\text{min\_green}} = 15\text{s}$ theo chuẩn QCVN để tránh đổi pha liên tục (flickering).
   * Kích hoạt pha vàng chuyển tiếp $3\text{s}$ bảo vệ an toàn.
-  * Hiệu năng: Giảm 41.1% thời gian chờ ở S3 (14.5s vs 24.6s).
+  * Hiệu năng: Giảm **41.3%–54.8%** thời gian chờ (dẫn đầu S3 với 16.4s vs 27.9s, S4 13.1s, S5 15.1s).
 
 ---
 
@@ -214,7 +214,7 @@ flowchart LR
 * **Cập nhật Semi-MDP Bellman & mặt nạ lượt thăm**:
   $$Q(s, a) \leftarrow Q(s, a) + \alpha_{\text{eff}}(s) \left[ r + \gamma^{\Delta t / 5} \max_{a': N(s', a')>0} Q(s', a') - Q(s, a) \right]$$
   *(với $\alpha_{\text{eff}}(s) = \max(0.02, \frac{0.2}{1+0.005 N(s)})$, $\gamma = 0.98$, mặt nạ lượt thăm khử bẫy $Q=0$)*.
-* **Hiệu năng & Đánh đổi**: Giảm **35.5%–47.8%** thời gian chờ so với Fixed-Time (13.5s S4, 15.2s S3), song vẫn bị giới hạn bởi rời rạc hóa 3 mức khi so với DQN 30 chiều.
+* **Hiệu năng & Đánh đổi**: Giảm **33.6%–42.8%** thời gian chờ so với Fixed-Time (17.7s S1, 16.9s S2, 17.8s S3, 15.1s S4, 18.1s S5), song vẫn bị giới hạn bởi rời rạc hóa 3 mức khi so với DQN 30 chiều.
 
 ---
 
@@ -259,26 +259,26 @@ $4 \text{ Thuật toán} \times 5 \text{ Kịch bản lưu lượng} \times 5 \t
 
 | Kịch Bản | Thuật Toán | Waiting (s) | Delay (s) | Mean Q (xe) | Peak Q | Throughput | $\text{CO}_2$ (kg) | Fairness (s) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **S1: Low** | Fixed-Time | 28.1 ± 0.3 | 35.5 ± 0.4 | 4.3 ± 0.1 | 12 | 557.3 ± 1.6 | 18.4 ± 0.1 | 5.3 ± 0.4 |
-| | Max-Pressure | 8.6 ± 0.6 | <span class="highlight">11.9 ± 0.6</span> | 1.9 ± 0.1 | <span class="highlight">6</span> | 558.0 ± 2.5 | 12.8 ± 0.2 | 6.2 ± 0.9 |
-| | Q-Learning | 15.8 ± 0.9 | 20.4 ± 1.0 | 3.2 ± 0.1 | 7 | 551.5 ± 1.6 | 14.8 ± 0.4 | 4.2 ± 0.4 |
-| | **DQN** | <span class="highlight">8.2 ± 0.8</span> | 13.6 ± 1.0 | <span class="highlight">1.9 ± 0.1</span> | 6 | <span class="highlight">558.7 ± 1.6</span> | <span class="highlight">12.5 ± 0.4</span> | <span class="highlight">2.2 ± 1.6</span> |
-| **S2: Med** | Fixed-Time | 24.9 ± 0.1 | 30.6 ± 0.2 | 9.5 ± 0.0 | 27 | 1311.8 ± 2.0 | 41.2 ± 0.1 | <span class="highlight">3.2 ± 0.1</span> |
-| | Max-Pressure | <span class="highlight">12.1 ± 0.5</span> | 16.8 ± 1.0 | <span class="highlight">6.1 ± 0.2</span> | <span class="highlight">14</span> | 1307.5 ± 10.9 | <span class="highlight">31.9 ± 0.6</span> | 5.5 ± 0.6 |
-| | Q-Learning | 15.0 ± 1.3 | 23.6 ± 4.0 | 7.2 ± 0.3 | 18 | <span class="highlight">1324.1 ± 16.4</span> | 33.9 ± 0.9 | 7.7 ± 1.4 |
-| | **DQN** | 12.7 ± 0.2 | <span class="highlight">16.5 ± 0.6</span> | 6.4 ± 0.1 | 16 | 1319.0 ± 3.2 | 33.3 ± 0.2 | 4.3 ± 0.6 |
-| **S3: Peak**| Fixed-Time | 24.6 ± 0.3 | 30.9 ± 0.4 | 16.8 ± 0.2 | 41 | 2465.3 ± 1.6 | 78.0 ± 0.4 | <span class="highlight">2.2 ± 0.1</span> |
-| | Max-Pressure | 14.5 ± 0.2 | 18.8 ± 0.3 | 13.1 ± 0.2 | <span class="highlight">25</span> | 2463.8 ± 17.8 | 65.3 ± 0.8 | 6.3 ± 0.6 |
-| | Q-Learning | 15.2 ± 0.7 | 22.3 ± 1.1 | 13.5 ± 0.4 | 28 | 2462.4 ± 41.9 | 66.0 ± 0.7 | 5.8 ± 0.4 |
-| | **DQN** | <span class="highlight">13.8 ± 0.5</span> | <span class="highlight">17.9 ± 0.6</span> | <span class="highlight">12.3 ± 0.4</span> | 25 | <span class="highlight">2466.7 ± 3.0</span> | <span class="highlight">64.8 ± 0.8</span> | 5.5 ± 0.2 |
-| **S4: Asym**| Fixed-Time | 25.9 ± 0.1 | 32.6 ± 0.1 | 14.4 ± 0.1 | 43 | 1976.4 ± 2.5 | 65.2 ± 0.1 | <span class="highlight">2.9 ± 0.2</span> |
-| | Max-Pressure | 13.5 ± 0.8 | 19.4 ± 1.3 | 9.9 ± 0.4 | <span class="highlight">20</span> | 1992.2 ± 17.0 | 51.0 ± 0.8 | 12.2 ± 0.9 |
-| | Q-Learning | 13.5 ± 0.1 | 19.9 ± 0.2 | 10.4 ± 0.1 | 20 | 1986.5 ± 1.6 | <span class="highlight">50.7 ± 0.2</span> | 11.3 ± 0.4 |
-| | **DQN** | <span class="highlight">13.2 ± 0.2</span> | <span class="highlight">17.5 ± 0.4</span> | <span class="highlight">9.8 ± 0.2</span> | 22 | <span class="highlight">2008.8 ± 8.1</span> | 51.6 ± 0.6 | 9.8 ± 0.7 |
-| **S5: Burst**| Fixed-Time | 27.8 ± 0.2 | 33.0 ± 0.1 | 10.7 ± 0.1 | 34 | 1360.8 ± 0.0 | 46.0 ± 0.3 | 3.2 ± 0.4 |
-| | Max-Pressure | 14.6 ± 1.3 | 19.9 ± 2.2 | 6.8 ± 0.4 | 23 | <span class="highlight">1380.2 ± 3.2</span> | 36.5 ± 0.6 | 4.5 ± 1.6 |
-| | Q-Learning | 18.0 ± 1.7 | 23.8 ± 2.3 | 8.4 ± 0.5 | 27 | 1372.3 ± 6.4 | 39.0 ± 0.9 | 5.3 ± 0.9 |
-| | **DQN** | <span class="highlight">14.1 ± 0.8</span> | <span class="highlight">17.9 ± 1.2</span> | <span class="highlight">6.7 ± 0.3</span> | <span class="highlight">22</span> | 1377.4 ± 2.0 | <span class="highlight">36.4 ± 0.6</span> | <span class="highlight">2.5 ± 0.8</span> |
+| **S1: Low** | Fixed-Time | 26.6 ± 1.8 | 36.9 ± 2.2 | 4.1 ± 0.2 | 12 | 566.6 ± 12.1 | 18.0 ± 0.4 | 3.7 ± 1.0 |
+| | Max-Pressure | 12.0 ± 1.5 | <span class="highlight">19.7 ± 1.8</span> | 2.3 ± 0.3 | <span class="highlight">6</span> | 573.8 ± 13.8 | <span class="highlight">13.7 ± 0.7</span> | 6.7 ± 0.6 |
+| | Q-Learning | 17.7 ± 2.7 | 26.2 ± 3.7 | 3.4 ± 0.5 | 8 | 568.8 ± 16.7 | 15.3 ± 0.7 | 7.0 ± 3.5 |
+| | **DQN** | <span class="highlight">12.0 ± 2.1</span> | 19.9 ± 2.7 | <span class="highlight">2.3 ± 0.4</span> | 7 | <span class="highlight">576.7 ± 14.9</span> | 13.8 ± 0.8 | <span class="highlight">1.9 ± 1.1</span> |
+| **S2: Med** | Fixed-Time | 27.7 ± 1.2 | 38.6 ± 2.0 | 10.1 ± 0.7 | 24 | 1329.1 ± 48.3 | 43.3 ± 2.0 | 3.7 ± 1.7 |
+| | Max-Pressure | 15.7 ± 1.5 | 23.6 ± 1.4 | 7.1 ± 0.7 | 16 | 1337.0 ± 55.8 | 35.0 ± 2.5 | 5.0 ± 1.3 |
+| | Q-Learning | 16.9 ± 1.1 | 25.3 ± 1.4 | 7.9 ± 0.7 | 18 | 1338.5 ± 60.0 | 35.8 ± 2.3 | 6.6 ± 1.4 |
+| | **DQN** | <span class="highlight">14.7 ± 1.5</span> | <span class="highlight">22.0 ± 1.2</span> | <span class="highlight">6.7 ± 0.5</span> | <span class="highlight">15</span> | <span class="highlight">1339.2 ± 48.4</span> | <span class="highlight">34.3 ± 1.5</span> | <span class="highlight">3.5 ± 0.8</span> |
+| **S3: Peak**| Fixed-Time | 27.9 ± 1.5 | 38.1 ± 1.5 | 17.4 ± 0.8 | 38 | 2320.6 ± 122.9 | 77.6 ± 2.8 | <span class="highlight">3.4 ± 1.7</span> |
+| | **Max-Pressure** | <span class="highlight">16.4 ± 0.7</span> | <span class="highlight">23.9 ± 0.9</span> | <span class="highlight">12.7 ± 0.6</span> | <span class="highlight">25</span> | 2334.2 ± 121.0 | <span class="highlight">63.4 ± 2.5</span> | 5.7 ± 1.6 |
+| | Q-Learning | 17.8 ± 1.0 | 25.5 ± 1.2 | 13.9 ± 1.0 | 29 | 2329.2 ± 114.6 | 64.9 ± 3.3 | 5.6 ± 0.7 |
+| | DQN | 16.8 ± 0.7 | 24.4 ± 1.0 | 12.8 ± 0.3 | 27 | <span class="highlight">2335.0 ± 111.9</span> | 63.9 ± 2.3 | 5.5 ± 0.5 |
+| **S4: Asym**| Fixed-Time | 26.4 ± 0.5 | 36.7 ± 0.8 | 13.4 ± 0.6 | 38 | 1931.0 ± 30.3 | 62.2 ± 1.7 | <span class="highlight">2.2 ± 1.1</span> |
+| | **Max-Pressure** | <span class="highlight">13.1 ± 0.8</span> | 21.0 ± 0.8 | <span class="highlight">8.7 ± 0.7</span> | <span class="highlight">20</span> | <span class="highlight">1944.0 ± 37.8</span> | <span class="highlight">47.8 ± 1.9</span> | 11.8 ± 1.8 |
+| | Q-Learning | 15.1 ± 1.3 | 22.7 ± 1.2 | 10.2 ± 0.7 | 22 | 1936.1 ± 52.0 | 50.2 ± 1.4 | 9.1 ± 1.9 |
+| | DQN | 13.6 ± 0.8 | <span class="highlight">20.8 ± 0.6</span> | 8.9 ± 0.6 | 21 | 1932.5 ± 50.5 | 48.9 ± 1.8 | 9.3 ± 1.2 |
+| **S5: Burst**| Fixed-Time | 28.6 ± 1.4 | 38.8 ± 1.1 | 10.0 ± 1.1 | 42 | 1312.6 ± 96.2 | 43.2 ± 4.5 | <span class="highlight">4.3 ± 1.6</span> |
+| | **Max-Pressure** | <span class="highlight">15.1 ± 0.7</span> | <span class="highlight">22.8 ± 1.0</span> | <span class="highlight">6.3 ± 0.6</span> | <span class="highlight">24</span> | <span class="highlight">1327.7 ± 98.4</span> | <span class="highlight">34.3 ± 2.7</span> | 6.4 ± 2.8 |
+| | Q-Learning | 18.1 ± 2.1 | 26.0 ± 2.1 | 7.6 ± 1.0 | 28 | 1324.1 ± 102.5 | 36.2 ± 3.0 | 7.3 ± 1.9 |
+| | DQN | 15.2 ± 1.1 | 23.0 ± 1.0 | <span class="highlight">6.3 ± 0.7</span> | 26 | <span class="highlight">1327.7 ± 98.5</span> | 34.4 ± 2.3 | 4.8 ± 0.9 |
 
 ---
 
@@ -286,11 +286,11 @@ $4 \text{ Thuật toán} \times 5 \text{ Kịch bản lưu lượng} \times 5 \t
 ## 12. Trực Quan Hóa: Thời Gian Chờ & Động Thái Hàng Đợi (Hình 6 & 7)
 
 ### Hình 6: So sánh Thời gian chờ (CI 95%) | Hình 7: Động thái hàng đợi thời gian thực S3
-* **Hình 6**: DQN giảm từ **44.1% đến 70.9% thời gian chờ** (Q-Learning giảm **35.5%–47.8%**) so với Fixed-Time trên mọi mức tải. Khoảng tin cậy 95% của DQN cực hẹp (tại S3 là $[13.17, 14.37]\text{s}$), chứng minh tính ổn định cao.
-* **Hình 7**: Trong kịch bản cao điểm S3 ($2,450\text{ xe/h}$), Fixed-Time để hàng đợi đạt đỉnh 41 xe. Ngược lại, DQN (đỉnh 25 xe, TB $12.3$ xe), Max-Pressure (đỉnh 25 xe) và Q-Learning Semi-MDP (đỉnh 28 xe) giữ hàng đợi ổn định. Đường PCU luôn nằm dưới số xe nhờ hệ số $0.25$ của xe máy.
+* **Hình 6**: Max-Pressure giảm **41.3%–54.8%**, DQN giảm **39.7%–54.9%**, Q-Learning giảm **33.6%–42.8%** thời gian chờ so với Fixed-Time qua 5 luồng Poisson độc lập (CI 95% của DQN tại S3 là $16.82 \pm 0.84\text{s}$).
+* **Hình 7**: Trong kịch bản cao điểm S3 ($\sim 2,400\text{ xe/h}$), Fixed-Time để hàng đợi đạt đỉnh 38 xe. Ngược lại, Max-Pressure (đỉnh 25 xe, TB $12.7$ xe), DQN (đỉnh 27 xe, TB $12.8$ xe) và Q-Learning Semi-MDP (đỉnh 29 xe) giữ hàng đợi ổn định. Đường PCU luôn nằm dưới số xe nhờ hệ số $0.25$ của xe máy.
 
 <div class="box">
-📌 <i>Minh chứng thực nghiệm</i>: Ba thuật toán thích nghi giữ đỉnh hàng đợi dưới 28 xe (DQN đạt 12.3 xe trung bình) ngay cả trong giờ cao điểm S3.
+📌 <i>Minh chứng thực nghiệm</i>: Ba thuật toán thích nghi giữ đỉnh hàng đợi từ 25–29 xe (so với 38 xe của Fixed-Time) trong giờ cao điểm S3.
 </div>
 
 ---
@@ -299,12 +299,12 @@ $4 \text{ Thuật toán} \times 5 \text{ Kịch bản lưu lượng} \times 5 \t
 ## 13. Trực Quan Hóa: Phân Rã Khí Thải & Radar Đa Mục Tiêu (Hình 8 & 9)
 
 ### Hình 8: Phân rã phát thải $\text{CO}_2$ và tiêu thụ nhiên liệu (Xe máy vs Ô tô):
-* Dù xe máy chiếm 70% số lượng, việc dừng - khởi động liên tục dưới chu kỳ Fixed-Time khiến tổng phát thải $\text{CO}_2$ lên tới $78.0\text{ kg}$ tại S3 ($65.2\text{ kg}$ tại S4).
-* DQN hạ tổng phát thải xuống $64.8\text{ kg}$ ở S3 (tiết kiệm $17.0\%$), $12.5\text{ kg}$ ở S1 ($-32.1\%$), và Q-Learning đạt $50.7\text{ kg}$ ở S4 ($-22.2\%$).
+* Việc dừng - khởi động liên tục dưới chu kỳ Fixed-Time khiến tổng phát thải $\text{CO}_2$ lên tới $77.6\text{ kg}$ tại S3 ($62.2\text{ kg}$ tại S4).
+* Max-Pressure hạ xuống $63.4\text{ kg}$ ở S3 ($-18.3\%$), $47.8\text{ kg}$ ở S4 ($-23.2\%$); DQN đạt $63.9\text{ kg}$ ở S3 ($-17.6\%$), dẫn đầu S2 ($34.3\text{ kg}$, $-20.8\%$).
 
 ### Hình 9: Biểu đồ radar 6 trục đánh giá toàn diện:
-* Khi chuẩn hóa cả 6 trục kỹ thuật, đa giác của DQN co hẹp tối ưu về phía tâm ở các trục chi phí (thời gian chờ, độ trễ, hàng đợi, phát thải) và giữ thông lượng tối đa ở trục thông lượng.
-* **Khẳng định vị thế tối ưu Pareto vượt trội** so với Fixed-Time, đồng thời vượt nhẹ Max-Pressure và Q-Learning.
+* Khi chuẩn hóa cả 6 trục kỹ thuật, đa giác của DQN và Max-Pressure co hẹp tối ưu về phía tâm ở các trục chi phí (thời gian chờ, độ trễ, hàng đợi, phát thải) và giữ thông lượng tối đa ở trục thông lượng.
+* **Khẳng định vị thế cân bằng đa mục tiêu** của DQN (đặc biệt tại S1, S2 và độ trễ nội mạng S4/S5) và Max-Pressure (tải cao S3/S4/S5).
 
 ---
 
@@ -315,12 +315,11 @@ $4 \text{ Thuật toán} \times 5 \text{ Kịch bản lưu lượng} \times 5 \t
 
 1. **Kiểm định Phân tích phương sai một yếu tố (One-Way ANOVA)**:
    * So sánh phương sai giữa 4 nhóm thuật toán trên toàn bộ 45 cặp (5 kịch bản $\times$ 9 chỉ số).
-   * **Kết quả**: **42/45 cặp đạt $p < 0.001$**; riêng chỉ số thời gian chờ đạt $F \in [153.80, 1170.20]$ với $p < 10^{-11}$ (S1: $F = 870.28$, S4: $F = 1170.20$, S5: $F = 153.80$).
+   * **Kết quả**: **34/45 cặp đạt $p < 0.001$** và **39/45 đạt $p < 0.05$**; riêng chỉ số thời gian chờ đạt $F \in [56.09, 233.66]$ với $p \le 1.04 \times 10^{-8}$ (S1: $56.09$, S2: $103.12$, S3: $138.83$, S4: $233.66$, S5: $102.39$).
    * $\Rightarrow$ **Bác bỏ giả thuyết vô hiệu $H_0$**; sự khác biệt về hiệu năng là có ý nghĩa thống kê thực chất.
 
-2. **Kiểm định Paired Student's t-test (DQN & Q-Learning vs Fixed-Time)**:
-   * Ghép cặp qua 5 random seeds ở kịch bản S3 (Wait Time): DQN đạt $t = -49.19, p = 1.02 \times 10^{-6}$, Cohen's $|d| = 26.84$; Q-Learning đạt $t = -47.49, p = 1.18 \times 10^{-6}$, $|d| = 18.50$ (và ở S4: $|d| = 89.49$).
-   * Cả hai đều vượt xa ngưỡng hiệu ứng lớn $|d| > 0.8$.
+2. **Kiểm định Paired Student's t-test (DQN, MP & QL vs Fixed-Time)**:
+   * Ghép cặp qua 5 random seeds ở kịch bản S3 (Wait Time): DQN đạt $t = -19.41, p = 4.16 \times 10^{-5}$, Cohen's $d = -9.36$; Max-Pressure đạt $t = -17.10, p = 6.87 \times 10^{-5}, d = -9.66$; Q-Learning đạt $t = -15.20, p = 1.09 \times 10^{-4}, d = -7.78$ (tất cả vượt xa ngưỡng hiệu ứng lớn $|d| > 0.8$).
 
 ---
 
@@ -328,8 +327,8 @@ $4 \text{ Thuật toán} \times 5 \text{ Kịch bản lưu lượng} \times 5 \t
 ## 15. Đóng Góp Nổi Bật & Cơ Chế Kỹ Thuật Giao Thông
 
 ### 1. Cơ chế cấp quyền ưu tiên động (Dynamic Priority) cho trục chính:
-* Trục chính Bắc - Nam nhận gấp đôi lưu lượng (4 làn vào / 4 làn ra). Khi hàng đợi dồn đến, cả 3 thuật toán thích nghi (DQN, Max-Pressure và Semi-MDP Q-Learning) đều tự động kéo dài pha xanh trục chính thay vì chia cứng 50/50 như Fixed-Time ($25.9\text{s}$ chờ).
-* Tại kịch bản S4, DQN hạ thời gian chờ xuống **$13.2\text{s}$** ($-49.1\%$) và giữ độ lệch chuẩn giữa các hướng thấp nhất trong nhóm thích nghi (**$9.8\text{s}$** vs $12.2\text{s}$ của Max-Pressure).
+* Trục chính Bắc - Nam nhận gấp đôi lưu lượng (4 làn vào / 4 làn ra). Khi hàng đợi dồn đến, cả 3 thuật toán thích nghi (Max-Pressure, Semi-MDP Q-Learning và DQN) đều tự động kéo dài pha xanh trục chính thay vì chia cứng 50/50 như Fixed-Time ($26.4\text{s}$ chờ).
+* Tại kịch bản S4, Max-Pressure hạ thời gian chờ xuống **$13.1\text{s}$** ($-50.4\%$) và DQN đạt **$13.6\text{s}$** ($-48.7\%$) cùng độ trễ nội mạng thấp nhất **$11.1\text{s}$** và độ lệch chuẩn công bằng **$9.3\text{s}$** (thấp hơn $11.8\text{s}$ của Max-Pressure).
 
 ### 2. Tận dụng 16 sublanes ảo giải phóng xe máy:
 * Mặt cắt đại lộ 12.8m tạo 16 dải phụ 0.8m. Nhờ đặc tính len lỏi (`minGapLat=0.2m`), 8 đến 12 xe máy có thể dàn hàng ngang cùng lúc vượt qua vạch dừng khi bật đèn xanh, giải tỏa áp lực tức thời cực nhanh mà không gây nghẽn trục phụ.

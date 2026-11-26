@@ -796,8 +796,8 @@
 
         <div class="card card-accent-green" style="margin-top: 12px;">
           <h3 style="color: #065f46; margin-bottom: 4px;">Đóng góp khoa học nổi bật của sinh viên:</h3>
-          <p>• <strong>Cải tiến Max-Pressure (PCU) & Semi-MDP Q-Learning:</strong> Quy đổi 0,25 PCU cho xe máy; tái thiết kế Q-Learning thành 144 trạng thái đồng trục theo pha giảm <strong>35,5%–47,8% thời gian chờ</strong>.<br>
-          • <strong>Hiệu năng DQN vượt trội:</strong> Giảm từ <strong>44,1% đến 70,9% thời gian chờ</strong>, duy trì thông lượng <strong>2.466,7 xe/h</strong> ở S3, giảm <strong>17,0% phát thải CO₂</strong> (ANOVA 42/45 tests p &lt; 0,001, Paired t-test S3 t = -49,19, Cohen's |d| = 26,84).</p>
+          <p>• <strong>Cải tiến Max-Pressure (PCU) &amp; Semi-MDP Q-Learning:</strong> Quy đổi 0,25 PCU cho xe máy giúp MP dẫn đầu S3/S4/S5 (<strong>-41,3% đến -54,8%</strong> chờ); Q-Learning 144 trạng thái giảm <strong>33,6%–42,8%</strong> thời gian chờ.<br>
+          • <strong>Hiệu năng DQN vượt trội:</strong> Giảm <strong>39,7%–54,9%</strong> thời gian chờ (dẫn đầu S1, S2 &amp; In-Net Wait S4/S5), giảm <strong>17,6% CO₂</strong> ở S3 (ANOVA 39/45 tests p &lt; 0,05; 34/45 p &lt; 0,001; Paired t-test S3 DQN t = -19,41, |d| = 9,36).</p>
         </div>
 
         <div class="slide-footer">
@@ -880,22 +880,22 @@
           </div>
 
           <div>
-            <h3>5 kịch bản lưu lượng thử nghiệm:</h3>
+            <h3>5 kịch bản lưu lượng thử nghiệm (5 seeds luồng Poisson độc lập):</h3>
             <div style="display: flex; flex-direction: column; gap: 10px;">
               <div class="card" style="padding: 12px 18px; font-size: 28px; line-height: 1.45;">
-                <strong style="color: #1e40af;">• S1 — Low Flow (~565 xe/h):</strong> Dòng xe thưa, luồng xe thông suốt.
+                <strong style="color: #1e40af;">• S1 — Low Flow (~600 xe/h):</strong> Dòng xe thưa, luồng xe thông suốt.
               </div>
               <div class="card" style="padding: 12px 18px; font-size: 28px; line-height: 1.45;">
-                <strong style="color: #1e40af;">• S2 — Medium Balanced (~1.394 xe/h):</strong> Giao thông ổn định thường nhật.
+                <strong style="color: #1e40af;">• S2 — Medium Flow (~1.400 xe/h):</strong> Giao thông ổn định thường nhật.
               </div>
               <div class="card" style="padding: 12px 18px; font-size: 28px; line-height: 1.45; border-left: 5px solid var(--danger); background: var(--danger-bg);">
-                <strong style="color: #b91c1c;">• S3 — Congested Peak (~2.450 xe/h):</strong> Quá tải, tích tụ hàng đợi nhanh.
+                <strong style="color: #b91c1c;">• S3 — Peak Congested (~2.400 xe/h):</strong> Quá tải, tích tụ hàng đợi nhanh.
               </div>
               <div class="card" style="padding: 12px 18px; font-size: 28px; line-height: 1.45;">
-                <strong style="color: #1e40af;">• S4 — Asymmetric Rush Hour:</strong> Trục Bắc - Nam 80% (~1.600 xe/h), Đ - T 20%.
+                <strong style="color: #1e40af;">• S4 — Asymmetric Rush Hour:</strong> Trục Bắc - Nam 80%, Đ - T 20% (2.000 xe/h).
               </div>
               <div class="card" style="padding: 12px 18px; font-size: 28px; line-height: 1.45;">
-                <strong style="color: #1e40af;">• S5 — Wave Burst (~3.000 xe/h):</strong> Xung kích bùng nổ tức thời trong thời gian ngắn.
+                <strong style="color: #1e40af;">• S5 — Wave Burst (800→3.000 xe/h):</strong> Nền 800 xe/h xen xung kích 3.000 xe/h.
               </div>
             </div>
           </div>
@@ -936,7 +936,7 @@
             <ul>
               <li><strong>Ưu điểm:</strong> Đơn giản, ổn định khi luồng xe cân bằng và mật độ thấp (S1).</li>
               <li><strong>Thất bại tại S4 (Bất đối xứng):</strong> Trục Bắc - Nam ùn tắc (80% lưu lượng) nhưng Fixed-Time vẫn cấp 56s đèn xanh/vàng cho trục Đông - Tây vắng xe.</li>
-              <li><strong>Độ trễ toàn nút cao:</strong> Thời gian chờ trung bình lên tới <strong>25,9 giây</strong> và hàng đợi chạm đỉnh <strong>43 xe</strong> dù giữ độ lệch chuẩn hướng ở mức 2,9 giây.</li>
+              <li><strong>Độ trễ toàn nút cao:</strong> Thời gian chờ trung bình lên tới <strong>26,4 giây</strong> và hàng đợi chạm đỉnh <strong>38 xe</strong> dù giữ độ lệch chuẩn hướng ở mức 2,2 giây.</li>
             </ul>
           </div>
         </div>
@@ -984,7 +984,7 @@
             </div>
 
             <div class="card" style="margin-top: 8px;">
-              <strong>Ưu điểm thực tế:</strong> Phi tham số, không cần dữ liệu huấn luyện, tính toán tức thời (&lt; 5ms), giảm <strong>41,1% thời gian chờ</strong> ở kịch bản S3 (14,5s vs 24,6s).
+              <strong>Ưu điểm thực tế:</strong> Phi tham số, không cần dữ liệu huấn luyện, tính toán tức thời (&lt; 5ms), giảm <strong>41,3%–54,8% thời gian chờ</strong> (dẫn đầu S3: 16,4s vs 27,9s; S4: 13,1s; S5: 15,1s).
             </div>
           </div>
         </div>
@@ -1030,7 +1030,7 @@
               Q(s, a) &larr; Q(s, a) + &alpha;<sub>eff</sub> [ r + &gamma;<sub>eff</sub> max<sub>a' valid</sub> Q(s', a') &minus; Q(s, a) ]
             </div>
             <p>Siêu tham số: &gamma; = 0,98, &epsilon; giảm dần 1,0 &rarr; 0,05 qua 120 tập huấn luyện.</p>
-            <p style="color: #059669; margin-top: 6px; font-weight: 600;">✓ Giảm 35,5%–47,8% thời gian chờ so với Fixed-Time (13,5s ở S4; 15,2s ở S3); còn khoảng cách nhỏ so với DQN 30D.</p>
+            <p style="color: #059669; margin-top: 6px; font-weight: 600;">✓ Giảm 33,6%–42,8% thời gian chờ so với Fixed-Time qua 5 hạt giống độc lập (15,1s ở S4; 17,8s ở S3); còn khoảng cách với DQN 30D.</p>
           </div>
         </div>
 
@@ -1157,213 +1157,213 @@
             </thead>
             <tbody>
               <tr>
-                <td rowspan="4" style="font-weight: bold; background: #f8fafc;">S1: Low<br><span style="font-size: 15px; color:#64748b;">(~565 xe/h)</span></td>
+                <td rowspan="4" style="font-weight: bold; background: #f8fafc;">S1: Low<br><span style="font-size: 15px; color:#64748b;">(~600 xe/h)</span></td>
                 <td>Fixed-Time</td>
-                <td>28,1 ± 0,3</td>
-                <td>35,5 ± 0,4</td>
-                <td>4,3 ± 0,1</td>
+                <td>26,6 ± 1,8</td>
+                <td>36,9 ± 2,2</td>
+                <td>4,1 ± 0,2</td>
                 <td>12</td>
-                <td>557,3 ± 1,6</td>
-                <td>18,4 ± 0,1</td>
-                <td>5,3 ± 0,4</td>
+                <td>566,6 ± 12,1</td>
+                <td>18,0 ± 0,4</td>
+                <td>3,7 ± 1,0</td>
               </tr>
               <tr>
                 <td>Max-Pressure</td>
-                <td>8,6 ± 0,6</td>
-                <td class="best">11,9 ± 0,6</td>
-                <td>1,9 ± 0,1</td>
+                <td>12,0 ± 1,5</td>
+                <td class="best">19,7 ± 1,8</td>
+                <td>2,3 ± 0,3</td>
                 <td class="best">6</td>
-                <td>558,0 ± 2,5</td>
-                <td>12,8 ± 0,2</td>
-                <td>6,2 ± 0,9</td>
+                <td>573,8 ± 13,8</td>
+                <td class="best">13,7 ± 0,7</td>
+                <td>6,7 ± 0,6</td>
               </tr>
               <tr>
                 <td>Q-Learning</td>
-                <td>15,8 ± 0,9</td>
-                <td>20,4 ± 1,0</td>
-                <td>3,2 ± 0,1</td>
+                <td>17,7 ± 2,7</td>
+                <td>26,2 ± 3,7</td>
+                <td>3,4 ± 0,5</td>
+                <td>8</td>
+                <td>568,8 ± 16,7</td>
+                <td>15,3 ± 0,7</td>
+                <td>7,0 ± 3,5</td>
+              </tr>
+              <tr>
+                <td><strong>DQN</strong></td>
+                <td class="best">12,0 ± 2,1</td>
+                <td>19,9 ± 2,7</td>
+                <td class="best">2,3 ± 0,4</td>
                 <td>7</td>
-                <td>551,5 ± 1,6</td>
-                <td>14,8 ± 0,4</td>
-                <td>4,2 ± 0,4</td>
-              </tr>
-              <tr>
-                <td><strong>DQN</strong></td>
-                <td class="best">8,2 ± 0,8</td>
-                <td>13,6 ± 1,0</td>
-                <td class="best">1,9 ± 0,1</td>
-                <td>6</td>
-                <td class="best">558,7 ± 1,6</td>
-                <td class="best">12,5 ± 0,4</td>
-                <td class="best">2,2 ± 1,6</td>
+                <td class="best">576,7 ± 14,9</td>
+                <td>13,8 ± 0,8</td>
+                <td class="best">1,9 ± 1,1</td>
               </tr>
 
               <tr>
-                <td rowspan="4" style="font-weight: bold; background: #f8fafc;">S2: Med<br><span style="font-size: 15px; color:#64748b;">(~1.394 xe/h)</span></td>
+                <td rowspan="4" style="font-weight: bold; background: #f8fafc;">S2: Med<br><span style="font-size: 15px; color:#64748b;">(~1.400 xe/h)</span></td>
                 <td>Fixed-Time</td>
-                <td>24,9 ± 0,1</td>
-                <td>30,6 ± 0,2</td>
-                <td>9,5 ± 0,0</td>
-                <td>27</td>
-                <td>1311,8 ± 2,0</td>
-                <td>41,2 ± 0,1</td>
-                <td class="best">3,2 ± 0,1</td>
+                <td>27,7 ± 1,2</td>
+                <td>38,6 ± 2,0</td>
+                <td>10,1 ± 0,7</td>
+                <td>24</td>
+                <td>1329,1 ± 48,3</td>
+                <td>43,3 ± 2,0</td>
+                <td>3,7 ± 1,7</td>
               </tr>
               <tr>
                 <td>Max-Pressure</td>
-                <td class="best">12,1 ± 0,5</td>
-                <td>16,8 ± 1,0</td>
-                <td class="best">6,1 ± 0,2</td>
-                <td class="best">14</td>
-                <td>1307,5 ± 10,9</td>
-                <td class="best">31,9 ± 0,6</td>
-                <td>5,5 ± 0,6</td>
-              </tr>
-              <tr>
-                <td>Q-Learning</td>
-                <td>15,0 ± 1,3</td>
-                <td>23,6 ± 4,0</td>
-                <td>7,2 ± 0,3</td>
-                <td>18</td>
-                <td class="best">1324,1 ± 16,4</td>
-                <td>33,9 ± 0,9</td>
-                <td>7,7 ± 1,4</td>
-              </tr>
-              <tr>
-                <td><strong>DQN</strong></td>
-                <td>12,7 ± 0,2</td>
-                <td class="best">16,5 ± 0,6</td>
-                <td>6,4 ± 0,1</td>
+                <td>15,7 ± 1,5</td>
+                <td>23,6 ± 1,4</td>
+                <td>7,1 ± 0,7</td>
                 <td>16</td>
-                <td>1319,0 ± 3,2</td>
-                <td>33,3 ± 0,2</td>
-                <td>4,3 ± 0,6</td>
+                <td>1337,0 ± 55,8</td>
+                <td>35,0 ± 2,5</td>
+                <td>5,0 ± 1,3</td>
+              </tr>
+              <tr>
+                <td>Q-Learning</td>
+                <td>16,9 ± 1,1</td>
+                <td>25,3 ± 1,4</td>
+                <td>7,9 ± 0,7</td>
+                <td>18</td>
+                <td>1338,5 ± 60,0</td>
+                <td>35,8 ± 2,3</td>
+                <td>6,6 ± 1,4</td>
+              </tr>
+              <tr>
+                <td><strong>DQN</strong></td>
+                <td class="best">14,7 ± 1,5</td>
+                <td class="best">22,0 ± 1,2</td>
+                <td class="best">6,7 ± 0,5</td>
+                <td class="best">15</td>
+                <td class="best">1339,2 ± 48,4</td>
+                <td class="best">34,3 ± 1,5</td>
+                <td class="best">3,5 ± 0,8</td>
               </tr>
 
               <tr>
-                <td rowspan="4" style="font-weight: bold; background: #fef2f2;">S3: Peak<br><span style="font-size: 15px; color:#b91c1c;">(~2.450 xe/h)</span></td>
+                <td rowspan="4" style="font-weight: bold; background: #fef2f2;">S3: Peak<br><span style="font-size: 15px; color:#b91c1c;">(~2.400 xe/h)</span></td>
                 <td>Fixed-Time</td>
-                <td>24,6 ± 0,3</td>
-                <td>30,9 ± 0,4</td>
-                <td>16,8 ± 0,2</td>
-                <td>41</td>
-                <td>2465,3 ± 1,6</td>
-                <td>78,0 ± 0,4</td>
-                <td class="best">2,2 ± 0,1</td>
+                <td>27,9 ± 1,5</td>
+                <td>38,1 ± 1,5</td>
+                <td>17,4 ± 0,8</td>
+                <td>38</td>
+                <td>2320,6 ± 122,9</td>
+                <td>77,6 ± 2,8</td>
+                <td class="best">3,4 ± 1,7</td>
               </tr>
               <tr>
-                <td>Max-Pressure</td>
-                <td>14,5 ± 0,2</td>
-                <td>18,8 ± 0,3</td>
-                <td>13,1 ± 0,2</td>
+                <td><strong>Max-Pressure</strong></td>
+                <td class="best">16,4 ± 0,7</td>
+                <td class="best">23,9 ± 0,9</td>
+                <td class="best">12,7 ± 0,6</td>
                 <td class="best">25</td>
-                <td>2463,8 ± 17,8</td>
-                <td>65,3 ± 0,8</td>
-                <td>6,3 ± 0,6</td>
+                <td>2334,2 ± 121,0</td>
+                <td class="best">63,4 ± 2,5</td>
+                <td>5,7 ± 1,6</td>
               </tr>
               <tr>
                 <td>Q-Learning</td>
-                <td>15,2 ± 0,7</td>
-                <td>22,3 ± 1,1</td>
-                <td>13,5 ± 0,4</td>
-                <td>28</td>
-                <td>2462,4 ± 41,9</td>
-                <td>66,0 ± 0,7</td>
-                <td>5,8 ± 0,4</td>
+                <td>17,8 ± 1,0</td>
+                <td>25,5 ± 1,2</td>
+                <td>13,9 ± 1,0</td>
+                <td>29</td>
+                <td>2329,2 ± 114,6</td>
+                <td>64,9 ± 3,3</td>
+                <td>5,6 ± 0,7</td>
               </tr>
               <tr>
-                <td><strong>DQN</strong></td>
-                <td class="best">13,8 ± 0,5</td>
-                <td class="best">17,9 ± 0,6</td>
-                <td class="best">12,3 ± 0,4</td>
-                <td>25</td>
-                <td class="best">2466,7 ± 3,0</td>
-                <td class="best">64,8 ± 0,8</td>
-                <td>5,5 ± 0,2</td>
-              </tr>
-
-              <tr>
-                <td rowspan="4" style="font-weight: bold; background: #f8fafc;">S4: Asym<br><span style="font-size: 15px; color:#64748b;">(80% N-S)</span></td>
-                <td>Fixed-Time</td>
-                <td>25,9 ± 0,1</td>
-                <td>32,6 ± 0,1</td>
-                <td>14,4 ± 0,1</td>
-                <td>43</td>
-                <td>1976,4 ± 2,5</td>
-                <td>65,2 ± 0,1</td>
-                <td class="best">2,9 ± 0,2</td>
-              </tr>
-              <tr>
-                <td>Max-Pressure</td>
-                <td>13,5 ± 0,8</td>
-                <td>19,4 ± 1,3</td>
-                <td>9,9 ± 0,4</td>
-                <td class="best">20</td>
-                <td>1992,2 ± 17,0</td>
-                <td>51,0 ± 0,8</td>
-                <td>12,2 ± 0,9</td>
-              </tr>
-              <tr>
-                <td>Q-Learning</td>
-                <td>13,5 ± 0,1</td>
-                <td>19,9 ± 0,2</td>
-                <td>10,4 ± 0,1</td>
-                <td>20</td>
-                <td>1986,5 ± 1,6</td>
-                <td class="best">50,7 ± 0,2</td>
-                <td>11,3 ± 0,4</td>
-              </tr>
-              <tr>
-                <td><strong>DQN</strong></td>
-                <td class="best">13,2 ± 0,2</td>
-                <td class="best">17,5 ± 0,4</td>
-                <td class="best">9,8 ± 0,2</td>
-                <td>22</td>
-                <td class="best">2008,8 ± 8,1</td>
-                <td>51,6 ± 0,6</td>
-                <td>9,8 ± 0,7</td>
-              </tr>
-
-              <tr>
-                <td rowspan="4" style="font-weight: bold; background: #f8fafc;">S5: Burst<br><span style="font-size: 15px; color:#64748b;">(~3.000 xe/h)</span></td>
-                <td>Fixed-Time</td>
-                <td>27,8 ± 0,2</td>
-                <td>33,0 ± 0,1</td>
-                <td>10,7 ± 0,1</td>
-                <td>34</td>
-                <td>1360,8 ± 0,0</td>
-                <td>46,0 ± 0,3</td>
-                <td>3,2 ± 0,4</td>
-              </tr>
-              <tr>
-                <td>Max-Pressure</td>
-                <td>14,6 ± 1,3</td>
-                <td>19,9 ± 2,2</td>
-                <td>6,8 ± 0,4</td>
-                <td>23</td>
-                <td class="best">1380,2 ± 3,2</td>
-                <td>36,5 ± 0,6</td>
-                <td>4,5 ± 1,6</td>
-              </tr>
-              <tr>
-                <td>Q-Learning</td>
-                <td>18,0 ± 1,7</td>
-                <td>23,8 ± 2,3</td>
-                <td>8,4 ± 0,5</td>
+                <td>DQN</td>
+                <td>16,8 ± 0,7</td>
+                <td>24,4 ± 1,0</td>
+                <td>12,8 ± 0,3</td>
                 <td>27</td>
-                <td>1372,3 ± 6,4</td>
-                <td>39,0 ± 0,9</td>
-                <td>5,3 ± 0,9</td>
+                <td class="best">2335,0 ± 111,9</td>
+                <td>63,9 ± 2,3</td>
+                <td>5,5 ± 0,5</td>
+              </tr>
+
+              <tr>
+                <td rowspan="4" style="font-weight: bold; background: #f8fafc;">S4: Asym<br><span style="font-size: 15px; color:#64748b;">(80% N-S, 2k)</span></td>
+                <td>Fixed-Time</td>
+                <td>26,4 ± 0,5</td>
+                <td>36,7 ± 0,8</td>
+                <td>13,4 ± 0,6</td>
+                <td>38</td>
+                <td>1931,0 ± 30,3</td>
+                <td>62,2 ± 1,7</td>
+                <td class="best">2,2 ± 1,1</td>
               </tr>
               <tr>
-                <td><strong>DQN</strong></td>
-                <td class="best">14,1 ± 0,8</td>
-                <td class="best">17,9 ± 1,2</td>
-                <td class="best">6,7 ± 0,3</td>
-                <td class="best">22</td>
-                <td>1377,4 ± 2,0</td>
-                <td class="best">36,4 ± 0,6</td>
-                <td class="best">2,5 ± 0,8</td>
+                <td><strong>Max-Pressure</strong></td>
+                <td class="best">13,1 ± 0,8</td>
+                <td>21,0 ± 0,8</td>
+                <td class="best">8,7 ± 0,7</td>
+                <td class="best">20</td>
+                <td class="best">1944,0 ± 37,8</td>
+                <td class="best">47,8 ± 1,9</td>
+                <td>11,8 ± 1,8</td>
+              </tr>
+              <tr>
+                <td>Q-Learning</td>
+                <td>15,1 ± 1,3</td>
+                <td>22,7 ± 1,2</td>
+                <td>10,2 ± 0,7</td>
+                <td>22</td>
+                <td>1936,1 ± 52,0</td>
+                <td>50,2 ± 1,4</td>
+                <td>9,1 ± 1,9</td>
+              </tr>
+              <tr>
+                <td>DQN</td>
+                <td>13,6 ± 0,8</td>
+                <td class="best">20,8 ± 0,6</td>
+                <td>8,9 ± 0,6</td>
+                <td>21</td>
+                <td>1932,5 ± 50,5</td>
+                <td>48,9 ± 1,8</td>
+                <td>9,3 ± 1,2</td>
+              </tr>
+
+              <tr>
+                <td rowspan="4" style="font-weight: bold; background: #f8fafc;">S5: Burst<br><span style="font-size: 15px; color:#64748b;">(800→3k)</span></td>
+                <td>Fixed-Time</td>
+                <td>28,6 ± 1,4</td>
+                <td>38,8 ± 1,1</td>
+                <td>10,0 ± 1,1</td>
+                <td>42</td>
+                <td>1312,6 ± 96,2</td>
+                <td>43,2 ± 4,5</td>
+                <td class="best">4,3 ± 1,6</td>
+              </tr>
+              <tr>
+                <td><strong>Max-Pressure</strong></td>
+                <td class="best">15,1 ± 0,7</td>
+                <td class="best">22,8 ± 1,0</td>
+                <td class="best">6,3 ± 0,6</td>
+                <td class="best">24</td>
+                <td class="best">1327,7 ± 98,4</td>
+                <td class="best">34,3 ± 2,7</td>
+                <td>6,4 ± 2,8</td>
+              </tr>
+              <tr>
+                <td>Q-Learning</td>
+                <td>18,1 ± 2,1</td>
+                <td>26,0 ± 2,1</td>
+                <td>7,6 ± 1,0</td>
+                <td>28</td>
+                <td>1324,1 ± 102,5</td>
+                <td>36,2 ± 3,0</td>
+                <td>7,3 ± 1,9</td>
+              </tr>
+              <tr>
+                <td>DQN</td>
+                <td>15,2 ± 1,1</td>
+                <td>23,0 ± 1,0</td>
+                <td class="best">6,3 ± 0,7</td>
+                <td>26</td>
+                <td class="best">1327,7 ± 98,5</td>
+                <td>34,4 ± 2,3</td>
+                <td>4,8 ± 0,9</td>
               </tr>
             </tbody>
           </table>
@@ -1398,10 +1398,10 @@
 
         <div class="grid-2" style="margin-top: 12px;">
           <div class="card card-accent-blue" style="padding: 12px 18px;">
-            <p style="font-size: 22px;"><strong>Phát hiện Hình 6:</strong> DQN giảm từ <strong>44,1% đến 70,9%</strong> thời gian chờ (Q-Learning giảm 35,5%–47,8%) so với Fixed-Time trên mọi mức tải. Khoảng tin cậy 95% của DQN cực hẹp ([13,17; 14,37]s tại S3).</p>
+            <p style="font-size: 22px;"><strong>Phát hiện Hình 6:</strong> Max-Pressure giảm <strong>41,3%–54,8%</strong>, DQN giảm <strong>39,7%–54,9%</strong> và Q-Learning giảm <strong>33,6%–42,8%</strong> thời gian chờ trên 5 luồng Poisson độc lập (CI 95% DQN tại S3: 16,82 ± 0,84s).</p>
           </div>
           <div class="card card-accent-blue" style="padding: 12px 18px;">
-            <p style="font-size: 22px;"><strong>Phát hiện Hình 7:</strong> Fixed-Time dồn ứ hàng đợi đỉnh 41 xe. Ngược lại, DQN (TB 12,3 xe, đỉnh 25), Max-Pressure (đỉnh 25) và Semi-MDP Q-Learning (đỉnh 28) giữ hàng đợi ổn định. Đường PCU nằm dưới số xe nhờ hệ số 0,25.</p>
+            <p style="font-size: 22px;"><strong>Phát hiện Hình 7:</strong> Fixed-Time dồn ứ hàng đợi đỉnh 38 xe. Max-Pressure (đỉnh 25, TB 12,7), DQN (đỉnh 27, TB 12,8) và Semi-MDP Q-Learning (đỉnh 29) giữ hàng đợi ổn định. Đường PCU nằm dưới số xe nhờ hệ số 0,25.</p>
           </div>
         </div>
 
@@ -1434,10 +1434,10 @@
 
         <div class="grid-2" style="margin-top: 12px;">
           <div class="card card-accent-green" style="padding: 12px 18px;">
-            <p style="font-size: 22px;"><strong>Môi trường (Hình 8):</strong> Dừng - khởi động liên tục dưới Fixed-Time tạo 78,0 kg CO₂ tại S3 và 65,2 kg tại S4. DQN hạ phát thải xuống 64,8 kg ở S3 (-17,0%) và 12,5 kg ở S1 (-32,1%); Q-Learning đạt 50,7 kg ở S4 (-22,2%).</p>
+            <p style="font-size: 22px;"><strong>Môi trường (Hình 8):</strong> Dừng - khởi động liên tục dưới Fixed-Time tạo 77,6 kg CO₂ tại S3 và 62,2 kg tại S4. Max-Pressure hạ còn 63,4 kg ở S3 (-18,3%) và 47,8 kg ở S4 (-23,2%); DQN đạt 63,9 kg ở S3 (-17,6%) và dẫn đầu S2 (34,3 kg, -20,8%).</p>
           </div>
           <div class="card card-accent-green" style="padding: 12px 18px;">
-            <p style="font-size: 22px;"><strong>Biên Pareto (Hình 9):</strong> Đa giác DQN co hẹp tối ưu về phía tâm ở các trục chi phí (chờ, trễ, hàng đợi, CO₂) và giữ đỉnh ở trục thông lượng, đạt hiệu quả Pareto toàn diện nhất trong 4 thuật toán.</p>
+            <p style="font-size: 22px;"><strong>Biên Pareto (Hình 9):</strong> Đa giác DQN và Max-Pressure co hẹp tối ưu về phía tâm ở các trục chi phí (chờ, trễ, hàng đợi, CO₂) và giữ đỉnh ở trục thông lượng, đạt hiệu quả cân bằng đa mục tiêu.</p>
           </div>
         </div>
 
@@ -1459,29 +1459,30 @@
         <div class="grid-2">
           <div class="card card-accent-blue">
             <h3>1. Kiểm định One-way ANOVA (Waiting Time):</h3>
-            <p>Kiểm tra giả thuyết vô hiệu H₀: <em>"Không có sự khác biệt giữa 4 thuật toán"</em> (42/45 phép thử p &lt; 0,001).</p>
+            <p>Kiểm tra giả thuyết vô hiệu H₀ trên 45 cặp (<strong>39/45</strong> p &lt; 0,05; <strong>34/45</strong> p &lt; 0,001):</p>
             <ul>
-              <li><strong>S1 (Low):</strong> F = 870,28, p = 6,31 × 10⁻¹⁸</li>
-              <li><strong>S2 (Med):</strong> F = 362,23, p = 6,52 × 10⁻¹⁵</li>
-              <li><strong>S3 (Peak):</strong> F = 641,84, p = 7,08 × 10⁻¹⁷</li>
-              <li><strong>S4 (Asym):</strong> F = 1.170,20, p = 5,98 × 10⁻¹⁹</li>
-              <li><strong>S5 (Burst):</strong> F = 153,80, p = 5,24 × 10⁻¹²</li>
+              <li><strong>S1 (Low):</strong> F = 56,09, p = 1,04 × 10⁻⁸</li>
+              <li><strong>S2 (Med):</strong> F = 103,12, p = 1,12 × 10⁻¹⁰</li>
+              <li><strong>S3 (Peak):</strong> F = 138,83, p = 1,15 × 10⁻¹¹</li>
+              <li><strong>S4 (Asym):</strong> F = 233,66, p = 2,03 × 10⁻¹³</li>
+              <li><strong>S5 (Burst):</strong> F = 102,39, p = 1,18 × 10⁻¹⁰</li>
             </ul>
-            <p style="margin-top: 6px; font-weight: bold; color: #059669; font-size: 24px;">⇒ Bác bỏ hoàn toàn H₀ (F ∈ [153,80; 1.170,20], p &lt; 10⁻¹¹). Sự khác biệt là có ý nghĩa thống kê thực chất.</p>
+            <p style="margin-top: 6px; font-weight: bold; color: #059669; font-size: 24px;">⇒ Bác bỏ hoàn toàn H₀ (F ∈ [56,09; 233,66], p ≤ 1,04 × 10⁻⁸). Sự khác biệt là có ý nghĩa thống kê thực chất.</p>
           </div>
 
           <div class="card card-accent-green">
-            <h3>2. Kiểm định Paired t-test (DQN &amp; QL vs FT):</h3>
+            <h3>2. Kiểm định Paired t-test (DQN, MP &amp; QL vs FT):</h3>
             <p>Ghép cặp 5 random seeds ở kịch bản cao điểm S3 (Wait Time):</p>
             <ul>
-              <li><strong>DQN vs FT:</strong> t = -49,19 (p = 1,02 × 10⁻⁶), <strong>|d| = 26,84</strong></li>
-              <li><strong>QL vs FT:</strong> t = -47,49 (p = 1,18 × 10⁻⁶), <strong>|d| = 18,50</strong> (S4: |d| = 89,49)</li>
-              <li><strong>Kích thước hiệu ứng chuẩn hóa:</strong>
+              <li><strong>DQN vs FT:</strong> t = -19,41 (p = 4,16 × 10⁻⁵), <strong>|d| = 9,36</strong></li>
+              <li><strong>MP vs FT:</strong> t = -17,10 (p = 6,87 × 10⁻⁵), <strong>|d| = 9,66</strong></li>
+              <li><strong>QL vs FT:</strong> t = -15,20 (p = 1,09 × 10⁻⁴), <strong>|d| = 7,78</strong></li>
+              <li><strong>Kích thước hiệu ứng 5 kịch bản:</strong>
                 <div class="formula-box" style="background: white; margin: 6px 0;">
-                  Cohen's |d| &gt; 8,0 (QL) &amp; |d| &gt; 24,8 (DQN)
+                  Cohen's |d| ≥ 3,91 (QL), |d| ≥ 7,47 (DQN), |d| ≥ 8,78 (MP)
                 </div>
               </li>
-              <li>Khẳng định mức độ cải thiện của cả DQN và Semi-MDP Q-Learning là bản chất toán học.</li>
+              <li>Khẳng định mức độ cải thiện của 3 thuật toán thích nghi là bản chất toán học.</li>
             </ul>
           </div>
         </div>
@@ -1507,14 +1508,14 @@
             <ul>
               <li>Ở kịch bản lệch trục S4 (80% xe dồn vào trục Bắc - Nam), Fixed-Time phân bổ pha cứng nhắc khiến:
                 <ul>
-                  <li><strong>Thời gian chờ toàn nút lên tới 25,9s</strong> (đỉnh 43 xe).</li>
+                  <li><strong>Thời gian chờ toàn nút lên tới 26,4s</strong> (đỉnh 38 xe).</li>
                   <li>Lãng phí pha xanh cho trục Đông - Tây vắng xe.</li>
                 </ul>
               </li>
               <li>3 thuật toán thích nghi tự động ưu tiên trục chính:
                 <ul>
-                  <li>Hạ thời gian chờ còn <strong>13,2s (DQN, -49,1%)</strong> và <strong>13,5s (MP, QL)</strong>.</li>
-                  <li>DQN giữ Fairness Index ở mức <strong>9,8s</strong> (tốt hơn 12,2s của Max-Pressure), vừa ưu tiên trục chính vừa phục vụ nhánh phụ.</li>
+                  <li>Hạ thời gian chờ còn <strong>13,1s (MP, -50,4%)</strong>, <strong>13,6s (DQN, -48,7%)</strong> và <strong>15,1s (QL)</strong>.</li>
+                  <li>DQN giữ In-Net Wait thấp nhất <strong>11,1s</strong> (-38,5%) và Fairness <strong>9,3s</strong> (tốt hơn 11,8s của MP).</li>
                 </ul>
               </li>
             </ul>
@@ -1524,8 +1525,8 @@
             <h3>2. Tận dụng 16 sublanes ảo giải phóng xe máy:</h3>
             <ul>
               <li>Mặt cắt đại lộ 12,8m tạo 16 dải phụ 0,8m. Nhờ đặc tính len lỏi (minGapLat=0,2m), 8 đến 12 xe máy có thể dàn hàng ngang cùng lúc vượt qua vạch dừng khi bật đèn xanh.</li>
-              <li>DQN đạt thông lượng <strong>2.008,8 xe/h</strong> ở S4 và <strong>2.466,7 xe/h</strong> ở S3 mà không gây nghẽn trục phụ.</li>
-              <li>Triệt tiêu các nhịp dừng xe đột ngột, cắt giảm <strong>17,0% phát thải CO₂</strong> ở S3 và <strong>32,1%</strong> ở S1 (Q-Learning cắt giảm <strong>22,2%</strong> ở S4).</li>
+              <li>Đạt tỷ lệ hoàn thành chuyến <strong>94,5%–100,0%</strong> tổng lưu lượng nạp ở 5 hạt giống độc lập (S3 đạt ~2.334–2.335 xe/h).</li>
+              <li>Triệt tiêu các nhịp dừng xe đột ngột, cắt giảm <strong>17,6%–18,3% phát thải CO₂</strong> ở S3 và <strong>20,8%</strong> ở S2 (DQN).</li>
             </ul>
           </div>
         </div>
@@ -1685,19 +1686,19 @@
       1: "<p><strong>Mục tiêu:</strong> Chào trang trọng Hội đồng, giới thiệu họ tên Vũ Nguyễn Quốc Đạt, MSSV 20237425, Khóa K68 ngành Hệ thống thông tin quản lý, Khoa Toán - Tin, GVHD TS. Đặng Hữu Tú.</p><p><strong>Nhấn mạnh:</strong> Đề tài Đồ án 2 giải quyết bài toán giao thông hỗn hợp đặc thù Việt Nam bằng công cụ vi mô SUMO và DRL.</p>",
       2: "<p><strong>Trọng tâm:</strong> Nêu rõ sự khác biệt của giao thông Việt Nam: xe máy chiếm 70%, đi phi làn. Các mô hình quốc tế chỉ tính ô tô theo làn là không áp dụng được.</p>",
       3: "<p><strong>Trọng tâm:</strong> Chỉ ra điểm yếu của Fixed-Time theo chu kỳ Webster (tĩnh, gây nghẽn khi lệch trục) và khoảng trống nghiên cứu: chưa ai tích hợp Sublane Model kết hợp so sánh 4 thuật toán trên quy mô lớn.</p>",
-      4: "<p><strong>Điểm nhấn:</strong> 3 đóng góp lớn: Mô hình vi mô Sublane 0.8m; Cải tiến Max-Pressure với trọng số PCU = 0.25 &amp; Semi-MDP Q-Learning (144 states); DQN giảm 44.1%–70.9% thời gian chờ.</p>",
+      4: "<p><strong>Điểm nhấn:</strong> 3 đóng góp lớn: Mô hình vi mô Sublane 0.8m; Cải tiến Max-Pressure (PCU=0.25) &amp; Semi-MDP Q-Learning (144 states, giảm 33.6%–42.8% chờ); DQN giảm 39.7%–54.9% chờ.</p>",
       5: "<p><strong>Giải thích sơ đồ:</strong> Kiến trúc TraCI TCP API liên kết SUMO vi mô và Gymnasium Env. Làn 3.2m chia thành 4 dải 0.8m. Xe máy kích thước 1.9x0.8m, minGap 0.5m.</p>",
-      6: "<p><strong>Nhấn mạnh:</strong> Thiết kế nút giao bất đối xứng 4x2 (4 làn trục chính N-S, 2 làn trục phụ E-W). 5 kịch bản tải từ 565 xe/h đến 3.000 xe/h (đặc biệt kịch bản lệch trục S4 và cao điểm S3).</p>",
-      7: "<p><strong>Fixed-Time:</strong> Chu kỳ 112s gồm 4 pha xanh (30s, 20s, 30s, 20s) và pha vàng 3s. Thất bại tại S4: hướng vắng xe vẫn được bật xanh khiến thời gian chờ trung bình lên tới 25.9s.</p>",
-      8: "<p><strong>Max-Pressure PCU:</strong> Công thức áp lực chênh lệch giữa làn vào và làn thoát. Trọng số PCU: 1 xe máy = 0.25 xe con. Ràng buộc thời gian xanh tối thiểu 15s (chuẩn QCVN) tránh chập chờn.</p>",
-      9: "<p><strong>Semi-MDP Q-Learning:</strong> 144 trạng thái tương đối đồng trục theo pha (p_curr x p_max x 3 x 3) kèm chiết khấu thích ứng thời lượng và mặt nạ lượt thăm khử bẫy Q=0. Giảm 35.5%–47.8% thời gian chờ.</p>",
+      6: "<p><strong>Nhấn mạnh:</strong> Thiết kế nút giao bất đối xứng 4x2 (4 làn trục chính N-S, 2 làn trục phụ E-W). 5 kịch bản tải với 5 seeds luồng Poisson độc lập từ ~600 đến 800→3.000 xe/h.</p>",
+      7: "<p><strong>Fixed-Time:</strong> Chu kỳ 112s gồm 4 pha xanh (30s, 20s, 30s, 20s) và pha vàng 3s. Thất bại tại S4: hướng vắng xe vẫn được bật xanh khiến thời gian chờ trung bình lên tới 26.4s.</p>",
+      8: "<p><strong>Max-Pressure PCU:</strong> Công thức áp lực chênh lệch giữa làn vào và làn thoát. Trọng số PCU: 1 xe máy = 0.25 xe con. Ràng buộc xanh tối thiểu 15s (QCVN); dẫn đầu S3 (16.4s), S4 (13.1s), S5 (15.1s).</p>",
+      9: "<p><strong>Semi-MDP Q-Learning:</strong> 144 trạng thái tương đối đồng trục theo pha (p_curr x p_max x 3 x 3) kèm chiết khấu thích ứng thời lượng và mặt nạ lượt thăm khử bẫy Q=0. Giảm 33.6%–42.8% thời gian chờ.</p>",
       10: "<p><strong>DQN PyTorch:</strong> State liên tục 30 chiều (mật độ, hàng đợi, pha, tỷ lệ xe máy). Kiến trúc MLP 30->128->64->4. 3 kỹ thuật ổn định: Replay Buffer 20.000, Target Network 500 steps, Huber Loss.</p>",
-      11: "<p><strong>Giao thức thực nghiệm:</strong> Ma trận 100 simulations (4 thuật toán x 5 kịch bản x 5 seeds). 6 nhóm chỉ số đo đạc chuẩn mực. Đạt 0 va chạm, 0 teleport.</p>",
-      12: "<p><strong>Bảng tổng hợp:</strong> Dẫn chứng số liệu S3: Fixed-Time 24.6s vs DQN 13.8s (-44.1%), Q-Learning 15.2s (-38.1%), Max-Pressure 14.5s (-41.1%); Thông lượng DQN đạt 2.466,7 veh/h.</p>",
-      13: "<p><strong>Hình 6 &amp; 7:</strong> Hình 6 chứng minh DQN đạt hiệu năng tốt nhất và ổn định nhất (S3 CI95 [13.17, 14.37]s). Hình 7 cho thấy ba thuật toán thích nghi giữ đỉnh hàng đợi dưới 28 xe suốt 1.000s.</p>",
-      14: "<p><strong>Hình 8 &amp; 9:</strong> Hình 8 phân rã CO2 (DQN giảm 17.0% ở S3 và 32.1% ở S1, Q-Learning giảm 22.2% ở S4). Hình 9 chứng minh DQN tối ưu Pareto đa mục tiêu.</p>",
-      15: "<p><strong>Kiểm định thống kê:</strong> One-way ANOVA F ∈ [153.80, 1170.20], 42/45 phép thử p &lt; 0.001 bác bỏ H0. Paired t-test S3: DQN t = -49.19 (|d| = 26.84), Q-Learning t = -47.49 (|d| = 18.50).</p>",
-      16: "<p><strong>Giá trị thực tiễn:</strong> Cấp quyền ưu tiên động ở S4 (giảm wait xuống 13.2s) và khai thác 16 sublanes ảo giải tỏa dòng xe hỗn hợp 70% xe máy.</p>",
+      11: "<p><strong>Giao thức thực nghiệm:</strong> Ma trận 100 simulations (4 thuật toán x 5 kịch bản x 5 seeds luồng Poisson độc lập). Đạt 0 va chạm, 0 teleport, hoàn thành 94.5%–100.0%.</p>",
+      12: "<p><strong>Bảng tổng hợp:</strong> S3: Fixed-Time 27.9s vs Max-Pressure 16.4s (-41.3%), DQN 16.8s (-39.7%), Q-Learning 17.8s (-36.2%); S2 DQN dẫn đầu toàn diện 14.7s (-47.2%).</p>",
+      13: "<p><strong>Hình 6 &amp; 7:</strong> Hình 6 chứng minh MP &amp; DQN giảm 39.7%–54.9% thời gian chờ (S3 CI95 DQN 16.82±0.84s). Hình 7 cho thấy 3 thuật toán thích nghi giữ đỉnh hàng đợi 25–29 xe (so với 38 xe FT).</p>",
+      14: "<p><strong>Hình 8 &amp; 9:</strong> Hình 8 phân rã CO2 (MP giảm 18.3% ở S3 &amp; 23.2% ở S4; DQN giảm 20.8% ở S2 &amp; 17.6% ở S3). Hình 9 chứng minh sự cân bằng đa mục tiêu của DQN và MP.</p>",
+      15: "<p><strong>Kiểm định thống kê:</strong> One-way ANOVA F ∈ [56.09, 233.66], 34/45 phép thử p &lt; 0.001 (39/45 p &lt; 0.05) bác bỏ H0. Paired t-test S3: DQN t = -19.41 (|d| = 9.36), MP t = -17.10 (|d| = 9.66), QL t = -15.20 (|d| = 7.78).</p>",
+      16: "<p><strong>Giá trị thực tiễn:</strong> Cấp quyền ưu tiên động ở S4 (hạ wait xuống 13.1s MP / 13.6s DQN, In-Net 11.1s DQN) và khai thác 16 sublanes ảo giải tỏa dòng xe hỗn hợp 70% xe máy.</p>",
       17: "<p><strong>Kết luận:</strong> Tóm tắt 4 thuật toán. Hướng phát triển: Mở rộng đa nút giao MARL (Green Wave) và tích hợp Camera AI YOLO.</p>",
       18: "<p><strong>Kết thúc:</strong> Cảm ơn Thầy Đặng Hữu Tú và Hội đồng Khoa Toán - Tin. Mời Thầy/Cô đặt câu hỏi phản biện.</p>"
     };

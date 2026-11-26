@@ -24,7 +24,7 @@
    - *Câu 6: Tại sao Tabular Q-Learning sụp đổ ở tải cao còn DQN lại vượt trội?*
 5. [Góc Nhìn 4: Phản Biện 3 — Chuyên Gia Vận Trù Học & Thống Kê Ứng Dụng](#5-góc-nhìn-4-phản-biện-3--chuyên-gia-vận-trù-học--thống-kê-ứng-dụng)
    - *Câu 7: Độ tin cậy thống kê của ma trận 100 runs với 5 random seeds?*
-   - *Câu 8: Giải thích ý nghĩa kiểm định One-way ANOVA ($F > 21.6$) và Welch's t-test ($t = -83.21$)?*
+   - *Câu 8: Giải thích ý nghĩa kiểm định One-way ANOVA ($F \in [56,09; 233,66]$) và Paired Student's t-test ($|d| \ge 3,91$)?*
    - *Câu 9: Bản chất đánh đổi Pareto giữa Thông lượng (Throughput) và Phát thải $\text{CO}_2$?*
 6. [Góc Nhìn 5: Devil's Advocate — Phản Biện Gai Góc, Sim-to-Real & Giới Hạn Đề Tài](#6-góc-nhìn-5-devils-advocate--phản-biện-gai-góc-sim-to-real--giới-hạn-đề-tài)
    - *Câu 10: Khoảng cách Sim-to-Real: Camera thực tế bị che khuất/nhiễu thì hệ thống xử lý sao?*
@@ -160,12 +160,12 @@
 > 1. **Cách em tái thiết kế sang Semi-MDP Q-Learning (144 trạng thái)**:
 >    - **Trạng thái tương đối đồng trục theo pha ($4 \times 4 \times 3 \times 3 = 144$)**: Thay vì mã hóa 4 hướng tuyệt đối, trạng thái mã hóa pha hiện hành $p_{\text{curr}}$, pha áp lực cao nhất $p_{\max}$ theo PCU, mức hàng đợi pha hiện hành và khoảng cách áp lực $\Delta q$ ($\le 0.5$, $\le 1.75$, $> 1.75$ PCU).
 >    - **Chiết khấu Semi-MDP ($\gamma_{\text{eff}} = \gamma^{\Delta t / 5}$) và tốc độ học suy giảm đều**: Phản ánh đúng thời lượng thực tế 5s giữ pha vs 18s chuyển pha ($\gamma = 0.98$, $\alpha_{\text{eff}} = \max(0.02, \frac{0.2}{1 + 0.005 N(s)})$).
->    - **Mặt nạ lượt thăm (`visit_counts`)**: Khi tính $\max Q$ và suy luận đánh giá chỉ xét các hành động đã từng được thăm, loại bỏ triệt để bẫy $Q=0$. Nhờ đó Q-Learning đã cắt giảm **$35.5\% - 47.8\%$ thời gian chờ** so với Fixed-Time (đạt $15.2\text{s}$ ở S3 và $13.5 \pm 0.1\text{s}$ ở S4).
+>    - **Mặt nạ lượt thăm (`visit_counts`)**: Khi tính $\max Q$ và suy luận đánh giá chỉ xét các hành động đã từng được thăm, loại bỏ triệt để bẫy $Q=0$. Nhờ đó Q-Learning đã cắt giảm **$33.6\% - 42.8\%$ thời gian chờ** so với Fixed-Time trên 5 hạt giống luồng xe độc lập (đạt $17.8\text{s}$ ở S3 và $15.1\text{s}$ ở S4).
 > 
-> 2. **Tại sao DQN vẫn vượt trội hơn ở các kịch bản biến thiên mạnh**:
->    - Bảng Q 144 ô vẫn nén $\Delta q > 1.75$ PCU vào cùng 1 mức, nên ở kịch bản thấp S1 ($15.8\text{s}$ vs DQN $8.2\text{s}$) hay xung kích S5 ($18.0\text{s}$ vs $14.1\text{s}$) không tinh tế bằng **vector liên tục 30 chiều** theo từng làn của DQN.
+> 2. **Tại sao DQN và Max-Pressure vẫn vượt trội hơn Q-Learning**:
+>    - Bảng Q 144 ô vẫn nén $\Delta q > 1.75$ PCU vào cùng 1 mức, nên ở kịch bản thấp S1 ($17.7\text{s}$ vs DQN $12.0\text{s}$) hay xung kích S5 ($18.1\text{s}$ vs DQN $15.2\text{s}$ / MP $15.1\text{s}$) không tinh tế bằng **vector liên tục 30 chiều** theo từng làn của DQN.
 >    - **Experience Replay Buffer (20.000 bước, batch 64)**: Phá vỡ tương quan chuỗi thời gian giữa các frame liên tiếp của SUMO.
->    - **Target Network ($\theta^-$ cập nhật chậm mỗi 500 bước)** & **Smooth L1 Loss**: Ổn định mục tiêu Bellman và kháng bùng nổ gradient khi dòng xe xung kích. Nhờ đó, DQN đạt $13.8\text{s}$ tại S3 ($-44.1\%$ so với Fixed-Time) và $8.2\text{s}$ tại S1 ($-70.9\%$)."*
+>    - **Target Network ($\theta^-$ cập nhật chậm mỗi 500 bước)** & **Smooth L1 Loss**: Ổn định mục tiêu Bellman và kháng bùng nổ gradient khi dòng xe xung kích. Nhờ đó, DQN giảm **$39.7\% - 54.9\%$ thời gian chờ** so với Fixed-Time ($12.0\text{s}$ ở S1, $14.7\text{s}$ dẫn đầu S2, $16.8\text{s}$ ở S3)."*
 
 ---
 
@@ -178,52 +178,50 @@
 #### Câu trả lời mẫu mực:
 > *"Kính thưa Thầy/Cô,
 > 
-> Trong mô phỏng vi mô giao thông SUMO, tính ngẫu nhiên bắt nguồn từ bộ sinh số giả ngẫu nhiên Mersenne Twister, chi phối thời điểm xuất hiện của từng phương tiện (Poisson process) và hành vi chọn khe hở len lỏi.
+> Trong mô phỏng vi mô giao thông SUMO, tính ngẫu nhiên bắt nguồn từ quá trình sinh dòng xe Poisson độc lập cho từng hạt giống ($42, 101, 202, 303, 404$) trong `scenarios/seed_variants/` kết hợp bộ sinh số ngẫu nhiên Mersenne Twister chi phối hành vi chọn khe hở len lỏi.
 > 
 > 1. **Bản chất của một lượt chạy mô phỏng vi mô (Micro-run)**:
 >    - Mỗi lượt chạy mô phỏng kéo dài $1.000$ giây, trong đó có từ **$500$ đến $2.500$ phương tiện cá thể** tương tác động học liên tục với nhau. Do đó, một điểm dữ liệu của một seed đã là giá trị kỳ vọng gộp của hàng nghìn phép thử vi mô con.
 > 2. **Kiểm soát độ biến thiên (Variance Control)**:
->    - Bộ 5 hạt giống ngẫu nhiên ($42, 101, 202, 303, 404$) được cố định thống nhất trên toàn bộ 4 thuật toán và 5 kịch bản.
->    - Quan sát Bảng số liệu Chương 4, sai số chuẩn của giá trị trung bình (SEM) của thuật toán DQN qua 5 seeds là cực kỳ nhỏ: tại S3 là $10,1 \pm 0,5\text{s}$ (độ lệch chuẩn chỉ $0,5\text{s}$, hệ số biến thiên $CV = 4,9\%$).
+>    - Bộ 5 hạt giống ngẫu nhiên ($42, 101, 202, 303, 404$) được ghép cặp đối xứng hoàn toàn giữa 4 thuật toán trên cùng từng kịch bản tải.
+>    - Quan sát Bảng số liệu Chương 4, độ lệch chuẩn của thời gian chờ dưới luồng Poisson độc lập của DQN và Max-Pressure rất hẹp: tại S3 là $16,8 \pm 0,7\text{s}$ (DQN, $CV = 4,2\%$) và $16,4 \pm 0,7\text{s}$ (Max-Pressure, $CV = 4,3\%$).
 > 3. **Phân tích công suất thống kê (Statistical Power)**:
->    - Với kích thước hiệu ứng cực lớn ghi nhận được giữa DQN và Fixed-Time (Cohen's $d = -52,63$), mức công suất thống kê đạt $(1 - \beta) > 0,9999$ ngay cả với $N = 5$. Kết hợp tổng ma trận $4 \times 5 \times 5 = 100$ runs, mẫu thực nghiệm hoàn toàn đáp ứng độ tin cậy chuẩn mực của các công bố khoa học quốc tế."*
+>    - Với kích thước hiệu ứng rất lớn ghi nhận được khi ghép cặp so với Fixed-Time (Cohen's $|d| \ge 7,47$ cho DQN, $|d| \ge 8,78$ cho Max-Pressure, $|d| \ge 3,91$ cho Q-Learning), mức công suất thống kê đạt $(1 - \beta) > 0,99$ ngay cả với $N = 5$ cặp. Kết hợp tổng ma trận $4 \times 5 \times 5 = 100$ runs, mẫu thực nghiệm hoàn toàn đáp ứng độ tin cậy chuẩn mực."*
 
 ---
 
-### Câu 8: Hãy giải thích ý nghĩa khoa học của kiểm định One-way ANOVA ($F > 21.6$) và Welch's t-test ($t = -83.21$). Tại sao dùng Welch's t-test thay vì Student's t-test truyền thống?
+### Câu 8: Hãy giải thích ý nghĩa khoa học của kiểm định One-way ANOVA ($F \in [56,09; 233,66]$) và Paired Student's t-test? Tại sao ghép cặp theo từng seed và dùng `N/A (const)` cho biến hằng?
 * **Mức độ quan trọng**: Cực kỳ quan trọng (Kiểm định giả thuyết).
 * **Mục đích chất vấn**: Đánh giá kiến thức nền tảng về xác suất thống kê của sinh viên Toán - Tin.
 
 #### Câu trả lời mẫu mực:
-> *"Dạ thưa Thầy/Cô, để chứng minh kết quả không phải do may rủi ngẫu nhiên, đề tài đã thực hiện quy trình kiểm định 2 bước nghiêm ngặt:
+> *"Dạ thưa Thầy/Cô, để chứng minh kết quả không phải do biến động may rủi của luồng xe giữa các seed, đề tài đã thực hiện quy trình kiểm định 2 bước nghiêm ngặt:
 > 
 > 1. **Kiểm định Phân tích phương sai một yếu tố (One-way ANOVA)**:
->    - Giả thuyết vô hiệu $H_0$: 'Không có sự khác biệt về thời gian chờ trung bình giữa 4 thuật toán'.
->    - Kết quả từ file `statistical_tests.json`: Giá trị kiểm định $F$ dao động từ $21,67$ (kịch bản S4) lên tới $351,31$ (kịch bản S1), với **$p\text{-value} < 10^{-5}$ đến $10^{-15}$** trên toàn bộ 5 kịch bản.
->    - Vì $p \ll 0,001$, ta **bác bỏ hoàn toàn giả thuyết $H_0$**; khẳng định hiệu năng giữa các nhóm thuật toán có sự khác biệt bản chất.
+>    - Giả thuyết vô hiệu $H_0$: 'Không có sự khác biệt về giá trị trung bình của chỉ số giữa 4 thuật toán'.
+>    - Kết quả trên toàn bộ 45 phép thử biến ngẫu nhiên: **34/45 đạt $p < 0,001$** và **39/45 đạt $p < 0,05$** (ngoại lệ duy nhất là Throughput ở S1–S5 với $p = 0,684\text{--}0,997$ do cả 4 thuật toán đều đạt tỷ lệ hoàn thành 94,5%–100,0% lượng nạp thực tế, và Fairness ở S5 với $p = 0,087$). Riêng chỉ số `Avg Waiting Time`, giá trị $F$ đạt từ $56,09$ (S1) lên tới $233,66$ (S4) với $p \le 1,04 \times 10^{-8}$, bác bỏ hoàn toàn $H_0$.
 > 
-> 2. **Kiểm định Welch's t-test (DQN vs Fixed-Time)**:
->    - **Lý do dùng Welch's t-test thay vì Student's t-test**: Kiểm định phương sai đồng nhất Levene cho thấy các nhóm thuật toán có phương sai không bằng nhau (Heteroscedasticity) — ví dụ ở S3, độ lệch chuẩn Fixed-Time là $0,2$ trong khi DQN là $0,5$ và Q-learning là $7,8$. Student's t-test giả định phương sai bằng nhau sẽ bị sai lệch. Welch's t-test sử dụng hiệu chỉnh bậc tự do Satterthwaite, cho kết quả vững chắc.
->    - **Chỉ số Cohen's $d = -52,63$**: Trong thống kê học, Cohen's $|d| > 0,8$ đã được xếp vào loại 'hiệu ứng lớn' (Large effect size). Giá trị $d = -52,63$ cùng $t = -83,21$ ($p = 5,84 \times 10^{-9}$) chứng minh sự vượt trội của DQN là áp đảo tuyệt đối về mặt toán học."*
+> 2. **Kiểm định Paired Student's t-test ghép cặp từng seed & xử lý biến tất định**:
+>    - Vì cả 4 thuật toán được đánh giá trên **cùng 5 tệp luồng xe Poisson** ($42, 101, 202, 303, 404$), việc dùng Paired t-test (Student-$t$ với $df = 4$) giúp triệt tiêu phương sai nền giữa các luồng xe thưa/đông khác nhau giữa các seed, bóc tách thuần túy hiệu ứng điều khiển.
+>    - Tại S3, DQN đạt $t = -19,41, p = 4,16 \times 10^{-5}$, Cohen's $d = -9,36$; Max-Pressure đạt $t = -17,10, p = 6,87 \times 10^{-5}, d = -9,66$; Q-Learning đạt $t = -15,20, p = 1,09 \times 10^{-4}, d = -7,78$ (tất cả đều vượt xa ngưỡng hiệu ứng lớn $|d| = 0,8$).
+>    - Đối với các cặp mà chênh lệch mọi seed bằng đúng một hằng số (ví dụ `phase_switch_count` = 55 vs 36 của DQN/MP tại S2–S4 dẫn đến `std = 0`), thuật toán báo cáo minh bạch `N/A (const) — Deterministic diff` thay vì để phép chia cho 0 sinh ra $t = \infty$ giả tạo."*
 
 ---
 
-### Câu 9: Hãy phân tích bản chất của sự đánh đổi Pareto giữa Thông lượng (Throughput) và Phát thải $\text{CO}_2$ qua Hình 4?
+### Câu 9: Hãy phân tích bản chất của sự đánh đổi Pareto giữa Thông lượng (Throughput) và Phát thải $\text{CO}_2$ qua kết quả thực nghiệm?
 * **Mức độ quan trọng**: Cao (Tối ưu hóa đa mục tiêu).
 * **Mục đích chất vấn**: Kiểm tra khả năng biện luận kết quả từ đồ thị trực quan.
 
 #### Câu trả lời mẫu mực:
 > *"Kính thưa Thầy/Cô,
 > 
-> Trong tối ưu hóa giao thông truyền thống, người ta thường nghĩ rằng muốn tăng thông lượng (nhiều xe chạy qua hơn) thì phải chấp nhận tổng lượng khí thải tăng theo. Tuy nhiên, **Hình 4 (Biên Pareto)** trong đồ án đã chứng minh một quy luật ngược lại:
+> Trong giao thông truyền thống, ta thường cho rằng muốn xả thông lượng cao thì phát thải $\text{CO}_2$ cũng tăng theo tỷ lệ thuận. Tuy nhiên, kết quả thực nghiệm tại nút giao hỗn hợp cho thấy sự cải thiện đồng thời rõ nét:
 > 
 > 1. **Cơ chế phát thải vi mô (Mô hình HBEFA trong SUMO)**:
->    - Phương tiện phát thải $\text{CO}_2$ lớn nhất không phải khi chạy đều ở vận tốc kinh tế, mà là trong các chu kỳ **dừng - nổ máy chờ - khởi động lại (stop-and-go waves)** và gia tốc mạnh từ $0$ lên $40\text{ km/h}$.
->    - Thuật toán Fixed-Time và Q-Learning gây ra các hàng đợi dài và hiện tượng nghẽn cục bộ. Xe máy len lỏi phải liên tục phanh gấp rồi vặn ga tăng tốc, khiến tổng lượng phát thải $\text{CO}_2$ tại kịch bản cao điểm vọt lên **$40,6\text{ kg}$** dù thông lượng chỉ đạt $391,7\text{ xe/h}$.
-> 2. **Sự thống trị của DQN trên biên Pareto**:
->    - DQN tối ưu hóa thời điểm bật đèn xanh đón đầu các nhóm xe (platooning), triệt tiêu các nhịp dừng xe không cần thiết.
->    - Kết quả: DQN đạt thông lượng cao nhất lịch sử mô phỏng (**$523,4\text{ xe/h}$**), nhưng lượng phát thải $\text{CO}_2$ lại thấp nhất (**$13,8\text{ kg}$**, giảm $66,0\%$).
->    - Điều này chứng minh DQN thiết lập một **biên Pareto mới vượt trội**, đồng thời tối ưu hóa cả hai mục tiêu kinh tế - kỹ thuật và bảo vệ môi trường đô thị."*
+>    - Phương tiện phát thải $\text{CO}_2$ mạnh nhất trong các chu kỳ **dừng - chờ đèn đỏ - tăng tốc lại (stop-and-go waves)**.
+>    - Dưới điều khiển Fixed-Time ở kịch bản cao điểm S3, hàng đợi dồn lên trung bình $17,4$ xe (đỉnh 38 xe), làm tổng phát thải $\text{CO}_2$ tăng vọt lên **$77,6 \pm 2,8\text{ kg}$** trong khi thông lượng đạt $2.320,6 \pm 122,9\text{ xe/h}$.
+> 2. **Ưu thế của điều khiển thích nghi trên biên Pareto**:
+>    - Max-Pressure và DQN điều phối pha xanh theo mật độ thực, triệt tiêu dừng chờ không cần thiết. Nhờ vậy ở S3, thông lượng đạt $2.334,2\text{--}2.335,0\text{ xe/h}$ (đạt ngưỡng nạp tối đa ~97%–99%) nhưng phát thải $\text{CO}_2$ giảm xuống chỉ còn **$63,4\text{ kg}$ (MP, $-18,3\%$)** và **$63,9\text{ kg}$ (DQN, $-17,6\%$)** — thậm chí giảm tới **$20,8\%$** (từ $43,3\text{ kg}$ xuống $34,3\text{ kg}$) tại S2 và **$23,5\%$** (từ $18,0\text{ kg}$ xuống $13,8\text{ kg}$) tại S1."*
 
 ---
 
@@ -280,17 +278,17 @@
 
 *Sinh viên nên ghi nhớ các con số in đậm để đối đáp tự tin ngay tức khắc (Số liệu chuẩn hóa sau khi cập nhật QCVN $t_{\text{min\_green}} = 15\text{s}$):*
 
-| Chỉ số kỹ thuật | Kịch bản S3 (Cao điểm: 2.450 xe/h) | Kịch bản S4 (Lệch trục 80% Bắc-Nam) | Kịch bản S1 (Thấp: 565 xe/h) |
+| Chỉ số kỹ thuật | Kịch bản S3 (Cao điểm: ~2.400 xe/h) | Kịch bản S4 (Lệch trục: 80% N-S, 2.000 xe/h) | Kịch bản S1 (Thấp: ~600 xe/h) |
 | :--- | :--- | :--- | :--- |
-| **Thời gian chờ (Waiting Time)** | • Fixed-Time: $24.6 \pm 0.3\text{s}$<br>• Max-Pressure: $14.5 \pm 0.2\text{s}$ ($-41.1\%$)<br>• Q-Learning: $15.2 \pm 0.7\text{s}$ ($-38.1\%$)<br>• **DQN: $13.8 \pm 0.5\text{s}$ ($-44.1\%$)** | • Fixed-Time: $25.9 \pm 0.1\text{s}$<br>• Max-Pressure: $13.5 \pm 0.8\text{s}$ ($-47.8\%$)<br>• Q-Learning: $13.5 \pm 0.1\text{s}$ ($-47.8\%$)<br>• **DQN: $13.2 \pm 0.2\text{s}$ ($-49.1\%$)** | • Fixed-Time: $28.1 \pm 0.3\text{s}$<br>• Max-Pressure: $8.6 \pm 0.6\text{s}$ ($-69.3\%$)<br>• Q-Learning: $15.8 \pm 0.9\text{s}$ ($-43.6\%$)<br>• **DQN: $8.2 \pm 0.8\text{s}$ ($-70.9\%$)** |
-| **Độ trễ nội mạng (In-Net Wait)** | • Fixed-Time: $18.5 \pm 0.1\text{s}$<br>• Max-Pressure: $13.4 \pm 0.4\text{s}$<br>• Q-Learning: $17.2 \pm 1.0\text{s}$<br>• **DQN: $13.1 \pm 0.2\text{s}$ ($-29.0\%$)** | • Fixed-Time: $18.6 \pm 0.1\text{s}$<br>• Q-Learning: $16.0 \pm 0.3\text{s}$<br>• **DQN: $13.4 \pm 0.1\text{s}$ ($-28.0\%$)** | • Fixed-Time: $21.2 \pm 0.2\text{s}$<br>• **Max-Pressure: $9.3 \pm 0.7\text{s}$ ($-56.2\%$)**<br>• Q-Learning: $15.4 \pm 0.4\text{s}$<br>• DQN: $9.7 \pm 0.6\text{s}$ |
-| **Độ trễ hành trình (Trip Delay)** | • Fixed-Time: $30.9 \pm 0.4\text{s}$<br>• Max-Pressure: $18.8 \pm 0.3\text{s}$<br>• Q-Learning: $22.3 \pm 1.1\text{s}$<br>• **DQN: $17.9 \pm 0.6\text{s}$ ($-42.1\%$)** | • Fixed-Time: $32.6 \pm 0.1\text{s}$<br>• Q-Learning: $19.9 \pm 0.2\text{s}$<br>• **DQN: $17.5 \pm 0.4\text{s}$ ($-46.3\%$)** | • Fixed-Time: $35.5 \pm 0.4\text{s}$<br>• **Max-Pressure: $11.9 \pm 0.6\text{s}$**<br>• Q-Learning: $20.4 \pm 1.0\text{s}$<br>• DQN: $13.6 \pm 1.0\text{s}$ |
-| **Độ dài hàng đợi trung bình** | • Fixed-Time: $16.8 \pm 0.2$ xe (Đỉnh: 41)<br>• Max-Pressure: $13.1 \pm 0.2$ xe (Đỉnh: 25)<br>• Q-Learning: $13.5 \pm 0.4$ xe (Đỉnh: 28)<br>• **DQN: $12.3 \pm 0.4$ xe (Đỉnh: 25)** | • Fixed-Time: $14.4 \pm 0.1$ xe (Đỉnh: 43)<br>• Max-Pressure: $9.9 \pm 0.4$ xe (Đỉnh: 20)<br>• Q-Learning: $10.4 \pm 0.1$ xe (Đỉnh: 20)<br>• **DQN: $9.8 \pm 0.2$ xe (Đỉnh: 22)** | • Fixed-Time: $4.3 \pm 0.1$ xe (Đỉnh: 12)<br>• **DQN: $1.9 \pm 0.1$ xe (Đỉnh: 6)**<br>• **Max-Pressure: $1.9 \pm 0.1$ xe (Đỉnh: 6)**<br>• Q-Learning: $3.2 \pm 0.1$ xe (Đỉnh: 7) |
-| **Thông lượng (Throughput veh/h)** | • Fixed-Time: $2,465.3 \pm 1.6$<br>• Max-Pressure: $2,463.8 \pm 17.8$<br>• Q-Learning: $2,462.4 \pm 41.9$<br>• **DQN: $2,466.7 \pm 3.0$** | • Fixed-Time: $1,976.4 \pm 2.5$<br>• Max-Pressure: $1,992.2 \pm 17.0$<br>• Q-Learning: $1,986.5 \pm 1.6$<br>• **DQN: $2,008.8 \pm 8.1$** | • Fixed-Time: $557.3 \pm 1.6$<br>• Max-Pressure: $558.0 \pm 2.5$<br>• Q-Learning: $551.5 \pm 1.6$<br>• **DQN: $558.7 \pm 1.6$** |
-| **Tổng phát thải $\text{CO}_2$** | • Fixed-Time: $78.0 \pm 0.4\text{ kg}$<br>• Max-Pressure: $65.3 \pm 0.8\text{ kg}$ ($-16.2\%$)<br>• Q-Learning: $66.0 \pm 0.7\text{ kg}$ ($-15.4\%$)<br>• **DQN: $64.8 \pm 0.8\text{ kg}$ ($-17.0\%$)** | • Fixed-Time: $65.2 \pm 0.1\text{ kg}$<br>• Max-Pressure: $51.0 \pm 0.8\text{ kg}$<br>• **Q-Learning: $50.7 \pm 0.2\text{ kg}$ ($-22.2\%$)**<br>• DQN: $51.6 \pm 0.6\text{ kg}$ ($-20.9\%$) | • Fixed-Time: $18.4 \pm 0.1\text{ kg}$<br>• Max-Pressure: $12.8 \pm 0.2\text{ kg}$<br>• Q-Learning: $14.8 \pm 0.4\text{ kg}$<br>• **DQN: $12.5 \pm 0.4\text{ kg}$ ($-32.1\%$)** |
-| **Chỉ số công bằng (Fairness)** | • **Fixed-Time: $2.2 \pm 0.1\text{s}$** (chia đều cào bằng)<br>• DQN: $5.5 \pm 0.2\text{s}$<br>• Q-Learning: $5.8 \pm 0.4\text{s}$ | • **Fixed-Time: $2.9 \pm 0.2\text{s}$**<br>• DQN: $9.8 \pm 0.7\text{s}$<br>• Q-Learning: $11.3 \pm 0.4\text{s}$ | • **DQN: $2.2 \pm 1.6\text{s}$**<br>• Q-Learning: $4.2 \pm 0.4\text{s}$<br>• Fixed-Time: $5.3 \pm 0.4\text{s}$ |
-| **Số lần chuyển pha & Xanh hữu dụng** | • Fixed-Time: **$36 \pm 0$ lần** ($\eta_g = 0.89$)<br>• Q-Learning: $54 \pm 0$ lần ($\eta_g = 0.84$)<br>• DQN & MP: $55 \pm 0$ lần ($\eta_g = 0.83$) | • Fixed-Time: **$36 \pm 0$ lần** ($\eta_g = 0.89$)<br>• Q-Learning: $54 \pm 0$ lần ($\eta_g = 0.84$)<br>• DQN & MP: $55 \pm 0$ lần ($\eta_g = 0.83$) | • Fixed-Time: **$36 \pm 0$ lần** ($\eta_g = 0.89$)<br>• DQN & Q-Learning: $53 \pm 0$ lần ($\eta_g = 0.84$) |
-| **Kiểm định Thống kê (DQN / QL vs FT)** | • DQN: $t = -49.19, p = 1.02 \times 10^{-6}$, **$d = -26.84$**<br>• QL: $t = -47.49, p = 1.18 \times 10^{-6}$, $d = -18.50$ | • DQN: $t = -115.09, p = 3.42 \times 10^{-8}$, **$d = -77.31$**<br>• QL: $t = -492.43, p = 1.02 \times 10^{-10}$, **$d = -89.49$** | • DQN: $t = -44.18, p = 1.57 \times 10^{-6}$, **$d = -33.66$**<br>• QL: $t = -23.28, p = 2.02 \times 10^{-5}$, $d = -17.76$ |
+| **Thời gian chờ (Waiting Time)** | • Fixed-Time: $27.9 \pm 1.5\text{s}$<br>• **Max-Pressure: $16.4 \pm 0.7\text{s}$ ($-41.3\%$)**<br>• Q-Learning: $17.8 \pm 1.0\text{s}$ ($-36.2\%$)<br>• DQN: $16.8 \pm 0.7\text{s}$ ($-39.7\%$) | • Fixed-Time: $26.4 \pm 0.5\text{s}$<br>• **Max-Pressure: $13.1 \pm 0.8\text{s}$ ($-50.4\%$)**<br>• Q-Learning: $15.1 \pm 1.3\text{s}$ ($-42.8\%$)<br>• DQN: $13.6 \pm 0.8\text{s}$ ($-48.7\%$) | • Fixed-Time: $26.6 \pm 1.8\text{s}$<br>• Max-Pressure: $12.0 \pm 1.5\text{s}$ ($-54.8\%$)<br>• Q-Learning: $17.7 \pm 2.7\text{s}$ ($-33.6\%$)<br>• **DQN: $12.0 \pm 2.1\text{s}$ ($-54.9\%$)** |
+| **Độ trễ nội mạng (In-Net Wait)** | • Fixed-Time: $18.3 \pm 0.4\text{s}$<br>• **Max-Pressure: $11.9 \pm 0.9\text{s}$ ($-35.1\%$)**<br>• Q-Learning: $14.8 \pm 0.9\text{s}$<br>• DQN: $12.2 \pm 0.7\text{s}$ ($-32.9\%$) | • Fixed-Time: $18.0 \pm 0.3\text{s}$<br>• Max-Pressure: $12.5 \pm 1.5\text{s}$<br>• Q-Learning: $13.2 \pm 1.8\text{s}$<br>• **DQN: $11.1 \pm 0.8\text{s}$ ($-38.5\%$)** | • Fixed-Time: $18.9 \pm 0.8\text{s}$<br>• **Max-Pressure: $10.6 \pm 2.6\text{s}$ ($-43.8\%$)**<br>• Q-Learning: $19.5 \pm 6.1\text{s}$<br>• DQN: $11.7 \pm 2.9\text{s}$ ($-37.9\%$) |
+| **Độ trễ hành trình (Trip Delay)** | • Fixed-Time: $38.1 \pm 1.5\text{s}$<br>• **Max-Pressure: $23.9 \pm 0.9\text{s}$ ($-37.5\%$)**<br>• Q-Learning: $25.5 \pm 1.2\text{s}$<br>• DQN: $24.4 \pm 1.0\text{s}$ ($-35.9\%$) | • Fixed-Time: $36.7 \pm 0.8\text{s}$<br>• Max-Pressure: $21.0 \pm 0.8\text{s}$<br>• Q-Learning: $22.7 \pm 1.2\text{s}$<br>• **DQN: $20.8 \pm 0.6\text{s}$ ($-43.2\%$)** | • Fixed-Time: $36.9 \pm 2.2\text{s}$<br>• **Max-Pressure: $19.7 \pm 1.8\text{s}$ ($-46.7\%$)**<br>• Q-Learning: $26.2 \pm 3.7\text{s}$<br>• DQN: $19.9 \pm 2.7\text{s}$ ($-46.0\%$) |
+| **Độ dài hàng đợi trung bình** | • Fixed-Time: $17.4 \pm 0.8$ xe (Đỉnh: 38)<br>• **Max-Pressure: $12.7 \pm 0.6$ xe (Đỉnh: 25)**<br>• Q-Learning: $13.9 \pm 1.0$ xe (Đỉnh: 29)<br>• DQN: $12.8 \pm 0.3$ xe (Đỉnh: 27) | • Fixed-Time: $13.4 \pm 0.6$ xe (Đỉnh: 38)<br>• **Max-Pressure: $8.7 \pm 0.7$ xe (Đỉnh: 20)**<br>• Q-Learning: $10.2 \pm 0.7$ xe (Đỉnh: 22)<br>• DQN: $8.9 \pm 0.6$ xe (Đỉnh: 21) | • Fixed-Time: $4.1 \pm 0.2$ xe (Đỉnh: 12)<br>• **DQN: $2.3 \pm 0.4$ xe (Đỉnh: 7)**<br>• Max-Pressure: $2.3 \pm 0.3$ xe (Đỉnh: 6)<br>• Q-Learning: $3.4 \pm 0.5$ xe (Đỉnh: 8) |
+| **Thông lượng (Throughput veh/h)** | • Fixed-Time: $2,320.6 \pm 122.9$<br>• Max-Pressure: $2,334.2 \pm 121.0$<br>• Q-Learning: $2,329.2 \pm 114.6$<br>• **DQN: $2,335.0 \pm 111.9$** | • Fixed-Time: $1,931.0 \pm 30.3$<br>• **Max-Pressure: $1,944.0 \pm 37.8$**<br>• Q-Learning: $1,936.1 \pm 52.0$<br>• DQN: $1,932.5 \pm 50.5$ | • Fixed-Time: $566.6 \pm 12.1$<br>• Max-Pressure: $573.8 \pm 13.8$<br>• Q-Learning: $568.8 \pm 16.7$<br>• **DQN: $576.7 \pm 14.9$** |
+| **Tổng phát thải $\text{CO}_2$** | • Fixed-Time: $77.6 \pm 2.8\text{ kg}$<br>• **Max-Pressure: $63.4 \pm 2.5\text{ kg}$ ($-18.3\%$)**<br>• Q-Learning: $64.9 \pm 3.3\text{ kg}$ ($-16.3\%$)<br>• DQN: $63.9 \pm 2.3\text{ kg}$ ($-17.6\%$) | • Fixed-Time: $62.2 \pm 1.7\text{ kg}$<br>• **Max-Pressure: $47.8 \pm 1.9\text{ kg}$ ($-23.2\%$)**<br>• DQN: $48.9 \pm 1.8\text{ kg}$ ($-21.5\%$)<br>• Q-Learning: $50.2 \pm 1.4\text{ kg}$ ($-19.3\%$) | • Fixed-Time: $18.0 \pm 0.4\text{ kg}$<br>• **Max-Pressure: $13.7 \pm 0.7\text{ kg}$ ($-23.7\%$)**<br>• DQN: $13.8 \pm 0.8\text{ kg}$ ($-23.5\%$)<br>• Q-Learning: $15.3 \pm 0.7\text{ kg}$ ($-15.0\%$) |
+| **Chỉ số công bằng (Fairness)** | • **Fixed-Time: $3.4 \pm 1.7\text{s}$** (chia đều cào bằng)<br>• DQN: $5.5 \pm 0.5\text{s}$<br>• Q-Learning: $5.6 \pm 0.7\text{s}$<br>• Max-Pressure: $5.7 \pm 1.6\text{s}$ | • **Fixed-Time: $2.2 \pm 1.1\text{s}$**<br>• Q-Learning: $9.1 \pm 1.9\text{s}$<br>• DQN: $9.3 \pm 1.2\text{s}$<br>• Max-Pressure: $11.8 \pm 1.8\text{s}$ | • **DQN: $1.9 \pm 1.1\text{s}$**<br>• Fixed-Time: $3.7 \pm 1.0\text{s}$<br>• Max-Pressure: $6.7 \pm 0.6\text{s}$<br>• Q-Learning: $7.0 \pm 3.5\text{s}$ |
+| **Số lần chuyển pha & Xanh hữu dụng** | • Fixed-Time: **$36 \pm 0$ lần** ($\eta_g = 0.892$)<br>• Q-Learning: $54.2 \pm 0.5$ lần ($\eta_g = 0.837$)<br>• DQN & MP: $55 \pm 0$ lần ($\eta_g = 0.835$) | • Fixed-Time: **$36 \pm 0$ lần** ($\eta_g = 0.892$)<br>• Q-Learning: $54.6 \pm 0.6$ lần ($\eta_g = 0.836$)<br>• DQN & MP: $55 \pm 0$ lần ($\eta_g = 0.835$) | • Fixed-Time: **$36 \pm 0$ lần** ($\eta_g = 0.892$)<br>• Q-Learning: $49.2 \pm 3.6$ lần ($\eta_g = 0.852$)<br>• DQN: $53.6 \pm 1.1$ lần ($\eta_g = 0.839$)<br>• MP: $54.4 \pm 0.6$ lần ($\eta_g = 0.837$) |
+| **Kiểm định Thống kê (DQN / QL vs FT)** | • DQN: $t = -19.41, p = 4.16 \times 10^{-5}$, **$d = -9.36$**<br>• MP: $t = -17.10, p = 6.87 \times 10^{-5}$, **$d = -9.66$**<br>• QL: $t = -15.20, p = 1.09 \times 10^{-4}$, $d = -7.78$ | • DQN: $t = -37.43, p = 3.04 \times 10^{-6}$, **$d = -18.65$**<br>• MP: $t = -35.20, p = 3.89 \times 10^{-6}$, **$d = -18.93$**<br>• QL: $t = -16.29, p = 8.30 \times 10^{-5}$, $d = -11.17$ | • DQN: $t = -8.55, p = 1.03 \times 10^{-3}$, $d = -7.47$<br>• MP: $t = -10.14, p = 5.32 \times 10^{-4}$, **$d = -8.78$**<br>• QL: $t = -5.25, p = 6.29 \times 10^{-3}$, $d = -3.91$ |
 
 ---
 

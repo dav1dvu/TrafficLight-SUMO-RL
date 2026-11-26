@@ -278,3 +278,74 @@ class TestBenchmarkDataIntegrity:
             assert (benchmark_df["effective_green_ratio"] <= 1.0).all()
         if "in_network_avg_wait_s" in benchmark_df.columns:
             assert (benchmark_df["in_network_avg_wait_s"] >= 0.0).all()
+
+
+class TestMultiSeedAndStatsConsistency:
+    def test_multi_seed_route_generation_independence(self, tmp_path):
+        """Seed 42 uses canonical scenario while distinct seeds generate independent flows."""
+        from scenarios.generate_scenarios import count_scenario_demand, ensure_scenario_route_file
+
+        canon = ensure_scenario_route_file("low", seed=42)
+        assert canon.endswith("scenario_low.rou.xml")
+        c42, r42 = count_scenario_demand(canon, sim_max_time=1000.0)
+        assert c42 > 100 and r42 > 360.0
+
+        v101 = ensure_scenario_route_file("low", seed=101, base_dir=str(tmp_path))
+        v202 = ensure_scenario_route_file("low", seed=202, base_dir=str(tmp_path))
+        c101, _ = count_scenario_demand(v101, sim_max_time=1000.0)
+        c202, _ = count_scenario_demand(v202, sim_max_time=1000.0)
+        assert os.path.exists(v101) and os.path.exists(v202)
+        assert c101 > 100 and c202 > 100
+
+    def test_zero_variance_statistical_handling_and_dynamic_footnote(self):
+        """Zero-variance constant metrics must not emit t=inf with Cohen's d=0.00."""
+        from analysis.export_tables_and_stats import (
+            _summarize_anova_footnotes,
+            generate_markdown_summary_table,
+            perform_statistical_tests,
+        )
+
+        rows = []
+        algos = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+        for sc in ["low", "medium", "peak", "asym", "burst"]:
+            for idx, seed in enumerate([42, 101, 202, 303, 404]):
+                for a_idx, algo in enumerate(algos):
+                    rows.append({
+                        "scenario": sc,
+                        "algorithm": algo,
+                        "seed": seed,
+                        "avg_waiting_time_s": 25.0 - a_idx * 3.0 + idx * 0.2,
+                        "in_network_avg_wait_s": 20.0 - a_idx * 2.0 + idx * 0.2,
+                        "avg_delay_s": 30.0 - a_idx * 3.0 + idx * 0.3,
+                        "mean_queue_veh": 10.0 - a_idx * 1.5 + idx * 0.1,
+                        "peak_queue_veh": 20.0 - a_idx * 2.0,
+                        "throughput_veh_h": 1400.0 if sc == "peak" else 600.0 + a_idx * 20.0 + idx,
+                        "total_co2_g": 40000.0 - a_idx * 4000.0 + idx * 100.0,
+                        "fairness_index_s": 5.0 + a_idx * 0.5 + idx * 0.1,
+                        "phase_switch_count": 36 if algo == "Fixed-Time" else 55,
+                        "effective_green_ratio": 0.892 if algo == "Fixed-Time" else 0.835,
+                        "completion_rate_pct": 96.5,
+                    })
+        raw_df = pd.DataFrame(rows)
+        summary_df = (
+            raw_df.groupby(["scenario", "algorithm"], as_index=False)
+            .agg({c: ["mean", "std"] for c in raw_df.columns if c not in ("scenario", "algorithm", "seed")})
+        )
+        summary_df.columns = [
+            f"{a}_{b}" if b else a for a, b in summary_df.columns.to_flat_index()
+        ]
+        summary_df = summary_df.fillna(0.0)
+
+        res = perform_statistical_tests(raw_df)
+        sw_anova = res["anova_by_scenario"]["peak"]["phase_switch_count"]
+        assert sw_anova["is_deterministic"] is True
+        assert sw_anova["f_stat"] is None
+
+        sw_t = res["paired_ttest_vs_fixed_time"]["peak"]["DQN"]["phase_switch_count"]
+        assert sw_t["is_deterministic"] is True
+        assert sw_t["t_stat"] is None and sw_t["cohens_d"] is None
+
+        meta = _summarize_anova_footnotes(res)
+        md = generate_markdown_summary_table(summary_df, res, raw_df=raw_df)
+        assert f"{meta['sig_001']}/{meta['stochastic_total']}" in md
+        assert "0.835" in md

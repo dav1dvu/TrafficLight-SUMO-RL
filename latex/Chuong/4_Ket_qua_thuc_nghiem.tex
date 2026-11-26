@@ -105,7 +105,7 @@ Hình \ref{fig:benchmark_waiting_time} thể hiện biểu đồ cột so sánh 
     \label{fig:benchmark_waiting_time}
 \end{figure}
 
-Dữ liệu hình ảnh cho thấy Fixed-Time duy trì đường biểu diễn nằm ngang ở mức 24,6s - 28,1s, phản ánh tính thụ động của chu kỳ tĩnh. Thuật toán DQN duy trì thời gian chờ ở mức thấp nhất xuyên suốt 5 kịch bản (từ 8,2s ở kịch bản thấp đến 13,8s ở kịch bản cao điểm). Khoảng tin cậy 95\% của DQN qua 5 seeds rất hẹp (S1: $[7,20; 9,16]$s; S2: $[12,44; 12,97]$s; S3: $[13,17; 14,37]$s; S4: $[12,94; 13,39]$s; S5: $[13,13; 15,01]$s). Max-Pressure bám sát phía sau với mức chờ từ 8,6s đến 14,6s, khẳng định độ vững chắc của thuật toán thích nghi dựa trên chênh lệch áp lực.
+Dữ liệu hình ảnh cho thấy Fixed-Time duy trì đường biểu diễn ở mức $26,4$s - $28,6$s, phản ánh tính thụ động của chu kỳ tĩnh. Thuật toán DQN và Max-Pressure duy trì thời gian chờ ở mức thấp trên cả 5 kịch bản (DQN từ $12,0$s ở S1, $14,7$s ở S2 tới $16,8$s ở S3; Max-Pressure từ $12,0$s tới $16,4$s), cắt giảm $39,7\%$ - $54,9\%$ thời gian chờ so với Fixed-Time. Khoảng tin cậy 95\% của DQN qua 5 seed độc lập khá chặt chẽ (S1: $[9,43;\; 14,57]$s; S2: $[12,83;\; 16,47]$s; S3: $[15,98;\; 17,66]$s; S4: $[12,54;\; 14,56]$s; S5: $[13,77;\; 16,59]$s).
 
 \subsection{Động thái chuỗi thời gian hàng đợi trong kịch bản cao điểm S3}
 
@@ -140,8 +140,8 @@ Hình \ref{fig:co2_fuel_tradeoff} trình bày biểu đồ phân rã lượng ph
 Phân tích định lượng từ mô hình phát thải HBEFA3 chỉ ra cơ cấu tiêu thụ năng lượng:
 \begin{itemize}
     \item Mặc dù xe máy chiếm 70\% tổng số lượng phương tiện, ô tô con có định mức phát thải và tiêu thụ nhiên liệu trên mỗi xe cao hơn nhiều lần.
-    \item Dưới sự điều khiển của Fixed-Time, hiện tượng dừng - khởi động liên tục (stop-and-go) khiến cả xe máy lẫn ô tô phải tăng tốc đột ngột từ trạng thái dừng chờ, làm phát thải tăng vọt. Tại kịch bản S3, Fixed-Time phát sinh $78,0$ kg $\text{CO}_2$ do đoàn xe phải dừng chờ nhiều chu kỳ.
-    \item DQN duy trì dòng chảy giao thông liền mạch, giảm số lần dừng xe không cần thiết. Tại kịch bản S3, DQN hạ tổng lượng $\text{CO}_2$ xuống $64,8$ kg (cắt giảm 17,0\% lượng phát thải toàn nút). Đặc biệt tại kịch bản thấp S1, mức cắt giảm $\text{CO}_2$ của DQN đạt tới 32,1\% (từ 18,4 kg xuống 12,5 kg), và tại kịch bản xung kích S5 đạt mức cắt giảm 20,8\% (từ 46,0 kg xuống 36,4 kg).
+    \item Dưới sự điều khiển của Fixed-Time, hiện tượng dừng - khởi động liên tục (stop-and-go) khiến cả xe máy lẫn ô tô phải tăng tốc đột ngột từ trạng thái dừng chờ, làm phát thải tăng vọt. Tại kịch bản S3, Fixed-Time phát sinh $77,6$ kg $\text{CO}_2$ do đoàn xe phải dừng chờ nhiều chu kỳ.
+    \item DQN và Max-Pressure duy trì dòng chảy giao thông liền mạch, giảm số lần dừng xe không cần thiết. Tại kịch bản S3, Max-Pressure và DQN hạ tổng lượng $\text{CO}_2$ xuống $63,4$ kg ($-18,3\%$) và $63,9$ kg ($-17,6\%$). Tại kịch bản thấp S1, mức cắt giảm $\text{CO}_2$ đạt $23,5\%$–$23,7\%$ (từ $18,0$ kg xuống $13,7$–$13,8$ kg), và tại kịch bản xung kích S5 đạt mức cắt giảm $20,3\%$–$20,5\%$ (từ $43,2$ kg xuống $34,3$–$34,4$ kg).
 \end{itemize}
 
 \subsection{Đánh giá toàn diện đa mục tiêu trên biểu đồ radar 6 trục}
@@ -166,31 +166,31 @@ Trong biểu đồ radar, các trục chi phí (thời gian chờ, độ trễ, 
 
 Kết quả kiểm định đối với chỉ số thời gian chờ trung bình (Waiting Time) cho thấy:
 \begin{itemize}
-    \item Kịch bản S1 (Low): $F = 870,28$, $p = 6,31 \times 10^{-18} \ll 0,001$.
-    \item Kịch bản S2 (Med): $F = 362,23$, $p = 6,52 \times 10^{-15} \ll 0,001$.
-    \item Kịch bản S3 (Peak): $F = 641,84$, $p = 7,08 \times 10^{-17} \ll 0,001$.
-    \item Kịch bản S4 (Asym): $F = 1.170,20$, $p = 5,98 \times 10^{-19} \ll 0,001$.
-    \item Kịch bản S5 (Burst): $F = 153,80$, $p = 5,24 \times 10^{-12} \ll 0,001$.
+    \item Kịch bản S1 (Low): $F = 56,09$, $p = 1,04 \times 10^{-8} \ll 0,001$.
+    \item Kịch bản S2 (Med): $F = 103,12$, $p = 1,12 \times 10^{-10} \ll 0,001$.
+    \item Kịch bản S3 (Peak): $F = 138,83$, $p = 1,15 \times 10^{-11} \ll 0,001$.
+    \item Kịch bản S4 (Asym): $F = 233,66$, $p = 2,03 \times 10^{-13} \ll 0,001$.
+    \item Kịch bản S5 (Burst): $F = 102,39$, $p = 1,18 \times 10^{-10} \ll 0,001$.
 \end{itemize}
 
-Xét trên toàn bộ ma trận kiểm định gồm 45 cặp (5 kịch bản $\times$ 9 chỉ số kỹ thuật), 42/45 cặp đạt mức ý nghĩa rất cao ($p < 0,001$) và 43/45 cặp đạt $p < 0,05$. Riêng đối với chỉ số thời gian chờ trung bình (Waiting Time), cả 5 kịch bản đều cho giá trị $F$ từ $153,80$ đến $1.170,20$ với $p < 10^{-11}$, khẳng định sự vượt trội của các thuật toán thích nghi không xuất phát từ biến động ngẫu nhiên.
+Xét trên toàn bộ ma trận kiểm định gồm 45 cặp biến ngẫu nhiên (5 kịch bản $\times$ 9 chỉ số kỹ thuật), 34/45 cặp đạt mức ý nghĩa $p < 0,001$ và 39/45 cặp đạt $p < 0,05$. Riêng đối với chỉ số thời gian chờ trung bình (Waiting Time), cả 5 kịch bản đều cho giá trị $F$ từ $56,09$ đến $233,66$ với $p \le 1,04 \times 10^{-8}$, khẳng định sự vượt trội của các thuật toán thích nghi không xuất phát từ biến động ngẫu nhiên.
 
-Hai ngoại lệ có $p \ge 0,05$ nằm ở chỉ số thông lượng (Throughput) tại kịch bản S2 ($F = 2,71, p = 0,0799$) và S3 ($F = 0,03, p = 0,9916$), phản ánh việc cả bốn bộ điều khiển đều giải tỏa đạt $94\%$–$99\%$ tổng lượng xe nạp trước khi kết thúc cửa sổ 1.000s; trong khi ở kịch bản S1, thông lượng vẫn đạt khác biệt có ý nghĩa thống kê với $F = 15,21, p = 6,04 \times 10^{-5}$. Do đó, giả thuyết không $H_0$ bị bác bỏ trên phần lớn ma trận thực nghiệm (43/45 cặp).
+Sáu phép kiểm định có $p \ge 0,05$ gồm chỉ số thông lượng (Throughput) trên cả 5 kịch bản ($p$ từ $0,6842$ tới $0,9972$) và chỉ số công bằng hướng tại S5 ($p = 0,0871$), phản ánh việc cả bốn bộ điều khiển đều giải tỏa đạt $94,5\%$–$100,0\%$ tổng lượng xe nạp trong cửa sổ 1.000s ở từng hạt giống. Do đó, giả thuyết không $H_0$ bị bác bỏ trên toàn bộ các chỉ số độ trễ, hàng đợi, $\text{CO}_2$ và hiệu năng thời gian thực.
 
-Ngoài ra, phép kiểm định Paired Student's t-test giữa Tabular Q-Learning và Fixed-Time trên thời gian chờ trung bình cũng xác nhận mức giảm từ $35,5\%$ đến $47,8\%$ trên cả 5 kịch bản đều đạt ý nghĩa thống kê ($p < 0,001$, $|d|$ từ $8,04$ tại S5 đến $89,49$ tại S4).
+Ngoài ra, phép kiểm định Paired Student's t-test giữa Tabular Q-Learning và Fixed-Time trên thời gian chờ trung bình cũng xác nhận mức giảm từ $33,6\%$ đến $42,8\%$ trên cả 5 kịch bản đều đạt ý nghĩa thống kê ($p < 0,01$, $|d|$ từ $3,91$ tại S1 đến $11,17$ tại S4).
 
 \subsection{Kiểm định Paired Student's t-test và độ lớn hiệu ứng Cohen's d}
 
-Để đánh giá mức độ vượt trội của DQN so với mốc đối chứng Fixed-Time Webster, kiểm định Paired Student's t-test được thực hiện qua việc ghép cặp 5 random seeds:
+Để đánh giá mức độ vượt trội của DQN so với mốc đối chứng Fixed-Time Webster, kiểm định Paired Student's t-test được thực hiện qua việc ghép cặp 5 random seeds độc lập:
 \begin{itemize}
-    \item \textbf{Kịch bản S1 (Low)}: Thời gian chờ giảm 70,9\% ($t = -44,18, p = 1,57 \times 10^{-6}$, Cohen's $d = -33,66$). Độ trễ giảm 61,8\% ($t = -37,40, p = 3,05 \times 10^{-6}$, Cohen's $d = -28,43$).
-    \item \textbf{Kịch bản S2 (Med)}: Thời gian chờ giảm 49,0\% ($t = -113,21, p = 3,65 \times 10^{-8}$, Cohen's $d = -76,81$). Độ trễ giảm 46,0\% ($t = -79,83, p = 1,48 \times 10^{-7}$, Cohen's $d = -33,46$).
-    \item \textbf{Kịch bản S3 (Peak)}: Thời gian chờ giảm 44,1\% ($t = -49,19, p = 1,02 \times 10^{-6}$, Cohen's $d = -26,84$). Phát thải $\text{CO}_2$ giảm 17,0\% ($t = -38,08, p = 2,84 \times 10^{-6}$, Cohen's $d = -22,15$). Độ trễ giảm 42,1\% ($t = -35,40, p = 3,80 \times 10^{-6}$, Cohen's $d = -25,18$).
-    \item \textbf{Kịch bản S4 (Asym)}: Thời gian chờ giảm 49,1\% ($t = -115,09, p = 3,42 \times 10^{-8}$, Cohen's $d = -77,31$). Độ trễ giảm 46,3\% ($t = -80,02, p = 1,46 \times 10^{-7}$, Cohen's $d = -49,35$).
-    \item \textbf{Kịch bản S5 (Burst)}: Thời gian chờ giảm 49,5\% ($t = -36,55, p = 3,34 \times 10^{-6}$, Cohen's $d = -24,82$). Độ trễ giảm 45,8\% ($t = -28,85, p = 8,59 \times 10^{-6}$, Cohen's $d = -17,57$).
+    \item \textbf{Kịch bản S1 (Low)}: Thời gian chờ giảm 54,9\% ($t = -8,55, p = 1,03 \times 10^{-3}$, Cohen's $d = -7,47$). Độ trễ giảm 46,0\% ($t = -7,96, p = 1,35 \times 10^{-3}$, Cohen's $d = -6,89$).
+    \item \textbf{Kịch bản S2 (Med)}: Thời gian chờ giảm 47,2\% ($t = -12,82, p = 2,14 \times 10^{-4}$, Cohen's $d = -9,68$). Độ trễ giảm 43,0\% ($t = -13,63, p = 1,68 \times 10^{-4}$, Cohen's $d = -10,05$).
+    \item \textbf{Kịch bản S3 (Peak)}: Thời gian chờ giảm 39,7\% ($t = -19,41, p = 4,16 \times 10^{-5}$, Cohen's $d = -9,36$). Phát thải $\text{CO}_2$ giảm 17,6\% ($t = -13,80, p = 1,60 \times 10^{-4}$, Cohen's $d = -5,32$). Độ trễ giảm 35,9\% ($t = -24,31, p = 1,70 \times 10^{-5}$, Cohen's $d = -11,02$).
+    \item \textbf{Kịch bản S4 (Asym)}: Thời gian chờ giảm 48,7\% ($t = -37,43, p = 3,04 \times 10^{-6}$, Cohen's $d = -18,65$). Độ trễ giảm 43,2\% ($t = -34,87, p = 4,03 \times 10^{-6}$, Cohen's $d = -22,03$).
+    \item \textbf{Kịch bản S5 (Burst)}: Thời gian chờ giảm 46,8\% ($t = -14,45, p = 1,33 \times 10^{-4}$, Cohen's $d = -10,68$). Độ trễ giảm 40,6\% ($t = -21,22, p = 2,92 \times 10^{-5}$, Cohen's $d = -15,10$).
 \end{itemize}
 
-Theo chuẩn thống kê Cohen, giá trị tuyệt đối $|d| > 0,8$ biểu thị hiệu ứng rất lớn. Toàn bộ các kiểm định so sánh giữa DQN và Fixed-Time đều đạt $|d| > 17$ (riêng tại S2 và S4 đạt $|d| > 76$), chứng minh bước nhảy vọt hiệu năng xuất phát từ bản chất thuật toán thích nghi chứ không phải do biến động phương sai ngẫu nhiên.
+Theo chuẩn thống kê Cohen, giá trị tuyệt đối $|d| > 0,8$ biểu thị hiệu ứng rất lớn. Toàn bộ các kiểm định so sánh giữa DQN và Fixed-Time trên thời gian chờ và độ trễ đều đạt $|d| > 6,8$ (riêng tại S4 đạt $|d| > 18$), chứng minh bước nhảy vọt hiệu năng xuất phát từ bản chất thuật toán thích nghi chứ không phải do biến động phương sai ngẫu nhiên.
 
 \subsection{Cơ chế kỹ thuật giao thông trên nút giao bất đối xứng}
 
@@ -207,54 +207,45 @@ Sự vượt trội của DQN và Max-Pressure trên nút giao bất đối xứ
 
 Phần này phân tích 4 khía cạnh lý thuyết và thực nghiệm trọng tâm làm sáng tỏ bản chất vận hành của các thuật toán trong môi trường giao thông hỗn hợp vi mô.
 
-\subsection{Hiện tượng thiên lệch kẻ sống sót (Survivorship Bias) và vai trò của In-Network Waiting Time}
+\subsection{Telemetry vi mô 1-Hz, thiên lệch kẻ sống sót và vai trò của In-Network Waiting Time}
 
-Trong thực nghiệm mô phỏng giao thông vi mô, chỉ số thời gian chờ truyền thống (\texttt{avg\_waiting\_time\_s}) chỉ được tính toán trên tập các phương tiện đã hoàn thành trọn vẹn lộ trình và rời khỏi mạng lưới (\textit{completed trips}). Cách tiếp cận này dẫn tới hiện tượng thiên lệch kẻ sống sót (\textit{survivorship bias}) khi nút giao vận hành ở trạng thái gần bão hòa hoặc quá tải nghiêm trọng. 
+Trong mô phỏng giao thông vi mô, chỉ số thời gian chờ truyền thống (\texttt{avg\_waiting\_time\_s}) chỉ tính trên các phương tiện đã hoàn thành lộ trình (\textit{completed trips}) hoặc nếu lấy mẫu theo bước nhảy điều khiển dài ($18$s đổi pha so với $5$s giữ pha) sẽ bỏ sót xe thoát nhanh và làm lệch trọng số snapshot. Khi mạng lưới tiến sát ngưỡng bão hòa, các xe kẹt lâu nhất chưa thoát nút tại $t = 1.000$s còn có nguy cơ tạo thiên lệch kẻ sống sót (\textit{survivorship bias}).
 
-Cụ thể, những phương tiện chịu mức độ chậm trễ nghiêm trọng nhất, bị kẹt lại trong các hàng đợi dài trước vạch dừng và chưa thể thoát khỏi nút giao tại thời điểm kết thúc mô phỏng ($t = 1.000$s), sẽ hoàn toàn bị loại khỏi mẫu tính của \texttt{avg\_waiting\_time\_s}. Hệ quả là chỉ số này có thể phản ánh thấp hơn thực tế mức độ trì trệ của các thuật toán kém hiệu quả như Fixed-Time trong kịch bản cao điểm S3 hoặc kịch bản xung kích S5.
-
-Nhằm khắc phục triệt để khiếm khuyết trên, đồ án đưa vào chỉ số độ trễ nội mạng trung bình (\texttt{in\_network\_avg\_wait\_s}), được định nghĩa bằng tổng thời gian chờ tích lũy của toàn bộ các phương tiện đang tồn tại trên mạng lưới chia cho tổng số bước-xe (\textit{vehicle-steps}) được ghi nhận:
+Để khắc phục cả hai nguồn sai số này, vòng lặp \texttt{SumoIntersectionEnv.\_execute\_micro\_step()} thực hiện đo đạc ở tần suất $1$ Hz từng giây: cập nhật \texttt{getAccumulatedWaitingTime} cho mọi phương tiện xuất hiện trong $[0, 1.000\text{s}]$, đồng thời tích lũy tổng thời gian chờ tức thời trên 12 làn vào $\mathcal{L}_{\text{in}}$ chia cho tổng số bước-xe hiện diện để tính độ trễ nội mạng trung bình (\texttt{in\_network\_avg\_wait\_s}):
 \begin{equation}
-    \bar{W}_{\text{in-network}} = \frac{\sum_{t=1}^{T_{\text{sim}}} \sum_{v \in \mathcal{V}_t} \mathbb{I}(u_{v,t} < 0,1)}{\sum_{t=1}^{T_{\text{sim}}} |\mathcal{V}_t|}
+    \bar{W}_{\text{in-network}} = \frac{\sum_{t=1}^{T_{\text{sim}}} \sum_{l \in \mathcal{L}_{\text{in}}} w_{l,t}}{\sum_{t=1}^{T_{\text{sim}}} N_{\text{in},t}}
 \end{equation}
-trong đó $\mathcal{V}_t$ là tập các phương tiện đang có mặt trên mạng tại giây $t$, và $\mathbb{I}(u_{v,t} < 0,1)$ là hàm chỉ thị phương tiện có vận tốc tức thời dưới $0,1$ m/s. 
+trong đó $w_{l,t}$ là tổng thời gian chờ của các phương tiện trên làn vào $l$ và $N_{\text{in},t}$ là tổng số phương tiện trên 12 làn vào tại giây $t$.
 
-Số liệu Bảng \ref{tab:benchmark_summary} phản ánh trực tiếp vai trò của chỉ số này: tại kịch bản cao điểm S3, Fixed-Time có $\bar{W}_{\text{in-network}} = 18,5 \pm 0,1$s trên tổng thể mạng, trong khi DQN duy trì mức chỉ $13,1 \pm 0,2$s (cắt giảm 29,2\%) và Max-Pressure duy trì $13,4 \pm 0,4$s. Sự hội tụ đồng nhất giữa cả hai thước đo (\texttt{avg\_waiting\_time\_s} giảm 44,1\% và \texttt{in\_network\_avg\_wait\_s} giảm 29,0\%) khẳng định tính ưu việt của DQN là bản chất thực sự của việc giải tỏa dứt điểm hàng đợi trên các nhánh tiếp cận, chứ không phải do hệ quả của việc loại trừ các phương tiện bị kẹt lại trong hàng đợi.
+Số liệu Bảng \ref{tab:benchmark_summary} cho thấy sự nhất quán giữa hai thước đo khi thu thập ở tần suất 1 Hz: tại kịch bản cao điểm S3, Fixed-Time ghi nhận $\bar{W}_{\text{in-network}} = 18,3 \pm 0,4$s, trong khi Max-Pressure hạ xuống $11,9 \pm 0,9$s (giảm 35,1\%) và DQN giữ ở mức $12,2 \pm 0,7$s (giảm 32,9\%), đồng thuận với mức giảm thời gian chờ $39,7\%$--$41,3\%$ của \texttt{avg\_waiting\_time\_s}.
 
 \subsection{Đánh đổi thất thoát thời gian chuyển pha của Max-Pressure và tỷ lệ thời gian xanh hữu dụng}
 
-Thuật toán Max-Pressure vận hành dựa trên nguyên lý điều khiển phản hồi phân tán không chu kỳ (\textit{acyclic feedback}): tại mỗi chu kỳ quyết định, bộ điều khiển lựa chọn pha tín hiệu có chênh lệch áp lực hàng đợi giữa các nhánh vào và nhánh ra là lớn nhất \cite{varaiya2013max}. Tuy nhiên, trên mô hình giao thông thực tế có pha đệm an toàn, mỗi lần thay đổi pha đèn bắt buộc phải chèn một pha vàng bảo vệ kéo dài 3 giây ($t_y = 3$s) nhằm giải phóng tâm nút và tránh xung đột va chạm. Trong khoảng thời gian vàng này, các phương tiện không được phép tiếp tục tiến vào nút giao, tạo thành khoảng thời gian thất thoát (\textit{lost time}).
+Thuật toán Max-Pressure vận hành theo nguyên lý phản hồi phân tán không chu kỳ (\textit{acyclic feedback}): tại mỗi bước quyết định, bộ điều khiển chọn pha có áp lực hàng đợi lớn nhất \cite{varaiya2013max}. Tuy nhiên, mỗi lần chuyển pha bắt buộc chèn pha vàng bảo vệ kéo dài 3 giây ($t_y = 3$s) nhằm giải phóng tâm nút giao, tạo thành thời gian thất thoát (\textit{lost time}).
 
-Kết quả đo đạc số lần chuyển pha (\texttt{phase\_switch\_count}) và tỷ lệ thời gian xanh hữu dụng (\texttt{effective\_green\_ratio}, ký hiệu $\eta_g = 1 - \frac{N_{\text{switch}} \times 3}{T_{\text{sim}}}$) phản ánh một đánh đổi trực tiếp:
+Số lần chuyển pha (\texttt{phase\_switch\_count}) và tỷ lệ thời gian xanh hữu dụng (\texttt{effective\_green\_ratio}, ký hiệu $\eta_g = 1 - \frac{N_{\text{switch}} \times 3}{T_{\text{sim}}}$) phản ánh trực tiếp sự đánh đổi này:
 \begin{itemize}
-    \item Fixed-Time tuân thủ chu kỳ tĩnh Webster ($C = 112$s gồm 4 pha xanh và 4 pha vàng), tạo ra chính xác 36 lần chuyển pha trong $1.000$s mô phỏng, bảo toàn tỷ lệ xanh hữu dụng cao nhất đạt $\eta_g = 0,89 \pm 0,00$.
-    \item Đối với các thuật toán thích nghi, việc áp dụng chuẩn QCVN ràng buộc thời gian xanh tối thiểu $t_{\text{min\_green}} = 15$s đã phát huy hiệu quả bảo vệ rõ rệt: tần suất chuyển pha của Max-Pressure và DQN được kiểm soát ổn định ở mức 54–55 lần/1.000s, nâng tỷ lệ thời gian xanh hữu dụng lên $\eta_g \approx 0,83 - 0,84$ (cải thiện vượt bậc so với mức 0,77–0,78 khi cài đặt 5s). Nhờ đó, lượng thời gian vàng thất thoát được giới hạn ở mức 162s - 165s, triệt tiêu hiện tượng dao động pha quá nhanh (\textit{chattering effect}) mà vẫn đảm bảo thời gian chờ toàn nút giảm sâu.
-    \item Tác tử DQN giải quyết hài hòa sự đánh đổi này thông qua quá trình học tăng cường: mạng nơ-ron học được giá trị hàm $Q(s, a)$ tích lũy, nhận diện thời điểm một pha xanh đang ở trạng thái bão hòa xả xe để duy trì thêm thời lượng phù hợp, vừa giải tỏa áp lực vừa tối ưu hóa tỷ lệ xanh hữu dụng.
+    \item Fixed-Time tuân thủ chu kỳ tĩnh Webster ($C = 112$s gồm 4 pha xanh và 4 pha vàng), tạo ra chính xác 36 lần chuyển pha trong $1.000$s mô phỏng, giữ tỷ lệ xanh hữu dụng ở mức $\eta_g = 0,892 \pm 0,000$.
+    \item Khi áp dụng chuẩn QCVN 41:2019/BGTVT với thời gian xanh tối thiểu $t_{\text{min\_green}} = 15$s, các thuật toán thích nghi bị giới hạn trần $N_{\text{switch}}^{\max} = \lfloor 1000 / 18 \rfloor = 55$ lần. Nhờ vậy, tần suất chuyển pha của Max-Pressure, DQN và Q-Learning ổn định trong khoảng 49,2–55 lần/1.000s, giữ $\eta_g \in [0,835; 0,852]$ và triệt tiêu hiện tượng dao động pha quá nhanh (\textit{chattering effect}).
+    \item Chỉ số \texttt{Fairness (s)} đo độ lệch chuẩn thời gian chờ không trọng số giữa 4 hướng Bắc, Nam, Đông, Tây: Fixed-Time chia đều cứng 50/50 nên giữ Fairness thấp ($2,2$--$4,3$s ở S3--S5) nhưng đánh đổi bằng thời gian chờ toàn nút cao ($26,4$--$28,6$s).
 \end{itemize}
 
 \subsection{Đánh đổi giữa tính gọn nhẹ của Q-Learning dạng bảng và năng lực biểu diễn liên tục của DQN}
 
-Bảng số liệu \ref{tab:benchmark_summary} ghi nhận một điểm đáng lưu ý về thuật toán Tabular Q-Learning: nhờ chuẩn hóa trạng thái tương đối theo pha (144 trạng thái Semi-MDP), mặt nạ lượt thăm và tốc độ học suy giảm đều, Q-Learning đã cắt giảm thời gian chờ trung bình từ $35,5\%$ đến $47,8\%$ so với Fixed-Time ($15,8$s ở S1; $15,0$s ở S2; $15,2$s ở S3; $13,5$s ở S4; $18,0$s ở S5), đồng thời kiểm soát số lần chuyển pha ở mức $52$--$54$ lần/1.000s ($\eta_g = 0,84$). Tuy vậy, hiệu năng của Q-Learning vẫn tồn tại khoảng cách nhất định so với DQN ($8,2$s ở S1; $13,8$s ở S3; $14,1$s ở S5) vì ba nguyên nhân kỹ thuật:
+Bảng số liệu \ref{tab:benchmark_summary} cho thấy nhờ chuẩn hóa trạng thái tương đối theo pha (144 trạng thái Semi-MDP), mặt nạ lượt thăm và tốc độ học suy giảm đều, Tabular Q-Learning cắt giảm thời gian chờ trung bình từ $33,6\%$ đến $42,8\%$ so với Fixed-Time ($17,7$s ở S1; $16,9$s ở S2; $17,8$s ở S3; $15,1$s ở S4; $18,1$s ở S5), với số lần chuyển pha $49,2$--$54,6$ lần/1.000s ($\eta_g = 0,836$--$0,852$). Hiệu năng của Q-Learning vẫn chênh lệch so với DQN ($12,0$s ở S1; $14,7$s ở S2; $13,6$s ở S4; $15,2$s ở S5) vì ba nguyên nhân:
 \begin{itemize}
-    \item Không gian trạng thái 144 ô chỉ rời rạc hóa áp lực pha hiện hành và khoảng cách áp lực $\Delta q$ thành 3 mức thô. Khi chênh lệch hàng đợi vượt ngưỡng $1,75$ PCU, tác tử không phân biệt được mức độ chênh lệch cụ thể giữa các hướng còn lại như vector liên tục 30 chiều của DQN.
-    \item Khi pha hiện hành chưa đạt ngưỡng bão hòa cao (kịch bản S2 với độ trễ nội mạng $21,3 \pm 5,2$s và S5 với thời gian chờ $18,0 \pm 1,7$s), việc gộp các pha đối lập vào một đại lượng $p_{\max}$ duy nhất làm giảm khả năng dự báo sớm sóng phương tiện chuẩn bị tới vạch dừng.
-    \item Ngược lại, trong điều kiện dòng bất đối xứng ổn định S4, cấu trúc 144 trạng thái lại phát huy lợi thế hội tụ nhanh, giúp Q-Learning đạt thời gian chờ $13,5 \pm 0,1$s ($CV\% < 1\%$) và phát thải $\text{CO}_2$ thấp nhất bảng ở mức $50,7 \pm 0,2$ kg. Khoảng cách chênh lệch ở các kịch bản biến thiên mạnh khẳng định giá trị thực tiễn của bộ xấp xỉ hàm nơ-ron trong DQN.
+    \item Không gian trạng thái 144 ô rời rạc hóa áp lực pha hiện hành và khoảng cách áp lực $\Delta q$ thành 3 mức thô, tạo sai số lượng tử hóa khi chênh lệch hàng đợi biến thiên liên tục trong từng kịch bản.
+    \item Ở kịch bản tải nhẹ S1 và xung kích S5 (độ trễ nội mạng $19,5 \pm 6,1$s và $15,7 \pm 1,8$s), việc gộp các pha đối lập vào một giá trị $p_{\max}$ duy nhất làm giảm độ nhạy với dòng xe biến động theo từng hạt giống.
+    \item Ngược lại, Q-Learning giữ lợi thế kích thước bảng nhỏ ($144 \times 4$ tham số) và hội tụ ổn định, còn mạng nơ-ron liên tục 30 chiều của DQN duy trì độ trễ thấp hơn dưới biến động dòng xe đa hạt giống.
 \end{itemize}
 
-\subsection{Bản chất của chỉ số thông lượng và giải quyết triệt để sai số đo đạc vi mô}
+\subsection{Lưu lượng thực tế trong cửa sổ 1,000s và thử nghiệm đa hạt giống ngẫu nhiên}
 
-Trong các nghiên cứu quy hoạch giao thông vĩ mô, thông lượng thường được hiểu là số lượng xe hoàn thành toàn bộ lộ trình qua nút giao trên một đơn vị thời gian:
+Trong mô phỏng vi mô với cửa sổ $T_{\text{sim}} = 1.000$s ($\approx 16,6$ phút), thông lượng được tính theo số phương tiện hoàn thành lộ trình qua nút giao:
 \begin{equation}
     \text{Throughput (xe/giờ)} = \frac{N_{\text{completed}}}{T_{\text{sim}}} \times 3.600 = \frac{N_{\text{completed}}}{1.000} \times 3.600
 \end{equation}
 
-Khi áp dụng cơ chế tích lũy vi mô TraCI chính xác từng bước 1 giây thông qua hàm \texttt{getArrivedNumber()}, số liệu thực nghiệm chứng minh cả 4 thuật toán đều đạt tỷ lệ hoàn thành hành trình từ 94\% đến 99\% so với tổng lưu lượng phương tiện nạp vào mạng lưới (kịch bản S1 đạt $>98,7\%$, S2 đạt $>94,6\%$, S3 đạt $>99\%$).
-
-Đặc biệt, kết quả này đã giải mã và loại bỏ hoàn toàn nghịch lý giả tưởng trước đây (khi Fixed-Time từng ghi nhận thông lượng cao hơn DQN):
-\begin{enumerate}
-    \item \textbf{Nguyên nhân sai số đo đạc vi mô trước đây}: Trong các triển khai TraCI truyền thống, hàm \texttt{traci.simulation.getArrivedNumber()} chỉ ghi nhận số xe cán đích ở duy nhất 1 bước vi mô vừa trôi qua rồi tự động đặt lại về 0. Khi gọi hàm này bên ngoài các bước mô phỏng đa giây ($18$s đổi pha hoặc $5$s giữ pha), hệ thống đã đánh rơi từ 80\% đến 94,4\% số xe cán đích thực tế.
-    \item \textbf{Cơ chế tạo ra nghịch lý Fixed-Time ảo}: Fixed-Time chỉ chuyển pha 36 lần trong 1.000s, dành phần lớn thời gian ở bước giữ pha 5s (tỷ lệ rơi rụng 80\%). Trong khi đó, các thuật toán thích nghi DQN và Max-Pressure liên tục đảo pha linh hoạt (54--55 lần, mỗi lần 18s gồm 3s vàng và 15s xanh tối thiểu theo QCVN), chịu tỷ lệ rơi rụng dữ liệu lên tới 94,4\%. Hệ quả là thông lượng ghi nhận của DQN bị bóp méo giảm nặng nề hơn so với Fixed-Time.
-    \item \textbf{Bản chất thực nghiệm khi tích lũy từng giây vi mô}: Khi toàn bộ phương tiện cán đích được ghi nhận đầy đủ sau từng giây mô phỏng, cả Fixed-Time, Max-Pressure và DQN đều xả thành công trọn vẹn lưu lượng nạp (ví dụ ở kịch bản S2: Fixed-Time đạt $1.311,8 \pm 2,0$ xe/h, Max-Pressure đạt $1.307,5 \pm 10,9$ xe/h, và DQN đạt cao nhất $1.319,0 \pm 3,2$ xe/h). Tuy nhiên, DQN và Max-Pressure vượt trội tuyệt đối về chất lượng dòng chảy khi cắt giảm thời gian chờ từ 41\% đến 71\% và xóa bỏ hoàn toàn hiện tượng ùn tắc tích tụ.
-\end{enumerate}
+Thay vì lặp lại một tệp lộ trình cố định cho cả 5 hạt giống (gây phương sai 0 giả tạo cho Fixed-Time), mỗi seed ($42, 101, 202, 303, 404$) được cấp phát một luồng phương tiện Poisson độc lập theo đúng tỷ lệ kịch bản. Khi thu thập từng giây vi mô qua TraCI \texttt{getArrivedIDList()}, cả 4 thuật toán đều đạt tỷ lệ hoàn thành hành trình từ $94,5\%$ đến $100,0\%$ tổng lượng xe nạp thực tế trên cả 100 lượt chạy với $0$ va chạm và $0$ dịch chuyển tức thời (\textit{teleport}), xác nhận biến thiên thông lượng giữa các thuật toán là không đáng kể ($p = 0,684\text{--}0,997$ trong ANOVA) trong khi thuật toán thích nghi giảm sâu thời gian chờ và độ trễ nút giao.
 
 \end{document}

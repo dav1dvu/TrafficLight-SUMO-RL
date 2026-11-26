@@ -39,11 +39,11 @@ ALGO_MARKERS = {
 }
 
 SCENARIO_LABELS = {
-    "low": "S1: Low Flow\n(565 veh/h)",
-    "medium": "S2: Medium Flow\n(1,394 veh/h)",
-    "peak": "S3: Peak Congested\n(2,450 veh/h)",
-    "asym": "S4: Asymmetric\n(80% N-S)",
-    "burst": "S5: Wave Burst\n(3,000 veh/h)",
+    "low": "S1: Low Flow\n(~600 veh/h)",
+    "medium": "S2: Medium Flow\n(~1,400 veh/h)",
+    "peak": "S3: Peak Congested\n(~2,400 veh/h)",
+    "asym": "S4: Asymmetric\n(80% N-S, 2,000 veh/h)",
+    "burst": "S5: Wave Burst\n(800->3,000 veh/h)",
 }
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -331,7 +331,7 @@ def plot_figure_4_throughput_co2_tradeoff(summary_df: pd.DataFrame):
 # Figure 5: Reinforcement Learning Convergence Curves
 # -----------------------------------------------------------------------------
 def plot_figure_5_learning_curves(training_log_df: pd.DataFrame):
-    """Generate Figure 5: 2x2 RL training curves separating Q-Learning (180 ep) and DQN (40 ep)."""
+    """Generate Figure 5: 2x2 RL training curves separating Q-Learning (120 ep) and DQN (40 ep)."""
     fig, axes = plt.subplots(2, 2, figsize=(14, 7.5))
 
     configs = [

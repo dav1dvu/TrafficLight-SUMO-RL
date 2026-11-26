@@ -28,7 +28,7 @@ import logging
 import os
 import sys
 import time
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 # Ensure project root is in sys.path
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -43,6 +43,7 @@ from controllers.fixed_time import FixedTimeController
 from controllers.max_pressure import MaxPressureController
 from controllers.q_learning import QLearningController
 from controllers.dqn import DQNController
+from scenarios.generate_scenarios import count_scenario_demand, ensure_scenario_route_file
 
 # Setup logging
 logging.basicConfig(
@@ -103,8 +104,11 @@ def run_single_simulation(
     record_step_dynamics: bool = False,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     """Execute a single simulation run and compute 6 core metric groups."""
+    route_file = ensure_scenario_route_file(scenario, seed)
+    demand_veh, demand_veh_h = count_scenario_demand(route_file, sim_max_time=sim_max_time)
+
     env = SumoIntersectionEnv(
-        route_file=f"scenarios/scenario_{scenario}.rou.xml",
+        route_file=route_file,
         sim_max_time=sim_max_time,
         delta_time=5,
         yellow_time=3,
@@ -129,13 +133,13 @@ def run_single_simulation(
     total_fuel_moto_ml = 0.0
     total_fuel_car_ml = 0.0
 
-    # In-network telemetry trackers
+    # In-network telemetry trackers (accumulated at every 1-second micro-step)
     cum_waiting_time = 0.0
     total_vehicle_steps = 0
     phase_switch_count = 0
     prev_action: Optional[int] = None
 
-    # Vehicle-level trip metrics: vid -> {depart, last_seen, accum_wait, direction}
+    # Vehicle-level trip metrics (captured every 1s inside SumoIntersectionEnv)
     vehicle_records: Dict[str, Dict[str, Any]] = {}
 
     # Dynamics for Figure 3 and 7
@@ -163,11 +167,14 @@ def run_single_simulation(
             queues_veh.append(q_veh)
             queues_pcu.append(q_pcu)
 
-            # In-network telemetry accumulation
-            step_wait = float(info.get("total_waiting_time", 0.0))
-            step_vehs = int(info.get("active_motorcycles", 0) + info.get("active_cars", 0))
-            cum_waiting_time += step_wait
-            total_vehicle_steps += step_vehs
+            # In-network telemetry accumulation directly from 1-second micro-step aggregates
+            cum_waiting_time += float(info.get("step_cum_waiting_time", info.get("total_waiting_time", 0.0)))
+            total_vehicle_steps += int(
+                info.get(
+                    "step_incoming_vehicle_steps",
+                    int(info.get("active_motorcycles", 0) + info.get("active_cars", 0)),
+                )
+            )
 
             # Accumulate emissions over step duration directly from micro-step environment telemetry
             step_co2 = float(info.get("step_co2_mg", info.get("co2_emission_mg", 0.0)))
@@ -183,44 +190,6 @@ def run_single_simulation(
             total_fuel_ml += step_fuel
             total_fuel_moto_ml += step_fuel_moto
             total_fuel_car_ml += step_fuel_car
-
-            # Active vehicle tracking for individual delays and directional fairness
-            conn = env.traci_conn
-            if conn is not None:
-                active_vids = conn.vehicle.getIDList()
-                for vid in active_vids:
-                    if vid not in vehicle_records:
-                        try:
-                            dep = float(conn.vehicle.getDeparture(vid))
-                        except Exception:
-                            dep = sim_time
-
-                        # Determine origin direction (N, S, E, W) from vehicle ID or route/road
-                        direction = "UNKNOWN"
-                        parts = vid.split("_")
-                        if len(parts) >= 2 and parts[1] in ("N", "S", "E", "W"):
-                            direction = parts[1]
-                        else:
-                            try:
-                                road = conn.vehicle.getRoadID(vid)
-                                for d, edge in [("N", "N2J0"), ("S", "S2J0"), ("E", "E2J0"), ("W", "W2J0")]:
-                                    if edge in road:
-                                        direction = d
-                                        break
-                            except Exception:
-                                pass
-
-                        vehicle_records[vid] = {
-                            "depart": dep,
-                            "accum_wait": 0.0,
-                            "last_seen": sim_time,
-                            "direction": direction,
-                        }
-                    try:
-                        vehicle_records[vid]["accum_wait"] = float(conn.vehicle.getAccumulatedWaitingTime(vid))
-                        vehicle_records[vid]["last_seen"] = sim_time
-                    except Exception:
-                        pass
 
             if record_step_dynamics:
                 dynamics_records.append({
@@ -241,12 +210,15 @@ def run_single_simulation(
 
             obs = next_obs
 
+        vehicle_records = env.get_vehicle_records()
+
     finally:
         env.close()
 
     # Calculate final derived metrics
     completed_trips = int(info.get("throughput", 0))
     throughput_veh_h = (float(completed_trips) / float(sim_max_time)) * 3600.0
+    completion_rate_pct = (float(completed_trips) / float(max(demand_veh, 1))) * 100.0
 
     # Vehicle-level waiting times and delays
     all_waits: List[float] = [rec["accum_wait"] for rec in vehicle_records.values()]
@@ -313,6 +285,8 @@ def run_single_simulation(
         "phase_switch_count": int(phase_switch_count),
         "effective_green_ratio": round(effective_green_ratio, 4),
         "completed_trips": completed_trips,
+        "demand_veh_h": round(demand_veh_h, 2),
+        "completion_rate_pct": round(completion_rate_pct, 2),
         "collisions": int(info.get("collisions", 0)),
         "teleports": int(info.get("teleports", 0)),
     }
@@ -367,6 +341,8 @@ def run_benchmark_matrix(
         "phase_switch_count",
         "effective_green_ratio",
         "completed_trips",
+        "demand_veh_h",
+        "completion_rate_pct",
         "collisions",
         "teleports",
     ]
@@ -455,9 +431,10 @@ def run_benchmark_matrix(
         for m in metric_cols:
             mean_val = group[m].mean()
             std_val = group[m].std()
-            row[f"{m}_mean"] = round(float(mean_val), 2)
-            row[f"{m}_std"] = round(float(std_val), 2)
-            row[f"{m}_display"] = f"{mean_val:.2f} ± {std_val:.2f}"
+            prec = 4 if m == "effective_green_ratio" else 2
+            row[f"{m}_mean"] = round(float(mean_val), prec)
+            row[f"{m}_std"] = round(float(std_val), prec)
+            row[f"{m}_display"] = f"{mean_val:.{prec}f} ± {std_val:.{prec}f}"
         summary_rows.append(row)
 
     summary_df = pd.DataFrame(summary_rows)

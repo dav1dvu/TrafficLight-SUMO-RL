@@ -17,10 +17,10 @@
     \end{itemize}
     \item \textbf{Thực nghiệm quy mô lớn và kiểm định khoa học}: Ma trận thực nghiệm gồm 100 lượt mô phỏng độc lập qua 5 kịch bản lưu lượng và 5 hạt giống ngẫu nhiên đã được thực hiện. Kết quả định lượng khẳng định tính vượt trội của các giải thuật thích nghi so với hệ thống chu kỳ cố định:
     \begin{itemize}
-        \item Trong kịch bản cao điểm (S3), DQN giúp giảm 44,1\% thời gian chờ trung bình (từ 24,6s xuống 13,8s), giảm 42,1\% độ trễ hành trình (từ 30,9s xuống 17,9s), duy trì thông lượng xả 2.466,7 xe/giờ và cắt giảm 17,0\% lượng phát thải $\text{CO}_2$ (từ 78,0 kg xuống 64,8 kg).
-        \item Thuật toán Semi-MDP Q-Learning rút ngắn thời gian chờ 35,5\%--47,8\% trên cả 5 kịch bản (đạt 13,5s ở S4 và 15,2s ở S3), trong khi Max-Pressure đạt 14,5s ở S3 (-41,1\%) và khống chế hàng đợi cực đại ở mức 25 xe (so với 41 xe của Fixed-Time) mà không cần huấn luyện.
-        \item Trong kịch bản bất đối xứng (S4), DQN hạ thời gian chờ toàn nút từ 25,9s xuống 13,2s (-49,1\%) đồng thời kiểm soát độ lệch chuẩn giữa các nhánh ở mức 9,8s (thấp hơn 12,2s của Max-Pressure).
-        \item Kiểm định ANOVA ($F \in [153,80;\; 1.170,20]$ đối với thời gian chờ, 42/45 phép kiểm định đạt $p < 0,001$) và Paired Student's t-test ($p < 10^{-5}, |d| > 24,8$ cho DQN và $p < 0,001, |d| > 8,0$ cho Q-Learning) khẳng định các kết quả đạt được có ý nghĩa thống kê ở mức độ tin cậy cao.
+        \item Trong kịch bản cao điểm (S3), Max-Pressure và DQN giảm $41,3\%$ và $39,7\%$ thời gian chờ trung bình (từ $27,9$s xuống $16,4$s và $16,8$s), giảm $37,5\%$ và $35,9\%$ độ trễ hành trình (từ $38,1$s xuống $23,9$s và $24,4$s), đồng thời cắt giảm $18,3\%$ và $17,6\%$ phát thải $\text{CO}_2$ (từ $77,6$ kg xuống $63,4$ kg và $63,9$ kg).
+        \item Thuật toán Semi-MDP Q-Learning rút ngắn thời gian chờ $33,6\%$–$42,8\%$ trên cả 5 kịch bản (đạt $15,1$s ở S4 và $17,8$s ở S3), trong khi DQN dẫn đầu toàn bộ các chỉ số ở S2 ($14,7$s, giảm $47,2\%$) và Max-Pressure khống chế hàng đợi cực đại ở mức $25$ xe ở S3 (so với $38$ xe của Fixed-Time).
+        \item Trong kịch bản bất đối xứng (S4), DQN hạ thời gian chờ toàn nút từ $26,4$s xuống $13,6$s ($-48,7\%$) đồng thời giữ độ trễ nội mạng thấp nhất ($11,1$s) và độ lệch chuẩn giữa các nhánh ở mức $9,3$s (thấp hơn $11,8$s của Max-Pressure).
+        \item Kiểm định ANOVA ($F \in [56,09;\; 233,66]$ đối với thời gian chờ, 34/45 phép kiểm định đạt $p < 0,001$) và Paired Student's t-test ($p < 0,005, |d| > 7,4$ cho DQN và $p < 0,01, |d| > 3,9$ cho Q-Learning) khẳng định các kết quả đạt được có ý nghĩa thống kê ở mức độ tin cậy cao.
     \end{itemize}
 \end{enumerate}
 

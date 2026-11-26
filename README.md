@@ -4,7 +4,7 @@
 [![SUMO](https://img.shields.io/badge/SUMO-1.21.0+-green.svg)](https://eclipse.dev/sumo/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 [![Gymnasium](https://img.shields.io/badge/Gymnasium-v0.29+-darkblue.svg)](https://gymnasium.farama.org/)
-[![Tests](https://img.shields.io/badge/Tests-31%20Passed%20(100%25)-brightgreen.svg)](file:///C:/DATA/01_Projects/da2/turn-1/tests)
+[![Tests](https://img.shields.io/badge/Tests-33%20Passed%20(100%25)-brightgreen.svg)](file:///C:/DATA/01_Projects/da2/turn-1/tests)
 [![Reproducibility](https://img.shields.io/badge/Reproducibility-Audited%20%26%20Verified-success.svg)](file:///C:/DATA/01_Projects/da2/turn-1/scripts/verify_reproducibility.py)
 
 ---
@@ -31,10 +31,10 @@
    - **Mô hình Sublane SL2015**: Thiết lập `--lateral-resolution 0.8` trong SUMO hình thành **16 sublanes ảo trên trục Bắc - Nam** và **8 sublanes ảo trên trục Đông - Tây**, mô phỏng chính xác hiện tượng xe máy len lỏi, di chuyển song song và thoát nút linh hoạt.
    - **Cấu hình tín hiệu 16 Signal Links & 8 trạng thái pha**: Gồm **4 pha xanh độc lập** (Pha 0: Bắc-Nam đi thẳng; Pha 2: Bắc-Nam rẽ trái; Pha 4: Đông-Tây đi thẳng; Pha 6: Đông-Tây rẽ trái) xen kẽ cùng **4 pha vàng 3s bảo vệ** (Pha 1, 3, 5, 7), chu kỳ đèn Webster tối ưu $C = 112\text{s}$ cấp quyền ưu tiên phân bổ thời gian xanh cho trục chính.
    - **Đặc thù dòng giao thông hỗn hợp (Mixed Traffic)**: **70% xe máy** (`latAlignment="arbitrary"`, quy đổi $0.25\text{ PCU}$) len lỏi tự do kết hợp **30% ô tô** (`latAlignment="center"`, quy đổi $1.0\text{ PCU}$).
-2. **Xây dựng 5 kịch bản lưu lượng phức tạp**: Từ thấp (S1: Low Flow - 565 veh/h), trung bình (S2: Medium Flow - 1,394 veh/h), cao điểm (S3: Peak Congested - 2,450 veh/h), bất đối xứng (S4: Asymmetric - 80% Bắc-Nam) đến sóng xung kích đột biến (S5: Wave Burst - 3,000 veh/h).
+2. **Xây dựng 5 kịch bản lưu lượng phức tạp với mô phỏng đa hạt giống độc lập**: Từ thấp (S1: Low Flow - ~600 veh/h), trung bình (S2: Medium Flow - ~1,400 veh/h), cao điểm (S3: Peak Congested - ~2,400 veh/h), bất đối xứng (S4: Asymmetric - 80% Bắc-Nam, 2,000 veh/h) đến sóng xung kích đột biến (S5: Wave Burst - nền 800 veh/h với các đợt xung kích 3,000 veh/h), trong đó mỗi random seed (`42, 101, 202, 303, 404`) sử dụng một luồng phương tiện Poisson riêng biệt.
 3. **Hiện thực và kiểm thử đối chứng 4 thuật toán điều khiển**:
    - **Fixed-Time Control**: Chu kỳ cố định tối ưu hóa theo phương pháp Webster ($C = 112\text{s}$), phân bổ tỷ lệ thời gian xanh cố định ưu tiên trục Bắc - Nam.
-   - **Max-Pressure Control**: Điều khiển thích nghi phản hồi dựa trên chênh lệch áp lực 16 signal links, tích hợp **trọng số quy đổi tương đương xe con (PCU: Xe máy = 0.25 PCU, Ô tô = 1.0 PCU)** và ràng buộc thời gian xanh tối thiểu (min green $10\text{s}$).
+   - **Max-Pressure Control**: Điều khiển thích nghi phản hồi dựa trên chênh lệch áp lực 16 signal links, tích hợp **trọng số quy đổi tương đương xe con (PCU: Xe máy = 0.25 PCU, Ô tô = 1.0 PCU)** và ràng buộc thời gian xanh tối thiểu (min green $15\text{s}$ theo chuẩn QCVN).
    - **Tabular Q-Learning**: Học tăng cường dạng bảng với không gian 144 trạng thái đồng trục theo pha (Semi-MDP), kết hợp mặt nạ lượt thăm (`visit_counts`), chiết khấu biến thiên theo thời lượng bước (`5s` giữ pha / `18s` đổi pha) và tốc độ học suy giảm $\alpha_{\text{eff}}$.
    - **Deep Q-Network (DQN)**: Học tăng cường sâu đa tầng (Multi-Layer Perceptron), vector quan sát 30 chiều (mật độ, hàng đợi, pha đèn), 4 hành động rời rạc, tích hợp bộ đệm kinh nghiệm (Experience Replay Buffer), mạng đích (Target Network) và hàm mất mát Huber Loss chống phân kỳ gradient.
 4. **Đo đạc 6 nhóm chỉ số định lượng toàn diện** qua ma trận $4 \times 5 \times 5 = 100$ lượt mô phỏng độc lập: Thời gian chờ trung bình, độ trễ hành trình, độ dài hàng đợi (xe & PCU), thông lượng nút giao, lượng phát thải $\text{CO}_2$ / nhiên liệu tiêu thụ (HBEFA), và chỉ số công bằng giữa các hướng (Fairness Index).
@@ -161,7 +161,7 @@ biber DoAn
 pdflatex -interaction=nonstopmode DoAn.tex
 cd ..
 ```
-*Biên dịch tài liệu hoàn chỉnh thành [latex/DoAn.pdf](file:///C:/DATA/01_Projects/da2/turn-1/latex/DoAn.pdf) (58 trang, 2.14 MB, 17 tài liệu tham khảo IEEE).*
+*Biên dịch tài liệu hoàn chỉnh thành [latex/DoAn.pdf](file:///C:/DATA/01_Projects/da2/turn-1/latex/DoAn.pdf) (58 trang, 2.13 MB, 17 tài liệu tham khảo IEEE).*
 
 ---
 
@@ -233,26 +233,26 @@ Dưới đây là kết quả đo đạc trung bình ($\pm$ độ lệch chuẩn
 
 | Kịch Bản† | Thuật Toán | Waiting Time (s) | In-Net Wait (s) | Trip Delay (s) | Mean Queue (veh) | Peak Queue | Throughput (veh/h)‡ | Total CO2 (kg) | Fairness (s) | Switches | Eff Green |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **S1: Low Flow**<br>*(~565 xe/h)* | Fixed-Time | 28.1 ± 0.3 | 21.2 ± 0.2 | 35.5 ± 0.4 | 4.3 ± 0.1 | 12 | 557.3 ± 1.6 | 18.4 ± 0.1 | 5.3 ± 0.4 | **36 ± 0** | **0.89 ± 0.00** |
-| | Max-Pressure | 8.6 ± 0.6 | **9.3 ± 0.7** | **11.9 ± 0.6** | 1.9 ± 0.1 | **6** | 558.0 ± 2.5 | 12.8 ± 0.2 | 6.2 ± 0.9 | 54 ± 0 | 0.84 ± 0.00 |
-| | Q-Learning | 15.8 ± 0.9 | 15.4 ± 0.4 | 20.4 ± 1.0 | 3.2 ± 0.1 | 7 | 551.5 ± 1.6 | 14.8 ± 0.4 | 4.2 ± 0.4 | 53 ± 0 | 0.84 ± 0.00 |
-| | **DQN** | **8.2 ± 0.8** | 9.7 ± 0.6 | 13.6 ± 1.0 | **1.9 ± 0.1** | 6 | **558.7 ± 1.6** | **12.5 ± 0.4** | **2.2 ± 1.6** | 53 ± 0 | 0.84 ± 0.00 |
-| **S2: Balanced Med**<br>*(~1,394 xe/h)* | Fixed-Time | 24.9 ± 0.1 | 18.4 ± 0.0 | 30.6 ± 0.2 | 9.5 ± 0.0 | 27 | 1311.8 ± 2.0 | 41.2 ± 0.1 | **3.2 ± 0.1** | **36 ± 0** | **0.89 ± 0.00** |
-| | Max-Pressure | **12.1 ± 0.5** | 12.7 ± 0.6 | 16.8 ± 1.0 | **6.1 ± 0.2** | **14** | 1307.5 ± 10.9 | **31.9 ± 0.6** | 5.5 ± 0.6 | 55 ± 0 | 0.83 ± 0.00 |
-| | Q-Learning | 15.0 ± 1.3 | 21.3 ± 5.2 | 23.6 ± 4.0 | 7.2 ± 0.3 | 18 | **1324.1 ± 16.4** | 33.9 ± 0.9 | 7.7 ± 1.4 | 52 ± 2 | 0.84 ± 0.00 |
-| | **DQN** | 12.7 ± 0.2 | **12.3 ± 0.3** | **16.5 ± 0.6** | 6.4 ± 0.1 | 16 | 1319.0 ± 3.2 | 33.3 ± 0.2 | 4.3 ± 0.6 | 55 ± 0 | 0.83 ± 0.00 |
-| **S3: Congested Peak**<br>*(~2,450 xe/h)* | Fixed-Time | 24.6 ± 0.3 | 18.5 ± 0.1 | 30.9 ± 0.4 | 16.8 ± 0.2 | 41 | 2465.3 ± 1.6 | 78.0 ± 0.4 | **2.2 ± 0.1** | **36 ± 0** | **0.89 ± 0.00** |
-| | Max-Pressure | 14.5 ± 0.2 | 13.4 ± 0.4 | 18.8 ± 0.3 | 13.1 ± 0.2 | **25** | 2463.8 ± 17.8 | 65.3 ± 0.8 | 6.3 ± 0.6 | 55 ± 0 | 0.83 ± 0.00 |
-| | Q-Learning | 15.2 ± 0.7 | 17.2 ± 1.0 | 22.3 ± 1.1 | 13.5 ± 0.4 | 28 | 2462.4 ± 41.9 | 66.0 ± 0.7 | 5.8 ± 0.4 | 54 ± 0 | 0.84 ± 0.00 |
-| | **DQN** | **13.8 ± 0.5** | **13.1 ± 0.2** | **17.9 ± 0.6** | **12.3 ± 0.4** | 25 | **2466.7 ± 3.0** | **64.8 ± 0.8** | 5.5 ± 0.2 | 55 ± 0 | 0.83 ± 0.00 |
-| **S4: Asymmetric**<br>*(80% Trục Bắc-Nam)* | Fixed-Time | 25.9 ± 0.1 | 18.6 ± 0.1 | 32.6 ± 0.1 | 14.4 ± 0.1 | 43 | 1976.4 ± 2.5 | 65.2 ± 0.1 | **2.9 ± 0.2** | **36 ± 0** | **0.89 ± 0.00** |
-| | Max-Pressure | 13.5 ± 0.8 | 15.4 ± 1.3 | 19.4 ± 1.3 | 9.9 ± 0.4 | **20** | 1992.2 ± 17.0 | 51.0 ± 0.8 | 12.2 ± 0.9 | 55 ± 0 | 0.83 ± 0.00 |
-| | Q-Learning | 13.5 ± 0.1 | 16.0 ± 0.3 | 19.9 ± 0.2 | 10.4 ± 0.1 | 20 | 1986.5 ± 1.6 | **50.7 ± 0.2** | 11.3 ± 0.4 | 54 ± 0 | 0.84 ± 0.00 |
-| | **DQN** | **13.2 ± 0.2** | **13.4 ± 0.1** | **17.5 ± 0.4** | **9.8 ± 0.2** | 22 | **2008.8 ± 8.1** | 51.6 ± 0.6 | 9.8 ± 0.7 | 55 ± 0 | 0.83 ± 0.00 |
-| **S5: Wave Burst**<br>*(Xung kích 3,000 xe/h)* | Fixed-Time | 27.8 ± 0.2 | 19.4 ± 0.1 | 33.0 ± 0.1 | 10.7 ± 0.1 | 34 | 1360.8 ± 0.0 | 46.0 ± 0.3 | 3.2 ± 0.4 | **36 ± 0** | **0.89 ± 0.00** |
-| | Max-Pressure | 14.6 ± 1.3 | 13.1 ± 0.8 | 19.9 ± 2.2 | 6.8 ± 0.4 | 23 | **1380.2 ± 3.2** | 36.5 ± 0.6 | 4.5 ± 1.6 | 55 ± 0 | 0.83 ± 0.00 |
-| | Q-Learning | 18.0 ± 1.7 | 16.9 ± 2.1 | 23.8 ± 2.3 | 8.4 ± 0.5 | 27 | 1372.3 ± 6.4 | 39.0 ± 0.9 | 5.3 ± 0.9 | 52 ± 2 | 0.84 ± 0.01 |
-| | **DQN** | **14.1 ± 0.8** | **12.7 ± 1.5** | **17.9 ± 1.2** | **6.7 ± 0.3** | **22** | 1377.4 ± 2.0 | **36.4 ± 0.6** | **2.5 ± 0.8** | 55 ± 0 | 0.84 ± 0.00 |
+| **S1: Low Flow**<br>*(~600 veh/h)* | Fixed-Time | 26.6 ± 1.8 | 18.9 ± 0.8 | 36.9 ± 2.2 | 4.1 ± 0.2 | 12 | 566.6 ± 12.1 | 18.0 ± 0.4 | 3.7 ± 1.0 | **36 ± 0** | **0.892 ± 0.000** |
+| | Max-Pressure | 12.0 ± 1.5 | **10.6 ± 2.6** | **19.7 ± 1.8** | 2.3 ± 0.3 | **6** | 573.8 ± 13.8 | **13.7 ± 0.7** | 6.7 ± 0.6 | 54.4 ± 0.6 | 0.837 ± 0.002 |
+| | Q-Learning | 17.7 ± 2.7 | 19.5 ± 6.1 | 26.2 ± 3.7 | 3.4 ± 0.5 | 8 | 568.8 ± 16.7 | 15.3 ± 0.7 | 7.0 ± 3.5 | 49.2 ± 3.6 | 0.852 ± 0.011 |
+| | **DQN** | **12.0 ± 2.1** | 11.7 ± 2.9 | 19.9 ± 2.7 | **2.3 ± 0.4** | 7 | **576.7 ± 14.9** | 13.8 ± 0.8 | **1.9 ± 1.1** | 53.6 ± 1.1 | 0.839 ± 0.003 |
+| **S2: Medium Flow**<br>*(~1,400 veh/h)* | Fixed-Time | 27.7 ± 1.2 | 19.1 ± 0.8 | 38.6 ± 2.0 | 10.1 ± 0.7 | 24 | 1329.1 ± 48.3 | 43.3 ± 2.0 | 3.7 ± 1.7 | **36 ± 0** | **0.892 ± 0.000** |
+| | Max-Pressure | 15.7 ± 1.5 | 12.6 ± 1.4 | 23.6 ± 1.4 | 7.1 ± 0.7 | 16 | 1337.0 ± 55.8 | 35.0 ± 2.5 | 5.0 ± 1.3 | 55 ± 0 | 0.835 ± 0.000 |
+| | Q-Learning | 16.9 ± 1.1 | 16.3 ± 3.0 | 25.3 ± 1.4 | 7.9 ± 0.7 | 18 | 1338.5 ± 60.0 | 35.8 ± 2.3 | 6.6 ± 1.4 | 51.6 ± 2.2 | 0.845 ± 0.007 |
+| | **DQN** | **14.7 ± 1.5** | **11.7 ± 0.7** | **22.0 ± 1.2** | **6.7 ± 0.5** | **15** | **1339.2 ± 48.4** | **34.3 ± 1.5** | **3.5 ± 0.8** | 55 ± 0 | 0.835 ± 0.000 |
+| **S3: Peak Congested**<br>*(~2,400 veh/h)* | Fixed-Time | 27.9 ± 1.5 | 18.3 ± 0.4 | 38.1 ± 1.5 | 17.4 ± 0.8 | 38 | 2320.6 ± 122.9 | 77.6 ± 2.8 | **3.4 ± 1.7** | **36 ± 0** | **0.892 ± 0.000** |
+| | **Max-Pressure** | **16.4 ± 0.7** | **11.9 ± 0.9** | **23.9 ± 0.9** | **12.7 ± 0.6** | **25** | 2334.2 ± 121.0 | **63.4 ± 2.5** | 5.7 ± 1.6 | 55 ± 0 | 0.835 ± 0.000 |
+| | Q-Learning | 17.8 ± 1.0 | 14.8 ± 0.9 | 25.5 ± 1.2 | 13.9 ± 1.0 | 29 | 2329.2 ± 114.6 | 64.9 ± 3.3 | 5.6 ± 0.7 | 54.2 ± 0.5 | 0.837 ± 0.001 |
+| | DQN | 16.8 ± 0.7 | 12.2 ± 0.7 | 24.4 ± 1.0 | 12.8 ± 0.3 | 27 | **2335.0 ± 111.9** | 63.9 ± 2.3 | 5.5 ± 0.5 | 55 ± 0 | 0.835 ± 0.000 |
+| **S4: Asymmetric**<br>*(80% N-S, 2,000 veh/h)* | Fixed-Time | 26.4 ± 0.5 | 18.0 ± 0.3 | 36.7 ± 0.8 | 13.4 ± 0.6 | 38 | 1931.0 ± 30.3 | 62.2 ± 1.7 | **2.2 ± 1.1** | **36 ± 0** | **0.892 ± 0.000** |
+| | **Max-Pressure** | **13.1 ± 0.8** | 12.5 ± 1.5 | 21.0 ± 0.8 | **8.7 ± 0.7** | **20** | **1944.0 ± 37.8** | **47.8 ± 1.9** | 11.8 ± 1.8 | 55 ± 0 | 0.835 ± 0.000 |
+| | Q-Learning | 15.1 ± 1.3 | 13.2 ± 1.8 | 22.7 ± 1.2 | 10.2 ± 0.7 | 22 | 1936.1 ± 52.0 | 50.2 ± 1.4 | 9.1 ± 1.9 | 54.6 ± 0.6 | 0.836 ± 0.002 |
+| | DQN | 13.6 ± 0.8 | **11.1 ± 0.8** | **20.8 ± 0.6** | 8.9 ± 0.6 | 21 | 1932.5 ± 50.5 | 48.9 ± 1.8 | 9.3 ± 1.2 | 55 ± 0 | 0.835 ± 0.000 |
+| **S5: Wave Burst**<br>*(800->3,000 veh/h)* | Fixed-Time | 28.6 ± 1.4 | 18.9 ± 0.7 | 38.8 ± 1.1 | 10.0 ± 1.1 | 42 | 1312.6 ± 96.2 | 43.2 ± 4.5 | **4.3 ± 1.6** | **36 ± 0** | **0.892 ± 0.000** |
+| | **Max-Pressure** | **15.1 ± 0.7** | 11.9 ± 1.3 | **22.8 ± 1.0** | **6.3 ± 0.6** | **24** | **1327.7 ± 98.4** | **34.3 ± 2.7** | 6.4 ± 2.8 | 55 ± 0 | 0.835 ± 0.000 |
+| | Q-Learning | 18.1 ± 2.1 | 15.7 ± 1.8 | 26.0 ± 2.1 | 7.6 ± 1.0 | 28 | 1324.1 ± 102.5 | 36.2 ± 3.0 | 7.3 ± 1.9 | 51.8 ± 1.1 | 0.845 ± 0.003 |
+| | DQN | 15.2 ± 1.1 | **11.5 ± 0.8** | 23.0 ± 1.0 | **6.3 ± 0.7** | 26 | **1327.7 ± 98.5** | 34.4 ± 2.3 | 4.8 ± 0.9 | 53.6 ± 2.6 | 0.839 ± 0.008 |
 
 > **Ghi chú & Footnotes**:
 > - **† ANOVA S1 (Low Flow)**: Kiểm định One-Way ANOVA khẳng định sự khác biệt có ý nghĩa thống kê giữa 4 thuật toán đối với Throughput ở kịch bản lưu lượng thấp ($F = 15.21, p = 0.0001 < 0.001$). Trên toàn bộ 45 phép kiểm định (5 kịch bản $\times$ 9 chỉ số), **42/45 phép kiểm định đạt $p < 0.001$** và **43/45 đạt $p < 0.05$** (chỉ Throughput ở S2 và S3 tương đương nhau giữa 4 thuật toán với $p > 0.05$ do đều đạt 95%–99% lưu lượng nạp).
@@ -410,7 +410,7 @@ da2/turn-1/
 
 1. **Luận văn Đồ án 2 bản hoàn chỉnh (PDF)**:
    - Đường dẫn: [latex/DoAn.pdf](file:///C:/DATA/01_Projects/da2/turn-1/latex/DoAn.pdf)
-   - Dung lượng: **2.14 MB, 58 trang A4 chuẩn format Đại học Bách khoa Hà Nội** (17 tài liệu tham khảo IEEE, mã thoát 0, không lỗi font).
+   - Dung lượng: **2.13 MB, 58 trang A4 chuẩn format Đại học Bách khoa Hà Nội** (17 tài liệu tham khảo IEEE, mã thoát 0, không lỗi font).
 2. **Bộ Slide Thuyết trình Bảo vệ Đồ án**:
    - Slide tương tác trực quan: [docs/presentation_slides.html](file:///C:/DATA/01_Projects/da2/turn-1/docs/presentation_slides.html) (HTML 16:9, tích hợp đồng hồ đếm ngược 15 phút, Lightbox & điều hướng bàn phím).
    - Slide thuyết trình chuẩn Marp Markdown: [docs/presentation_slides.md](file:///C:/DATA/01_Projects/da2/turn-1/docs/presentation_slides.md) (18 slides chi tiết, tích hợp đầy đủ công thức toán, biểu đồ và số liệu).

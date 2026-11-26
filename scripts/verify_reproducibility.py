@@ -76,11 +76,11 @@ class ReproducibilityAuditor:
         # 2. 5 Traffic Scenarios
         scenario_files = [
             ("scenarios/generate_scenarios.py", 2000, "Scenario Generator Script"),
-            ("scenarios/scenario_low.rou.xml", 20000, "Scenario 1: Off-Peak Low Flow (~565 veh/h)"),
-            ("scenarios/scenario_medium.rou.xml", 40000, "Scenario 2: Balanced Medium (~1,394 veh/h)"),
-            ("scenarios/scenario_peak.rou.xml", 80000, "Scenario 3: Congested Peak (~2,450 veh/h)"),
-            ("scenarios/scenario_asym.rou.xml", 40000, "Scenario 4: Asymmetric Flow (80% N-S)"),
-            ("scenarios/scenario_burst.rou.xml", 80000, "Scenario 5: Wave Burst (~3,000 veh/h peak)"),
+            ("scenarios/scenario_low.rou.xml", 20000, "Scenario 1: Low Flow (~600 veh/h, seed=42 canonical)"),
+            ("scenarios/scenario_medium.rou.xml", 40000, "Scenario 2: Medium Flow (~1,400 veh/h, seed=42 canonical)"),
+            ("scenarios/scenario_peak.rou.xml", 80000, "Scenario 3: Peak Congested (~2,400 veh/h, seed=42 canonical)"),
+            ("scenarios/scenario_asym.rou.xml", 40000, "Scenario 4: Asymmetric Flow (80% N-S, 2,000 veh/h)"),
+            ("scenarios/scenario_burst.rou.xml", 80000, "Scenario 5: Wave Burst (800->3,000 veh/h)"),
         ]
         for path, min_s, desc in scenario_files:
             ok = self.check_file(path, min_s, desc)
