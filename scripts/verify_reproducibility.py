@@ -21,7 +21,7 @@ from __future__ import annotations
 import os
 import sys
 import time
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List
 
 # Ensure project root in sys.path
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -95,7 +95,10 @@ class ReproducibilityAuditor:
         if self.check_file("models/saved_models/dqn_trained.pt", 50000, "PyTorch DQN Weights"):
             try:
                 ckpt = torch.load(dqn_path, map_location="cpu", weights_only=False)
-                has_q_net = "q_network_state" in ckpt or "policy_net" in ckpt or isinstance(ckpt, dict)
+                if not isinstance(ckpt, dict) or not any(
+                    k in ckpt for k in ("policy_net_state_dict", "q_network_state", "policy_net")
+                ):
+                    raise ValueError(f"Unexpected DQN checkpoint keys: {list(ckpt.keys()) if isinstance(ckpt, dict) else type(ckpt)}")
                 print(f"  [OK]   models/saved_models/dqn_trained.pt loaded successfully (keys: {list(ckpt.keys())[:4]})")
             except Exception as e:
                 self.failures.append(f"Failed to load dqn_trained.pt: {e}")
@@ -106,8 +109,10 @@ class ReproducibilityAuditor:
                 q_data = np.load(ql_path)
                 q_table = q_data["q_table"]
                 print(f"  [OK]   models/saved_models/q_learning_trained.npz loaded (q_table shape: {q_table.shape})")
-                if q_table.shape != (324, 4):
-                    self.failures.append(f"Invalid q_table shape {q_table.shape}, expected (324, 4)")
+                if q_table.shape != (144, 4):
+                    self.failures.append(f"Invalid q_table shape {q_table.shape}, expected (144, 4)")
+                if "visit_counts" not in q_data or q_data["visit_counts"].shape != (144, 4):
+                    self.failures.append("Missing or invalid visit_counts in q_learning_trained.npz, expected (144, 4)")
             except Exception as e:
                 self.failures.append(f"Failed to load q_learning_trained.npz: {e}")
                 print(f"  [FAIL] models/saved_models/q_learning_trained.npz corrupted: {e}")
@@ -147,6 +152,11 @@ class ReproducibilityAuditor:
             ("results/figures/fig3_peak_queue_dynamics.png", 50000, "Fig 3: Peak Queue Dynamics Time-Series"),
             ("results/figures/fig4_throughput_co2_tradeoff.png", 50000, "Fig 4: Throughput vs CO2 Tradeoff"),
             ("results/figures/fig5_rl_learning_curves.png", 50000, "Fig 5: RL Convergence Curves"),
+            ("results/figures/fig6_benchmark_waiting_time.png", 50000, "Fig 6: Waiting Time 95% CI"),
+            ("results/figures/fig7_queue_dynamics_peak.png", 50000, "Fig 7: Physical & PCU Queue Dynamics"),
+            ("results/figures/fig8_co2_fuel_tradeoff.png", 50000, "Fig 8: CO2 & Fuel Decomposition"),
+            ("results/figures/fig9_radar_tradeoff.png", 50000, "Fig 9: 6-Axis Radar Evaluation"),
+            ("results/figures/fig10_switching_and_effective_green.png", 50000, "Fig 10: Switching & Effective Green"),
         ]
         for path, min_s, desc in fig_files:
             ok = self.check_file(path, min_s, desc)
@@ -317,7 +327,7 @@ class ReproducibilityAuditor:
         print("\n" + "=" * 80)
         print("FINAL AUDIT SUMMARY")
         print("=" * 80)
-        if len(self.failures) == 0:
+        if ok_artifacts and ok_sim and len(self.failures) == 0:
             print("[STATUS: SUCCESS] ALL 100% REPRODUCIBILITY CRITERIA SATISFIED!")
             print("  - All core artifacts, routes, models, datasets, figures, and thesis PDF exist & valid.")
             print("  - All 4 algorithms executed successfully with 0 collisions and 0 teleports.")

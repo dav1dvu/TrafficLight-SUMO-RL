@@ -16,7 +16,7 @@ import logging
 import os
 import sys
 import time
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional
 
 # Ensure project root is in sys.path
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +24,6 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 import numpy as np
-import torch
 
 from env.sumo_env import SumoIntersectionEnv
 from controllers.q_learning import QLearningController
@@ -73,16 +72,16 @@ def update_training_log(records: List[Dict[str, Any]], log_file: str = "results/
 
 
 def train_q_learning(
-    episodes: int = 50,
+    episodes: int = 120,
     sim_max_time: int = 1000,
     seed: int = 42,
     output_model_path: str = "models/saved_models/q_learning_trained.npz",
     scenarios: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
-    """Train Tabular Q-Learning agent across multiple traffic scenarios for state space coverage.
+    """Train Compact Semi-MDP Tabular Q-Learning agent across 5 traffic scenarios.
 
     Args:
-        episodes: Total training episodes.
+        episodes: Total training episodes (default 120 = 24 cycles x 5 scenarios).
         sim_max_time: Simulation time per episode in seconds.
         seed: Random seed for environment and exploration.
         output_model_path: Target path to save trained Q-table.
@@ -109,20 +108,22 @@ def train_q_learning(
         seed=seed,
     )
 
-    # Initialize agent: epsilon_decay=0.9995 ensures steady decay across training steps
+    # Initialize agent: uniform state-level decaying alpha + Semi-MDP gamma_eff + smooth epsilon decay
     agent = QLearningController(
-        learning_rate=0.1,
-        discount_factor=0.95,
+        learning_rate=0.2,
+        min_learning_rate=0.02,
+        lr_decay_rate=0.005,
+        discount_factor=0.98,
         epsilon=1.0,
         epsilon_min=0.05,
-        epsilon_decay=0.9995,
+        epsilon_decay=0.9994,
+        dt_stay=5.0,
+        dt_switch=18.0,
         training=True,
         seed=seed,
     )
 
     history: List[Dict[str, Any]] = []
-    best_reward = -float("inf")
-
     os.makedirs(os.path.dirname(os.path.abspath(output_model_path)), exist_ok=True)
 
     try:
@@ -142,24 +143,26 @@ def train_q_learning(
 
             while not done:
                 action = agent.act(obs, info)
-                next_obs, reward, terminated, truncated, info = env.step(action)
+                next_obs, reward, terminated, truncated, next_info = env.step(action)
                 done = terminated or truncated
 
-                update_res = agent.update(obs, action, reward, next_obs, done, info)
+                update_res = agent.update(obs, action, reward, next_obs, done, info, next_info)
                 if update_res is not None:
                     ep_td_errors.append(abs(update_res["td_error"]))
 
                 ep_reward += reward
-                ep_waiting_times.append(info["total_waiting_time"])
+                ep_waiting_times.append(next_info["total_waiting_time"])
                 obs = next_obs
+                info = next_info
                 step_count += 1
 
             avg_wait = float(np.mean(ep_waiting_times)) if ep_waiting_times else 0.0
             avg_td = float(np.mean(ep_td_errors)) if ep_td_errors else 0.0
             elapsed = time.time() - t_start
 
-            # Calculate state space coverage
-            visited_states = int(np.sum(np.any(agent.q_table != 0, axis=1)))
+            # Calculate state space coverage and total visits
+            visited_states = int(np.sum(np.any(agent.visit_counts > 0, axis=1)))
+            total_visits = int(np.sum(agent.visit_counts))
             coverage_pct = float(visited_states / agent.NUM_STATES * 100.0)
 
             record = {
@@ -175,36 +178,33 @@ def train_q_learning(
             history.append(record)
 
             logger.info(
-                f"[Q-Learning] Ep {ep:02d}/{episodes} ({ep_scenario:>6s}) | "
+                f"[Q-Learning] Ep {ep:03d}/{episodes} ({ep_scenario:>6s}) | "
                 f"Reward: {ep_reward:8.1f} | "
                 f"Avg Wait: {avg_wait:6.1f}s | "
                 f"TD Error: {avg_td:6.3f} | "
                 f"Eps: {agent.epsilon:.3f} | "
                 f"Coverage: {visited_states}/{agent.NUM_STATES} ({coverage_pct:4.1f}%) | "
+                f"Visits: {total_visits} | "
                 f"Throughput: {info.get('throughput', 0)} veh | "
                 f"Time: {elapsed:4.1f}s"
             )
 
-            # Checkpoint best model
-            if ep_reward > best_reward:
-                best_reward = ep_reward
-                agent.save(output_model_path)
-                logger.info(f"  >>> Best Q-Learning checkpoint saved at Episode {ep} (Reward: {best_reward:.1f})")
-
-        # Always save final trained model to ensure maximum state coverage
+        # Save final converged multi-scenario Q-table and visit counts
         agent.save(output_model_path)
-        visited_final = int(np.sum(np.any(agent.q_table != 0, axis=1)))
+        visited_final = int(np.sum(np.any(agent.visit_counts > 0, axis=1)))
+        total_visits_final = int(np.sum(agent.visit_counts))
         coverage_final = float(visited_final / agent.NUM_STATES * 100.0)
         logger.info(
             f"Final Q-Table saved to {output_model_path}. "
-            f"State coverage: {visited_final}/{agent.NUM_STATES} ({coverage_final:.1f}%)"
+            f"State coverage: {visited_final}/{agent.NUM_STATES} ({coverage_final:.1f}%), "
+            f"Total visits: {total_visits_final}"
         )
 
     finally:
         env.close()
 
     update_training_log(history)
-    logger.info(f"Q-Learning training complete. Best Reward: {best_reward:.1f}")
+    logger.info(f"Q-Learning training complete across {episodes} episodes.")
     return history
 
 
@@ -356,8 +356,8 @@ def main():
     parser.add_argument(
         "--episodes",
         type=int,
-        default=50,
-        help="Number of training episodes (default: 50).",
+        default=120,
+        help="Number of training episodes for Q-Learning (default: 120; DQN capped at 40).",
     )
     parser.add_argument(
         "--sim-time",

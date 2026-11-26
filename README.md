@@ -4,7 +4,7 @@
 [![SUMO](https://img.shields.io/badge/SUMO-1.21.0+-green.svg)](https://eclipse.dev/sumo/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 [![Gymnasium](https://img.shields.io/badge/Gymnasium-v0.29+-darkblue.svg)](https://gymnasium.farama.org/)
-[![Tests](https://img.shields.io/badge/Tests-28%20Passed%20(100%25)-brightgreen.svg)](file:///C:/DATA/01_Projects/da2/turn-1/tests)
+[![Tests](https://img.shields.io/badge/Tests-31%20Passed%20(100%25)-brightgreen.svg)](file:///C:/DATA/01_Projects/da2/turn-1/tests)
 [![Reproducibility](https://img.shields.io/badge/Reproducibility-Audited%20%26%20Verified-success.svg)](file:///C:/DATA/01_Projects/da2/turn-1/scripts/verify_reproducibility.py)
 
 ---
@@ -35,7 +35,7 @@
 3. **Hiện thực và kiểm thử đối chứng 4 thuật toán điều khiển**:
    - **Fixed-Time Control**: Chu kỳ cố định tối ưu hóa theo phương pháp Webster ($C = 112\text{s}$), phân bổ tỷ lệ thời gian xanh cố định ưu tiên trục Bắc - Nam.
    - **Max-Pressure Control**: Điều khiển thích nghi phản hồi dựa trên chênh lệch áp lực 16 signal links, tích hợp **trọng số quy đổi tương đương xe con (PCU: Xe máy = 0.25 PCU, Ô tô = 1.0 PCU)** và ràng buộc thời gian xanh tối thiểu (min green $10\text{s}$).
-   - **Tabular Q-Learning**: Học tăng cường dạng bảng với không gian trạng thái rời rạc hóa kết hợp áp lực hàng đợi các nhánh và chỉ số pha đèn hiện tại.
+   - **Tabular Q-Learning**: Học tăng cường dạng bảng với không gian 144 trạng thái đồng trục theo pha (Semi-MDP), kết hợp mặt nạ lượt thăm (`visit_counts`), chiết khấu biến thiên theo thời lượng bước (`5s` giữ pha / `18s` đổi pha) và tốc độ học suy giảm $\alpha_{\text{eff}}$.
    - **Deep Q-Network (DQN)**: Học tăng cường sâu đa tầng (Multi-Layer Perceptron), vector quan sát 30 chiều (mật độ, hàng đợi, pha đèn), 4 hành động rời rạc, tích hợp bộ đệm kinh nghiệm (Experience Replay Buffer), mạng đích (Target Network) và hàm mất mát Huber Loss chống phân kỳ gradient.
 4. **Đo đạc 6 nhóm chỉ số định lượng toàn diện** qua ma trận $4 \times 5 \times 5 = 100$ lượt mô phỏng độc lập: Thời gian chờ trung bình, độ trễ hành trình, độ dài hàng đợi (xe & PCU), thông lượng nút giao, lượng phát thải $\text{CO}_2$ / nhiên liệu tiêu thụ (HBEFA), và chỉ số công bằng giữa các hướng (Fairness Index).
 
@@ -60,7 +60,7 @@ flowchart TD
     subgraph Controller_Module["4 Thuật Toán Điều Khiển (controllers/)"]
         FT["Fixed-Time<br/>(Webster Baseline, C=112s)"]
         MP["Max-Pressure<br/>(16 Links, PCU Weighted)"]
-        QL["Tabular Q-Learning<br/>(Discrete States)"]
+        QL["Tabular Q-Learning<br/>(144 Semi-MDP States)"]
         DQN["Deep Q-Network<br/>(PyTorch + Replay Buffer)"]
     end
 
@@ -126,7 +126,7 @@ python scenarios/generate_scenarios.py
 ```powershell
 pytest -v
 ```
-*Chạy 28 unit tests & integration tests xác thực logic môi trường TraCI, chuyển đổi pha đèn 8 trạng thái, kiểm soát va chạm/deadlock và 4 bộ điều khiển (28/28 Passed trong ~15s).*
+*Chạy 31 unit tests & integration tests xác thực logic môi trường TraCI, chuyển đổi pha đèn 8 trạng thái, kiểm soát va chạm/deadlock và 4 bộ điều khiển (31/31 Passed).*
 
 ### Bước 4: Huấn luyện các Agent học tăng cường (Q-Learning & DQN)
 ```powershell
@@ -145,7 +145,7 @@ python experiments/run_benchmark.py
 python analysis/visualize.py
 python analysis/export_tables_and_stats.py
 ```
-*Tạo bộ 9 biểu đồ độ phân giải cao tại `results/figures/` và xuất kết quả kiểm định thống kê ANOVA / Paired t-test vào `results/statistical_tests.json` và `results/statistical_test_report.md`.*
+*Tạo bộ 10 biểu đồ độ phân giải cao tại `results/figures/` và xuất kết quả kiểm định thống kê ANOVA / Paired t-test vào `results/statistical_tests.json` và `results/statistical_test_report.md`.*
 
 ### Bước 7: Kiểm định tính toàn vẹn và tái lập độc lập (Reproducibility Audit)
 ```powershell
@@ -161,7 +161,7 @@ biber DoAn
 pdflatex -interaction=nonstopmode DoAn.tex
 cd ..
 ```
-*Biên dịch tài liệu hoàn chỉnh thành [latex/DoAn.pdf](file:///C:/DATA/01_Projects/da2/turn-1/latex/DoAn.pdf) (53 trang, 2.14 MB, 17 tài liệu tham khảo IEEE).*
+*Biên dịch tài liệu hoàn chỉnh thành [latex/DoAn.pdf](file:///C:/DATA/01_Projects/da2/turn-1/latex/DoAn.pdf) (58 trang, 2.14 MB, 17 tài liệu tham khảo IEEE).*
 
 ---
 
@@ -235,27 +235,27 @@ Dưới đây là kết quả đo đạc trung bình ($\pm$ độ lệch chuẩn
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **S1: Low Flow**<br>*(~565 xe/h)* | Fixed-Time | 28.1 ± 0.3 | 21.2 ± 0.2 | 35.5 ± 0.4 | 4.3 ± 0.1 | 12 | 557.3 ± 1.6 | 18.4 ± 0.1 | 5.3 ± 0.4 | **36 ± 0** | **0.89 ± 0.00** |
 | | Max-Pressure | 8.6 ± 0.6 | **9.3 ± 0.7** | **11.9 ± 0.6** | 1.9 ± 0.1 | **6** | 558.0 ± 2.5 | 12.8 ± 0.2 | 6.2 ± 0.9 | 54 ± 0 | 0.84 ± 0.00 |
-| | Q-Learning | 30.0 ± 8.9 | 32.1 ± 11.0 | 41.8 ± 12.5 | 5.4 ± 1.4 | 16 | 540.7 ± 10.9 | 18.8 ± 2.4 | 7.8 ± 5.2 | 55 ± 0 | 0.83 ± 0.00 |
+| | Q-Learning | 15.8 ± 0.9 | 15.4 ± 0.4 | 20.4 ± 1.0 | 3.2 ± 0.1 | 7 | 551.5 ± 1.6 | 14.8 ± 0.4 | 4.2 ± 0.4 | 53 ± 0 | 0.84 ± 0.00 |
 | | **DQN** | **8.2 ± 0.8** | 9.7 ± 0.6 | 13.6 ± 1.0 | **1.9 ± 0.1** | 6 | **558.7 ± 1.6** | **12.5 ± 0.4** | **2.2 ± 1.6** | 53 ± 0 | 0.84 ± 0.00 |
 | **S2: Balanced Med**<br>*(~1,394 xe/h)* | Fixed-Time | 24.9 ± 0.1 | 18.4 ± 0.0 | 30.6 ± 0.2 | 9.5 ± 0.0 | 27 | 1311.8 ± 2.0 | 41.2 ± 0.1 | **3.2 ± 0.1** | **36 ± 0** | **0.89 ± 0.00** |
 | | Max-Pressure | **12.1 ± 0.5** | 12.7 ± 0.6 | 16.8 ± 1.0 | **6.1 ± 0.2** | **14** | 1307.5 ± 10.9 | **31.9 ± 0.6** | 5.5 ± 0.6 | 55 ± 0 | 0.83 ± 0.00 |
-| | Q-Learning | 30.7 ± 6.4 | 31.8 ± 10.3 | 40.0 ± 8.5 | 13.4 ± 2.4 | 38 | 1275.8 ± 39.8 | 44.8 ± 4.0 | 7.1 ± 2.9 | 55 ± 0 | 0.83 ± 0.00 |
-| | **DQN** | 12.7 ± 0.2 | **12.3 ± 0.3** | **16.5 ± 0.6** | 6.4 ± 0.1 | 16 | **1319.0 ± 3.2** | 33.3 ± 0.2 | 4.3 ± 0.6 | 55 ± 0 | 0.83 ± 0.00 |
+| | Q-Learning | 15.0 ± 1.3 | 21.3 ± 5.2 | 23.6 ± 4.0 | 7.2 ± 0.3 | 18 | **1324.1 ± 16.4** | 33.9 ± 0.9 | 7.7 ± 1.4 | 52 ± 2 | 0.84 ± 0.00 |
+| | **DQN** | 12.7 ± 0.2 | **12.3 ± 0.3** | **16.5 ± 0.6** | 6.4 ± 0.1 | 16 | 1319.0 ± 3.2 | 33.3 ± 0.2 | 4.3 ± 0.6 | 55 ± 0 | 0.83 ± 0.00 |
 | **S3: Congested Peak**<br>*(~2,450 xe/h)* | Fixed-Time | 24.6 ± 0.3 | 18.5 ± 0.1 | 30.9 ± 0.4 | 16.8 ± 0.2 | 41 | 2465.3 ± 1.6 | 78.0 ± 0.4 | **2.2 ± 0.1** | **36 ± 0** | **0.89 ± 0.00** |
 | | Max-Pressure | 14.5 ± 0.2 | 13.4 ± 0.4 | 18.8 ± 0.3 | 13.1 ± 0.2 | **25** | 2463.8 ± 17.8 | 65.3 ± 0.8 | 6.3 ± 0.6 | 55 ± 0 | 0.83 ± 0.00 |
-| | Q-Learning | 36.5 ± 9.4 | 29.8 ± 7.9 | 46.7 ± 12.0 | 28.3 ± 6.3 | 74 | 2401.9 ± 57.8 | 95.7 ± 12.5 | 10.6 ± 5.3 | 55 ± 0 | 0.83 ± 0.00 |
+| | Q-Learning | 15.2 ± 0.7 | 17.2 ± 1.0 | 22.3 ± 1.1 | 13.5 ± 0.4 | 28 | 2462.4 ± 41.9 | 66.0 ± 0.7 | 5.8 ± 0.4 | 54 ± 0 | 0.84 ± 0.00 |
 | | **DQN** | **13.8 ± 0.5** | **13.1 ± 0.2** | **17.9 ± 0.6** | **12.3 ± 0.4** | 25 | **2466.7 ± 3.0** | **64.8 ± 0.8** | 5.5 ± 0.2 | 55 ± 0 | 0.83 ± 0.00 |
 | **S4: Asymmetric**<br>*(80% Trục Bắc-Nam)* | Fixed-Time | 25.9 ± 0.1 | 18.6 ± 0.1 | 32.6 ± 0.1 | 14.4 ± 0.1 | 43 | 1976.4 ± 2.5 | 65.2 ± 0.1 | **2.9 ± 0.2** | **36 ± 0** | **0.89 ± 0.00** |
-| | Max-Pressure | 13.5 ± 0.8 | 15.4 ± 1.3 | 19.4 ± 1.3 | 9.9 ± 0.4 | **20** | 1992.2 ± 17.0 | **51.0 ± 0.8** | 12.2 ± 0.9 | 55 ± 0 | 0.83 ± 0.00 |
-| | Q-Learning | 35.0 ± 11.2 | 31.1 ± 10.3 | 44.0 ± 13.3 | 22.4 ± 6.2 | 62 | 1938.2 ± 58.6 | 74.9 ± 12.7 | 9.2 ± 4.3 | 55 ± 0 | 0.83 ± 0.00 |
+| | Max-Pressure | 13.5 ± 0.8 | 15.4 ± 1.3 | 19.4 ± 1.3 | 9.9 ± 0.4 | **20** | 1992.2 ± 17.0 | 51.0 ± 0.8 | 12.2 ± 0.9 | 55 ± 0 | 0.83 ± 0.00 |
+| | Q-Learning | 13.5 ± 0.1 | 16.0 ± 0.3 | 19.9 ± 0.2 | 10.4 ± 0.1 | 20 | 1986.5 ± 1.6 | **50.7 ± 0.2** | 11.3 ± 0.4 | 54 ± 0 | 0.84 ± 0.00 |
 | | **DQN** | **13.2 ± 0.2** | **13.4 ± 0.1** | **17.5 ± 0.4** | **9.8 ± 0.2** | 22 | **2008.8 ± 8.1** | 51.6 ± 0.6 | 9.8 ± 0.7 | 55 ± 0 | 0.83 ± 0.00 |
 | **S5: Wave Burst**<br>*(Xung kích 3,000 xe/h)* | Fixed-Time | 27.8 ± 0.2 | 19.4 ± 0.1 | 33.0 ± 0.1 | 10.7 ± 0.1 | 34 | 1360.8 ± 0.0 | 46.0 ± 0.3 | 3.2 ± 0.4 | **36 ± 0** | **0.89 ± 0.00** |
 | | Max-Pressure | 14.6 ± 1.3 | 13.1 ± 0.8 | 19.9 ± 2.2 | 6.8 ± 0.4 | 23 | **1380.2 ± 3.2** | 36.5 ± 0.6 | 4.5 ± 1.6 | 55 ± 0 | 0.83 ± 0.00 |
-| | Q-Learning | 35.5 ± 8.8 | 35.2 ± 12.4 | 45.7 ± 12.2 | 15.1 ± 3.3 | 48 | 1350.7 ± 26.4 | 50.2 ± 6.6 | 9.4 ± 4.9 | 55 ± 0 | 0.83 ± 0.00 |
+| | Q-Learning | 18.0 ± 1.7 | 16.9 ± 2.1 | 23.8 ± 2.3 | 8.4 ± 0.5 | 27 | 1372.3 ± 6.4 | 39.0 ± 0.9 | 5.3 ± 0.9 | 52 ± 2 | 0.84 ± 0.01 |
 | | **DQN** | **14.1 ± 0.8** | **12.7 ± 1.5** | **17.9 ± 1.2** | **6.7 ± 0.3** | **22** | 1377.4 ± 2.0 | **36.4 ± 0.6** | **2.5 ± 0.8** | 55 ± 0 | 0.84 ± 0.00 |
 
 > **Ghi chú & Footnotes**:
-> - **† ANOVA S1 (Low Flow)**: $p = 0.0003$ ($p < 0.05$). Kiểm định One-Way ANOVA khẳng định sự khác biệt có ý nghĩa thống kê giữa 4 thuật toán đối với Throughput ngay cả ở kịch bản lưu lượng thấp ($F = 11.46, p = 0.0003$). Toàn bộ các kiểm định còn lại trên 5 kịch bản đều đạt độ tin cậy vượt trội ($p < 0.001$).
+> - **† ANOVA S1 (Low Flow)**: Kiểm định One-Way ANOVA khẳng định sự khác biệt có ý nghĩa thống kê giữa 4 thuật toán đối với Throughput ở kịch bản lưu lượng thấp ($F = 15.21, p = 0.0001 < 0.001$). Trên toàn bộ 45 phép kiểm định (5 kịch bản $\times$ 9 chỉ số), **42/45 phép kiểm định đạt $p < 0.001$** và **43/45 đạt $p < 0.05$** (chỉ Throughput ở S2 và S3 tương đương nhau giữa 4 thuật toán với $p > 0.05$ do đều đạt 95%–99% lưu lượng nạp).
 > - **‡ Throughput Definition (1,000s Window)**: Thông lượng (Throughput veh/h) được định nghĩa chuẩn hóa theo số lượng phương tiện hoàn thành toàn bộ hành trình qua nút giao trong khoảng thời gian mô phỏng giới hạn 1,000s ($\\text{Throughput} = \\frac{\\text{completed\\_trips}}{1000} \\times 3600$). Tỷ lệ phương tiện hoàn thành chuyến đạt trên 94% – 99% tổng lưu lượng nạp vào mạng lưới (được thu thập chính xác qua cơ chế tích lũy vi mô TraCI từng giây `getArrivedNumber()`).
 > - **Quy tắc in đậm (Cell-level Bolding)**: Giá trị in đậm (**bold**) áp dụng theo từng ô riêng biệt cho giải thuật đạt kết quả tốt nhất ở từng chỉ số; không in đậm toàn bộ dòng.
 
@@ -267,8 +267,8 @@ Dưới đây là kết quả đo đạc trung bình ($\pm$ độ lệch chuẩn
    - Trong kịch bản S4 (80% lưu lượng dồn vào trục chính Bắc - Nam 4 làn), Fixed-Time lãng phí nghiêm trọng pha xanh cho trục phụ Đông - Tây vắng xe. Max-Pressure do phản ứng áp lực cực đoan đã tập trung xả trục chính khiến độ lệch chuẩn thời gian chờ giữa các hướng tăng lên 12.2s.
    - DQN tự động cấp quyền ưu tiên động (Dynamic Priority) cho 16 sublanes trục Bắc - Nam, đưa thời gian chờ xuống **13.2s** (cắt giảm 49.1% so với Fixed-Time 25.9s), đồng thời kiểm soát hàng đợi trung bình ở mức **9.8 xe** (giảm 31.9%) và đạt thông lượng cao nhất **2,008.8 veh/h**.
 3. **Ý nghĩa thống kê thực nghiệm chuẩn mực**:
-   - Kiểm định **One-way ANOVA** trên 25 cặp (5 kịch bản $\\times$ 5 nhóm chỉ số) khẳng định **toàn bộ 25/25 cặp đạt ý nghĩa thống kê** (trong đó 24/25 cặp đạt $p < 0.001$, riêng S1 Throughput đạt $F = 11.46, p = 0.0003$). Đối với thời gian chờ trung bình, giá trị $F$ đạt từ 17.53 đến 41.65 với $p \\ll 0.001$. Báo cáo chi tiết tại [results/statistical_test_report.md](file:///C:/DATA/01_Projects/da2/turn-1/results/statistical_test_report.md).
-   - Kiểm định **Paired Student's t-test** (ghép cặp 5 hạt giống ngẫu nhiên) giữa DQN và Fixed-Time đạt độ tin cậy tuyệt đối với **$p < 10^{-5}$** và kích thước hiệu ứng Cohen's $|d| > 21.0$ (hiệu quả can thiệp ở cấp độ rất lớn).
+   - Kiểm định **One-way ANOVA** trên 45 cặp (5 kịch bản $\times$ 9 nhóm chỉ số) khẳng định **43/45 cặp đạt ý nghĩa thống kê ($p < 0.05$)**, trong đó **42/45 cặp đạt $p < 0.001$** (riêng S1 Throughput đạt $F = 15.21, p = 6.04 \times 10^{-5}$; hai ngoại lệ duy nhất là thông lượng ở S2 và S3 nơi năng lực thông hành tiệm cận ngưỡng bão hòa của cả bốn bộ điều khiển). Đối với thời gian chờ trung bình, giá trị $F$ đạt từ 153.80 đến 1,170.20 với $p < 10^{-11}$. Báo cáo chi tiết tại [results/statistical_test_report.md](file:///C:/DATA/01_Projects/da2/turn-1/results/statistical_test_report.md).
+   - Kiểm định **Paired Student's t-test** (ghép cặp 5 hạt giống ngẫu nhiên) khẳng định cả **DQN vs Fixed-Time** ($p < 10^{-5}$, Cohen's $|d| > 24.8$) và **Q-Learning vs Fixed-Time** ($p < 0.001$, Cohen's $|d| > 8.0$) đều mang lại cải thiện thời gian chờ có ý nghĩa thống kê với kích thước hiệu ứng rất lớn.
 
 ### 🔬 Bàn Luận Học Thuật Chuyên Sâu & Các Đánh Đổi Kỹ Thuật (Trade-off Analysis):
 
@@ -280,9 +280,9 @@ Dưới đây là kết quả đo đạc trung bình ($\pm$ độ lệch chuẩn
    - Theo lý thuyết điều khiển Max-Pressure của Varaiya (2013), giải thuật liên tục đổi pha theo chênh lệch áp lực hàng đợi. Mỗi lần đổi pha bắt buộc chèn 3s vàng bảo vệ ($t_y = 3\\text{s}$) hoàn toàn không có hiệu lực xả xe.
    - Khi áp dụng ràng buộc thời gian xanh tối thiểu $t_{\\text{min\_green}} = 15\\text{s}$ theo QCVN, hiện tượng đảo pha dao động nhanh (*chattering*) được triệt tiêu hiệu quả. Số lần chuyển pha của Max-Pressure và DQN giảm mạnh từ 74–77 lần xuống chỉ còn **54–55 lần/1,000s**, nâng tỷ lệ thời gian xanh hữu dụng (`effective_green_ratio`) từ 0.77–0.78 lên **0.83–0.84** (tiệm cận mức 0.89 của Fixed-Time chỉ chuyển 36 lần).
 
-3. **Trade-off Delay-Throughput của Tabular Q-Learning**:
-   - Do không gian trạng thái của Tabular Q-Learning bị rời rạc hóa thô (3 mức hàng đợi: thấp, trung bình, cao), tác tử không thể phân biệt giữa hàng đợi 16 xe và 40 xe. Khi trục chính đông xe, tác tử giữ pha xanh kéo dài liên tục để xả xe, đẩy Throughput tức thời lên mức cao.
-   - Đánh đổi lại, các nhánh còn lại rơi vào tình trạng bị "bỏ đói" (*starvation*), khiến thời gian chờ trung bình tăng vọt (36.5s ở S3 và 35.0s ở S4) và độ bất định giữa các hạt giống ngẫu nhiên tương đối lớn.
+3. **Cải tiến Tabular Q-Learning với Kiến trúc Semi-MDP 144 Trạng thái & Visit Masking**:
+   - Sau khi khắc phục triệt để lỗi ghi đè `info` (`s == s_next`), bổ sung `visit_counts` masking để loại bỏ bẫy `Q = 0.0` với reward âm, tái thiết kế không gian 144 trạng thái đồng trục theo pha (thay thế 324 trạng thái gộp làn gây State Aliasing), áp dụng chiết khấu Semi-MDP $\gamma_{\text{eff}} = \gamma^{\Delta t / 5.0}$ và suy giảm $\alpha_{\text{eff}}$, Tabular Q-Learning cải thiện vượt bậc: giảm **35.5% – 47.8% thời gian chờ** so với Fixed-Time trên mọi kịch bản (S3 Peak: 15.2s vs 24.6s; S4 Asym: 13.5 ± 0.1s vs 25.9s, đạt CO2 thấp nhất 50.7 kg).
+   - Dù vậy, DQN vẫn giữ ưu thế vượt trội nhờ vector quan sát liên tục 30 chiều không bị sai số lượng tử hóa khi phân ngưỡng rời rạc.
 
 4. **Bản Chất Thông Lượng và Giải Quyết Triệt Để Sai Số Đo Đạc Vi Mô**:
    - Trong mô phỏng vi mô SUMO với thời lượng giới hạn $T_{\\text{sim}} = 1.000$s ($\\approx 16.6$ phút), chỉ những phương tiện hoàn thành toàn bộ hành trình mới được tính vào $\\text{Throughput} = \\frac{N_{\\text{completed}}}{1000} \\times 3600$.
@@ -332,17 +332,17 @@ da2/turn-1/
 │   ├── base_controller.py        # Interface trừu tượng BaseTrafficController
 │   ├── fixed_time.py             # Thuật toán Fixed-Time chu kỳ Webster C=112s
 │   ├── max_pressure.py           # Thuật toán Max-Pressure có trọng số quy đổi PCU trên 16 links
-│   ├── q_learning.py             # Thuật toán Tabular Q-Learning (rời rạc hóa không gian áp lực)
+│   ├── q_learning.py             # Thuật toán Tabular Q-Learning (144 trạng thái đồng trục pha, Semi-MDP)
 │   └── dqn.py                    # Thuật toán Deep Q-Network (PyTorch DQN + Replay Buffer + Huber Loss)
 │
 ├── experiments/                   # Phân hệ huấn luyện & thực nghiệm quy mô lớn
-│   ├── train_agents.py           # Script huấn luyện Q-Learning & DQN
+│   ├── train_agents.py           # Script huấn luyện Q-Learning (120 eps) & DQN (40 eps)
 │   └── run_benchmark.py          # Script chạy batch runner 100 simulation runs (4 algos x 5 scenarios x 5 seeds)
 │
 ├── models/                        # Phân hệ lưu trữ trọng số mô hình đã huấn luyện
 │   └── saved_models/
 │       ├── dqn_trained.pt        # Trọng số checkpoint PyTorch DQN tối ưu
-│       └── q_learning_trained.npz# Bảng giá trị Q-table đã hội tụ (324, 4)
+│       └── q_learning_trained.npz# Bảng giá trị Q-table & visit_counts đã hội tụ (144, 4)
 │
 ├── results/                       # Phân hệ số liệu thực nghiệm & trực quan hóa
 │   ├── raw_benchmark_metrics.csv # Dữ liệu thô của 100 lượt mô phỏng
@@ -353,7 +353,7 @@ da2/turn-1/
 │   ├── statistical_test_report.md# Báo cáo chi tiết kiểm định thống kê ANOVA & t-test
 │   ├── summary_table.md          # Bảng tổng hợp định dạng Markdown
 │   ├── summary_table.tex         # Bảng tổng hợp định dạng LaTeX booktabs
-│   └── figures/                  # Bộ 9 biểu đồ độ phân giải cao phục vụ luận văn
+│   └── figures/                  # Bộ 10 biểu đồ độ phân giải cao phục vụ luận văn
 │       ├── fig1_waiting_time_delay_comparison.png # So sánh thời gian chờ và độ trễ hành trình
 │       ├── fig2_queue_length_distribution.png     # Phân bố độ dài hàng đợi trung bình và cực đại
 │       ├── fig3_peak_queue_dynamics.png          # Động thái tích tụ và giải tỏa hàng đợi giờ cao điểm
@@ -362,10 +362,11 @@ da2/turn-1/
 │       ├── fig6_benchmark_waiting_time.png       # Biểu đồ cột gom nhóm thời gian chờ 4 thuật toán qua 5 kịch bản
 │       ├── fig7_queue_dynamics_peak.png          # Động thái hàng đợi thời gian thực kịch bản S3 (Peak Congested)
 │       ├── fig8_co2_fuel_tradeoff.png            # Tương quan phát thải CO2 và tiêu hao nhiên liệu (HBEFA3)
-│       └── fig9_radar_tradeoff.png               # Biểu đồ mạng nhện đa mục tiêu (Waiting, Queue, Delay, CO2, Throughput, Fairness)
+│       ├── fig9_radar_tradeoff.png               # Biểu đồ mạng nhện đa mục tiêu (Waiting, Queue, Delay, CO2, Throughput, Fairness)
+│       └── fig10_switching_and_effective_green.png # Phân tích số lần chuyển pha và tỷ lệ xanh hữu dụng
 │
 ├── analysis/                      # Phân hệ phân tích dữ liệu & vẽ biểu đồ
-│   ├── visualize.py              # Script vẽ 9 đồ thị chuẩn xuất bản
+│   ├── visualize.py              # Script vẽ 10 đồ thị chuẩn xuất bản
 │   └── export_tables_and_stats.py# Script tính toán ANOVA, Paired t-test & xuất bảng LaTeX
 │
 ├── scripts/                       # Phân hệ công cụ thẩm định chất lượng & trực quan hóa
@@ -374,7 +375,7 @@ da2/turn-1/
 │   ├── quality_gate_eval.py      # Công cụ tự động quét Perplexity và Buzzwords chống AI Slop
 │   └── print_quality_report.py   # Script in báo cáo thẩm định chất lượng
 │
-├── tests/                         # Phân hệ kiểm thử tự động (Test Automation Suite - 16 tests)
+├── tests/                         # Phân hệ kiểm thử tự động (Test Automation Suite - 31 tests)
 │   ├── test_sumo_env.py          # Kiểm thử không gian hành động/quan sát 30D, reset, step
 │   ├── test_controllers.py       # Kiểm thử logic ra quyết định của 4 bộ điều khiển và chuyển đổi pha
 │   └── test_phase1.py            # Kiểm thử tính toàn vẹn hình học mạng lưới và kịch bản luồng xe
@@ -409,7 +410,7 @@ da2/turn-1/
 
 1. **Luận văn Đồ án 2 bản hoàn chỉnh (PDF)**:
    - Đường dẫn: [latex/DoAn.pdf](file:///C:/DATA/01_Projects/da2/turn-1/latex/DoAn.pdf)
-   - Dung lượng: **2.14 MB, 53 trang A4 chuẩn format Đại học Bách khoa Hà Nội** (17 tài liệu tham khảo IEEE, mã thoát 0, không lỗi font).
+   - Dung lượng: **2.14 MB, 58 trang A4 chuẩn format Đại học Bách khoa Hà Nội** (17 tài liệu tham khảo IEEE, mã thoát 0, không lỗi font).
 2. **Bộ Slide Thuyết trình Bảo vệ Đồ án**:
    - Slide tương tác trực quan: [docs/presentation_slides.html](file:///C:/DATA/01_Projects/da2/turn-1/docs/presentation_slides.html) (HTML 16:9, tích hợp đồng hồ đếm ngược 15 phút, Lightbox & điều hướng bàn phím).
    - Slide thuyết trình chuẩn Marp Markdown: [docs/presentation_slides.md](file:///C:/DATA/01_Projects/da2/turn-1/docs/presentation_slides.md) (18 slides chi tiết, tích hợp đầy đủ công thức toán, biểu đồ và số liệu).

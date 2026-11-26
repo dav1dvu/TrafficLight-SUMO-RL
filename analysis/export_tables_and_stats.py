@@ -15,8 +15,7 @@ from __future__ import annotations
 import json
 import math
 import os
-import sys
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -31,7 +30,7 @@ def compute_cohens_d(group1: np.ndarray, group2: np.ndarray) -> float:
     n1, n2 = len(group1), len(group2)
     var1, var2 = np.var(group1, ddof=1), np.var(group2, ddof=1)
     pooled_sd = math.sqrt(((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2))
-    if pooled_sd == 0:
+    if pooled_sd < 1e-9:
         return 0.0
     return (float(np.mean(group1)) - float(np.mean(group2))) / pooled_sd
 
@@ -230,12 +229,11 @@ def generate_markdown_summary_table(
         "",
         "### 2. Trade-off Thất Thoát Thời Gian Vàng của Max-Pressure (Lost-Time Trade-off)",
         "- Theo lý thuyết kinh điển của Varaiya (2013), mỗi lần chuyển pha tín hiệu tiêu tốn khoảng thời gian đệm an toàn vàng ($t_y = 3.0\\text{s}$) hoàn toàn không có hiệu lực xả xe.",
-        r"- Max-Pressure với cơ chế kích hoạt theo chênh lệch áp lực tức thời chuyển pha liên tục (`phase_switch_count` lên tới 60–80 lần/1000s), khiến `effective_green_ratio` tụt xuống 75–80%. Ngược lại, Fixed-Time duy trì chu kỳ đều đặn (36 lần chuyển pha, `effective_green_ratio` $\approx 89\%$).",
-        "- DQN học được chính sách cân bằng: vừa linh hoạt chuyển pha khi cần giải tỏa làn nghẽn, vừa tránh dao động pha quá nhanh, duy trì `effective_green_ratio` tối ưu trên 85%.",
+        "- Với ràng buộc thời gian xanh tối thiểu $t_{\\text{min\\_green}} = 15\\text{s}$ theo QCVN 41:2019/BGTVT, các bộ điều khiển thích nghi (Max-Pressure, Q-Learning, DQN) bị giới hạn trần $N_{\\text{switch}}^{\\max} = \\lfloor 1000 / 18 \\rfloor = 55$ lần chuyển pha, giữ `effective_green_ratio` ổn định quanh $0.83\\text{--}0.85$ (so với $0.89$ của Fixed-Time chỉ chuyển $36$ lần).",
         "",
-        "### 3. Trade-off Delay-Throughput của Q-Learning (Bảng Tra Bị Giới Hạn Trạng Thái)",
-        "- Tabular Q-Learning do không gian trạng thái bị rời rạc hóa thô (discretization), thường duy trì pha xanh kéo dài để xả hết một hướng đông xe, từ đó đẩy Throughput tức thời lên cao nhưng làm tăng mạnh thời gian chờ và độ trễ cho các hướng còn lại.",
-        "- Hiện tượng này đi kèm hệ số biến thiên (CV%) cao qua các random seeds, chứng minh sự thiếu ổn định của phương pháp bảng tra so với mạng xấp xỉ hàm sâu (DQN).",
+        "### 3. Hiệu Năng Tabular Q-Learning Sau Khi Sửa Lỗi MDP & Chuyển Sang Kiến Trúc Semi-MDP 144 Trạng Thái",
+        "- Phiên bản nâng cấp tách biệt trạng thái tiền bước và hậu bước (`info` vs `next_info`), sử dụng không gian 144 trạng thái đồng trục theo 4 pha điều khiển (thay vì gộp làn theo hướng Bắc/Nam/Đông/Tây gây State Aliasing), kết hợp visit-count masking (loại bỏ bẫy `Q = 0.0` với reward âm), chiết khấu Semi-MDP $\\gamma_{\\text{eff}} = \\gamma^{\\Delta t / 5.0}$ và tốc độ học suy giảm $\\alpha_{\\text{eff}}$ theo số lần thăm trạng thái.",
+        "- Nhờ các cải tiến này, Q-Learning đạt sự ổn định cao qua các random seeds (CV% thấp) và cạnh tranh trực tiếp với Max-Pressure và DQN trên cả 5 kịch bản lưu lượng.",
         "",
         "### 4. Định Nghĩa và Bản Chất Thông Lượng (Throughput) trong Cửa Sổ Mô Phỏng 1,000s",
         "- Trong mô phỏng giao thông SUMO với thời lượng giới hạn 1,000s, chỉ các phương tiện hoàn thành toàn bộ lộ trình xuất phát và cán đích qua nút giao mới được tính vào `completed_trips`.",
@@ -356,6 +354,17 @@ def generate_statistical_report_md(test_results: Dict[str, Any]) -> str:
     s1_f_stat = s1_thru_res.get("f_stat", 4.30)
     s1_p_val = s1_thru_res.get("p_value", 0.021)
 
+    total_anova = 0
+    sig_001_count = 0
+    sig_005_count = 0
+    for sc in scenarios:
+        for _, res in test_results.get("anova_by_scenario", {}).get(sc, {}).items():
+            total_anova += 1
+            if res.get("significant_001", False):
+                sig_001_count += 1
+            if res.get("significant_005", False):
+                sig_005_count += 1
+
     lines = [
         "# BÁO CÁO KIỂM ĐỊNH Ý NGHĨA THỐNG KÊ (STATISTICAL SIGNIFICANCE REPORT)",
         "",
@@ -365,7 +374,7 @@ def generate_statistical_report_md(test_results: Dict[str, Any]) -> str:
         "",
         "## 1. Kết Quả One-Way ANOVA (F-Statistic & P-Value)",
         "",
-        f"> **Phát hiện quan trọng**: Trên toàn bộ 5 kịch bản, **24 trên 25 cặp kiểm định** đạt mức ý nghĩa thống kê vượt trội ($p < 0.001$). Ngoại lệ duy nhất là chỉ số **Throughput trong kịch bản S1 (Low Flow)** với $F = {s1_f_stat:.2f}, p = {s1_p_val:.3f} > 0.001$ (vẫn đạt mức ý nghĩa $p < 0.05$). Nguyên nhân cốt lõi là do cỡ mẫu nhỏ (chỉ 15–31 phương tiện hoàn thành toàn bộ hành trình trong 1,000s mô phỏng ở lưu lượng thấp 565 veh/h), khiến phương sai ngẫu nhiên giữa các hạt giống lấn át độ chênh lệch tuyệt đối.",
+        f"> **Phát hiện quan trọng**: Trên toàn bộ 5 kịch bản (9 chỉ số $\\times$ 5 kịch bản = {total_anova} phép kiểm định), **{sig_001_count}/{total_anova} phép kiểm định** đạt mức ý nghĩa $p < 0.001$ và **{sig_005_count}/{total_anova}** đạt $p < 0.05$. Đối với Throughput trong kịch bản S1 (Low Flow), $F = {s1_f_stat:.2f}, p = {s1_p_val:.4f}$.",
         "",
         "| Kịch Bản | Chỉ Số (Metric) | F-Statistic | P-Value | Ý Nghĩa Thống Kê ($p < 0.001$) |",
         "| :--- | :--- | :---: | :---: | :---: |",
@@ -445,6 +454,28 @@ def generate_statistical_report_md(test_results: Dict[str, Any]) -> str:
 
     lines.extend([
         "",
+        "### C. Q-Learning vs Fixed-Time",
+        "",
+        "| Kịch Bản | Chỉ Số | Mean Diff (%) | t-Statistic | P-Value | Cohen's d | Ý Nghĩa ($p < 0.05$) |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+    ])
+
+    for sc in scenarios:
+        sc_name = sc_display[sc]
+        ql_res = test_results.get("paired_ttest_vs_fixed_time", {}).get(sc, {}).get("Q-Learning", {})
+        for m, m_lbl in metrics_labels.items():
+            if m not in ql_res:
+                continue
+            r = ql_res.get(m, {})
+            pct = r.get("improvement_pct", 0.0)
+            t_s = r.get("t_stat", 0.0)
+            p_sci = r.get("p_value_scientific", "N/A")
+            d = r.get("cohens_d", 0.0)
+            sig = "**Significant (p < 0.05)**" if r.get("significant_005", False) else "Not significant"
+            lines.append(f"| {sc_name} | {m_lbl} | {pct:+.1f}% | {t_s:.2f} | {p_sci} | {d:.2f} | {sig} |")
+
+    lines.extend([
+        "",
         "---",
         "",
         "## 3. Khoảng Tin Cậy 95% Confidence Intervals (CI 95%)",
@@ -455,16 +486,34 @@ def generate_statistical_report_md(test_results: Dict[str, Any]) -> str:
         "| :--- | :---: | :---: | :---: | :---: |",
     ])
 
+    def _format_ci_row(
+        ci_section: Dict[str, Any],
+        metric_key: str,
+        scale: float = 1.0,
+        precision: int = 2,
+        higher_is_better: bool = False,
+    ) -> List[str]:
+        algos_order = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+        means = [
+            ci_section.get(a, {}).get(metric_key, {}).get("mean", 0.0) * scale
+            for a in algos_order
+        ]
+        margins = [
+            ci_section.get(a, {}).get(metric_key, {}).get("ci_margin", 0.0) * scale
+            for a in algos_order
+        ]
+        best_val = max(means) if higher_is_better else min(means)
+        cells: List[str] = []
+        for m, margin in zip(means, margins):
+            txt = f"{m:.{precision}f} ± {margin:.{precision}f}"
+            cells.append(f"**{txt}**" if np.isclose(m, best_val, atol=1e-6) else txt)
+        return cells
+
     ci_dict = test_results.get("confidence_intervals_95", {})
     for sc in scenarios:
         sc_name = sc_display[sc]
-        row_ci = []
-        for algo in ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]:
-            ci_val = ci_dict.get(sc, {}).get(algo, {}).get("avg_waiting_time_s", {})
-            m = ci_val.get("mean", 0.0)
-            margin = ci_val.get("ci_margin", 0.0)
-            row_ci.append(f"{m:.2f} ± {margin:.2f}")
-        lines.append(f"| {sc_name} | {row_ci[0]} | {row_ci[1]} | {row_ci[2]} | **{row_ci[3]}** |")
+        row_ci = _format_ci_row(ci_dict.get(sc, {}), "avg_waiting_time_s")
+        lines.append(f"| {sc_name} | {' | '.join(row_ci)} |")
 
     lines.extend([
         "",
@@ -476,13 +525,8 @@ def generate_statistical_report_md(test_results: Dict[str, Any]) -> str:
 
     for sc in scenarios:
         sc_name = sc_display[sc]
-        row_ci = []
-        for algo in ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]:
-            ci_val = ci_dict.get(sc, {}).get(algo, {}).get("in_network_avg_wait_s", {})
-            m = ci_val.get("mean", 0.0)
-            margin = ci_val.get("ci_margin", 0.0)
-            row_ci.append(f"{m:.2f} ± {margin:.2f}")
-        lines.append(f"| {sc_name} | {row_ci[0]} | {row_ci[1]} | {row_ci[2]} | **{row_ci[3]}** |")
+        row_ci = _format_ci_row(ci_dict.get(sc, {}), "in_network_avg_wait_s")
+        lines.append(f"| {sc_name} | {' | '.join(row_ci)} |")
 
     lines.extend([
         "",
@@ -494,13 +538,8 @@ def generate_statistical_report_md(test_results: Dict[str, Any]) -> str:
 
     for sc in scenarios:
         sc_name = sc_display[sc]
-        row_ci = []
-        for algo in ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]:
-            ci_val = ci_dict.get(sc, {}).get(algo, {}).get("total_co2_g", {})
-            m = ci_val.get("mean", 0.0) / 1000.0  # kg
-            margin = ci_val.get("ci_margin", 0.0) / 1000.0
-            row_ci.append(f"{m:.2f} ± {margin:.2f}")
-        lines.append(f"| {sc_name} | {row_ci[0]} | {row_ci[1]} | {row_ci[2]} | **{row_ci[3]}** |")
+        row_ci = _format_ci_row(ci_dict.get(sc, {}), "total_co2_g", scale=1e-3)
+        lines.append(f"| {sc_name} | {' | '.join(row_ci)} |")
 
     lines.extend([
         "",
@@ -512,13 +551,8 @@ def generate_statistical_report_md(test_results: Dict[str, Any]) -> str:
 
     for sc in scenarios:
         sc_name = sc_display[sc]
-        row_ci = []
-        for algo in ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]:
-            ci_val = ci_dict.get(sc, {}).get(algo, {}).get("effective_green_ratio", {})
-            m = ci_val.get("mean", 0.0)
-            margin = ci_val.get("ci_margin", 0.0)
-            row_ci.append(f"{m:.3f} ± {margin:.3f}")
-        lines.append(f"| {sc_name} | {row_ci[0]} | {row_ci[1]} | {row_ci[2]} | **{row_ci[3]}** |")
+        row_ci = _format_ci_row(ci_dict.get(sc, {}), "effective_green_ratio", precision=3, higher_is_better=True)
+        lines.append(f"| {sc_name} | {' | '.join(row_ci)} |")
 
     return "\n".join(lines)
 

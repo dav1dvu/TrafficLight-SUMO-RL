@@ -45,7 +45,7 @@ Thực tế giao thông cho thấy 10 chiếc xe máy chỉ chiếm diện tích
 \end{enumerate}
 
 \subsection{Kết quả đạt được}
-Cải tiến này giúp Max-Pressure giảm 45,5\% thời gian chờ (từ 25,9s xuống 14,1s) và giảm 43,8\% hàng đợi trung bình so với Fixed-Time trong kịch bản cao điểm S3. Đối với DQN, việc kết hợp vector trạng thái 30 chiều cùng hàm thưởng trên giúp thuật toán đạt thời gian chờ 10,0s (giảm 61,5\%) và tăng 16,7\% thông lượng trong kịch bản ùn tắc S3.
+Cải tiến này giúp Max-Pressure giảm 41,1\% thời gian chờ (từ 24,6s xuống 14,5s) và giảm 22,2\% hàng đợi trung bình so với Fixed-Time trong kịch bản cao điểm S3. Đối với DQN, việc kết hợp vector trạng thái 30 chiều cùng hàm thưởng trên giúp thuật toán đạt thời gian chờ 13,8s (giảm 44,1\%) và duy trì thông lượng 2.466,7 xe/giờ trong kịch bản ùn tắc S3, trong khi Semi-MDP Q-Learning đạt 15,2s (giảm 38,1\%).
 
 \section{Bộ benchmark đối chứng toàn diện 100 simulations với 6 nhóm chỉ số}
 \label{section:5.3}
@@ -62,7 +62,7 @@ Nhiều công trình nghiên cứu ứng dụng học tăng cường trong giao 
 \end{itemize}
 
 \subsection{Kết quả đạt được}
-Bộ kết quả thực nghiệm khẳng định tính vượt trội có ý nghĩa thống kê của DQN và Max-Pressure trên toàn bộ các kịch bản với mức ý nghĩa $p < 0,001$ và $|d| > 4,0$. Dữ liệu thực nghiệm được lưu trữ có cấu trúc tại \texttt{results/summary\_table.tex} và \texttt{results/statistical\_tests.json}, sẵn sàng phục vụ việc tái lập và so sánh đối chứng cho các nghiên cứu tiếp theo.
+Bộ kết quả thực nghiệm khẳng định tính vượt trội có ý nghĩa thống kê của các thuật toán thích nghi so với Fixed-Time, với 42/45 phép kiểm định ANOVA đạt $p < 0,001$ và độ lớn hiệu ứng Paired t-test rất cao ($|d| > 8,0$ đối với Q-Learning và $|d| > 24,8$ đối với DQN trên thời gian chờ). Dữ liệu thực nghiệm được lưu trữ có cấu trúc tại \texttt{results/summary\_table.tex} và \texttt{results/statistical\_tests.json}, sẵn sàng phục vụ việc tái lập và so sánh đối chứng cho các nghiên cứu tiếp theo.
 
 \section{Giải pháp cân bằng tính công bằng (Fairness) chống bỏ đói nhánh phụ}
 \label{section:5.4}
@@ -80,6 +80,6 @@ Nếu thuật toán điều khiển chỉ hướng tới mục tiêu tối đa h
 \end{enumerate}
 
 \subsection{Kết quả đạt được}
-Trong kịch bản S4, hệ thống Fixed-Time truyền thống có chỉ số bất công bằng (độ lệch chuẩn thời gian chờ giữa các nhánh) lên tới $1.879,0 \pm 127,6$s do cấp thừa thời gian xanh cho nhánh vắng xe. Thuật toán Max-Pressure giảm chỉ số này xuống còn $1.014,4 \pm 380,2$s. Đặc biệt, DQN đạt chỉ số công bằng xuất sắc chỉ $67,7 \pm 16,3$s (cải thiện 96,4\% so với Fixed-Time). DQN vừa tối ưu hóa thời gian xanh cho trục chính Bắc - Nam (duy trì thời gian chờ trung bình 7,6s), vừa cấp lượng thời gian xanh phù hợp để giải phóng các xe trên nhánh phụ, triệt tiêu hiện tượng phương tiện bị bỏ đói tại nút giao.
+Trong kịch bản bất đối xứng S4, Fixed-Time phân bổ thời lượng xanh cứng nhắc gây thời gian chờ trung bình lên tới $25,9 \pm 0,1$s và $14,4 \pm 0,1$ xe xếp hàng, dù giữ độ lệch chuẩn giữa các hướng ở mức $2,9$s nhờ chu kỳ đối xứng cứng. Các thuật toán thích nghi chủ động ưu tiên trục chính Bắc - Nam nên thời gian chờ toàn nút giảm sâu xuống $13,2$s (DQN) và $13,5$s (Max-Pressure và Q-Learning). Đặc biệt, DQN giữ chỉ số phân hóa giữa các nhánh ở mức $9,8 \pm 0,7$s, thấp hơn so với $12,2 \pm 0,9$s của Max-Pressure và $11,3 \pm 0,4$s của Q-Learning, cân bằng giữa giải tỏa trục chính và bảo vệ luồng xe trên nhánh phụ Đông - Tây.
 
 \end{document}

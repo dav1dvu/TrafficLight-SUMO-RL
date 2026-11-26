@@ -193,12 +193,12 @@ Theo Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ (QCVN 4
 
 ---
 
-### 2.3. Điểm 3: Đánh đổi Thông lượng - Độ trễ của Tabular Q-Learning và hiện tượng bỏ đói (Starvation)
-* **Hiện tượng quan sát**: Tại S2 và S4, Tabular Q-Learning ghi nhận thông lượng cao hơn DQN ($109.4\text{ veh/h}$ ở S2; $170.6\text{ veh/h}$ ở S4), nhưng thời gian chờ lại bùng nổ rất cao ($30.1\text{s} - 39.9\text{s}$) và phương sai giữa các seeds cực lớn ($CV\% = 20-30\%$).
-* **Cơ chế gốc rễ**:
-  1. *Rời rạc hóa thô bão hòa trạng thái (Coarse Discretization)*: Q-Learning gom hàng đợi mỗi hướng thành 3 mức: Thấp ($\le 5$), Trung bình ($6–15$), Cao ($> 15$). Khi trục chính Bắc - Nam đông xe ($> 15$ xe), tác tử không phân biệt được hàng đợi 16 xe với 50 xe. Vì xả trục chính mang lại số lượng xe tức thời lớn, tác tử liên tục giữ đèn xanh cho trục chính để nhận phần thưởng lớn trước mắt.
-  2. *Bỏ đói nhánh phụ (Starvation)*: Việc giữ đèn xanh cục bộ cho trục chính đẩy thông lượng xả xe của trục chính lên cao, nhưng làm nhánh phụ Đông - Tây và các luồng rẽ trái bị bỏ đói nghiêm trọng. Độ trễ của các nhánh phụ tăng phi tuyến, kéo thời gian chờ toàn nút vọt lên $39.9\text{s}$ và hàng đợi đỉnh điểm lên tới 87 xe tại S3.
-  3. *Đánh đổi Pareto sai lệch*: Q-Learning đạt thông lượng cao bằng cách hy sinh tính công bằng và gây tắc nghẽn cục bộ trầm trọng, trái ngược hoàn toàn với DQN vừa kiểm soát hàng đợi thấp ($12.3$ xe) vừa đạt độ trễ tối ưu ($13.8\text{s}$).
+### 2.3. Điểm 3: Tái thiết kế Tabular Q-Learning theo mô hình Semi-MDP 144 trạng thái
+* **Vấn đề ở phiên bản tiền nhiệm (324 trạng thái cố định)**: Phiên bản cũ gặp 3 lỗi kết hợp gồm ghi đè `info` làm sai cặp chuyển tiếp MDP, bẫy khởi tạo $Q = 0$ thắng phần thưởng âm (ép đổi pha 55 lần/lượt), và che khuất trạng thái theo hướng tuyệt đối khiến thời gian chờ lên tới $30,0\text{s} - 36,5\text{s}$.
+* **Giải pháp chuẩn hóa Semi-MDP (144 trạng thái đồng trục theo pha)**:
+  1. *Không gian trạng thái tương đối $4 \times 4 \times 3 \times 3 = 144$*: Chuẩn hóa theo pha hiện hành $p_{\text{curr}}$, pha áp lực cao nhất $p_{\max}$ (theo PCU), áp lực hiện hành và khoảng cách áp lực $\Delta q$ ($\le 0,5$, $\le 1,75$, $> 1,75$ PCU).
+  2. *Chiết khấu Semi-MDP & mặt nạ lượt thăm*: Áp dụng $\gamma_{\text{eff}} = \gamma^{\Delta t / 5}$ cho bước 5s giữ pha vs 18s đổi pha, tốc độ học suy giảm theo trạng thái $\alpha_{\text{eff}}(s)$, và mặt nạ `visit_counts > 0` triệt tiêu bẫy $Q=0$.
+  3. *Kết quả sau cải tiến*: Q-Learning giảm thời gian chờ $35,5\% - 47,8\%$ so với Fixed-Time ($15,8\text{s}$ ở S1; $15,0\text{s}$ ở S2; $15,2\text{s}$ ở S3; $13,5\text{s}$ ở S4; $18,0\text{s}$ ở S5), song vẫn nhỉnh hơn DQN ($8,2\text{s} - 14,1\text{s}$) do giới hạn rời rạc hóa 3 mức thô.
 
 ---
 
@@ -214,10 +214,10 @@ Theo Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ (QCVN 4
 
 ---
 
-### 2.5. Điểm 5: Tương phản độ ổn định: DQN phương sai cực thấp ($CV < 5\%$) vs Q-Learning bất ổn định ($CV = 20-30\%$)
-* **Hiện tượng quan sát**: Hệ số biến thiên ($CV\% = \frac{\sigma}{\mu} \times 100\%$) của thời gian chờ DQN luôn ổn định dưới $5.7\%$ (S3: $3.6\%$, S4: $1.5\%$), trong khi Tabular Q-Learning có $CV\%$ dao động từ $11.5\%$ đến $29.7\%$.
+### 2.5. Điểm 5: Tương phản độ ổn định: DQN ($CV < 6\%$) vs Semi-MDP Q-Learning ($CV \approx 1\% - 9\%$)
+* **Hiện tượng quan sát**: Hệ số biến thiên ($CV\% = \frac{\sigma}{\mu} \times 100\%$) của thời gian chờ DQN ổn định ở mức $1.5\% - 5.7\%$ trên hầu hết kịch bản (S1 $9.8\%$), trong khi Semi-MDP Q-Learning đạt độ ổn định cao ở S4 ($0.7\%$) và S3 ($4.6\%$), song dao động nhẹ hơn ở S2 ($8.7\%$) và S5 ($9.4\%$).
 * **Cơ chế gốc rễ**:
-  1. *Hiện tượng che khuất trạng thái (State Aliasing) ở Q-Learning*: Q-table cộng gộp 4 làn của nhánh Bắc thành một biến $q_{\text{North}}$, không phân biệt làn rẽ trái riêng biệt với 3 làn đi thẳng. Hai trạng thái giao thông hoàn toàn khác biệt (15 xe rẽ trái bị kẹt vs 15 xe đi thẳng) bị ánh xạ vào cùng một chỉ số trạng thái $s \in [0, 323]$. Do đó, hàm chuyển trạng thái mang tính phi-Markov, khiến bảng Q cập nhật dao động hỗn loạn và chính sách học được phụ thuộc cực lớn vào chuỗi ngẫu nhiên của từng seed.
+  1. *Giới hạn phân giải 3 mức ở Semi-MDP Q-Learning*: Mặc dù chuẩn hóa đồng trục theo pha đã loại bỏ lỗi che khuất hướng cố định, ngưỡng phân mức $\Delta q > 1.75$ PCU vẫn nén các trạng thái chênh lệch cao về cùng một ô, làm giảm độ nhạy ở dòng biến thiên nhanh S2 và S5.
   2. *Các cơ chế ổn định hóa cao cấp của DQN*:
      - *Vector quan sát liên tục 30 chiều*: Giữ nguyên độ phân giải từng làn, phản ánh chính xác vị trí và cơ cấu xe máy/ô tô.
      - *Experience Replay Buffer (20,000 mẫu)*: Phá vỡ tính tương quan thời gian giữa các chuỗi chuyển pha liên tiếp của SUMO.
@@ -241,63 +241,35 @@ Theo Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ (QCVN 4
 * **Yêu cầu học thuật**: Trình bày chính xác kết quả kiểm định thống kê, không khái quát hóa tuyệt đối sai lệch.
 * **Số liệu thực chứng chuẩn xác**:
   1. *Kiểm định One-Way ANOVA*:
-     - Kiểm định trên toàn bộ 25 cặp (5 kịch bản $\times$ 5 chỉ số chính) khẳng định sự khác biệt giữa 4 thuật toán là có ý nghĩa thống kê vượt trội tại ngưỡng $p < 0.001$ trên **24/25 cặp** ($F \in [24.8, 351.3]$).
-     - **Ngoại lệ duy nhất đã được ghi nhận minh bạch**: Chỉ số Throughput ở kịch bản S1 (Low Flow) đạt $F = 4.30, p = 0.021 < 0.05$. Ở kịch bản lưu lượng thấp, số xe thoát mạng ít ($15–31$ xe/1,000s) khiến phương sai ngẫu nhiên giữa các hạt giống lấn át phương sai giữa các bộ điều khiển, nhưng kết quả vẫn đạt ý nghĩa thống kê ở mức $\alpha = 0.05$.
-  2. *Kiểm định Paired Student's t-test (DQN vs Fixed-Time)*:
+     - Kiểm định trên toàn bộ 45 cặp (5 kịch bản $\times$ 9 chỉ số chính) khẳng định **42/45 cặp đạt mức ý nghĩa $p < 0.001$** và **43/45 cặp đạt $p < 0.05$** (Waiting Time $F \in [153.80, 1170.20]$ với $p < 10^{-11}$).
+     - **Ngoại lệ minh bạch**: Hai chỉ số Throughput ở S2 ($F = 2.71, p = 0.0799$) và S3 ($F = 0.03, p = 0.9916$) đạt $p \ge 0.05$ do cả 4 thuật toán đều xả đạt 94%–99% lượng xe nạp; trong khi S1 Throughput đạt $F = 15.21, p = 6.04 \times 10^{-5}$.
+  2. *Kiểm định Paired Student's t-test (DQN & Semi-MDP Q-Learning vs Fixed-Time)*:
      - Ghép cặp 5 random seeds ($N=5$) để loại bỏ hoàn toàn phương sai ngoại sinh:
-       * Kịch bản cao điểm S3 (Waiting Time): $t = -39.12, p = 1.15 \times 10^{-6}$, kích thước hiệu ứng Cohen's $d = 27.66$.
-       * Kịch bản cao điểm S3 (CO2 Emissions): $t = -77.42, p = 2.31 \times 10^{-8}$, Cohen's $d = 54.74$.
-       * Kịch bản lệch trục S4 (Waiting Time): $t = -48.21, p = 4.87 \times 10^{-7}$, Cohen's $d = 34.09$.
-     - Tất cả các giá trị Cohen's $|d| \gg 0.8$ khẳng định tính ưu việt áp đảo của DQN so với Fixed-Time là bản chất toán học, không thể xảy ra do may rủi.
+       * Kịch bản S3 (Waiting Time): DQN $t = -49.19, p = 1.02 \times 10^{-6}, d = -26.84$; Q-Learning $t = -47.49, p = 1.18 \times 10^{-6}, d = -18.50$.
+       * Kịch bản S3 ($\text{CO}_2$): DQN $t = -38.08, p = 2.84 \times 10^{-6}, d = -22.15$; Q-Learning $t = -39.39, p = 2.48 \times 10^{-6}, d = -22.53$.
+       * Kịch bản S4 (Waiting Time): DQN $t = -115.09, p = 3.42 \times 10^{-8}, d = -77.31$; Q-Learning $t = -492.43, p = 1.02 \times 10^{-10}, d = -89.49$.
+     - Tất cả giá trị Cohen's $|d| \gg 0.8$ khẳng định cải thiện của cả DQN và Semi-MDP Q-Learning so với Fixed-Time mang tính quy luật thực chất.
 
 ---
 
-## 3. SỔ TAY PHẢN BIỆN TRƯỚC HỘI ĐỒNG: CƠ CHẾ SUY THOÁI CỦA TABULAR Q-LEARNING
+## 3. SỔ TAY PHẢN BIỆN TRƯỚC HỘI ĐỒNG: SO SÁNH Q-LEARNING CŨ VS SEMI-MDP 144 TRẠNG THÁI
 
-### 3.1. Phân rã nguyên nhân toán học và kỹ thuật giao thông
-Khi Hội đồng hỏi: *"Tại sao Tabular Q-Learning lại thất bại nặng nề ở kịch bản cao điểm S3 (chờ 39.9s vs Fixed-Time 24.6s và DQN 13.8s)?"*, sinh viên trình bày 4 nguyên nhân cốt lõi:
-
-```
-[Dòng xe hỗn hợp: 70% xe máy SL2015]
-                 |
-                 v
-   [Rời rạc hóa 3 mức (<=5, 6-15, >15)]
-                 |
-                 +---> 1. State Aliasing: Gộp 4 làn thành 1 biến scalar;
-                 |        Mù trước độ lệch giữa rẽ trái vs đi thẳng.
-                 |
-                 +---> 2. Mù bão hòa (>15 xe): Không phân biệt được 16 xe vs 80 xe;
-                 |        Chính sách tham lam giữ pha trục chính, gây Starvation trục phụ.
-                 |
-                 +---> 3. Vi phạm Markov Property: Chuyển trạng thái mang tính ngẫu nhiên;
-                 |        Bảng Q dao động liên tục, không thể hội tụ.
-                 |
-                 v
-[Hệ quả: Chờ vọt lên 39.9s, Hàng đợi đỉnh 87 xe, CV% lên tới 30%]
-```
-
-1. **Hiện tượng che khuất trạng thái nghiêm trọng (Severe State Aliasing)**:
-   - Trục chính Bắc - Nam có 4 làn vào (sức chứa vật lý $\approx 100$ xe). Bảng tra Q-Learning tính tổng $q_{\text{North}} = \sum_{i=0}^3 q_i$.
-   - Nếu làn rẽ trái Làn 3 bị tắc 15 xe nhưng 3 làn đi thẳng hoàn toàn vắng bóng, $q_{\text{North}} = 15$ (Mức 1 - Medium). Tác tử chọn Pha 0 (Xanh đi thẳng) thì hoàn toàn không giải phóng được xe nào, gây lãng phí trọn vẹn $15\text{s}$ xanh.
-2. **Hiện tượng mù bão hòa và bỏ đói phi tuyến (Saturation Blindness & Starvation)**:
-   - Ngưỡng mức cao được gán là $> 15$ xe. Ở giờ cao điểm S3, hàng đợi trên đại lộ thường xuyên đạt 30–50 xe. Bảng Q đều coi đây là mức 2 (High).
-   - Tác tử tiếp tục duy trì xanh cho trục chính để nhận thưởng tức thời lớn, khiến nhánh Đông - Tây bị giữ đèn đỏ kéo dài qua nhiều chu kỳ. Do thời gian chờ tích lũy tăng theo hàm bậc hai của thời gian đèn đỏ ($W \propto R^2$), thời gian chờ toàn nút bùng nổ lên $39.9\text{s}$.
-3. **Sự can nhiễu của dòng xe máy phi làn (Sublane Motorcycle Noise)**:
-   - Xe máy dừng 2–3 xe trên cùng một mặt cắt ngang. Với kích thước nhỏ và khả năng tăng tốc nhanh, số lượng xe máy có thể nhảy từ 12 xe lên 18 xe chỉ trong vài giây.
-   - Vì Q-Learning đếm đầu xe cơ học không có trọng số PCU ($w_{\text{pcu}} = 0.25$), 16 xe máy (tương đương chỉ 4 PCU) bị hệ thống xếp vào mức "Cao", làm sai lệch nghiêm trọng quyết định ưu tiên pha đèn.
+### 3.1. Phân rã nguyên nhân tiền nhiệm và cách khắc phục triệt để
+Khi Hội đồng hỏi về cải tiến Q-Learning, sinh viên đối chiếu giữa phiên bản cũ (324 trạng thái cố định, chờ $30.0 - 36.5\text{s}$) và phiên bản nâng cấp Semi-MDP 144 trạng thái ($13.5 - 18.0\text{s}$):
+1. **Khắc phục lỗi cặp chuyển tiếp MDP & rò rỉ pha**: Tách riêng `info` tiền-bước và `next_info` hậu-bước trong `train_agents.py`.
+2. **Loại bỏ bẫy khởi tạo $Q = 0$ trước phần thưởng âm**: Dùng ma trận đếm lượt thăm `visit_counts (144, 4)` làm mặt nạ khi đánh giá và tính $\max Q(s', a')$, khử hiện tượng nhảy pha 55 lần/lượt về các ô chưa thăm.
+3. **Không gian trạng thái tương đối đồng trục theo pha & Semi-MDP $\gamma_{\text{eff}}$**: Nén về $4 \times 4 \times 3 \times 3 = 144$ ô ($p_{\text{curr}}, p_{\max}, q_{\text{curr}}, \Delta q$), chiết khấu $\gamma_{\text{eff}} = \gamma^{\Delta t / 5}$ phản ánh bước 5s giữ pha vs 18s đổi pha, và $\alpha_{\text{eff}}(s)$ suy giảm đều theo số lượt thăm trạng thái.
 
 ---
 
-### 3.2. Giới hạn định lượng phân chia ranh giới hiệu năng (Exact Metric Boundaries)
-Bảng số liệu chỉ ra chính xác các ranh giới lưu lượng mà tại đó Tabular Q-Learning bắt đầu suy thoái:
-
-| Kịch bản lưu lượng | Ngưỡng lưu lượng | Hiệu năng Tabular Q-Learning | So sánh với Fixed-Time | Trạng thái kỹ thuật |
+### 3.2. Bảng đối chứng hiệu năng Semi-MDP Q-Learning (144 trạng thái)
+| Kịch bản lưu lượng | Ngưỡng lưu lượng | Hiệu năng Semi-MDP Q-Learning | So sánh với Fixed-Time | Trạng thái kỹ thuật |
 | :--- | :---: | :---: | :---: | :--- |
-| **S1: Thấp (Low Flow)** | $565\text{ veh/h}$ | Wait: $30.0 \pm 8.9\text{s}$, Queue: $5.4\text{ veh}$ | Tương đương FT ($28.1\text{s}$) | Chấp nhận được; lưu lượng thấp ít khi chạm ngưỡng bão hòa $>15$ xe. |
-| **S2: Trung bình (Med Flow)** | $1,394\text{ veh/h}$ | Wait: $30.1 \pm 6.0\text{s}$, Queue: $13.6\text{ veh}$ | Kém hơn FT ($24.9\text{s}$) | Bắt đầu suy thoái; độ trễ tăng $20.9\%$ so với chu kỳ cố định. |
-| **S3: Cao điểm (Congested Peak)** | $2,450\text{ veh/h}$ | Wait: $\mathbf{39.9 \pm 4.6\text{s}}$, Peak Q: $\mathbf{87\text{ veh}}$ | **Sụp đổ hoàn toàn** (FT: $24.6\text{s}$, DQN: $13.8\text{s}$) | Hàng đợi bùng nổ, thời gian chờ tăng $+62.2\%$ so với FT, $+189.1\%$ so với DQN. |
-| **S4: Lệch trục (Asymmetric)** | $2,000\text{ veh/h}$ | Wait: $33.8 \pm 8.6\text{s}$, Queue: $22.8\text{ veh}$ | Kém hơn FT ($25.9\text{s}$) | Bỏ đói trục phụ, độ biến thiên cực lớn ($CV\% = 25.4\%$). |
-| **S5: Xung kích (Wave Burst)** | $3,000\text{ veh/h}$ | Wait: $33.4 \pm 6.7\text{s}$, Peak Q: $48\text{ veh}$ | Kém hơn FT ($27.8\text{s}$) | Không thích ứng kịp các đợt sóng xung kích ngắn $60\text{s}$. |
+| **S1: Thấp (Low Flow)** | $565\text{ veh/h}$ | Wait: $15.8 \pm 0.9\text{s}$, Queue: $3.2\text{ veh}$ | **$-43.6\%$** vs FT ($28.1\text{s}$) | Vượt trội FT; vẫn nhỉnh hơn DQN ($8.2\text{s}$) do ngưỡng rời rạc hóa thô. |
+| **S2: Trung bình (Med Flow)** | $1,394\text{ veh/h}$ | Wait: $15.0 \pm 1.3\text{s}$, Thru: $1,324.1$ | **$-40.0\%$** vs FT ($24.9\text{s}$) | Thông lượng cao nhất bảng; In-Net Wait ($21.3\text{s}$) cao hơn DQN ($12.3\text{s}$). |
+| **S3: Cao điểm (Congested Peak)** | $2,450\text{ veh/h}$ | Wait: $15.2 \pm 0.7\text{s}$, Peak Q: $28\text{ veh}$ | **$-38.1\%$** vs FT ($24.6\text{s}$) | Kiểm soát hàng đợi ổn định ($CV = 4.6\%$), tiệm cận Max-Pressure ($14.5\text{s}$). |
+| **S4: Lệch trục (Asymmetric)** | $2,000\text{ veh/h}$ | Wait: $\mathbf{13.5 \pm 0.1\text{s}}$, $\text{CO}_2$: $\mathbf{50.7\text{ kg}}$ | **$-47.8\%$** vs FT ($25.9\text{s}$) | Hội tụ ổn định nhất ($CV < 1\%$), phát thải $\text{CO}_2$ thấp nhất 4 thuật toán. |
+| **S5: Xung kích (Wave Burst)** | $3,000\text{ veh/h}$ | Wait: $18.0 \pm 1.7\text{s}$, Peak Q: $27\text{ veh}$ | **$-35.5\%$** vs FT ($27.8\text{s}$) | Vượt FT rõ rệt ($t = -11.92$), song phản ứng sóng xung kích chậm hơn DQN ($14.1\text{s}$). |
 
 ---
 
@@ -326,10 +298,10 @@ Bảng số liệu chỉ ra chính xác các ranh giới lưu lượng mà tại
 Dựa trên kết quả rà soát học thuật toàn diện, `research_writer-3` đề xuất các điều chỉnh đồng bộ cụ thể sau:
 
 1. **Cập nhật `docs/defense_qa_guide.md`**:
-   - Thay thế toàn bộ số liệu tại Mục 7 (Bảng tra cứu nhanh Cheat-Sheet) bằng các số liệu chuẩn xác từ ma trận benchmark mới nhất (min green 15s): S3 DQN Waiting Time $= 13.8\text{s}$, Fixed-Time $= 24.6\text{s}$, $\text{CO}_2 = 9.1\text{ kg}$, Cohen's $d = 27.66$.
-   - Bổ sung nội dung phân tích cơ chế suy thoái của Tabular Q-Learning vào Câu 6 của Sổ tay phản biện.
+   - Đồng bộ toàn bộ số liệu tại Mục 7 (Bảng tra cứu nhanh Cheat-Sheet) theo `results/summary_table.md` và `results/statistical_test_report.md`.
+   - Cập nhật Câu 6 về cơ chế chuyển đổi từ 324 trạng thái cố định sang Semi-MDP 144 trạng thái đồng trục theo pha và lý do DQN tiếp tục dẫn đầu.
 2. **Đồng bộ hóa `README.md`**:
-   - Giữ vững tuyên bố kiểm định thống kê: 24/25 cặp đạt $p < 0.001$, chú thích rõ ngoại lệ duy nhất S1-Throughput đạt $F = 4.30, p = 0.021 < 0.05$.
+   - Khẳng định kết quả kiểm định thống kê: 42/45 cặp ANOVA đạt $p < 0.001$, 43/45 đạt $p < 0.05$ (S2/S3 Throughput tiệm cận bão hòa), và Paired t-test cho cả DQN vs FT lẫn Q-Learning vs FT.
    - Bổ sung diễn giải ngắn gọn về nguyên nhân Throughput 1,000s hữu hạn và tỷ lệ thời gian xanh hữu dụng $\eta_g$ chịu ảnh hưởng của chuẩn an toàn QCVN 15s.
 3. **Đồng bộ hóa luận văn LaTeX (`latex/Chuong/3_Cong_nghe.tex` & `latex/Chuong/4_Ket_qua_thuc_nghiem.tex`)**:
    - Khẳng định tính toán chu kỳ Webster $C = 112\text{s}$ với 8 pha (4 xanh + 4 vàng 3s).

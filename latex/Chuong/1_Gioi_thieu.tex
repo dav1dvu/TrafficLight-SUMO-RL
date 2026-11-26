@@ -38,7 +38,7 @@ Do đó, việc nghiên cứu, mô hình hóa vi mô dòng xe hỗn hợp và đ
 \begin{enumerate}
     \item Xây dựng một mô hình nút giao 4 hướng chuẩn hóa đặc trưng cho giao thông đô thị Việt Nam trên phần mềm mô phỏng vi mô SUMO \cite{lopez2018microscopic}, sử dụng mô hình phân làn phụ vi mô (Sublane Model SL2015) với độ phân giải ngang 0,8m để mô phỏng chính xác hành vi len lỏi của xe máy (tỷ lệ $70\%$ xe máy và $30\%$ ô tô con).
     \item Thiết lập 5 kịch bản lưu lượng mang tính thử thách cao: Lưu lượng thấp (S1), Lưu lượng trung bình (S2), Giờ cao điểm ùn tắc (S3), Lưu lượng bất đối xứng trục chính (S4) và Sóng xung kích phương tiện đột biến (S5).
-    \item Hiện thực hóa và chuẩn hóa 4 thuật toán điều khiển: Chu kỳ cố định (Fixed-Time), Điều khiển áp lực thích nghi (Max-Pressure có trọng số PCU), Học tăng cường dạng bảng (Tabular Q-Learning với 324 trạng thái), và Học tăng cường sâu (Deep Q-Network với mạng nơ-ron MLP và không gian trạng thái liên tục 30 chiều).
+    \item Hiện thực hóa và chuẩn hóa 4 thuật toán điều khiển: Chu kỳ cố định (Fixed-Time), Điều khiển áp lực thích nghi (Max-Pressure có trọng số PCU), Học tăng cường dạng bảng theo mô hình Semi-MDP (Tabular Q-Learning với 144 trạng thái đồng trục theo pha), và Học tăng cường sâu (Deep Q-Network với mạng nơ-ron MLP và không gian trạng thái liên tục 30 chiều).
     \item Thiết lập giao thức thực nghiệm 100 lượt chạy mô phỏng độc lập qua các hạt giống ngẫu nhiên (random seeds), thu thập 6 nhóm chỉ số kỹ thuật và thực hiện các kiểm định thống kê chuyên sâu (ANOVA, Welch's t-test) nhằm đưa ra kết luận khách quan về ưu, nhược điểm của từng phương pháp.
 \end{enumerate}
 

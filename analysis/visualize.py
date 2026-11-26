@@ -16,11 +16,9 @@ from __future__ import annotations
 
 import os
 import shutil
-import sys
-from typing import Dict, List, Optional
+from typing import Optional
 
 import matplotlib.pyplot as plt
-import matplotlib.ticker as ticker
 import numpy as np
 import pandas as pd
 import seaborn as sns
@@ -268,7 +266,6 @@ def plot_figure_4_throughput_co2_tradeoff(summary_df: pd.DataFrame):
     fig, ax = plt.subplots(figsize=(10, 6.5))
 
     algos = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
-    scenarios = ["low", "medium", "peak", "asym", "burst"]
 
     # Plot points for each (algo, scenario)
     for algo in algos:
@@ -334,42 +331,43 @@ def plot_figure_4_throughput_co2_tradeoff(summary_df: pd.DataFrame):
 # Figure 5: Reinforcement Learning Convergence Curves
 # -----------------------------------------------------------------------------
 def plot_figure_5_learning_curves(training_log_df: pd.DataFrame):
-    """Generate Figure 5: Training progress and convergence of Q-Learning vs DQN."""
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11, 7), sharex=True)
+    """Generate Figure 5: 2x2 RL training curves separating Q-Learning (180 ep) and DQN (40 ep)."""
+    fig, axes = plt.subplots(2, 2, figsize=(14, 7.5))
 
-    algos = ["Q-Learning", "DQN"]
+    configs = [
+        ("Q-Learning", 0, "Tabular Q-Learning (120 Episodes, 5-Scenario Cycle)"),
+        ("DQN", 1, "Deep Q-Network (40 Episodes, Medium Scenario)"),
+    ]
 
-    for algo in algos:
+    for algo, col_idx, subtitle in configs:
         sub = training_log_df[training_log_df["agent"] == algo].sort_values("episode")
+        ax_rew = axes[0, col_idx]
+        ax_wait = axes[1, col_idx]
         if sub.empty:
             continue
 
         color = ALGO_COLORS[algo]
-
-        # Raw rewards and rolling average
         episodes = sub["episode"]
         rewards = sub["cumulative_reward"]
         waits = sub["avg_waiting_time"]
 
-        rolling_rew = rewards.rolling(window=5, min_periods=1).mean()
-        rolling_wait = waits.rolling(window=5, min_periods=1).mean()
+        win = 10 if len(sub) >= 100 else 5
+        rolling_rew = rewards.rolling(window=win, min_periods=1).mean()
+        rolling_wait = waits.rolling(window=win, min_periods=1).mean()
 
-        # Panel 1: Cumulative Reward
-        ax1.plot(episodes, rewards, color=color, alpha=0.25, linestyle="--", linewidth=1.0)
-        ax1.plot(episodes, rolling_rew, label=f"{algo} (MA-5)", color=color, linewidth=2.2)
+        ax_rew.plot(episodes, rewards, color=color, alpha=0.25, linestyle="--", linewidth=1.0)
+        ax_rew.plot(episodes, rolling_rew, label=f"{algo} (MA-{win})", color=color, linewidth=2.2)
+        ax_rew.set_title(subtitle, fontweight="bold")
+        ax_rew.set_ylabel("Cumulative Episode Reward")
+        ax_rew.legend(loc="lower right", frameon=True)
 
-        # Panel 2: Average Waiting Time
-        ax2.plot(episodes, waits, color=color, alpha=0.25, linestyle="--", linewidth=1.0)
-        ax2.plot(episodes, rolling_wait, label=f"{algo} (MA-5)", color=color, linewidth=2.2)
+        ax_wait.plot(episodes, waits, color=color, alpha=0.25, linestyle="--", linewidth=1.0)
+        ax_wait.plot(episodes, rolling_wait, label=f"{algo} (MA-{win})", color=color, linewidth=2.2)
+        ax_wait.set_xlabel(f"Training Episode ({int(episodes.max())} total)")
+        ax_wait.set_ylabel("Step Sum Waiting Time (s)")
+        ax_wait.legend(loc="upper right", frameon=True)
 
-    ax1.set_ylabel("Cumulative Episode Reward")
-    ax1.set_title("Reinforcement Learning Agent Convergence (scenario_medium, seed=42)")
-    ax1.legend(loc="lower right", frameon=True)
-
-    ax2.set_xlabel("Training Episode (40 total)")
-    ax2.set_ylabel("Average Waiting Time (s)")
-    ax2.legend(loc="upper right", frameon=True)
-
+    fig.suptitle("Reinforcement Learning Training Convergence (seed=42)", fontweight="bold", y=1.01)
     fig.tight_layout()
     save_and_sync_figure(fig, "fig5_rl_learning_curves.png")
 
@@ -423,14 +421,14 @@ def plot_figure_6_benchmark_waiting_time(summary_df: pd.DataFrame, raw_df: Optio
             zorder=3,
         )
 
-        # Annotate values above bars
-        for bar in bars:
+        # Annotate values cleanly above error bars
+        for bar, err in zip(bars, ci_err):
             height = bar.get_height()
             if not np.isnan(height) and height > 0:
                 ax.annotate(
                     f"{height:.1f}s",
-                    xy=(bar.get_x() + bar.get_width() / 2, height),
-                    xytext=(0, 4),
+                    xy=(bar.get_x() + bar.get_width() / 2, height + err),
+                    xytext=(0, 3),
                     textcoords="offset points",
                     ha="center",
                     va="bottom",
@@ -438,8 +436,19 @@ def plot_figure_6_benchmark_waiting_time(summary_df: pd.DataFrame, raw_df: Optio
                     rotation=0,
                 )
 
+    anova_subtitle = "One-way ANOVA across 4 controllers"
+    if raw_df is not None:
+        from scipy import stats as scipy_stats
+        s1_groups = [
+            raw_df[(raw_df["scenario"] == "low") & (raw_df["algorithm"] == a)]["avg_waiting_time_s"].values
+            for a in algos
+        ]
+        f_s1, p_s1 = scipy_stats.f_oneway(*s1_groups)
+        p_txt = "p < 0.001" if p_s1 < 0.001 else f"p = {p_s1:.4f}"
+        anova_subtitle = f"One-way ANOVA for S1 Low Flow: F = {f_s1:.2f}, {p_txt}"
+
     ax.set_ylabel("Average Waiting Time (seconds)")
-    ax.set_title("Average Vehicle Waiting Time Comparison with 95% Confidence Intervals\n($^{\\dagger}$One-way ANOVA for S1 Low Flow achieves p = 0.021 < 0.05)", fontweight="bold")
+    ax.set_title(f"Average Vehicle Waiting Time Comparison with 95% Confidence Intervals\n({anova_subtitle})", fontweight="bold")
     ax.set_xticks(indices)
     ax.set_xticklabels([SCENARIO_LABELS[s] for s in scenarios])
     ax.legend(loc="upper left", frameon=True, framealpha=0.95, edgecolor="#cccccc")

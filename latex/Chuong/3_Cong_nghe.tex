@@ -190,21 +190,13 @@ Khi pha hiện tại đã duy trì đủ thời gian tối thiểu, bộ điều
     m^* = \arg\max_{m \in \{0, 1, 2, 3\}} P_m
 \end{equation}
 
-\subsection{Thuật toán 3: Học tăng cường dạng bảng (Tabular Q-Learning)}
+\subsection{Thuật toán 3: Học tăng cường dạng bảng theo mô hình Semi-MDP (Tabular Q-Learning)}
 
-Bài toán điều khiển được mô hình hóa thành một Quá trình quyết định Markov (MDP) với không gian trạng thái rời rạc gồm 324 trạng thái.
+Bài toán điều khiển được mô hình hóa thành một Quá trình quyết định bán-Markov (Semi-MDP) với không gian trạng thái rời rạc đồng trục theo pha đèn hiện tại gồm 144 trạng thái, khắc phục hiện tượng nhòe trạng thái theo pha và thiên lệch chuyển pha liên tục do bẫy khởi tạo $Q = 0$ trước phần thưởng âm.
 
-\textbf{Không gian trạng thái ($\mathcal{S}$)}: Số lượng phương tiện dừng chờ trên 4 hướng tiếp cận (Bắc, Nam, Đông, Tây) được rời rạc hóa thành 3 mức thông qua hàm phân mức:
+\textbf{Không gian trạng thái ($\mathcal{S}$)}: Thay vì mã hóa hàng đợi tuyệt đối theo 4 hướng địa lý cố định (Bắc, Nam, Đông, Tây), tác tử chuẩn hóa trạng thái tương đối theo pha xanh hiện hành $p_{\text{curr}} \in \{0, 1, 2, 3\}$ và pha có áp lực hàng đợi lớn nhất $p_{\max} \in \{0, 1, 2, 3\}$ (tính theo trọng số PCU từ véc-tơ quan sát 30 chiều). Áp lực hàng đợi của pha hiện tại $q_{\text{curr}}$ và khoảng cách áp lực $\Delta q = \max(0, q_{\max} - q_{\text{curr}})$ (nếu $p_{\max} \neq p_{\text{curr}}$) được rời rạc hóa thành 3 mức (Thấp, Trung bình, Cao; với ngưỡng $\Delta q \in \{[0; 0{,}5], (0{,}5; 1{,}75], > 1{,}75\}$ PCU). Tổng số trạng thái rời rạc là:
 \begin{equation}
-    \text{Level}(q) = \begin{cases}
-        0 \text{ (Thấp)} & \text{nếu } q \le 5 \text{ xe} \\
-        1 \text{ (Trung bình)} & \text{nếu } 6 \le q \le 15 \text{ xe} \\
-        2 \text{ (Cao)} & \text{nếu } q > 15 \text{ xe}
-    \end{cases}
-\end{equation}
-Số tổ hợp hàng đợi của 4 hướng tiếp cận là $3^4 = 81$ trạng thái. Kết hợp cùng 4 pha đèn xanh đang kích hoạt, tổng số trạng thái rời rạc là:
-\begin{equation}
-    |\mathcal{S}| = 81 \times 4 = 324 \text{ trạng thái}
+    |\mathcal{S}| = 4 \times 4 \times 3 \times 3 = 144 \text{ trạng thái}
 \end{equation}
 
 \textbf{Không gian hành động ($\mathcal{A}$)}: Gồm 4 hành động rời rạc ứng với 4 pha xanh độc lập.
@@ -216,11 +208,15 @@ Số tổ hợp hàng đợi của 4 hướng tiếp cận là $3^4 = 81$ trạn
 \end{equation}
 trong đó $q_l$ là số xe dừng chờ trên làn vào $l$, $w_l$ là thời gian chờ tích lũy trên làn $l$, và $|In| = 12$ là tổng số làn đường tiếp cận của nút giao.
 
-\textbf{Quy tắc cập nhật Bellman}:
+\textbf{Quy tắc cập nhật Semi-MDP Bellman và mặt nạ lượt thăm}:
+Do thời gian thực thi của hành động giữ pha ($\Delta t_{\text{stay}} = 5\text{ s}$) và hành động chuyển pha ($\Delta t_{\text{switch}} = 18\text{ s}$, gồm $3\text{ s}$ đèn vàng, $2\text{ s}$ đỏ toàn phần và $13\text{ s}$ xanh tối thiểu) khác nhau đáng kể, hệ số chiết khấu hiệu dụng $\gamma_{\text{eff}}$ được điều chỉnh theo thời lượng thực tế $\Delta t$:
 \begin{equation}
-    Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_t + \gamma \max_{a'} Q(s_{t+1}, a') - Q(s_t, a_t) \right]
+    \gamma_{\text{eff}} = \gamma^{\Delta t / \Delta t_{\text{stay}}}
 \end{equation}
-Các tham số huấn luyện gồm: tốc độ học $\alpha = 0,1$, hệ số chiết khấu $\gamma = 0,95$, và chiến lược khám phá $\epsilon$-greedy giảm dần theo tỷ lệ $0,995$ sau mỗi tập huấn luyện từ $1,0$ xuống $0,05$.
+\begin{equation}
+    Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha_{\text{eff}}(s_t) \left[ r_t + \gamma_{\text{eff}} \max_{a' \in \mathcal{A}_{\text{valid}}(s_{t+1})} Q(s_{t+1}, a') - Q(s_t, a_t) \right]
+\end{equation}
+trong đó $\alpha_{\text{eff}}(s_t) = \max\left(0{,}02,\; \frac{0{,}2}{1 + 0{,}005 \cdot N(s_t)}\right)$ suy giảm đều theo tổng số lượt thăm trạng thái $N(s_t)$, còn $\mathcal{A}_{\text{valid}}(s)$ chỉ xét các cặp $(s, a)$ đã từng được thăm ($N(s, a) > 0$) khi tính mục tiêu Bellman và khi suy luận đánh giá để tránh bẫy $Q=0$ thắng giá trị âm (khi chưa có hành động nào được thăm ở trạng thái mới, tác tử sử dụng quy tắc suy đoán bám pha áp lực cao nhất). Các tham số huấn luyện gồm: $\gamma = 0{,}98$, $\epsilon$-greedy suy giảm theo tỷ lệ $0{,}9994$ mỗi bước cập nhật từ $1{,}0$ xuống $0{,}05$ trong 120 tập huấn luyện (1.000 giây mô phỏng/tập, luân phiên đầy đủ cả 5 kịch bản lưu lượng).
 
 \subsection{Thuật toán 4: Học tăng cường sâu (Deep Q-Network - DQN)}
 
