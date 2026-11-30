@@ -1,28 +1,27 @@
 """Deep Q-Network (DQN) Traffic Signal Controller for Mixed Traffic.
 
 Implements Deep Q-Learning using PyTorch 2.x for traffic signal control:
-  - Observation space: 30-dimensional continuous vector.
+  - Observation space: 36-dimensional continuous vector.
   - Multi-Layer Perceptron (MLP) architecture:
-      Linear(30, 128) -> ReLU -> Linear(128, 64) -> ReLU -> Linear(64, 4)
+      Linear(36, 128) -> ReLU -> Linear(128, 64) -> ReLU -> Linear(64, 4)
   - Experience Replay Buffer (capacity: 20,000 transitions).
   - Target Network for stabilization (periodic hard update C=500 or soft update tau=0.005).
   - Smooth L1 Loss (Huber Loss) & Adam Optimizer (lr=1e-3).
   - Epsilon-greedy exploration decaying from 1.0 down to 0.05.
 
-Complies with python-pro and ml-engineer design standards.
 Reference: AndreaVidali/Deep-QLearning-Agent-for-Traffic-Signal-Control.
 """
 
 from __future__ import annotations
 
-from collections import deque
 import os
 import random
-from typing import Any, Deque, Dict, List, Optional, Tuple
+from collections import deque
+from typing import Any
+
 import numpy as np
 import torch
-import torch.nn as nn
-import torch.optim as optim
+from torch import nn, optim
 
 from controllers.base_controller import BaseTrafficController
 
@@ -30,7 +29,7 @@ from controllers.base_controller import BaseTrafficController
 class QNetwork(nn.Module):
     """Multi-Layer Perceptron for Deep Q-Learning."""
 
-    def __init__(self, obs_dim: int = 30, action_dim: int = 4) -> None:
+    def __init__(self, obs_dim: int = 36, action_dim: int = 4) -> None:
         """Initialize Q-Network layers.
 
         Architecture:
@@ -56,7 +55,7 @@ class ReplayBuffer:
     def __init__(self, capacity: int = 20000) -> None:
         """Initialize replay buffer with fixed capacity."""
         self.capacity = capacity
-        self.buffer: Deque[Tuple[np.ndarray, int, float, np.ndarray, bool]] = deque(maxlen=capacity)
+        self.buffer: deque[tuple[np.ndarray, int, float, np.ndarray, bool]] = deque(maxlen=capacity)
 
     def push(
         self,
@@ -77,7 +76,7 @@ class ReplayBuffer:
 
     def sample(
         self, batch_size: int, device: torch.device
-    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Sample a batch of transitions uniformly at random."""
         batch = random.sample(self.buffer, batch_size)
         obs_b, act_b, rew_b, next_obs_b, done_b = zip(*batch)
@@ -100,13 +99,13 @@ class DQNController(BaseTrafficController):
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 30,
+        obs_dim: int = 36,
         lr: float = 1e-3,
         gamma: float = 0.99,
         buffer_capacity: int = 20000,
         batch_size: int = 64,
-        replay_start_size: Optional[int] = None,
-        target_update_freq: Optional[int] = 500,
+        replay_start_size: int | None = None,
+        target_update_freq: int | None = 500,
         grad_clip_norm: float = 1.0,
         tau: float = 0.005,
         use_soft_update: bool = False,
@@ -114,14 +113,14 @@ class DQNController(BaseTrafficController):
         epsilon_min: float = 0.05,
         epsilon_decay: float = 0.995,
         training: bool = True,
-        device: Optional[str] = None,
-        seed: Optional[int] = None,
+        device: str | None = None,
+        seed: int | None = None,
     ) -> None:
         """Initialize DQN Controller.
 
         Args:
             action_dim: Number of discrete green phases (4).
-            obs_dim: Dimension of continuous observation vector (30).
+            obs_dim: Dimension of continuous observation vector (36).
             lr: Learning rate for Adam optimizer.
             gamma: Discount factor for Bellman target.
             buffer_capacity: Maximum capacity of replay buffer (20,000).
@@ -180,13 +179,12 @@ class DQNController(BaseTrafficController):
     def reset(self) -> None:
         """Reset transient episode variables."""
         # Networks and buffer are preserved across episodes
-        pass
 
     def update_target_network(self) -> None:
         """Synchronize target network weights with policy network."""
         self.target_net.load_state_dict(self.policy_net.state_dict())
 
-    def act(self, obs: np.ndarray, info: Optional[Dict[str, Any]] = None) -> int:
+    def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
         """Select action via epsilon-greedy strategy.
 
         Args:
@@ -200,12 +198,18 @@ class DQNController(BaseTrafficController):
             return random.randint(0, self.action_dim - 1)
 
         obs_tensor = torch.as_tensor(obs, dtype=torch.float32, device=self.device).unsqueeze(0)
+        if not self.training:
+            if self.policy_net.training:
+                self.policy_net.eval()
+            with torch.inference_mode():
+                q_values = self.policy_net(obs_tensor)
+                return int(torch.argmax(q_values, dim=1).item())
+
         self.policy_net.eval()
         with torch.no_grad():
             q_values = self.policy_net(obs_tensor)
             action = int(torch.argmax(q_values, dim=1).item())
-        if self.training:
-            self.policy_net.train()
+        self.policy_net.train()
 
         return action
 
@@ -216,8 +220,8 @@ class DQNController(BaseTrafficController):
         reward: float,
         next_obs: np.ndarray,
         done: bool,
-        info: Optional[Dict[str, Any]] = None,
-    ) -> Optional[Dict[str, Any]]:
+        info: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
         """Store transition in replay buffer and perform single SGD update step."""
         # 1. Push transition to replay buffer
         self.buffer.push(obs, action, reward, next_obs, done)
@@ -290,7 +294,14 @@ class DQNController(BaseTrafficController):
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"Checkpoint file not found: {filepath}")
 
-        checkpoint = torch.load(filepath, map_location=self.device)
+        checkpoint = torch.load(filepath, map_location=self.device, weights_only=False)
+        ckpt_obs_dim = int(checkpoint.get("obs_dim", self.obs_dim))
+        ckpt_action_dim = int(checkpoint.get("action_dim", self.action_dim))
+        if ckpt_obs_dim != self.obs_dim or ckpt_action_dim != self.action_dim:
+            raise ValueError(
+                f"Checkpoint dimensions (obs_dim={ckpt_obs_dim}, action_dim={ckpt_action_dim}) "
+                f"do not match controller (obs_dim={self.obs_dim}, action_dim={self.action_dim})."
+            )
         self.policy_net.load_state_dict(checkpoint["policy_net_state_dict"])
         self.target_net.load_state_dict(checkpoint["target_net_state_dict"])
         self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
@@ -298,6 +309,7 @@ class DQNController(BaseTrafficController):
         self.total_steps = int(checkpoint.get("total_steps", self.total_steps))
         self.lr = float(checkpoint.get("lr", self.lr))
         self.gamma = float(checkpoint.get("gamma", self.gamma))
-        self.action_dim = int(checkpoint.get("action_dim", self.action_dim))
-        self.obs_dim = int(checkpoint.get("obs_dim", self.obs_dim))
+        self.action_dim = ckpt_action_dim
+        self.obs_dim = ckpt_obs_dim
+        self.policy_net.eval()
         self.target_net.eval()

@@ -1,49 +1,26 @@
-# BẢNG TỔNG HỢP KẾT QUẢ THỰC NGHIỆM ĐIỀU KHIỂN ĐÈN TÍN HIỆU GIAO THÔNG HỖN HỢP
+# BANG TONG HOP KET QUA THUC NGHIEM 5x2 RTOR MIXED TRAFFIC (80 LUOT MO PHONG)
 
-> **Ghi chú & Footnotes**:
-> - Dữ liệu thực nghiệm từ ma trận $4 \times 5 \times 5 = 100$ mô phỏng SUMO (1,000s/run, Mixed Traffic: xe máy 70% sublane model + ô tô 30%). Mỗi seed ($42, 101, 202, 303, 404$) sử dụng một luồng phương tiện Poisson độc lập tương ứng để đánh giá độ vững trước biến động ngẫu nhiên của dòng xe.
-> - **Quy tắc in đậm (Cell-level Bolding)**: Giá trị in đậm (**bold**) được áp dụng theo từng ô riêng lẻ (từng chỉ số của kịch bản) cho thuật toán đạt thành tích tốt nhất; không in đậm toàn bộ dòng.
-> - **† ANOVA tổng hợp**: S1 Throughput đạt $F = 0.51, p = 6.8420e-01$ ($p \ge 0.05$). Trên toàn bộ 45 phép kiểm định ANOVA biến ngẫu nhiên, **34/45** đạt $p < 0.001$ và **39/45** đạt $p < 0.05$; ngoại lệ: S1 In-Net Wait ($F=8.13, p=0.0016$), S1 Throughput ($F=0.51, p=0.6842$), S1 Fairness ($F=8.30, p=0.0015$), S2 Throughput ($F=0.04, p=0.9897$), S2 Fairness ($F=5.87, p=0.0067$), S3 Throughput ($F=0.02, p=0.9972$), S3 Fairness ($F=3.72, p=0.0334$), S4 Throughput ($F=0.09, p=0.9654$), S5 Throughput ($F=0.03, p=0.9940$), S5 CO2 ($F=8.35, p=0.0014$), S5 Fairness ($F=2.61, p=0.0871$).
-> - **‡ Throughput Definition (1,000s Window)**: Thông lượng (Throughput veh/h) được chuẩn hóa theo số xe hoàn thành toàn bộ hành trình qua nút giao trong cửa sổ 1,000s ($\text{Throughput} = \frac{\text{completed\_trips}}{1000} \times 3600$), đạt tỷ lệ hoàn thành **94.5% – 100.0%** so với tổng lưu lượng nạp trong 1,000s của từng seed (thu thập từng giây qua TraCI `getArrivedIDList()`).
+> **Ghi chu & Footnotes**:
+> - Ma tran thuc nghiem: $4 \text{ thuat toan} \times 4 \text{ kich ban} \times 5 \text{ seeds } (42, 101, 202, 303, 404) = 80$ luot mo phong SUMO ($3,600\text{s/luot}$, nut giao $5\times 2$ nhanh $400\text{m}$, RTOR `'s'`, `min_green=15s`, doi xe $80\%$ xe may / $15\%$ o to / $5\%$ xe buyt).
+> - **Quy tac in dam (Cell-level Bolding)**: In dam gia tri tot nhat theo tung o cua moi kich ban.
+> - **ANOVA tong hop**: Tren toan bo 60 phep kiem dinh ANOVA bien ngau nhien, **57/60** dat $p < 0.001$ va **60/60** dat $p < 0.05$; cac ngoai le: S1 P95 Wait ($F=6.09, p=0.0058$), S1 Fairness ($F=4.06, p=0.0253$), S4 P95 Wait ($F=4.75, p=0.0149$).
+> - **Ty le hoan thanh chuyen (3,600s)**: Dat **52.5% - 88.5%** so voi tong nhu cau sinh cua tung seed.
 
-| Kịch Bản† | Thuật Toán | Waiting Time (s) | In-Net Wait (s) | Trip Delay (s) | Mean Queue (veh) | Peak Queue | Throughput (veh/h)‡ | Total CO2 (kg) | Fairness (s) | Switches | Eff Green |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| S1: Low Flow (~600 veh/h) | Fixed-Time | 26.6 ± 1.8 | 18.9 ± 0.8 | 36.9 ± 2.2 | 4.1 ± 0.2 | 12 | 566.6 ± 12.1 | 18.0 ± 0.4 | 3.7 ± 1.0 | **36 ± 0** | **0.892 ± 0.000** |
-| S1: Low Flow (~600 veh/h) | Max-Pressure | 12.0 ± 1.5 | **10.6 ± 2.6** | **19.7 ± 1.8** | 2.3 ± 0.3 | **6** | 573.8 ± 13.8 | **13.7 ± 0.7** | 6.7 ± 0.6 | 54.4 ± 0.6 | 0.837 ± 0.002 |
-| S1: Low Flow (~600 veh/h) | Q-Learning | 17.7 ± 2.7 | 19.5 ± 6.1 | 26.2 ± 3.7 | 3.4 ± 0.5 | 8 | 568.8 ± 16.7 | 15.3 ± 0.7 | 7.0 ± 3.5 | 49.2 ± 3.6 | 0.852 ± 0.011 |
-| S1: Low Flow (~600 veh/h) | DQN | **12.0 ± 2.1** | 11.7 ± 2.9 | 19.9 ± 2.7 | **2.3 ± 0.4** | 7 | **576.7 ± 14.9** | 13.8 ± 0.8 | **1.9 ± 1.1** | 53.6 ± 1.1 | 0.839 ± 0.003 |
-| S2: Medium Flow (~1,400 veh/h) | Fixed-Time | 27.7 ± 1.2 | 19.1 ± 0.8 | 38.6 ± 2.0 | 10.1 ± 0.7 | 24 | 1329.1 ± 48.3 | 43.3 ± 2.0 | 3.7 ± 1.7 | **36 ± 0** | **0.892 ± 0.000** |
-| S2: Medium Flow (~1,400 veh/h) | Max-Pressure | 15.7 ± 1.5 | 12.6 ± 1.4 | 23.6 ± 1.4 | 7.1 ± 0.7 | 16 | 1337.0 ± 55.8 | 35.0 ± 2.5 | 5.0 ± 1.3 | 55 ± 0 | 0.835 ± 0.000 |
-| S2: Medium Flow (~1,400 veh/h) | Q-Learning | 16.9 ± 1.1 | 16.3 ± 3.0 | 25.3 ± 1.4 | 7.9 ± 0.7 | 18 | 1338.5 ± 60.0 | 35.8 ± 2.3 | 6.6 ± 1.4 | 51.6 ± 2.2 | 0.845 ± 0.007 |
-| S2: Medium Flow (~1,400 veh/h) | DQN | **14.7 ± 1.5** | **11.7 ± 0.7** | **22.0 ± 1.2** | **6.7 ± 0.5** | **15** | **1339.2 ± 48.4** | **34.3 ± 1.5** | **3.5 ± 0.8** | 55 ± 0 | 0.835 ± 0.000 |
-| S3: Peak Congested (~2,400 veh/h) | Fixed-Time | 27.9 ± 1.5 | 18.3 ± 0.4 | 38.1 ± 1.5 | 17.4 ± 0.8 | 38 | 2320.6 ± 122.9 | 77.6 ± 2.8 | **3.4 ± 1.7** | **36 ± 0** | **0.892 ± 0.000** |
-| S3: Peak Congested (~2,400 veh/h) | Max-Pressure | **16.4 ± 0.7** | **11.9 ± 0.9** | **23.9 ± 0.9** | **12.7 ± 0.6** | **25** | 2334.2 ± 121.0 | **63.4 ± 2.5** | 5.7 ± 1.6 | 55 ± 0 | 0.835 ± 0.000 |
-| S3: Peak Congested (~2,400 veh/h) | Q-Learning | 17.8 ± 1.0 | 14.8 ± 0.9 | 25.5 ± 1.2 | 13.9 ± 1.0 | 29 | 2329.2 ± 114.6 | 64.9 ± 3.3 | 5.6 ± 0.7 | 54.2 ± 0.5 | 0.837 ± 0.001 |
-| S3: Peak Congested (~2,400 veh/h) | DQN | 16.8 ± 0.7 | 12.2 ± 0.7 | 24.4 ± 1.0 | 12.8 ± 0.3 | 27 | **2335.0 ± 111.9** | 63.9 ± 2.3 | 5.5 ± 0.5 | 55 ± 0 | 0.835 ± 0.000 |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Fixed-Time | 26.4 ± 0.5 | 18.0 ± 0.3 | 36.7 ± 0.8 | 13.4 ± 0.6 | 38 | 1931.0 ± 30.3 | 62.2 ± 1.7 | **2.2 ± 1.1** | **36 ± 0** | **0.892 ± 0.000** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Max-Pressure | **13.1 ± 0.8** | 12.5 ± 1.5 | 21.0 ± 0.8 | **8.7 ± 0.7** | **20** | **1944.0 ± 37.8** | **47.8 ± 1.9** | 11.8 ± 1.8 | 55 ± 0 | 0.835 ± 0.000 |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Q-Learning | 15.1 ± 1.3 | 13.2 ± 1.8 | 22.7 ± 1.2 | 10.2 ± 0.7 | 22 | 1936.1 ± 52.0 | 50.2 ± 1.4 | 9.1 ± 1.9 | 54.6 ± 0.6 | 0.836 ± 0.002 |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | DQN | 13.6 ± 0.8 | **11.1 ± 0.8** | **20.8 ± 0.6** | 8.9 ± 0.6 | 21 | 1932.5 ± 50.5 | 48.9 ± 1.8 | 9.3 ± 1.2 | 55 ± 0 | 0.835 ± 0.000 |
-| S5: Wave Burst (800->3,000 veh/h) | Fixed-Time | 28.6 ± 1.4 | 18.9 ± 0.7 | 38.8 ± 1.1 | 10.0 ± 1.1 | 42 | 1312.6 ± 96.2 | 43.2 ± 4.5 | **4.3 ± 1.6** | **36 ± 0** | **0.892 ± 0.000** |
-| S5: Wave Burst (800->3,000 veh/h) | Max-Pressure | **15.1 ± 0.7** | 11.9 ± 1.3 | **22.8 ± 1.0** | **6.3 ± 0.6** | **24** | **1327.7 ± 98.4** | **34.3 ± 2.7** | 6.4 ± 2.8 | 55 ± 0 | 0.835 ± 0.000 |
-| S5: Wave Burst (800->3,000 veh/h) | Q-Learning | 18.1 ± 2.1 | 15.7 ± 1.8 | 26.0 ± 2.1 | 7.6 ± 1.0 | 28 | 1324.1 ± 102.5 | 36.2 ± 3.0 | 7.3 ± 1.9 | 51.8 ± 1.1 | 0.845 ± 0.003 |
-| S5: Wave Burst (800->3,000 veh/h) | DQN | 15.2 ± 1.1 | **11.5 ± 0.8** | 23.0 ± 1.0 | **6.3 ± 0.7** | 26 | **1327.7 ± 98.5** | 34.4 ± 2.3 | 4.8 ± 0.9 | 53.6 ± 2.6 | 0.839 ± 0.008 |
-
----
-
-## PHÂN TÍCH HỌC THUẬT VÀ PHÁT HIỆN TRỌNG TÂM (IN-DEPTH DISCUSSION)
-
-### 1. Telemetry Vi Mô 1-Giây cho `Waiting Time` và `In-Network Waiting Time`
-- Metric `avg_waiting_time_s` đo trung bình thời gian dừng tích lũy (`getAccumulatedWaitingTime`) trên toàn bộ phương tiện xuất hiện trong `[0, 1.000s]` được theo dõi từng giây bên trong `_execute_micro_step()` (không bỏ sót xe thoát nhanh trong bước chuyển pha 18s).
-- Metric `in_network_avg_wait_s` tích lũy tổng thời gian chờ tức thời trên 12 làn vào chia cho tổng vehicle-seconds hiện diện trên các làn vào **ở tần suất 1 Hz từng giây**, loại bỏ hoàn toàn sai số trọng số giữa bước giữ pha 5s và bước chuyển pha 18s.
-
-### 2. Trade-off Thất Thoát Thời Gian Vàng (Lost-Time Trade-off) & Đánh Giá Công Bằng Hướng
-- Theo lý thuyết của Varaiya (2013), mỗi lần chuyển pha tiêu tốn pha vàng an toàn $t_y = 3.0\text{s}$. Với $t_{\text{min\_green}} = 15\text{s}$ (QCVN 41:2019/BGTVT), các thuật toán thích nghi bị giới hạn trần $N_{\text{switch}}^{\max} = \lfloor 1000 / 18 \rfloor = 55$ lần, giữ `effective_green_ratio` ổn định quanh $0.835\text{--}0.850$ (so với $0.892$ của Fixed-Time chuyển $36$ lần).
-- Chỉ số `Fairness (s)` đo độ lệch chuẩn thời gian chờ trung bình không trọng số giữa 4 nhánh N, S, E, W. Trong các kịch bản lệch trục S4 (80% N-S) hoặc tải trung bình-cao (S2, S3), Fixed-Time chia đều cứng 50/50 nên giữ độ lệch chuẩn giữa các nhánh ở mức thấp (`2.2–3.2s`) nhưng phải đánh đổi bằng việc giữ xe trục chính chờ lâu (`24.6–25.9s`), trong khi các thuật toán thích nghi ưu tiên giải tỏa trục chính làm độ trễ toàn nút giảm sâu (~`13.2–15.2s`).
-
-### 3. Hiệu Năng Tabular Q-Learning Theo Kiến Trúc Semi-MDP 144 Trạng Thái
-- Phiên bản Q-Learning tách biệt `info` vs `next_info`, sử dụng không gian 144 trạng thái đồng trục theo 4 pha điều khiển, kết hợp visit-count masking (loại bỏ bẫy `Q = 0.0` trước phần thưởng âm), chiết khấu Semi-MDP $\gamma_{\text{eff}} = \gamma^{\Delta t / 5.0}$ và tốc độ học suy giảm $\alpha_{\text{eff}}(s)$, cạnh tranh trực tiếp với Max-Pressure và DQN trên cả 5 kịch bản lưu lượng.
-
-### 4. Lưu Lượng Thực Tế Trong Cửa Sổ 1,000s & Thử Nghiệm Đa Hạt Giống (Multi-Seed Routes)
-- Mỗi seed ngẫu nhiên ($42, 101, 202, 303, 404$) được sinh luồng xe Poisson độc lập theo đúng tỷ lệ kịch bản, giúp kiểm định biến thiên thực nghiệm khách quan cho cả Fixed-Time lẫn thuật toán thích nghi.
-- Tỷ lệ hoàn thành hành trình trong cửa sổ 1,000s đạt **94.5% – 100.0%** tổng lượng xe nạp thực tế của từng kịch bản (riêng S5 Wave Burst xen kẽ pha nền 800 veh/h và hai pha xung kích 3,000 veh/h có mật độ nạp trung bình ~1,386–1,460 veh/h trong 1,000s).
+| Kich Ban | Thuat Toan | Wait Time (s) | P95 Wait (s) | Max Wait (s) | Delay (s) | Mean Q (veh) | Mean Q (m) | Throughput (veh/h) | CO2 (kg) | CO2 (mg/veh) | Inf Time (ms) | Fairness (s) | Eff Green |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| S1 Normal (8,000 veh/h) | Fixed-Time | **145.6 +/- 4.5** | 572.2 +/- 12.4 | 773.4 +/- 41.7 | **188.0 +/- 6.2** | **305.5 +/- 9.1** | **1044.8 +/- 44.3** | **6950.2 +/- 73.6** | **3876.8 +/- 91.9** | **506448 +/- 12455** | **0.0046 +/- 0.0001** | 130.2 +/- 6.1 | 0.883 +/- 0.000 |
+| S1 Normal (8,000 veh/h) | Max-Pressure | 174.7 +/- 2.6 | 545.0 +/- 17.7 | **756.8 +/- 55.0** | 245.0 +/- 5.5 | 369.8 +/- 8.2 | 1260.0 +/- 36.7 | 6772.0 +/- 63.3 | 4539.1 +/- 91.3 | 591522 +/- 10496 | 0.0436 +/- 0.0009 | **95.5 +/- 7.1** | 0.837 +/- 0.001 |
+| S1 Normal (8,000 veh/h) | Q-Learning | 174.5 +/- 11.3 | **536.9 +/- 51.0** | 967.6 +/- 10.9 | 283.4 +/- 34.0 | 410.1 +/- 38.2 | 1388.5 +/- 115.5 | 6370.2 +/- 267.7 | 4736.2 +/- 233.5 | 656837 +/- 50642 | 0.3330 +/- 0.0107 | 173.0 +/- 69.9 | 0.876 +/- 0.027 |
+| S1 Normal (8,000 veh/h) | DQN | 153.0 +/- 3.7 | 606.0 +/- 11.9 | 811.2 +/- 14.8 | 196.6 +/- 4.6 | 324.6 +/- 7.6 | 1108.1 +/- 38.0 | 6886.8 +/- 75.8 | 3946.7 +/- 70.9 | 519726 +/- 9762 | 0.3073 +/- 0.0020 | 139.6 +/- 5.9 | **1.000 +/- 0.000** |
+| S2 Peak (14,800 veh/h) | Fixed-Time | 258.1 +/- 3.5 | **640.2 +/- 24.2** | **796.0 +/- 1.0** | 367.5 +/- 3.1 | 690.2 +/- 9.6 | 2334.9 +/- 12.6 | 8370.0 +/- 72.6 | 7506.5 +/- 63.3 | 783332 +/- 5229 | **0.0046 +/- 0.0001** | **112.3 +/- 5.2** | 0.883 +/- 0.000 |
+| S2 Peak (14,800 veh/h) | Max-Pressure | 235.6 +/- 4.7 | 742.0 +/- 5.8 | 802.8 +/- 15.8 | 392.1 +/- 4.5 | 603.9 +/- 15.8 | 2036.4 +/- 24.7 | 7914.6 +/- 81.9 | 7249.5 +/- 48.6 | 796117 +/- 7356 | 0.0418 +/- 0.0007 | 180.8 +/- 3.3 | 0.844 +/- 0.003 |
+| S2 Peak (14,800 veh/h) | Q-Learning | **179.8 +/- 3.5** | 699.2 +/- 43.0 | 997.8 +/- 2.2 | 388.8 +/- 6.4 | **581.9 +/- 11.2** | **1985.3 +/- 26.4** | 7822.0 +/- 111.3 | **7178.3 +/- 78.4** | 797413 +/- 14551 | 0.3248 +/- 0.0118 | 320.4 +/- 13.2 | 0.859 +/- 0.002 |
+| S2 Peak (14,800 veh/h) | DQN | 251.8 +/- 3.1 | 664.1 +/- 24.8 | 817.2 +/- 3.7 | **357.1 +/- 3.5** | 695.9 +/- 10.1 | 2353.8 +/- 6.8 | **8552.2 +/- 69.6** | 7497.3 +/- 46.9 | **768508 +/- 5387** | 0.3139 +/- 0.0044 | 129.0 +/- 3.4 | **1.000 +/- 0.000** |
+| S3 Asym (12,000 veh/h, 55/45) | Fixed-Time | 180.6 +/- 3.8 | **601.8 +/- 10.4** | **794.8 +/- 2.0** | 238.6 +/- 5.1 | **428.1 +/- 9.1** | **1465.8 +/- 46.0** | **7725.6 +/- 129.2** | 5044.3 +/- 84.3 | 589458 +/- 10180 | **0.0046 +/- 0.0001** | 173.0 +/- 6.0 | 0.883 +/- 0.000 |
+| S3 Asym (12,000 veh/h, 55/45) | Max-Pressure | 241.5 +/- 1.3 | 722.8 +/- 10.5 | 812.2 +/- 13.6 | 376.8 +/- 7.0 | 552.2 +/- 5.2 | 1870.7 +/- 19.9 | 7101.6 +/- 108.6 | 6437.3 +/- 89.1 | 779361 +/- 10449 | 0.0464 +/- 0.0016 | **149.6 +/- 4.2** | 0.840 +/- 0.003 |
+| S3 Asym (12,000 veh/h, 55/45) | Q-Learning | 211.0 +/- 9.6 | 709.4 +/- 67.8 | 985.8 +/- 13.5 | 395.8 +/- 8.8 | 562.4 +/- 13.1 | 1904.5 +/- 45.0 | 6632.0 +/- 91.9 | 6264.9 +/- 36.1 | 815416 +/- 13327 | 0.2948 +/- 0.0057 | 270.9 +/- 38.9 | 0.855 +/- 0.006 |
+| S3 Asym (12,000 veh/h, 55/45) | DQN | **179.3 +/- 6.7** | 623.0 +/- 2.6 | 818.2 +/- 1.6 | **236.5 +/- 8.7** | 429.9 +/- 14.1 | 1470.4 +/- 57.7 | 7702.2 +/- 126.0 | **4973.9 +/- 112.0** | **585445 +/- 15170** | 0.3100 +/- 0.0057 | 183.7 +/- 6.3 | **1.000 +/- 0.000** |
+| S4 Dynamic Wave (4x900s) | Fixed-Time | 229.7 +/- 4.0 | **601.5 +/- 15.4** | **794.8 +/- 2.2** | 318.8 +/- 5.2 | 546.3 +/- 12.3 | 1842.1 +/- 36.6 | 7609.4 +/- 62.2 | 6054.1 +/- 69.0 | 708749 +/- 5712 | **0.0048 +/- 0.0001** | **95.8 +/- 5.6** | 0.883 +/- 0.000 |
+| S4 Dynamic Wave (4x900s) | Max-Pressure | 214.3 +/- 2.1 | 729.0 +/- 8.8 | 808.0 +/- 9.4 | 346.0 +/- 2.4 | 504.7 +/- 5.9 | 1696.0 +/- 18.0 | 7212.8 +/- 9.5 | 6050.2 +/- 27.1 | 726588 +/- 3425 | 0.0472 +/- 0.0010 | 132.1 +/- 4.8 | 0.840 +/- 0.001 |
+| S4 Dynamic Wave (4x900s) | Q-Learning | **185.7 +/- 12.7** | 616.4 +/- 114.4 | 973.8 +/- 5.2 | 352.2 +/- 10.6 | **470.8 +/- 34.8** | **1582.0 +/- 123.5** | 6842.6 +/- 194.0 | **5812.0 +/- 40.0** | 744467 +/- 16972 | 0.2811 +/- 0.0046 | 208.3 +/- 15.7 | 0.873 +/- 0.010 |
+| S4 Dynamic Wave (4x900s) | DQN | 222.3 +/- 1.9 | 631.2 +/- 23.9 | 816.4 +/- 1.5 | **306.3 +/- 2.5** | 532.9 +/- 2.2 | 1798.7 +/- 14.7 | **7745.2 +/- 130.5** | 5883.5 +/- 51.0 | **693163 +/- 4716** | 0.3456 +/- 0.0767 | 111.8 +/- 3.9 | **1.000 +/- 0.000** |

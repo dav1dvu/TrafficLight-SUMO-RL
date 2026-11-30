@@ -1,22 +1,24 @@
 """Fixed-Time Traffic Signal Controller.
 
 Implements baseline cyclic fixed-time control switching sequentially
-through 4 green phases with Webster-optimized durations for asymmetric J0:
-  - Phase 0 (NS-Straight - Links 0..3 & 8..11): 40.0s
-  - Phase 1 (NS-Left - Links 4 & 12): 15.0s
-  - Phase 2 (EW-Straight - Links 5, 6 & 13, 14): 25.0s
-  - Phase 3 (EW-Left - Links 7 & 15): 15.0s
-Total green cycle: 95.0s (+ 12.0s yellow safety clearance = 107.0s cycle).
+through 4 green phases with Webster-optimized durations for asymmetric 5x2 J0
+(8,000 veh/h normal, 70/30 NS/EW, 70/15/15 turns, RTOR 's', Split-Phasing EW):
+  - Phase 0 (NS_STRAIGHT): 38.0s
+  - Phase 1 (NS_LEFT): 15.0s
+  - Phase 2 (EAST_ALL): 20.0s
+  - Phase 3 (WEST_ALL): 20.0s
+Total green cycle: 93.0s (+ 12.0s yellow safety clearance = 105.0s cycle).
 
 Yellow safety clearance (3s) is automatically handled by SumoIntersectionEnv.
-Complies with python-pro and ml-engineer design standards.
+Minimum green hold (>= 15.0s) is strictly enforced before any phase switch.
 """
 
 from __future__ import annotations
 
 import json
 import os
-from typing import Any, Dict, Optional
+from typing import Any, ClassVar
+
 import numpy as np
 
 from controllers.base_controller import BaseTrafficController
@@ -25,18 +27,20 @@ from controllers.base_controller import BaseTrafficController
 class FixedTimeController(BaseTrafficController):
     """Cyclic Fixed-Time Traffic Signal Controller."""
 
-    DEFAULT_PHASE_DURATIONS: Dict[int, float] = {
-        0: 40.0,  # NS-Straight Green (Links 0..3 & 8..11) - Major axis (4x4 lanes)
-        1: 15.0,  # NS-Left Turn Green (Links 4 & 12) - Major axis protected left
-        2: 25.0,  # EW-Straight Green (Links 5, 6 & 13, 14) - Minor axis (2x2 lanes)
-        3: 15.0,  # EW-Left Turn Green (Links 7 & 15) - Minor axis protected left
+    DEFAULT_PHASE_DURATIONS: ClassVar[dict[int, float]] = {
+        0: 38.0,  # NS_STRAIGHT Green - Major axis (5x5 lanes)
+        1: 15.0,  # NS_LEFT Turn Green - Major axis protected left
+        2: 20.0,  # EAST_ALL Green - Minor axis Split-Phasing (2x2 lanes)
+        3: 20.0,  # WEST_ALL Green - Minor axis Split-Phasing (2x2 lanes)
     }
+
+    MIN_GREEN_TIME: float = 15.0
 
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 30,
-        phase_durations: Optional[Dict[int, float]] = None,
+        obs_dim: int = 36,
+        phase_durations: dict[int, float] | None = None,
         default_delta_time: float = 5.0,
     ) -> None:
         """Initialize Fixed-Time Controller.
@@ -48,7 +52,7 @@ class FixedTimeController(BaseTrafficController):
             default_delta_time: Fallback step duration if info['step_time'] is missing.
         """
         super().__init__(action_dim=action_dim, obs_dim=obs_dim)
-        self.phase_durations: Dict[int, float] = (
+        self.phase_durations: dict[int, float] = (
             dict(phase_durations) if phase_durations is not None else dict(self.DEFAULT_PHASE_DURATIONS)
         )
         self.default_delta_time = default_delta_time
@@ -56,7 +60,7 @@ class FixedTimeController(BaseTrafficController):
         # Internal execution state
         self.current_phase: int = 0
         self.time_in_phase: float = 0.0
-        self.last_step_time: Optional[float] = None
+        self.last_step_time: float | None = None
 
     def reset(self) -> None:
         """Reset internal phase counter and timers."""
@@ -64,7 +68,7 @@ class FixedTimeController(BaseTrafficController):
         self.time_in_phase = 0.0
         self.last_step_time = None
 
-    def act(self, obs: np.ndarray, info: Optional[Dict[str, Any]] = None) -> int:
+    def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
         """Select action based on fixed cycle progression.
 
         Args:
@@ -74,7 +78,7 @@ class FixedTimeController(BaseTrafficController):
         Returns:
             int: Active green phase index in [0, 3].
         """
-        current_step_time: Optional[float] = None
+        current_step_time: float | None = None
         if info is not None and "step_time" in info:
             current_step_time = float(info["step_time"])
 
@@ -88,9 +92,12 @@ class FixedTimeController(BaseTrafficController):
             # Fallback when info is missing
             self.time_in_phase += self.default_delta_time
 
-        # Check if current phase duration has been reached
-        target_duration = self.phase_durations.get(self.current_phase, 30.0)
-        if self.time_in_phase >= target_duration:
+        # Enforce minimum green hold (>= 15.0s) and check phase duration
+        target_duration = max(
+            self.MIN_GREEN_TIME,
+            self.phase_durations.get(self.current_phase, 30.0),
+        )
+        if self.time_in_phase >= self.MIN_GREEN_TIME and self.time_in_phase >= target_duration:
             self.current_phase = (self.current_phase + 1) % self.action_dim
             self.time_in_phase = 0.0
 

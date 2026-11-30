@@ -8,7 +8,8 @@ Follows python-pro and ml-engineer design standards.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, Optional
+from typing import Any
+
 import numpy as np
 
 
@@ -19,18 +20,18 @@ class BaseTrafficController(ABC):
     inherit from this interface to ensure uniform execution and benchmarking.
     """
 
-    def __init__(self, action_dim: int = 4, obs_dim: int = 30) -> None:
+    def __init__(self, action_dim: int = 4, obs_dim: int = 36) -> None:
         """Initialize controller base parameters.
 
         Args:
             action_dim: Number of discrete green phase actions (default 4).
-            obs_dim: Dimension of continuous observation vector (default 30).
+            obs_dim: Dimension of continuous observation vector (default 36).
         """
         self.action_dim = action_dim
         self.obs_dim = obs_dim
 
     @abstractmethod
-    def act(self, obs: np.ndarray, info: Optional[Dict[str, Any]] = None) -> int:
+    def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
         """Select a traffic signal green phase action.
 
         Args:
@@ -40,12 +41,10 @@ class BaseTrafficController(ABC):
         Returns:
             int: Discrete action index in [0, action_dim - 1].
         """
-        pass
 
     @abstractmethod
     def reset(self) -> None:
         """Reset internal controller state when starting a new simulation episode."""
-        pass
 
     def update(
         self,
@@ -54,8 +53,8 @@ class BaseTrafficController(ABC):
         reward: float,
         next_obs: np.ndarray,
         done: bool,
-        info: Optional[Dict[str, Any]] = None,
-    ) -> Optional[Dict[str, Any]]:
+        info: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
         """Update controller parameters, Q-table, or neural network weights.
 
         Default implementation is a no-op for non-learning / rule-based controllers.
@@ -79,7 +78,6 @@ class BaseTrafficController(ABC):
         Args:
             filepath: Target file path on disk.
         """
-        pass
 
     def load(self, filepath: str) -> None:
         """Load model checkpoint or state from disk.
@@ -87,4 +85,3 @@ class BaseTrafficController(ABC):
         Args:
             filepath: Source file path on disk.
         """
-        pass

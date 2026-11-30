@@ -1,21 +1,12 @@
 """Traffic Flow Scenario Generator for 4-Way Mixed Traffic Intersection in SUMO.
-Asymmetric geometry: Major Arterial (North-South, 4x4) and Minor Collector (East-West, 2x2).
-Complies with python-pro and architecture-patterns standards.
+Asymmetric geometry: Major Arterial (North-South, 5x5) and Minor Collector (East-West, 2x2).
+Simulates 3,600s with 3-class mixed fleet (80% motorcycle, 15% car, 5% bus) and 70/15/15 turns.
 
-Generates 5 realistic traffic scenarios:
-  1. scenario_low.rou.xml      (~600 veh/h, low flow, NS:EW = 2:1)
-  2. scenario_medium.rou.xml   (~1400 veh/h, balanced arterial, NS:EW = 2:1)
-  3. scenario_peak.rou.xml     (~2400 veh/h, congested overload, NS:EW = 2:1)
-  4. scenario_asym.rou.xml     (Heavy Asymmetric Rush Hour: NS 80% = 1600 veh/h, EW 20% = 400 veh/h)
-  5. scenario_burst.rou.xml    (Periodic shockwaves: baseline 800 veh/h with 3000 veh/h bursts, NS:EW = 2:1)
-
-Turn distribution:
-  - North-South (Major Arterial): 55% Straight, 30% Right, 15% Left
-  - East-West (Minor Collector):  35% Straight, 35% Right, 30% Left
-
-Vehicle fleet ratio:
-  - 70% Motorcycle (vType_motorcycle)
-  - 30% Passenger Car (vType_car)
+Generates 4 realistic traffic scenarios:
+  1. scenario_normal.rou.xml       (8,000 veh/h, 70% NS / 30% EW)
+  2. scenario_peak.rou.xml         (14,800 veh/h, 70% NS / 30% EW)
+  3. scenario_asym.rou.xml         (12,000 veh/h, 55% NS / 45% EW)
+  4. scenario_dynamic_wave.rou.xml (4 x 900s segments: 8,000 -> 14,800 -> 12,000 -> 6,400 veh/h)
 """
 
 from __future__ import annotations
@@ -28,27 +19,32 @@ from typing import Callable, Dict, List, Optional, Tuple
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SCENARIO_SEED_OFFSETS: Dict[str, int] = {
-    "low": 0,
-    "medium": 1,
-    "peak": 2,
-    "asym": 3,
-    "burst": 4,
+    "normal": 0,
+    "peak": 1,
+    "asym": 2,
+    "dynamic_wave": 3,
 }
 
 SCENARIO_RATES: Dict[str, Dict[str, float]] = {
-    "low": {"N": 200, "S": 200, "E": 100, "W": 100},
-    "medium": {"N": 467, "S": 467, "E": 233, "W": 233},
-    "peak": {"N": 800, "S": 800, "E": 400, "W": 400},
-    "asym": {"N": 800, "S": 800, "E": 200, "W": 200},
-    "burst": {"N": 267, "S": 267, "E": 133, "W": 133},
+    "normal": {"N": 2800.0, "S": 2800.0, "E": 1200.0, "W": 1200.0},
+    "peak": {"N": 5180.0, "S": 5180.0, "E": 2220.0, "W": 2220.0},
+    "asym": {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0},
+    "dynamic_wave": {"N": 2800.0, "S": 2800.0, "E": 1200.0, "W": 1200.0},
 }
 
+DYNAMIC_WAVE_SEGMENTS: List[Tuple[float, float, Dict[str, float]]] = [
+    (0.0, 900.0, {"N": 2800.0, "S": 2800.0, "E": 1200.0, "W": 1200.0}),
+    (900.0, 1800.0, {"N": 5180.0, "S": 5180.0, "E": 2220.0, "W": 2220.0}),
+    (1800.0, 2700.0, {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0}),
+    (2700.0, 3600.0, {"N": 1920.0, "S": 1920.0, "E": 1280.0, "W": 1280.0}),
+]
 
-def burst_rate_fn(t: float, direction: str, base: float) -> float:
-    """Periodic shockwave surge up to 3,000 veh/h with 2:1 NS:EW ratio."""
-    phase = t % 600.0
-    if (150.0 <= phase < 250.0) or (450.0 <= phase < 550.0):
-        return 1000.0 if direction in ("N", "S") else 500.0
+
+def dynamic_wave_rate_fn(t: float, direction: str, base: float = 0.0) -> float:
+    """Return hourly arrival rate for dynamic_wave across four 900s segments."""
+    for seg_start, seg_end, rates in DYNAMIC_WAVE_SEGMENTS:
+        if seg_start <= t < seg_end:
+            return rates[direction]
     return base
 
 
@@ -98,33 +94,23 @@ ROUTE_DEFINITIONS = """    <!-- Routes for North approach -->
 
 
 def sample_turn_route(origin: str, rng: random.Random) -> str:
-    """Sample a turn route based on origin approach.
-
-    - North-South (Arterial): 55% Straight, 30% Right, 15% Left.
-    - East-West (Collector):  35% Straight, 35% Right, 30% Left.
-    """
+    """Sample a turn route uniformly across all 4 approaches: 70% straight, 15% right, 15% left."""
     r = rng.random()
-    if origin in ("N", "S"):
-        # North-South: 55% Straight, 30% Right, 15% Left
-        if r < 0.55:
-            return ROUTES[origin]["straight"]
-        elif r < 0.85:
-            return ROUTES[origin]["right"]
-        else:
-            return ROUTES[origin]["left"]
-    else:
-        # East-West: 35% Straight, 35% Right, 30% Left
-        if r < 0.35:
-            return ROUTES[origin]["straight"]
-        elif r < 0.70:
-            return ROUTES[origin]["right"]
-        else:
-            return ROUTES[origin]["left"]
+    if r < 0.70:
+        return ROUTES[origin]["straight"]
+    if r < 0.85:
+        return ROUTES[origin]["right"]
+    return ROUTES[origin]["left"]
 
 
 def sample_vtype(rng: random.Random) -> str:
-    """Sample vehicle type: 70% motorcycle, 30% car."""
-    return "vType_motorcycle" if rng.random() < 0.70 else "vType_car"
+    """Sample vehicle type: 80% motorcycle, 15% car, 5% bus."""
+    r = rng.random()
+    if r < 0.80:
+        return "vType_motorcycle"
+    if r < 0.95:
+        return "vType_car"
+    return "vType_bus"
 
 
 def generate_scenario_vehicles(
@@ -133,56 +119,53 @@ def generate_scenario_vehicles(
     seed: int = 42,
     time_varying_fn: Optional[Callable[[float, str, float], float]] = None,
 ) -> List[Dict]:
-    """Generate vehicles using a Poisson arrival process with minimal headway.
+    """Generate vehicles using a Poisson arrival process with dt >= 0.1s headway.
 
-    Args:
-        rates_by_direction: Dict of {direction: veh_per_hour}
-        duration: simulation duration in seconds (default 3600.0)
-        seed: random seed for reproducibility
-        time_varying_fn: optional function fn(t, direction, base_rate) -> rate
+    When time_varying_fn is provided, sampling is bounded per 900s segment so
+    inter-arrival jumps never overshoot segment boundaries.
     """
     rng = random.Random(seed)
-    vehicles = []
+    vehicles: List[Dict] = []
     veh_counter = 0
 
+    if time_varying_fn is not None:
+        raw_segments = [(s, e) for s, e, _ in DYNAMIC_WAVE_SEGMENTS]
+        segments = [(s, min(e, duration)) for s, e in raw_segments if s < duration]
+    else:
+        segments = [(0.0, duration)]
+
     for direction, base_rate in rates_by_direction.items():
-        t = 0.0
-        while t < duration:
-            rate = base_rate
-            if time_varying_fn is not None:
-                rate = time_varying_fn(t, direction, base_rate)
+        for seg_start, seg_end in segments:
+            t = seg_start
+            while t < seg_end:
+                rate = time_varying_fn(t, direction, base_rate) if time_varying_fn is not None else base_rate
+                lambda_sec = rate / 3600.0
+                if lambda_sec <= 0.0:
+                    t += 1.0
+                    continue
 
-            lambda_sec = rate / 3600.0
-            if lambda_sec <= 0:
-                t += 1.0
-                continue
+                dt = max(rng.expovariate(lambda_sec), 0.1)
+                t += dt
 
-            # Exponential inter-arrival time
-            dt = rng.expovariate(lambda_sec)
-            # Ensure safe minimal headway
-            dt = max(dt, 0.6)
-            t += dt
+                if t < seg_end:
+                    veh_counter += 1
+                    vtype = sample_vtype(rng)
+                    route = sample_turn_route(direction, rng)
+                    vehicles.append(
+                        {
+                            "id": f"veh_{direction}_{veh_counter}",
+                            "depart": round(t, 2),
+                            "type": vtype,
+                            "route": route,
+                            "origin": direction,
+                        }
+                    )
 
-            if t < duration:
-                veh_counter += 1
-                vtype = sample_vtype(rng)
-                route = sample_turn_route(direction, rng)
-                vehicles.append(
-                    {
-                        "id": f"veh_{direction}_{veh_counter}",
-                        "depart": round(t, 2),
-                        "type": vtype,
-                        "route": route,
-                        "origin": direction,
-                    }
-                )
-
-    # Sort all vehicles globally by depart time
     vehicles.sort(key=lambda v: v["depart"])
     return vehicles
 
 
-def write_rou_file(filepath: str, vehicles: List[Dict]):
+def write_rou_file(filepath: str, vehicles: List[Dict]) -> None:
     """Write vehicles to a SUMO .rou.xml file."""
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
@@ -200,7 +183,7 @@ def write_rou_file(filepath: str, vehicles: List[Dict]):
         f.write("</routes>\n")
 
 
-def summarize_vehicles(scenario_name: str, vehicles: List[Dict]):
+def summarize_vehicles(scenario_name: str, vehicles: List[Dict]) -> None:
     """Print statistical breakdown of generated vehicles."""
     total = len(vehicles)
     if total == 0:
@@ -209,25 +192,35 @@ def summarize_vehicles(scenario_name: str, vehicles: List[Dict]):
 
     motos = sum(1 for v in vehicles if v["type"] == "vType_motorcycle")
     cars = sum(1 for v in vehicles if v["type"] == "vType_car")
+    buses = sum(1 for v in vehicles if v["type"] == "vType_bus")
 
     ns_count = sum(1 for v in vehicles if v["origin"] in ("N", "S"))
     ew_count = sum(1 for v in vehicles if v["origin"] in ("E", "W"))
 
-    # Breakdown by axis
-    ns_straight = sum(1 for v in vehicles if v["origin"] in ("N", "S") and v["route"] in ("route_N_S", "route_S_N"))
-    ns_right = sum(1 for v in vehicles if v["origin"] in ("N", "S") and v["route"] in ("route_N_W", "route_S_E"))
-    ns_left = sum(1 for v in vehicles if v["origin"] in ("N", "S") and v["route"] in ("route_N_E", "route_S_W"))
+    straight_routes = {"route_N_S", "route_S_N", "route_E_W", "route_W_E"}
+    right_routes = {"route_N_W", "route_S_E", "route_E_N", "route_W_S"}
+    left_routes = {"route_N_E", "route_S_W", "route_E_S", "route_W_N"}
 
-    ew_straight = sum(1 for v in vehicles if v["origin"] in ("E", "W") and v["route"] in ("route_E_W", "route_W_E"))
-    ew_right = sum(1 for v in vehicles if v["origin"] in ("E", "W") and v["route"] in ("route_E_N", "route_W_S"))
-    ew_left = sum(1 for v in vehicles if v["origin"] in ("E", "W") and v["route"] in ("route_E_S", "route_W_N"))
+    n_straight = sum(1 for v in vehicles if v["route"] in straight_routes)
+    n_right = sum(1 for v in vehicles if v["route"] in right_routes)
+    n_left = sum(1 for v in vehicles if v["route"] in left_routes)
 
     print(f"=== {scenario_name} ===")
     print(f"  Total vehicles: {total} veh/h")
-    print(f"  Fleet: Motorcycles={motos} ({motos / total * 100:.1f}%), Cars={cars} ({cars / total * 100:.1f}%)")
-    print(f"  Flow Ratio: NS={ns_count} ({ns_count / total * 100:.1f}%), EW={ew_count} ({ew_count / total * 100:.1f}%) [Ratio NS:EW = {ns_count / max(ew_count, 1):.2f}:1]")
-    print(f"  NS Turns ({ns_count} veh): Straight={ns_straight} ({ns_straight / max(ns_count, 1) * 100:.1f}%), Right={ns_right} ({ns_right / max(ns_count, 1) * 100:.1f}%), Left={ns_left} ({ns_left / max(ns_count, 1) * 100:.1f}%)")
-    print(f"  EW Turns ({ew_count} veh): Straight={ew_straight} ({ew_straight / max(ew_count, 1) * 100:.1f}%), Right={ew_right} ({ew_right / max(ew_count, 1) * 100:.1f}%), Left={ew_left} ({ew_left / max(ew_count, 1) * 100:.1f}%)\n")
+    print(
+        f"  Fleet: Motorcycles={motos} ({motos / total * 100:.2f}%), "
+        f"Cars={cars} ({cars / total * 100:.2f}%), "
+        f"Buses={buses} ({buses / total * 100:.2f}%)"
+    )
+    print(
+        f"  Axis Ratio: NS={ns_count} ({ns_count / total * 100:.2f}%), "
+        f"EW={ew_count} ({ew_count / total * 100:.2f}%)"
+    )
+    print(
+        f"  Turns: Straight={n_straight} ({n_straight / total * 100:.2f}%), "
+        f"Right={n_right} ({n_right / total * 100:.2f}%), "
+        f"Left={n_left} ({n_left / total * 100:.2f}%)\n"
+    )
 
 
 def ensure_scenario_route_file(
@@ -241,18 +234,27 @@ def ensure_scenario_route_file(
         raise ValueError(f"Unknown scenario '{scenario}'. Expected one of {list(SCENARIO_RATES)}")
 
     scenarios_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
+    time_fn = dynamic_wave_rate_fn if scenario == "dynamic_wave" else None
+    effective_seed = int(seed) + SCENARIO_SEED_OFFSETS[scenario]
+
     if int(seed) == 42:
         canonical = os.path.join(scenarios_dir, f"scenario_{scenario}.rou.xml")
         if os.path.exists(canonical):
             return canonical
+        vehicles = generate_scenario_vehicles(
+            SCENARIO_RATES[scenario],
+            duration=duration,
+            seed=effective_seed,
+            time_varying_fn=time_fn,
+        )
+        write_rou_file(canonical, vehicles)
+        return canonical
 
     variant_dir = os.path.join(scenarios_dir, "seed_variants")
     variant_path = os.path.join(variant_dir, f"scenario_{scenario}_seed{int(seed)}.rou.xml")
     if os.path.exists(variant_path):
         return variant_path
 
-    time_fn = burst_rate_fn if scenario == "burst" else None
-    effective_seed = int(seed) + SCENARIO_SEED_OFFSETS[scenario]
     vehicles = generate_scenario_vehicles(
         SCENARIO_RATES[scenario],
         duration=duration,
@@ -263,7 +265,7 @@ def ensure_scenario_route_file(
     return variant_path
 
 
-def count_scenario_demand(route_file: str, sim_max_time: float = 1000.0) -> Tuple[int, float]:
+def count_scenario_demand(route_file: str, sim_max_time: float = 3600.0) -> Tuple[int, float]:
     """Count vehicles scheduled to depart within [0, sim_max_time) and return (count, veh/h)."""
     root = ET.parse(route_file).getroot()
     veh_count = sum(
@@ -273,42 +275,28 @@ def count_scenario_demand(route_file: str, sim_max_time: float = 1000.0) -> Tupl
     return veh_count, demand_vph
 
 
-def generate_all_scenarios(base_dir: str = "scenarios", seed: int = 42):
-    """Generate all 5 standard scenarios for benchmarking.
+def generate_all_scenarios(base_dir: Optional[str] = None, seed: int = 42) -> None:
+    """Generate all 4 canonical seed=42 scenarios for 3,600s benchmarking."""
+    out_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
 
-    Total flow ratio: Major Arterial (NS) : Minor Collector (EW) = 2 : 1.
-    """
-    # 1. Low Flow (~600 veh/h, NS:EW = 2:1 -> NS=400 (200 each), EW=200 (100 each))
-    v_low = generate_scenario_vehicles(SCENARIO_RATES["low"], seed=seed)
-    f_low = os.path.join(base_dir, "scenario_low.rou.xml")
-    write_rou_file(f_low, v_low)
-    summarize_vehicles("Scenario 1: Low Flow (~600 veh/h, NS:EW=2:1)", v_low)
+    specs = [
+        ("normal", "Scenario 1: Normal (8,000 veh/h, 70% NS / 30% EW)", None),
+        ("peak", "Scenario 2: Peak (14,800 veh/h, 70% NS / 30% EW)", None),
+        ("asym", "Scenario 3: Asymmetric (12,000 veh/h, 55% NS / 45% EW)", None),
+        ("dynamic_wave", "Scenario 4: Dynamic Wave (4x900s: 8000->14800->12000->6400)", dynamic_wave_rate_fn),
+    ]
 
-    # 2. Medium Flow (~1400 veh/h, NS:EW = 2:1 -> NS=934 (467 each), EW=466 (233 each))
-    v_med = generate_scenario_vehicles(SCENARIO_RATES["medium"], seed=seed + 1)
-    f_med = os.path.join(base_dir, "scenario_medium.rou.xml")
-    write_rou_file(f_med, v_med)
-    summarize_vehicles("Scenario 2: Medium Balanced (~1400 veh/h, NS:EW=2:1)", v_med)
-
-    # 3. Peak Flow (~2400 veh/h, NS:EW = 2:1 -> NS=1600 (800 each), EW=800 (400 each))
-    v_peak = generate_scenario_vehicles(SCENARIO_RATES["peak"], seed=seed + 2)
-    f_peak = os.path.join(base_dir, "scenario_peak.rou.xml")
-    write_rou_file(f_peak, v_peak)
-    summarize_vehicles("Scenario 3: Peak Congested (~2400 veh/h, NS:EW=2:1)", v_peak)
-
-    # 4. Asymmetric Rush Hour Flow (North-South 80% = 1600 veh/h, East-West 20% = 400 veh/h)
-    v_asym = generate_scenario_vehicles(SCENARIO_RATES["asym"], seed=seed + 3)
-    f_asym = os.path.join(base_dir, "scenario_asym.rou.xml")
-    write_rou_file(f_asym, v_asym)
-    summarize_vehicles("Scenario 4: Asymmetric Rush Hour (NS 80% / EW 20%)", v_asym)
-
-    # 5. Burst Wave Flow (Baseline 800 veh/h with bursts up to 3000 veh/h, NS:EW = 2:1)
-    v_burst = generate_scenario_vehicles(
-        SCENARIO_RATES["burst"], seed=seed + 4, time_varying_fn=burst_rate_fn
-    )
-    f_burst = os.path.join(base_dir, "scenario_burst.rou.xml")
-    write_rou_file(f_burst, v_burst)
-    summarize_vehicles("Scenario 5: Wave Burst (Shockwaves up to 3000 veh/h, NS:EW=2:1)", v_burst)
+    for name, label, time_fn in specs:
+        eff_seed = seed + SCENARIO_SEED_OFFSETS[name]
+        vehicles = generate_scenario_vehicles(
+            SCENARIO_RATES[name],
+            duration=3600.0,
+            seed=eff_seed,
+            time_varying_fn=time_fn,
+        )
+        filepath = os.path.join(out_dir, f"scenario_{name}.rou.xml")
+        write_rou_file(filepath, vehicles)
+        summarize_vehicles(label, vehicles)
 
 
 if __name__ == "__main__":

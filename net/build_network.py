@@ -1,6 +1,7 @@
 """Script to build SUMO network and traffic light program for 4-way mixed traffic intersection.
-Asymmetric geometry: Major Arterial (North-South, 4x4) and Minor Collector (East-West, 2x2).
-Complies with python-pro and architecture-patterns standards.
+Asymmetric geometry: Major Arterial (North-South, 5x5) and Minor Collector (East-West, 2x2).
+Supports Right Turn On Red (RTOR) via SUMO 's' signal state on right-turn links [0, 5, 9, 14]
+and Split-Phasing (EAST_ALL, WEST_ALL) for the shared East-West lanes.
 """
 
 from __future__ import annotations
@@ -12,33 +13,33 @@ import xml.etree.ElementTree as ET
 
 
 def generate_nodes() -> str:
-    """Generate node definitions for 4-way intersection."""
+    """Generate node definitions for 4-way intersection with 400m approach branches."""
     return """<nodes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/nodes_file.xsd">
     <node id="J0" x="0.0" y="0.0" type="traffic_light"/>
-    <node id="N" x="0.0" y="100.0" type="priority"/>
-    <node id="S" x="0.0" y="-100.0" type="priority"/>
-    <node id="E" x="100.0" y="0.0" type="priority"/>
-    <node id="W" x="-100.0" y="0.0" type="priority"/>
+    <node id="N" x="0.0" y="400.0" type="priority"/>
+    <node id="S" x="0.0" y="-400.0" type="priority"/>
+    <node id="E" x="400.0" y="0.0" type="priority"/>
+    <node id="W" x="-400.0" y="0.0" type="priority"/>
 </nodes>
 """
 
 
 def generate_edges() -> str:
-    """Generate edge definitions: North-South 4 lanes, East-West 2 lanes."""
+    """Generate edge definitions: North-South 5 lanes, East-West 2 lanes, 400m branches."""
     return """<edges xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/edges_file.xsd">
-    <!-- Major Arterial Inflow edges (4 lanes, length 100m, speed 16.67 m/s, width 3.2m) -->
-    <edge id="N2J0" from="N" to="J0" numLanes="4" speed="16.67" width="3.2"/>
-    <edge id="S2J0" from="S" to="J0" numLanes="4" speed="16.67" width="3.2"/>
+    <!-- Major Arterial Inflow edges (5 lanes, length 400m, speed 16.67 m/s, width 3.2m) -->
+    <edge id="N2J0" from="N" to="J0" numLanes="5" speed="16.67" width="3.2"/>
+    <edge id="S2J0" from="S" to="J0" numLanes="5" speed="16.67" width="3.2"/>
 
-    <!-- Minor Collector Inflow edges (2 lanes, length 100m, speed 16.67 m/s, width 3.2m) -->
+    <!-- Minor Collector Inflow edges (2 lanes, length 400m, speed 16.67 m/s, width 3.2m) -->
     <edge id="E2J0" from="E" to="J0" numLanes="2" speed="16.67" width="3.2"/>
     <edge id="W2J0" from="W" to="J0" numLanes="2" speed="16.67" width="3.2"/>
 
-    <!-- Major Arterial Outflow edges (4 lanes, length 100m, speed 16.67 m/s, width 3.2m) -->
-    <edge id="J02N" from="J0" to="N" numLanes="4" speed="16.67" width="3.2"/>
-    <edge id="J02S" from="J0" to="S" numLanes="4" speed="16.67" width="3.2"/>
+    <!-- Major Arterial Outflow edges (5 lanes, length 400m, speed 16.67 m/s, width 3.2m) -->
+    <edge id="J02N" from="J0" to="N" numLanes="5" speed="16.67" width="3.2"/>
+    <edge id="J02S" from="J0" to="S" numLanes="5" speed="16.67" width="3.2"/>
 
-    <!-- Minor Collector Outflow edges (2 lanes, length 100m, speed 16.67 m/s, width 3.2m) -->
+    <!-- Minor Collector Outflow edges (2 lanes, length 400m, speed 16.67 m/s, width 3.2m) -->
     <edge id="J02E" from="J0" to="E" numLanes="2" speed="16.67" width="3.2"/>
     <edge id="J02W" from="J0" to="W" numLanes="2" speed="16.67" width="3.2"/>
 </edges>
@@ -46,86 +47,88 @@ def generate_edges() -> str:
 
 
 def generate_connections() -> str:
-    """Generate connections for asymmetric 4x4 (NS) and 2x2 (EW) intersection.
+    """Generate connections for asymmetric 5x5 (NS) and 2x2 (EW) intersection.
 
-    Total 16 connections:
-      North: 5 connections (Lane 0 -> R, S; Lane 1 -> S; Lane 2 -> S; Lane 3 -> L)
-      South: 5 connections (Lane 0 -> R, S; Lane 1 -> S; Lane 2 -> S; Lane 3 -> L)
-      East:  3 connections (Lane 0 -> R, S; Lane 1 -> L)
-      West:  3 connections (Lane 0 -> R, S; Lane 1 -> L)
+    Total 18 connections (linkIndex 0..17 clockwise N -> E -> S -> W):
+      North (N2J0, 5 lanes): 0:R (lane 0), 1..3:S (lanes 1..3), 4:L (lane 4)
+      East  (E2J0, 2 lanes): 5:R (lane 0), 6:S (lane 0), 7:S (lane 1), 8:L (lane 1)
+      South (S2J0, 5 lanes): 9:R (lane 0), 10..12:S (lanes 1..3), 13:L (lane 4)
+      West  (W2J0, 2 lanes): 14:R (lane 0), 15:S (lane 0), 16:S (lane 1), 17:L (lane 1)
     """
     return """<connections xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/connections_file.xsd">
-    <!-- North (N2J0: 4 lanes) -->
-    <connection from="N2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Right to West lane 0 -->
-    <connection from="N2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Straight to South lane 0 -->
-    <connection from="N2J0" to="J02S" fromLane="1" toLane="1"/> <!-- Straight to South lane 1 -->
-    <connection from="N2J0" to="J02S" fromLane="2" toLane="2"/> <!-- Straight to South lane 2 -->
-    <connection from="N2J0" to="J02E" fromLane="3" toLane="1"/> <!-- Left to East lane 1 -->
+    <!-- North (N2J0: 5 lanes -> dedicated R, 3x S, dedicated L) -->
+    <connection from="N2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Link 0: Right to West lane 0 -->
+    <connection from="N2J0" to="J02S" fromLane="1" toLane="1"/> <!-- Link 1: Straight to South lane 1 -->
+    <connection from="N2J0" to="J02S" fromLane="2" toLane="2"/> <!-- Link 2: Straight to South lane 2 -->
+    <connection from="N2J0" to="J02S" fromLane="3" toLane="3"/> <!-- Link 3: Straight to South lane 3 -->
+    <connection from="N2J0" to="J02E" fromLane="4" toLane="1"/> <!-- Link 4: Left to East lane 1 -->
 
-    <!-- South (S2J0: 4 lanes) -->
-    <connection from="S2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Right to East lane 0 -->
-    <connection from="S2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Straight to North lane 0 -->
-    <connection from="S2J0" to="J02N" fromLane="1" toLane="1"/> <!-- Straight to North lane 1 -->
-    <connection from="S2J0" to="J02N" fromLane="2" toLane="2"/> <!-- Straight to North lane 2 -->
-    <connection from="S2J0" to="J02W" fromLane="3" toLane="1"/> <!-- Left to West lane 1 -->
+    <!-- South (S2J0: 5 lanes -> dedicated R, 3x S, dedicated L) -->
+    <connection from="S2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Link 9: Right to East lane 0 -->
+    <connection from="S2J0" to="J02N" fromLane="1" toLane="1"/> <!-- Link 10: Straight to North lane 1 -->
+    <connection from="S2J0" to="J02N" fromLane="2" toLane="2"/> <!-- Link 11: Straight to North lane 2 -->
+    <connection from="S2J0" to="J02N" fromLane="3" toLane="3"/> <!-- Link 12: Straight to North lane 3 -->
+    <connection from="S2J0" to="J02W" fromLane="4" toLane="1"/> <!-- Link 13: Left to West lane 1 -->
 
-    <!-- East (E2J0: 2 lanes) -->
-    <connection from="E2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Right to North lane 0 -->
-    <connection from="E2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Straight to West lane 0 -->
-    <connection from="E2J0" to="J02S" fromLane="1" toLane="2"/> <!-- Left to South lane 2 (làn trong sát dải phân cách) -->
+    <!-- East (E2J0: 2 lanes -> lane 0 R+S, lane 1 S+L) -->
+    <connection from="E2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Link 5: Right to North lane 0 -->
+    <connection from="E2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Link 6: Straight to West lane 0 -->
+    <connection from="E2J0" to="J02W" fromLane="1" toLane="1"/> <!-- Link 7: Straight to West lane 1 -->
+    <connection from="E2J0" to="J02S" fromLane="1" toLane="4"/> <!-- Link 8: Left to South lane 4 -->
 
-    <!-- West (W2J0: 2 lanes) -->
-    <connection from="W2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Right to South lane 0 -->
-    <connection from="W2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Straight to East lane 0 -->
-    <connection from="W2J0" to="J02N" fromLane="1" toLane="2"/> <!-- Left to North lane 2 (làn trong sát dải phân cách) -->
+    <!-- West (W2J0: 2 lanes -> lane 0 R+S, lane 1 S+L) -->
+    <connection from="W2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Link 14: Right to South lane 0 -->
+    <connection from="W2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Link 15: Straight to East lane 0 -->
+    <connection from="W2J0" to="J02E" fromLane="1" toLane="1"/> <!-- Link 16: Straight to East lane 1 -->
+    <connection from="W2J0" to="J02N" fromLane="1" toLane="4"/> <!-- Link 17: Left to North lane 4 -->
 </connections>
 """
 
 
 def generate_tllogic() -> str:
-    """Generate 8-phase traffic light logic (4 green phases + 4 yellow transitions).
+    """Generate 8-phase traffic light logic with Split-Phasing (EAST_ALL, WEST_ALL) and RTOR 's'.
 
-    Link indices (16 links total):
-      Links 0..4 (5 links): North (N2J0) -> [0: R, 1: S, 2: S, 3: S, 4: L]
-      Links 5..7 (3 links): East (E2J0)   -> [5: R, 6: S, 7: L]
-      Links 8..12 (5 links): South (S2J0) -> [8: R, 9: S, 10: S, 11: S, 12: L]
-      Links 13..15 (3 links): West (W2J0) -> [13: R, 14: S, 15: L]
+    Link indices (18 links total):
+      Links 0..4   (5 links): North (N2J0) -> [0: R, 1: S, 2: S, 3: S, 4: L]
+      Links 5..8   (4 links): East  (E2J0) -> [5: R, 6: S, 7: S, 8: L]
+      Links 9..13  (5 links): South (S2J0) -> [9: R, 10: S, 11: S, 12: S, 13: L]
+      Links 14..17 (4 links): West  (W2J0) -> [14: R, 15: S, 16: S, 17: L]
 
-    Phase states (16 characters):
-      Phase 0 (30s): NS-Straight Green -> "GGGGrrrrGGGGrrrr"
-      Phase 1 (3s):  NS-Straight Yellow -> "yyyyrrrryyyyrrrr"
-      Phase 2 (20s): NS-Left Turn Green -> "rrrrGrrrrrrrGrrr"
-      Phase 3 (3s):  NS-Left Yellow      -> "rrrryrrrrrrryrrr"
-      Phase 4 (30s): EW-Straight Green -> "rrrrrGGrrrrrrGGr"
-      Phase 5 (3s):  EW-Straight Yellow -> "rrrrryyrrrrrryyr"
-      Phase 6 (20s): EW-Left Turn Green -> "rrrrrrrGrrrrrrrG"
-      Phase 7 (3s):  EW-Left Yellow      -> "rrrrrrryrrrrrrry"
+    Phase states (18 characters, RTOR 's' on right-turn links [0, 5, 9, 14] during red):
+      Phase 0 (38s): NS_STRAIGHT Green  -> "GGGGrsrrrGGGGrsrrr"
+      Phase 1 (3s):  NS_STRAIGHT Yellow -> "yyyyrsrrryyyyrsrrr"
+      Phase 2 (15s): NS_LEFT Green      -> "srrrGsrrrsrrrGsrrr"
+      Phase 3 (3s):  NS_LEFT Yellow     -> "srrrysrrrsrrrysrrr"
+      Phase 4 (20s): EAST_ALL Green     -> "srrrrGGGGsrrrrsrrr"
+      Phase 5 (3s):  EAST_ALL Yellow    -> "srrrryyyysrrrrsrrr"
+      Phase 6 (20s): WEST_ALL Green     -> "srrrrsrrrsrrrrGGGG"
+      Phase 7 (3s):  WEST_ALL Yellow    -> "srrrrsrrrsrrrryyyy"
     """
     return """<tlLogics xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/tllogic_file.xsd">
     <tlLogic id="J0" type="static" programID="0" offset="0">
-        <!-- Phase 0: North-South Straight Green (30s) -->
-        <phase duration="30" state="GGGGrrrrGGGGrrrr"/>
-        <!-- Phase 1: North-South Straight Yellow (3s) -->
-        <phase duration="3"  state="yyyyrrrryyyyrrrr"/>
-        <!-- Phase 2: North-South Left Turn Green (20s) -->
-        <phase duration="20" state="rrrrGrrrrrrrGrrr"/>
-        <!-- Phase 3: North-South Left Yellow (3s) -->
-        <phase duration="3"  state="rrrryrrrrrrryrrr"/>
-        <!-- Phase 4: East-West Straight Green (30s) -->
-        <phase duration="30" state="rrrrrGGrrrrrrGGr"/>
-        <!-- Phase 5: East-West Straight Yellow (3s) -->
-        <phase duration="3"  state="rrrrryyrrrrrryyr"/>
-        <!-- Phase 6: East-West Left Turn Green (20s) -->
-        <phase duration="20" state="rrrrrrrGrrrrrrrG"/>
-        <!-- Phase 7: East-West Left Yellow (3s) -->
-        <phase duration="3"  state="rrrrrrryrrrrrrry"/>
+        <!-- Phase 0: North-South Straight Green (38s) + RTOR on E/W -->
+        <phase duration="38" state="GGGGrsrrrGGGGrsrrr"/>
+        <!-- Phase 1: North-South Straight Yellow (3s) + RTOR on E/W -->
+        <phase duration="3"  state="yyyyrsrrryyyyrsrrr"/>
+        <!-- Phase 2: North-South Left Turn Green (15s) + RTOR on all right turns -->
+        <phase duration="15" state="srrrGsrrrsrrrGsrrr"/>
+        <!-- Phase 3: North-South Left Yellow (3s) + RTOR on all right turns -->
+        <phase duration="3"  state="srrrysrrrsrrrysrrr"/>
+        <!-- Phase 4: East-All Split-Phase Green (20s) + RTOR on N/S/W -->
+        <phase duration="20" state="srrrrGGGGsrrrrsrrr"/>
+        <!-- Phase 5: East-All Split-Phase Yellow (3s) + RTOR on N/S/W -->
+        <phase duration="3"  state="srrrryyyysrrrrsrrr"/>
+        <!-- Phase 6: West-All Split-Phase Green (20s) + RTOR on N/E/S -->
+        <phase duration="20" state="srrrrsrrrsrrrrGGGG"/>
+        <!-- Phase 7: West-All Split-Phase Yellow (3s) + RTOR on N/E/S -->
+        <phase duration="3"  state="srrrrsrrrsrrrryyyy"/>
     </tlLogic>
 </tlLogics>
 """
 
 
 def inspect_net_connections(net_file: str):
-    """Parse generated .net.xml and display all traffic light connections with linkIndex."""
+    """Parse generated .net.xml and verify all 18 traffic light connections and RTOR indices."""
     tree = ET.parse(net_file)
     root = tree.getroot()
 
@@ -153,7 +156,13 @@ def inspect_net_connections(net_file: str):
 
     print("-" * 80)
     print(f"Total verified signal links at J0: {len(tls_conns)}")
-    assert len(tls_conns) == 16, f"Expected 16 signal links, got {len(tls_conns)}!"
+    assert len(tls_conns) == 18, f"Expected 18 signal links, got {len(tls_conns)}!"
+
+    right_turn_indices = [c[0] for c in tls_conns if c[5] == "r"]
+    print(f"Right-turn (dir='r') link indices: {right_turn_indices}")
+    assert right_turn_indices == [0, 5, 9, 14], (
+        f"Expected right-turn links at [0, 5, 9, 14], got {right_turn_indices}!"
+    )
 
     # Verify tlLogic phase state length
     for tl in root.findall("tlLogic"):
@@ -162,7 +171,7 @@ def inspect_net_connections(net_file: str):
                 state = p.get("state", "")
                 dur = p.get("duration", "")
                 print(f"  Phase {i} (duration {dur:>2}s): state = '{state}' (len={len(state)})")
-                assert len(state) == 16, f"Phase {i} state '{state}' length is {len(state)}, expected 16!"
+                assert len(state) == 18, f"Phase {i} state '{state}' length is {len(state)}, expected 18!"
     print("=" * 80 + "\n")
 
 

@@ -1,257 +1,286 @@
-# BÁO CÁO KIỂM ĐỊNH Ý NGHĨA THỐNG KÊ (STATISTICAL SIGNIFICANCE REPORT)
+# BAO CAO KIEM DINH Y NGHIA THONG KE (5x2 RTOR STATISTICAL REPORT)
 
-> **Tiêu chuẩn học thuật**: Paired Student's t-test (ghép cặp 5 random seeds [42, 101, 202, 303, 404] với luồng phương tiện Poisson độc lập từng seed), One-Way ANOVA across 4 controllers, và 95% Confidence Intervals (Student-t distribution $df=4$).
+> **Tieu chuan kiem dinh**: Paired Student's t-test (ghep cap 5 random seeds [42, 101, 202, 303, 404]), One-Way ANOVA qua 4 thuat toan, va 95% Confidence Intervals ($df=4$).
 
 ---
 
-## 1. Kết Quả One-Way ANOVA (F-Statistic & P-Value)
+## 1. Ket Qua One-Way ANOVA (F-Statistic & P-Value)
 
-> **Phát hiện quan trọng**: Trên toàn bộ 45 phép kiểm định biến ngẫu nhiên (45 tổng số, bỏ qua 0 phép thử biến hằng số có phương sai nội nhóm bằng 0), **34/45 phép kiểm định** đạt mức ý nghĩa $p < 0.001$ và **39/45** đạt $p < 0.05$. Đối với Throughput trong kịch bản S1 (Low Flow), $F = 0.51, p = 6.8420e-01$.
+> **Tong hop**: Tren 60 phep kiem dinh bien ngau nhien (60 tong so, bo qua 0 phep thu bien hang so), **57/60** dat $p < 0.001$ va **60/60** dat $p < 0.05$.
 
-| Kịch Bản | Chỉ Số (Metric) | F-Statistic | P-Value | Ý Nghĩa Thống Kê ($p < 0.001$) |
+| Kich Ban | Chi So (Metric) | F-Statistic | P-Value | Y Nghia ($p < 0.001$) |
 | :--- | :--- | :---: | :---: | :---: |
-| S1: Low Flow (~600 veh/h) | Avg Waiting Time (s) | 56.09 | 1.0360e-08 | **PASSED (p < 0.001)** |
-| S1: Low Flow (~600 veh/h) | In-Network Avg Wait (s) | 8.13 | 1.6262e-03 | p < 0.05 |
-| S1: Low Flow (~600 veh/h) | Trip Delay (s) | 44.33 | 5.6131e-08 | **PASSED (p < 0.001)** |
-| S1: Low Flow (~600 veh/h) | Mean Queue (veh) | 33.10 | 4.2975e-07 | **PASSED (p < 0.001)** |
-| S1: Low Flow (~600 veh/h) | Throughput (veh/h)‡ | 0.51 | 6.8420e-01 | p >= 0.05 |
-| S1: Low Flow (~600 veh/h) | CO2 Emissions (g) | 46.07 | 4.2741e-08 | **PASSED (p < 0.001)** |
-| S1: Low Flow (~600 veh/h) | Fairness Index (s) | 8.30 | 1.4752e-03 | p < 0.05 |
-| S1: Low Flow (~600 veh/h) | Phase Switch Count | 101.35 | 1.2730e-10 | **PASSED (p < 0.001)** |
-| S1: Low Flow (~600 veh/h) | Effective Green Ratio | 101.35 | 1.2730e-10 | **PASSED (p < 0.001)** |
-| S2: Medium Flow (~1,400 veh/h) | Avg Waiting Time (s) | 103.12 | 1.1163e-10 | **PASSED (p < 0.001)** |
-| S2: Medium Flow (~1,400 veh/h) | In-Network Avg Wait (s) | 19.68 | 1.2840e-05 | **PASSED (p < 0.001)** |
-| S2: Medium Flow (~1,400 veh/h) | Trip Delay (s) | 123.75 | 2.7831e-11 | **PASSED (p < 0.001)** |
-| S2: Medium Flow (~1,400 veh/h) | Mean Queue (veh) | 26.45 | 1.9342e-06 | **PASSED (p < 0.001)** |
-| S2: Medium Flow (~1,400 veh/h) | Throughput (veh/h)‡ | 0.04 | 9.8974e-01 | p >= 0.05 |
-| S2: Medium Flow (~1,400 veh/h) | CO2 Emissions (g) | 20.14 | 1.1130e-05 | **PASSED (p < 0.001)** |
-| S2: Medium Flow (~1,400 veh/h) | Fairness Index (s) | 5.87 | 6.6795e-03 | p < 0.05 |
-| S2: Medium Flow (~1,400 veh/h) | Phase Switch Count | 343.22 | 9.9629e-15 | **PASSED (p < 0.001)** |
-| S2: Medium Flow (~1,400 veh/h) | Effective Green Ratio | 343.22 | 9.9629e-15 | **PASSED (p < 0.001)** |
-| S3: Peak Congested (~2,400 veh/h) | Avg Waiting Time (s) | 138.83 | 1.1520e-11 | **PASSED (p < 0.001)** |
-| S3: Peak Congested (~2,400 veh/h) | In-Network Avg Wait (s) | 72.79 | 1.5265e-09 | **PASSED (p < 0.001)** |
-| S3: Peak Congested (~2,400 veh/h) | Trip Delay (s) | 170.92 | 2.3146e-12 | **PASSED (p < 0.001)** |
-| S3: Peak Congested (~2,400 veh/h) | Mean Queue (veh) | 45.81 | 4.4469e-08 | **PASSED (p < 0.001)** |
-| S3: Peak Congested (~2,400 veh/h) | Throughput (veh/h)‡ | 0.02 | 9.9715e-01 | p >= 0.05 |
-| S3: Peak Congested (~2,400 veh/h) | CO2 Emissions (g) | 30.75 | 7.0950e-07 | **PASSED (p < 0.001)** |
-| S3: Peak Congested (~2,400 veh/h) | Fairness Index (s) | 3.72 | 3.3438e-02 | p < 0.05 |
-| S3: Peak Congested (~2,400 veh/h) | Phase Switch Count | 8787.67 | 6.1140e-26 | **PASSED (p < 0.001)** |
-| S3: Peak Congested (~2,400 veh/h) | Effective Green Ratio | 8787.67 | 6.1140e-26 | **PASSED (p < 0.001)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Avg Waiting Time (s) | 233.66 | 2.0327e-13 | **PASSED (p < 0.001)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | In-Network Avg Wait (s) | 29.28 | 9.8557e-07 | **PASSED (p < 0.001)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Trip Delay (s) | 392.95 | 3.4305e-15 | **PASSED (p < 0.001)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Mean Queue (veh) | 56.96 | 9.2697e-09 | **PASSED (p < 0.001)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Throughput (veh/h)‡ | 0.09 | 9.6536e-01 | p >= 0.05 |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | CO2 Emissions (g) | 75.65 | 1.1462e-09 | **PASSED (p < 0.001)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Fairness Index (s) | 36.31 | 2.2749e-07 | **PASSED (p < 0.001)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Phase Switch Count | 5934.89 | 1.4091e-24 | **PASSED (p < 0.001)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Effective Green Ratio | 5934.89 | 1.4091e-24 | **PASSED (p < 0.001)** |
-| S5: Wave Burst (800->3,000 veh/h) | Avg Waiting Time (s) | 102.39 | 1.1786e-10 | **PASSED (p < 0.001)** |
-| S5: Wave Burst (800->3,000 veh/h) | In-Network Avg Wait (s) | 38.77 | 1.4412e-07 | **PASSED (p < 0.001)** |
-| S5: Wave Burst (800->3,000 veh/h) | Trip Delay (s) | 152.91 | 5.4750e-12 | **PASSED (p < 0.001)** |
-| S5: Wave Burst (800->3,000 veh/h) | Mean Queue (veh) | 20.48 | 1.0013e-05 | **PASSED (p < 0.001)** |
-| S5: Wave Burst (800->3,000 veh/h) | Throughput (veh/h)‡ | 0.03 | 9.9403e-01 | p >= 0.05 |
-| S5: Wave Burst (800->3,000 veh/h) | CO2 Emissions (g) | 8.35 | 1.4396e-03 | p < 0.05 |
-| S5: Wave Burst (800->3,000 veh/h) | Fairness Index (s) | 2.61 | 8.7139e-02 | p >= 0.05 |
-| S5: Wave Burst (800->3,000 veh/h) | Phase Switch Count | 194.97 | 8.3347e-13 | **PASSED (p < 0.001)** |
-| S5: Wave Burst (800->3,000 veh/h) | Effective Green Ratio | 194.97 | 8.3347e-13 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Avg Waiting Time (s) | 26.33 | 1.9938e-06 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | In-Network Avg Wait (s) | 12.49 | 1.8372e-04 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Avg Delay / Time Loss (s) | 31.87 | 5.5655e-07 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (veh) | 26.37 | 1.9745e-06 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (m) | 26.39 | 1.9644e-06 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (PCU) | 25.50 | 2.4608e-06 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Max Waiting Time (s) | 36.36 | 2.2528e-07 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | P95 Waiting Time (s) | 6.09 | 5.7730e-03 | p < 0.05 |
+| S1 Normal (8,000 veh/h) | Throughput (veh/h) | 15.62 | 5.1830e-05 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Total CO2 (kg) | 47.95 | 3.2107e-08 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Avg CO2 (mg/veh) | 33.19 | 4.2199e-07 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Inference Time (ms) | 4970.92 | 5.8091e-24 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Fairness Index (s) | 4.06 | 2.5339e-02 | p < 0.05 |
+| S1 Normal (8,000 veh/h) | Phase Switch Count | 137.63 | 1.2316e-11 | **PASSED (p < 0.001)** |
+| S1 Normal (8,000 veh/h) | Effective Green Ratio | 137.85 | 1.2161e-11 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Avg Waiting Time (s) | 449.41 | 1.1888e-15 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | In-Network Avg Wait (s) | 18.53 | 1.8626e-05 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Avg Delay / Time Loss (s) | 68.17 | 2.4815e-09 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (veh) | 120.39 | 3.4336e-11 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (m) | 496.26 | 5.4286e-16 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (PCU) | 199.50 | 6.9692e-13 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Max Waiting Time (s) | 697.98 | 3.6381e-17 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | P95 Waiting Time (s) | 12.74 | 1.6496e-04 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Throughput (veh/h) | 84.99 | 4.8036e-10 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Total CO2 (kg) | 38.77 | 1.4426e-07 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Avg CO2 (mg/veh) | 11.28 | 3.1804e-04 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Inference Time (ms) | 3687.49 | 6.3153e-23 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Fairness Index (s) | 792.84 | 1.3227e-17 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Phase Switch Count | 7496.33 | 2.1784e-25 | **PASSED (p < 0.001)** |
+| S2 Peak (14,800 veh/h) | Effective Green Ratio | 7462.17 | 2.2594e-25 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg Waiting Time (s) | 113.21 | 5.4893e-11 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | In-Network Avg Wait (s) | 35.29 | 2.7712e-07 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg Delay / Time Loss (s) | 649.68 | 6.4263e-17 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (veh) | 229.15 | 2.3671e-13 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (m) | 149.94 | 6.3690e-12 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (PCU) | 118.43 | 3.8926e-11 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Max Waiting Time (s) | 426.23 | 1.8064e-15 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | P95 Waiting Time (s) | 15.29 | 5.8680e-05 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Throughput (veh/h) | 104.55 | 1.0058e-10 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Total CO2 (kg) | 419.80 | 2.0364e-15 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg CO2 (mg/veh) | 480.56 | 6.9997e-16 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Inference Time (ms) | 7628.85 | 1.8937e-25 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Fairness Index (s) | 34.97 | 2.9497e-07 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Phase Switch Count | 2615.77 | 9.8010e-22 | **PASSED (p < 0.001)** |
+| S3 Asym (12,000 veh/h, 55/45) | Effective Green Ratio | 2598.03 | 1.0348e-21 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Avg Waiting Time (s) | 40.25 | 1.1107e-07 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | In-Network Avg Wait (s) | 40.85 | 1.0007e-07 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Avg Delay / Time Loss (s) | 63.28 | 4.2948e-09 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (veh) | 15.97 | 4.5342e-05 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (m) | 15.70 | 5.0218e-05 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (PCU) | 14.35 | 8.4478e-05 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Max Waiting Time (s) | 1164.29 | 6.2269e-19 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | P95 Waiting Time (s) | 4.75 | 1.4851e-02 | p < 0.05 |
+| S4 Dynamic Wave (4x900s) | Throughput (veh/h) | 56.80 | 9.4545e-09 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Total CO2 (kg) | 30.48 | 7.5184e-07 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Avg CO2 (mg/veh) | 27.76 | 1.4077e-06 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Inference Time (ms) | 96.61 | 1.8291e-10 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Fairness Index (s) | 156.48 | 4.5820e-12 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Phase Switch Count | 900.52 | 4.8075e-18 | **PASSED (p < 0.001)** |
+| S4 Dynamic Wave (4x900s) | Effective Green Ratio | 902.12 | 4.7403e-18 | **PASSED (p < 0.001)** |
 
 ---
 
-## 2. Kết Quả Paired Student's t-test (Đối Chứng vs Fixed-Time Webster)
+## 2. Paired Student's t-test (Competitors vs Fixed-Time Webster)
 
-> **Quy ước dấu**: `Improvement vs FT (%)` mang dấu `+` khi thuật toán cải thiện so với Fixed-Time (giảm Waiting/Delay/Queue/CO2/Fairness/Switches hoặc tăng Throughput/Eff Green). Giá trị `t-Statistic` và `Cohen's d` giữ nguyên dấu đại số `(Competitor - Fixed-Time)` (giá trị âm ở các chỉ số độ trễ thể hiện mức giảm thực chất).
+### DQN vs Fixed-Time
 
-### A. DQN vs Fixed-Time
-
-| Kịch Bản | Chỉ Số | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Ý Nghĩa ($p < 0.05$) |
+| Kich Ban | Chi So | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| S1: Low Flow (~600 veh/h) | Avg Waiting Time (s) | +54.9% | -8.55 | 1.0253e-03 | -7.47 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | In-Network Avg Wait (s) | +37.9% | -4.84 | 8.4254e-03 | -3.42 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Trip Delay (s) | +46.0% | -7.96 | 1.3511e-03 | -6.89 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Mean Queue (veh) | +43.9% | -7.34 | 1.8335e-03 | -6.07 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Throughput (veh/h)‡ | +1.8% | 3.81 | 1.8935e-02 | 0.74 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | CO2 Emissions (g) | +23.5% | -8.24 | 1.1834e-03 | -6.60 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Fairness Index (s) | +50.3% | -2.08 | 1.0570e-01 | -1.77 | Not significant |
-| S1: Low Flow (~600 veh/h) | Phase Switch Count | -48.9% | 34.52 | 4.2036e-06 | 21.83 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Effective Green Ratio | -5.9% | -34.52 | 4.2036e-06 | -21.83 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Avg Waiting Time (s) | +47.2% | -12.82 | 2.1358e-04 | -9.68 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | In-Network Avg Wait (s) | +38.8% | -15.42 | 1.0314e-04 | -9.68 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Trip Delay (s) | +43.0% | -13.63 | 1.6778e-04 | -10.05 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Mean Queue (veh) | +33.9% | -7.64 | 1.5765e-03 | -5.66 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Throughput (veh/h)‡ | +0.8% | 3.06 | 3.7841e-02 | 0.21 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | CO2 Emissions (g) | +20.8% | -9.83 | 6.0097e-04 | -5.15 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Fairness Index (s) | +6.4% | -0.30 | 7.7859e-01 | -0.18 | Not significant |
-| S2: Medium Flow (~1,400 veh/h) | Phase Switch Count | -52.8% | N/A (const) | N/A | N/A | Deterministic diff |
-| S2: Medium Flow (~1,400 veh/h) | Effective Green Ratio | -6.4% | N/A (const) | N/A | N/A | Deterministic diff |
-| S3: Peak Congested (~2,400 veh/h) | Avg Waiting Time (s) | +39.7% | -19.41 | 4.1569e-05 | -9.36 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | In-Network Avg Wait (s) | +32.9% | -19.29 | 4.2587e-05 | -10.47 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Trip Delay (s) | +35.9% | -24.31 | 1.6996e-05 | -11.02 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Mean Queue (veh) | +26.7% | -12.36 | 2.4621e-04 | -7.39 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Throughput (veh/h)‡ | +0.6% | 1.53 | 1.9983e-01 | 0.12 | Not significant |
-| S3: Peak Congested (~2,400 veh/h) | CO2 Emissions (g) | +17.6% | -13.80 | 1.5966e-04 | -5.32 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Fairness Index (s) | -61.1% | 2.09 | 1.0448e-01 | 1.64 | Not significant |
-| S3: Peak Congested (~2,400 veh/h) | Phase Switch Count | -52.8% | N/A (const) | N/A | N/A | Deterministic diff |
-| S3: Peak Congested (~2,400 veh/h) | Effective Green Ratio | -6.4% | N/A (const) | N/A | N/A | Deterministic diff |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Avg Waiting Time (s) | +48.7% | -37.43 | 3.0414e-06 | -18.65 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | In-Network Avg Wait (s) | +38.5% | -13.94 | 1.5350e-04 | -10.86 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Trip Delay (s) | +43.2% | -34.87 | 4.0339e-06 | -22.03 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Mean Queue (veh) | +33.3% | -26.21 | 1.2590e-05 | -7.64 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Throughput (veh/h)‡ | +0.1% | 0.14 | 8.9207e-01 | 0.04 | Not significant |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | CO2 Emissions (g) | +21.5% | -28.70 | 8.7773e-06 | -7.50 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Fairness Index (s) | -316.0% | 10.82 | 4.1436e-04 | 6.26 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Phase Switch Count | -52.8% | N/A (const) | N/A | N/A | Deterministic diff |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Effective Green Ratio | -6.4% | N/A (const) | N/A | N/A | Deterministic diff |
-| S5: Wave Burst (800->3,000 veh/h) | Avg Waiting Time (s) | +46.8% | -14.45 | 1.3317e-04 | -10.68 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | In-Network Avg Wait (s) | +39.2% | -25.51 | 1.4021e-05 | -9.38 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Trip Delay (s) | +40.6% | -21.22 | 2.9162e-05 | -15.10 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Mean Queue (veh) | +36.7% | -13.12 | 1.9487e-04 | -4.04 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Throughput (veh/h)‡ | +1.1% | 11.22 | 3.5874e-04 | 0.15 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | CO2 Emissions (g) | +20.3% | -7.51 | 1.6856e-03 | -2.43 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Fairness Index (s) | -10.2% | 0.86 | 4.3748e-01 | 0.35 | Not significant |
-| S5: Wave Burst (800->3,000 veh/h) | Phase Switch Count | -48.9% | 15.09 | 1.1235e-04 | 9.54 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Effective Green Ratio | -5.9% | -15.09 | 1.1235e-04 | -9.54 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Avg Waiting Time (s) | -5.1% | 11.63 | 3.1223e-04 | 1.82 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | In-Network Avg Wait (s) | -5.7% | 15.16 | 1.1038e-04 | 4.53 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Avg Delay / Time Loss (s) | -4.5% | 9.87 | 5.9227e-04 | 1.56 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (veh) | -6.2% | 18.90 | 4.6111e-05 | 2.28 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (m) | -6.0% | 18.58 | 4.9427e-05 | 1.53 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (PCU) | -6.0% | 18.37 | 5.1710e-05 | 1.29 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Max Waiting Time (s) | -4.9% | 3.11 | 3.5840e-02 | 1.21 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | P95 Waiting Time (s) | -5.9% | 6.73 | 2.5425e-03 | 2.78 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Throughput (veh/h) | -0.9% | -10.74 | 4.2633e-04 | -0.85 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Total CO2 (kg) | -1.8% | 6.93 | 2.2719e-03 | 0.85 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Avg CO2 (mg/veh) | -2.6% | 10.13 | 5.3436e-04 | 1.19 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Inference Time (ms) | -6608.7% | 347.33 | 4.1222e-10 | 211.40 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Fairness Index (s) | -7.2% | 20.67 | 3.2387e-05 | 1.56 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Phase Switch Count | +100.0% | N/A (const) | N/A | N/A | Deterministic diff |
+| S1 Normal (8,000 veh/h) | Effective Green Ratio | +13.2% | N/A (const) | N/A | N/A | Deterministic diff |
+| S2 Peak (14,800 veh/h) | Avg Waiting Time (s) | +2.5% | -26.46 | 1.2121e-05 | -1.90 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | In-Network Avg Wait (s) | -4.3% | 16.66 | 7.5971e-05 | 3.25 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Avg Delay / Time Loss (s) | +2.8% | -34.18 | 4.3733e-06 | -3.15 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (veh) | -0.8% | 6.04 | 3.7880e-03 | 0.58 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (m) | -0.8% | 5.54 | 5.1962e-03 | 1.86 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (PCU) | -0.8% | 5.29 | 6.1365e-03 | 0.93 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Max Waiting Time (s) | -2.7% | 11.27 | 3.5347e-04 | 7.82 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | P95 Waiting Time (s) | -3.7% | 8.23 | 1.1860e-03 | 0.97 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Throughput (veh/h) | +2.2% | 18.92 | 4.5967e-05 | 2.56 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Total CO2 (kg) | +0.1% | -1.00 | 3.7556e-01 | -0.17 | Not significant |
+| S2 Peak (14,800 veh/h) | Avg CO2 (mg/veh) | +1.9% | -27.05 | 1.1097e-05 | -2.79 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Inference Time (ms) | -6664.7% | 156.18 | 1.0082e-08 | 98.28 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Fairness Index (s) | -14.8% | 14.80 | 1.2150e-04 | 3.77 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Phase Switch Count | +100.0% | N/A (const) | N/A | N/A | Deterministic diff |
+| S2 Peak (14,800 veh/h) | Effective Green Ratio | +13.2% | N/A (const) | N/A | N/A | Deterministic diff |
+| S3 Asym (12,000 veh/h, 55/45) | Avg Waiting Time (s) | +0.7% | -0.72 | 5.1405e-01 | -0.23 | Not significant |
+| S3 Asym (12,000 veh/h, 55/45) | In-Network Avg Wait (s) | -4.9% | 10.82 | 4.1449e-04 | 8.09 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg Delay / Time Loss (s) | +0.9% | -0.99 | 3.7915e-01 | -0.30 | Not significant |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (veh) | -0.4% | 0.46 | 6.6984e-01 | 0.15 | Not significant |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (m) | -0.3% | 0.37 | 7.2877e-01 | 0.09 | Not significant |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (PCU) | -0.2% | 0.31 | 7.7092e-01 | 0.07 | Not significant |
+| S3 Asym (12,000 veh/h, 55/45) | Max Waiting Time (s) | -2.9% | 18.16 | 5.4048e-05 | 12.60 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | P95 Waiting Time (s) | -3.5% | 4.96 | 7.6802e-03 | 2.81 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Throughput (veh/h) | -0.3% | -5.84 | 4.2884e-03 | -0.18 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Total CO2 (kg) | +1.4% | -2.22 | 9.0562e-02 | -0.71 | Not significant |
+| S3 Asym (12,000 veh/h, 55/45) | Avg CO2 (mg/veh) | +0.7% | -1.17 | 3.0748e-01 | -0.31 | Not significant |
+| S3 Asym (12,000 veh/h, 55/45) | Inference Time (ms) | -6581.5% | 118.92 | 2.9987e-08 | 75.33 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Fairness Index (s) | -6.1% | 5.65 | 4.8392e-03 | 1.73 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Phase Switch Count | +100.0% | N/A (const) | N/A | N/A | Deterministic diff |
+| S3 Asym (12,000 veh/h, 55/45) | Effective Green Ratio | +13.2% | N/A (const) | N/A | N/A | Deterministic diff |
+| S4 Dynamic Wave (4x900s) | Avg Waiting Time (s) | +3.2% | -3.02 | 3.9176e-02 | -2.37 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | In-Network Avg Wait (s) | -5.2% | 10.20 | 5.2036e-04 | 4.67 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Avg Delay / Time Loss (s) | +3.9% | -4.14 | 1.4429e-02 | -3.05 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (veh) | +2.4% | -2.34 | 7.9204e-02 | -1.51 | Not significant |
+| S4 Dynamic Wave (4x900s) | Mean Queue (m) | +2.4% | -2.85 | 4.6399e-02 | -1.56 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (PCU) | +2.3% | -3.13 | 3.5296e-02 | -1.43 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Max Waiting Time (s) | -2.7% | 31.85 | 5.7943e-06 | 11.55 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | P95 Waiting Time (s) | -4.9% | 2.34 | 7.9438e-02 | 1.48 | Not significant |
+| S4 Dynamic Wave (4x900s) | Throughput (veh/h) | +1.8% | 1.60 | 1.8585e-01 | 1.33 | Not significant |
+| S4 Dynamic Wave (4x900s) | Total CO2 (kg) | +2.8% | -7.54 | 1.6531e-03 | -2.81 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Avg CO2 (mg/veh) | +2.2% | -5.18 | 6.5922e-03 | -2.98 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Inference Time (ms) | -7070.5% | 9.95 | 5.7311e-04 | 6.28 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Fairness Index (s) | -16.7% | 12.58 | 2.3014e-04 | 3.33 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Phase Switch Count | +100.0% | N/A (const) | N/A | N/A | Deterministic diff |
+| S4 Dynamic Wave (4x900s) | Effective Green Ratio | +13.2% | N/A (const) | N/A | N/A | Deterministic diff |
 
-### B. Max-Pressure vs Fixed-Time
+### Max-Pressure vs Fixed-Time
 
-| Kịch Bản | Chỉ Số | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Ý Nghĩa ($p < 0.05$) |
+| Kich Ban | Chi So | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| S1: Low Flow (~600 veh/h) | Avg Waiting Time (s) | +54.8% | -10.14 | 5.3208e-04 | -8.78 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | In-Network Avg Wait (s) | +43.8% | -5.60 | 5.0071e-03 | -4.24 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Trip Delay (s) | +46.7% | -10.05 | 5.5167e-04 | -8.60 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Mean Queue (veh) | +43.3% | -8.89 | 8.8590e-04 | -7.00 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Throughput (veh/h)‡ | +1.3% | 3.65 | 2.1743e-02 | 0.55 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | CO2 Emissions (g) | +23.7% | -10.32 | 4.9800e-04 | -7.50 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Fairness Index (s) | -78.8% | 6.52 | 2.8618e-03 | 3.56 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Phase Switch Count | -51.1% | 75.12 | 1.8822e-07 | 47.51 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Effective Green Ratio | -6.2% | -75.12 | 1.8822e-07 | -47.51 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Avg Waiting Time (s) | +43.6% | -13.30 | 1.8453e-04 | -8.93 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | In-Network Avg Wait (s) | +34.2% | -12.39 | 2.4415e-04 | -5.74 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Trip Delay (s) | +39.0% | -16.41 | 8.0806e-05 | -8.79 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Mean Queue (veh) | +29.1% | -9.82 | 6.0407e-04 | -4.35 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Throughput (veh/h)‡ | +0.6% | 1.62 | 1.8015e-01 | 0.15 | Not significant |
-| S2: Medium Flow (~1,400 veh/h) | CO2 Emissions (g) | +19.2% | -12.25 | 2.5468e-04 | -3.72 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Fairness Index (s) | -35.0% | 2.36 | 7.7891e-02 | 0.85 | Not significant |
-| S2: Medium Flow (~1,400 veh/h) | Phase Switch Count | -52.8% | N/A (const) | N/A | N/A | Deterministic diff |
-| S2: Medium Flow (~1,400 veh/h) | Effective Green Ratio | -6.4% | N/A (const) | N/A | N/A | Deterministic diff |
-| S3: Peak Congested (~2,400 veh/h) | Avg Waiting Time (s) | +41.3% | -17.10 | 6.8663e-05 | -9.66 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | In-Network Avg Wait (s) | +35.1% | -13.26 | 1.8712e-04 | -9.02 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Trip Delay (s) | +37.5% | -20.21 | 3.5358e-05 | -11.72 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Mean Queue (veh) | +27.2% | -9.91 | 5.8125e-04 | -6.61 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Throughput (veh/h)‡ | +0.6% | 1.80 | 1.4566e-01 | 0.11 | Not significant |
-| S3: Peak Congested (~2,400 veh/h) | CO2 Emissions (g) | +18.3% | -16.29 | 8.3114e-05 | -5.38 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Fairness Index (s) | -67.3% | 1.90 | 1.3077e-01 | 1.36 | Not significant |
-| S3: Peak Congested (~2,400 veh/h) | Phase Switch Count | -52.8% | N/A (const) | N/A | N/A | Deterministic diff |
-| S3: Peak Congested (~2,400 veh/h) | Effective Green Ratio | -6.4% | N/A (const) | N/A | N/A | Deterministic diff |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Avg Waiting Time (s) | +50.4% | -35.20 | 3.8894e-06 | -18.93 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | In-Network Avg Wait (s) | +30.7% | -7.93 | 1.3675e-03 | -5.03 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Trip Delay (s) | +42.9% | -29.31 | 8.0621e-06 | -20.11 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Mean Queue (veh) | +35.0% | -21.86 | 2.5918e-05 | -7.47 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Throughput (veh/h)‡ | +0.7% | 2.88 | 4.4909e-02 | 0.38 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | CO2 Emissions (g) | +23.2% | -33.53 | 4.7189e-06 | -8.05 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Fairness Index (s) | -424.9% | 13.38 | 1.8044e-04 | 6.45 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Phase Switch Count | -52.8% | N/A (const) | N/A | N/A | Deterministic diff |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Effective Green Ratio | -6.4% | N/A (const) | N/A | N/A | Deterministic diff |
-| S5: Wave Burst (800->3,000 veh/h) | Avg Waiting Time (s) | +47.3% | -23.55 | 1.9277e-05 | -12.55 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | In-Network Avg Wait (s) | +36.8% | -16.82 | 7.3226e-05 | -6.48 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Trip Delay (s) | +41.2% | -47.71 | 1.1546e-06 | -14.97 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Mean Queue (veh) | +36.7% | -12.06 | 2.7146e-04 | -4.17 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Throughput (veh/h)‡ | +1.1% | 7.20 | 1.9691e-03 | 0.15 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | CO2 Emissions (g) | +20.5% | -10.80 | 4.1625e-04 | -2.37 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Fairness Index (s) | -47.8% | 1.60 | 1.8559e-01 | 0.91 | Not significant |
-| S5: Wave Burst (800->3,000 veh/h) | Phase Switch Count | -52.8% | N/A (const) | N/A | N/A | Deterministic diff |
-| S5: Wave Burst (800->3,000 veh/h) | Effective Green Ratio | -6.4% | N/A (const) | N/A | N/A | Deterministic diff |
+| S1 Normal (8,000 veh/h) | Avg Waiting Time (s) | -20.0% | 17.16 | 6.7607e-05 | 7.94 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | In-Network Avg Wait (s) | +19.2% | -11.66 | 3.0969e-04 | -6.58 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Avg Delay / Time Loss (s) | -30.3% | 22.37 | 2.3625e-05 | 9.71 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (veh) | -21.0% | 19.08 | 4.4490e-05 | 7.45 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (m) | -20.6% | 17.24 | 6.6493e-05 | 5.29 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (PCU) | -20.4% | 16.56 | 7.7820e-05 | 4.57 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Max Waiting Time (s) | +2.1% | -0.66 | 5.4349e-01 | -0.34 | Not significant |
+| S1 Normal (8,000 veh/h) | P95 Waiting Time (s) | +4.8% | -8.91 | 8.7668e-04 | -1.78 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Throughput (veh/h) | -2.6% | -8.22 | 1.1914e-03 | -2.60 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Total CO2 (kg) | -17.1% | 23.99 | 1.7918e-05 | 7.23 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Avg CO2 (mg/veh) | -16.8% | 21.25 | 2.8997e-05 | 7.39 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Inference Time (ms) | -852.8% | 104.92 | 4.9486e-08 | 63.78 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Fairness Index (s) | +26.6% | -7.44 | 1.7473e-03 | -5.27 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Phase Switch Count | -39.6% | 108.65 | 4.3034e-08 | 68.72 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Effective Green Ratio | -5.2% | -108.87 | 4.2679e-08 | -68.86 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Avg Waiting Time (s) | +8.8% | -12.60 | 2.2815e-04 | -5.45 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | In-Network Avg Wait (s) | -5.9% | 1.65 | 1.7424e-01 | 1.05 | Not significant |
+| S2 Peak (14,800 veh/h) | Avg Delay / Time Loss (s) | -6.7% | 14.50 | 1.3162e-04 | 6.38 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (veh) | +12.5% | -17.45 | 6.3347e-05 | -6.61 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (m) | +12.8% | -20.94 | 3.0748e-05 | -15.21 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (PCU) | +12.9% | -21.71 | 2.6626e-05 | -14.84 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Max Waiting Time (s) | -0.8% | 0.94 | 3.9883e-01 | 0.61 | Not significant |
+| S2 Peak (14,800 veh/h) | P95 Waiting Time (s) | -15.9% | 9.25 | 7.5967e-04 | 5.77 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Throughput (veh/h) | -5.4% | -12.80 | 2.1486e-04 | -5.88 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Total CO2 (kg) | +3.4% | -20.02 | 3.6719e-05 | -4.55 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Avg CO2 (mg/veh) | -1.6% | 5.10 | 6.9957e-03 | 2.00 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Inference Time (ms) | -801.7% | 117.05 | 3.1946e-08 | 71.53 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Fairness Index (s) | -61.0% | 23.71 | 1.8750e-05 | 15.69 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Phase Switch Count | -34.0% | 30.98 | 6.4645e-06 | 19.60 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Effective Green Ratio | -4.5% | -31.00 | 6.4481e-06 | -19.61 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg Waiting Time (s) | -33.7% | 29.32 | 8.0521e-06 | 21.28 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | In-Network Avg Wait (s) | +6.9% | -4.75 | 8.9995e-03 | -2.92 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg Delay / Time Loss (s) | -57.9% | 48.68 | 1.0657e-06 | 22.48 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (veh) | -29.0% | 24.74 | 1.5852e-05 | 16.77 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (m) | -27.6% | 25.63 | 1.3761e-05 | 11.44 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (PCU) | -27.3% | 25.58 | 1.3873e-05 | 9.77 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Max Waiting Time (s) | -2.2% | 2.76 | 5.1058e-02 | 1.79 | Not significant |
+| S3 Asym (12,000 veh/h, 55/45) | P95 Waiting Time (s) | -20.1% | 53.38 | 7.3740e-07 | 11.59 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Throughput (veh/h) | -8.1% | -17.72 | 5.9626e-05 | -5.23 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Total CO2 (kg) | -27.6% | 38.96 | 2.5938e-06 | 16.07 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg CO2 (mg/veh) | -32.2% | 72.03 | 2.2258e-07 | 18.41 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Inference Time (ms) | -900.0% | 57.01 | 5.6692e-07 | 36.02 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Fairness Index (s) | +13.5% | -7.43 | 1.7494e-03 | -4.50 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Phase Switch Count | -36.9% | 38.90 | 2.6102e-06 | 24.60 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Effective Green Ratio | -4.9% | -38.74 | 2.6515e-06 | -24.50 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Avg Waiting Time (s) | +6.7% | -9.53 | 6.7806e-04 | -4.85 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | In-Network Avg Wait (s) | -5.6% | 2.00 | 1.1547e-01 | 1.31 | Not significant |
+| S4 Dynamic Wave (4x900s) | Avg Delay / Time Loss (s) | -8.5% | 14.95 | 1.1669e-04 | 6.66 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (veh) | +7.6% | -9.25 | 7.5995e-04 | -4.32 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (m) | +7.9% | -12.12 | 2.6609e-04 | -5.07 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (PCU) | +8.0% | -12.51 | 2.3506e-04 | -4.73 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Max Waiting Time (s) | -1.7% | 3.33 | 2.9183e-02 | 1.94 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | P95 Waiting Time (s) | -21.2% | 23.20 | 2.0453e-05 | 10.17 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Throughput (veh/h) | -5.2% | -13.31 | 1.8415e-04 | -8.91 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Total CO2 (kg) | +0.1% | -0.15 | 8.8935e-01 | -0.07 | Not significant |
+| S4 Dynamic Wave (4x900s) | Avg CO2 (mg/veh) | -2.5% | 5.96 | 3.9909e-03 | 3.79 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Inference Time (ms) | -878.8% | 99.13 | 6.2092e-08 | 57.02 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Fairness Index (s) | -38.0% | 41.87 | 1.9449e-06 | 6.99 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Phase Switch Count | -37.4% | 131.00 | 2.0366e-08 | 82.85 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Effective Green Ratio | -4.9% | -136.31 | 1.7372e-08 | -86.21 | **Significant (p < 0.05)** |
 
-### C. Q-Learning vs Fixed-Time
+### Q-Learning vs Fixed-Time
 
-| Kịch Bản | Chỉ Số | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Ý Nghĩa ($p < 0.05$) |
+| Kich Ban | Chi So | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| S1: Low Flow (~600 veh/h) | Avg Waiting Time (s) | +33.6% | -5.25 | 6.2947e-03 | -3.91 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | In-Network Avg Wait (s) | -3.4% | 0.21 | 8.4241e-01 | 0.15 | Not significant |
-| S1: Low Flow (~600 veh/h) | Trip Delay (s) | +28.8% | -4.98 | 7.5941e-03 | -3.46 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Mean Queue (veh) | +16.1% | -2.64 | 5.7840e-02 | -1.93 | Not significant |
-| S1: Low Flow (~600 veh/h) | Throughput (veh/h)‡ | +0.4% | 0.34 | 7.4887e-01 | 0.15 | Not significant |
-| S1: Low Flow (~600 veh/h) | CO2 Emissions (g) | +15.0% | -6.95 | 2.2488e-03 | -4.93 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Fairness Index (s) | -87.0% | 1.77 | 1.5096e-01 | 1.28 | Not significant |
-| S1: Low Flow (~600 veh/h) | Phase Switch Count | -36.7% | 8.28 | 1.1600e-03 | 5.24 | **Significant (p < 0.05)** |
-| S1: Low Flow (~600 veh/h) | Effective Green Ratio | -4.4% | -8.28 | 1.1600e-03 | -5.24 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Avg Waiting Time (s) | +39.0% | -16.61 | 7.6933e-05 | -9.09 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | In-Network Avg Wait (s) | +14.6% | -2.18 | 9.5017e-02 | -1.28 | Not significant |
-| S2: Medium Flow (~1,400 veh/h) | Trip Delay (s) | +34.4% | -19.54 | 4.0423e-05 | -7.71 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Mean Queue (veh) | +21.6% | -6.49 | 2.9147e-03 | -3.12 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Throughput (veh/h)‡ | +0.7% | 1.38 | 2.4027e-01 | 0.17 | Not significant |
-| S2: Medium Flow (~1,400 veh/h) | CO2 Emissions (g) | +17.5% | -14.40 | 1.3524e-04 | -3.57 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Fairness Index (s) | -78.5% | 2.58 | 6.1165e-02 | 1.85 | Not significant |
-| S2: Medium Flow (~1,400 veh/h) | Phase Switch Count | -43.3% | 15.92 | 9.0962e-05 | 10.07 | **Significant (p < 0.05)** |
-| S2: Medium Flow (~1,400 veh/h) | Effective Green Ratio | -5.2% | -15.92 | 9.0962e-05 | -10.07 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Avg Waiting Time (s) | +36.2% | -15.20 | 1.0924e-04 | -7.78 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | In-Network Avg Wait (s) | +19.2% | -6.95 | 2.2485e-03 | -5.02 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Trip Delay (s) | +33.2% | -18.26 | 5.2887e-05 | -9.32 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Mean Queue (veh) | +20.3% | -8.48 | 1.0616e-03 | -3.79 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Throughput (veh/h)‡ | +0.4% | 0.61 | 5.7339e-01 | 0.07 | Not significant |
-| S3: Peak Congested (~2,400 veh/h) | CO2 Emissions (g) | +16.3% | -19.10 | 4.4246e-05 | -4.18 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Fairness Index (s) | -64.2% | 2.74 | 5.1757e-02 | 1.65 | Not significant |
-| S3: Peak Congested (~2,400 veh/h) | Phase Switch Count | -50.6% | 91.00 | 8.7425e-08 | 57.55 | **Significant (p < 0.05)** |
-| S3: Peak Congested (~2,400 veh/h) | Effective Green Ratio | -6.1% | -91.00 | 8.7425e-08 | -57.55 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Avg Waiting Time (s) | +42.8% | -16.29 | 8.3039e-05 | -11.17 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | In-Network Avg Wait (s) | +26.3% | -5.92 | 4.0855e-03 | -3.75 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Trip Delay (s) | +38.1% | -19.44 | 4.1273e-05 | -13.84 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Mean Queue (veh) | +23.8% | -7.98 | 1.3389e-03 | -4.89 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Throughput (veh/h)‡ | +0.3% | 0.35 | 7.4292e-01 | 0.12 | Not significant |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | CO2 Emissions (g) | +19.3% | -11.84 | 2.9137e-04 | -7.59 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Fairness Index (s) | -305.9% | 8.02 | 1.3138e-03 | 4.51 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Phase Switch Count | -51.7% | 75.93 | 1.8026e-07 | 48.02 | **Significant (p < 0.05)** |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | Effective Green Ratio | -6.3% | -75.93 | 1.8026e-07 | -48.02 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Avg Waiting Time (s) | +36.8% | -8.35 | 1.1271e-03 | -5.96 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | In-Network Avg Wait (s) | +17.1% | -3.70 | 2.0871e-02 | -2.35 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Trip Delay (s) | +32.9% | -9.45 | 7.0004e-04 | -7.72 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Mean Queue (veh) | +24.5% | -4.80 | 8.6271e-03 | -2.39 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Throughput (veh/h)‡ | +0.9% | 3.72 | 2.0476e-02 | 0.12 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | CO2 Emissions (g) | +16.2% | -5.50 | 5.3409e-03 | -1.82 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Fairness Index (s) | -68.1% | 3.39 | 2.7653e-02 | 1.73 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Phase Switch Count | -43.9% | 32.25 | 5.5102e-06 | 20.40 | **Significant (p < 0.05)** |
-| S5: Wave Burst (800->3,000 veh/h) | Effective Green Ratio | -5.3% | -32.25 | 5.5102e-06 | -20.40 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Avg Waiting Time (s) | -19.9% | 4.34 | 1.2276e-02 | 3.35 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | In-Network Avg Wait (s) | -369.8% | 3.48 | 2.5360e-02 | 2.21 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Avg Delay / Time Loss (s) | -50.8% | 5.40 | 5.6792e-03 | 3.91 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (veh) | -34.2% | 5.63 | 4.8982e-03 | 3.76 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (m) | -32.9% | 5.56 | 5.1329e-03 | 3.93 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Mean Queue (PCU) | -32.5% | 5.54 | 5.1803e-03 | 3.98 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Max Waiting Time (s) | -25.1% | 9.20 | 7.7531e-04 | 6.37 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | P95 Waiting Time (s) | +6.2% | -1.73 | 1.5900e-01 | -0.95 | Not significant |
+| S1 Normal (8,000 veh/h) | Throughput (veh/h) | -8.3% | -4.98 | 7.6203e-03 | -2.95 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Total CO2 (kg) | -22.2% | 6.30 | 3.2352e-03 | 4.84 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Avg CO2 (mg/veh) | -29.7% | 5.51 | 5.2871e-03 | 4.08 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Inference Time (ms) | -7170.7% | 69.06 | 2.6348e-07 | 43.47 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Fairness Index (s) | -32.9% | 1.37 | 2.4237e-01 | 0.86 | Not significant |
+| S1 Normal (8,000 veh/h) | Phase Switch Count | -6.4% | 0.63 | 5.6490e-01 | 0.40 | Not significant |
+| S1 Normal (8,000 veh/h) | Effective Green Ratio | -0.8% | -0.62 | 5.6661e-01 | -0.39 | Not significant |
+| S2 Peak (14,800 veh/h) | Avg Waiting Time (s) | +30.4% | -38.16 | 2.8177e-06 | -22.13 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | In-Network Avg Wait (s) | -830.5% | 4.33 | 1.2316e-02 | 2.73 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Avg Delay / Time Loss (s) | -5.8% | 9.75 | 6.2009e-04 | 4.20 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (veh) | +15.7% | -21.76 | 2.6366e-05 | -10.38 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (m) | +15.0% | -31.21 | 6.2840e-06 | -16.89 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Mean Queue (PCU) | +14.7% | -19.81 | 3.8334e-05 | -8.84 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Max Waiting Time (s) | -25.4% | 157.58 | 9.7283e-09 | 119.54 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | P95 Waiting Time (s) | -9.2% | 3.52 | 2.4453e-02 | 1.69 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Throughput (veh/h) | -6.5% | -9.06 | 8.2134e-04 | -5.83 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Total CO2 (kg) | +4.4% | -9.93 | 5.7698e-04 | -4.61 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Avg CO2 (mg/veh) | -1.8% | 3.03 | 3.8884e-02 | 1.29 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Inference Time (ms) | -6899.1% | 60.62 | 4.4344e-07 | 38.33 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Fairness Index (s) | -185.2% | 30.19 | 7.1733e-06 | 20.66 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Phase Switch Count | -20.7% | 23.68 | 1.8862e-05 | 14.98 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Effective Green Ratio | -2.7% | -23.46 | 1.9563e-05 | -14.84 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg Waiting Time (s) | -16.9% | 5.75 | 4.5490e-03 | 4.16 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | In-Network Avg Wait (s) | -335.6% | 5.92 | 4.0790e-03 | 3.75 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg Delay / Time Loss (s) | -65.9% | 25.47 | 1.4115e-05 | 21.73 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (veh) | -31.4% | 13.93 | 1.5393e-04 | 11.91 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (m) | -29.9% | 11.90 | 2.8547e-04 | 9.65 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Mean Queue (PCU) | -29.5% | 10.69 | 4.3431e-04 | 8.49 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Max Waiting Time (s) | -24.0% | 30.05 | 7.3043e-06 | 19.84 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | P95 Waiting Time (s) | -17.9% | 3.73 | 2.0296e-02 | 2.22 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Throughput (veh/h) | -14.2% | -15.72 | 9.5580e-05 | -9.76 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Total CO2 (kg) | -24.2% | 26.48 | 1.2095e-05 | 18.83 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg CO2 (mg/veh) | -38.3% | 23.25 | 2.0279e-05 | 19.05 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Inference Time (ms) | -6253.0% | 113.37 | 3.6302e-08 | 72.19 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Fairness Index (s) | -56.6% | 5.42 | 5.6121e-03 | 3.52 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Phase Switch Count | -24.3% | 10.86 | 4.0788e-04 | 6.87 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Effective Green Ratio | -3.2% | -10.81 | 4.1533e-04 | -6.84 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Avg Waiting Time (s) | +19.2% | -10.76 | 4.2326e-04 | -4.69 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | In-Network Avg Wait (s) | -268.6% | 6.45 | 2.9817e-03 | 4.11 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Avg Delay / Time Loss (s) | -10.5% | 10.77 | 4.2137e-04 | 4.00 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (veh) | +13.8% | -7.10 | 2.0761e-03 | -2.90 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (m) | +14.1% | -6.22 | 3.4009e-03 | -2.85 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Mean Queue (PCU) | +14.3% | -5.84 | 4.2829e-03 | -2.75 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Max Waiting Time (s) | -22.5% | 68.64 | 2.6986e-07 | 45.18 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | P95 Waiting Time (s) | -2.5% | 0.29 | 7.8774e-01 | 0.18 | Not significant |
+| S4 Dynamic Wave (4x900s) | Throughput (veh/h) | -10.1% | -10.18 | 5.2444e-04 | -5.32 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Total CO2 (kg) | +4.0% | -9.75 | 6.1868e-04 | -4.29 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Avg CO2 (mg/veh) | -5.0% | 5.91 | 4.1098e-03 | 2.82 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Inference Time (ms) | -5731.9% | 134.80 | 1.8162e-08 | 85.69 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Fairness Index (s) | -117.5% | 14.80 | 1.2118e-04 | 9.52 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Phase Switch Count | -8.9% | 2.23 | 9.0115e-02 | 1.41 | Not significant |
+| S4 Dynamic Wave (4x900s) | Effective Green Ratio | -1.2% | -2.22 | 9.0678e-02 | -1.40 | Not significant |
 
 ---
 
-## 3. Khoảng Tin Cậy 95% Confidence Intervals (CI 95%)
+## 3. Paired Student's t-test: DQN vs Q-Learning (RL Comparison)
 
-### A. Thời Gian Chờ Trung Bình (Average Waiting Time - s)
-
-| Kịch Bản | Fixed-Time (CI 95%) | Max-Pressure (CI 95%) | Q-Learning (CI 95%) | DQN (CI 95%) |
-| :--- | :---: | :---: | :---: | :---: |
-| S1: Low Flow (~600 veh/h) | 26.61 ± 2.27 | 12.03 ± 1.83 | 17.67 ± 3.31 | **12.00 ± 2.57** |
-| S2: Medium Flow (~1,400 veh/h) | 27.74 ± 1.52 | 15.65 ± 1.83 | 16.92 ± 1.43 | **14.65 ± 1.82** |
-| S3: Peak Congested (~2,400 veh/h) | 27.89 ± 1.90 | **16.38 ± 0.88** | 17.79 ± 1.26 | 16.82 ± 0.84 |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | 26.41 ± 0.67 | **13.10 ± 1.04** | 15.12 ± 1.64 | 13.55 ± 1.01 |
-| S5: Wave Burst (800->3,000 veh/h) | 28.55 ± 1.69 | **15.05 ± 0.85** | 18.06 ± 2.59 | 15.18 ± 1.41 |
-
-### B. In-Network Average Waiting Time (In-Network Wait - s)
-
-| Kịch Bản | Fixed-Time (CI 95%) | Max-Pressure (CI 95%) | Q-Learning (CI 95%) | DQN (CI 95%) |
-| :--- | :---: | :---: | :---: | :---: |
-| S1: Low Flow (~600 veh/h) | 18.87 ± 0.94 | **10.61 ± 3.29** | 19.51 ± 7.62 | 11.71 ± 3.55 |
-| S2: Medium Flow (~1,400 veh/h) | 19.07 ± 0.99 | 12.55 ± 1.73 | 16.28 ± 3.69 | **11.67 ± 0.91** |
-| S3: Peak Congested (~2,400 veh/h) | 18.26 ± 0.44 | **11.86 ± 1.17** | 14.75 ± 1.14 | 12.25 ± 0.91 |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | 17.99 ± 0.43 | 12.46 ± 1.88 | 13.25 ± 2.17 | **11.06 ± 1.03** |
-| S5: Wave Burst (800->3,000 veh/h) | 18.89 ± 0.91 | 11.93 ± 1.65 | 15.66 ± 2.23 | **11.48 ± 1.05** |
-
-### C. Tổng Lượng Phát Thải CO2 (Total CO2 Emissions - kg)
-
-| Kịch Bản | Fixed-Time (CI 95%) | Max-Pressure (CI 95%) | Q-Learning (CI 95%) | DQN (CI 95%) |
-| :--- | :---: | :---: | :---: | :---: |
-| S1: Low Flow (~600 veh/h) | 18.00 ± 0.50 | **13.74 ± 0.86** | 15.30 ± 0.82 | 13.78 ± 1.01 |
-| S2: Medium Flow (~1,400 veh/h) | 43.34 ± 2.43 | 35.03 ± 3.08 | 35.77 ± 2.83 | **34.33 ± 1.88** |
-| S3: Peak Congested (~2,400 veh/h) | 77.56 ± 3.46 | **63.40 ± 3.07** | 64.91 ± 4.04 | 63.90 ± 2.89 |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | 62.24 ± 2.13 | **47.79 ± 2.32** | 50.21 ± 1.79 | 48.87 ± 2.29 |
-| S5: Wave Burst (800->3,000 veh/h) | 43.18 ± 5.62 | **34.32 ± 3.39** | 36.21 ± 3.67 | 34.43 ± 2.88 |
-
-### D. Effective Green Ratio (Tỷ Lệ Thời Gian Xanh Hiệu Dụng)
-
-| Kịch Bản | Fixed-Time (CI 95%) | Max-Pressure (CI 95%) | Q-Learning (CI 95%) | DQN (CI 95%) |
-| :--- | :---: | :---: | :---: | :---: |
-| S1: Low Flow (~600 veh/h) | **0.892 ± 0.000** | 0.837 ± 0.002 | 0.852 ± 0.013 | 0.839 ± 0.004 |
-| S2: Medium Flow (~1,400 veh/h) | **0.892 ± 0.000** | 0.835 ± 0.000 | 0.845 ± 0.008 | 0.835 ± 0.000 |
-| S3: Peak Congested (~2,400 veh/h) | **0.892 ± 0.000** | 0.835 ± 0.000 | 0.837 ± 0.002 | 0.835 ± 0.000 |
-| S4: Asymmetric (80% N-S, 2,000 veh/h) | **0.892 ± 0.000** | 0.835 ± 0.000 | 0.836 ± 0.002 | 0.835 ± 0.000 |
-| S5: Wave Burst (800->3,000 veh/h) | **0.892 ± 0.000** | 0.835 ± 0.000 | 0.845 ± 0.004 | 0.839 ± 0.010 |
+| Kich Ban | Chi So | DQN vs QL Delta (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| S1 Normal (8,000 veh/h) | Inference Time (ms) | +7.7% | -6.40 | 3.0585e-03 | -3.35 | **Significant (p < 0.05)** |
+| S1 Normal (8,000 veh/h) | Avg Waiting Time (s) | +12.3% | -3.43 | 2.6474e-02 | -2.55 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Inference Time (ms) | +3.4% | -2.80 | 4.8999e-02 | -1.22 | **Significant (p < 0.05)** |
+| S2 Peak (14,800 veh/h) | Avg Waiting Time (s) | -40.1% | 36.82 | 3.2485e-06 | 21.59 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Inference Time (ms) | -5.2% | 3.54 | 2.4001e-02 | 2.67 | **Significant (p < 0.05)** |
+| S3 Asym (12,000 veh/h, 55/45) | Avg Waiting Time (s) | +15.0% | -4.97 | 7.6291e-03 | -3.83 | **Significant (p < 0.05)** |
+| S4 Dynamic Wave (4x900s) | Inference Time (ms) | -22.9% | 1.82 | 1.4348e-01 | 1.19 | Not significant |
+| S4 Dynamic Wave (4x900s) | Avg Waiting Time (s) | -19.7% | 5.86 | 4.2263e-03 | 4.04 | **Significant (p < 0.05)** |

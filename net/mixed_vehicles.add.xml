@@ -1,10 +1,12 @@
 <additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
     <!--
-      Mixed Traffic Vehicle Definitions:
-      1. vType_motorcycle (70%): Length 1.9m, Width 0.8m, minGap 0.5m, maxSpeed 16.6m/s (~60 km/h)
+      Mixed Traffic Vehicle Definitions (3-Class Fleet: 80% / 15% / 5%):
+      1. vType_motorcycle (80%, 0.25 PCU): Length 1.9m, Width 0.8m, minGap 0.5m, maxSpeed 16.6m/s (~60 km/h)
          Sublane model activated with latAlignment="arbitrary" (free sublane positioning & filtering).
-      2. vType_car (30%): Length 4.5m, Width 1.8m, minGap 1.5m, maxSpeed 16.6m/s (~60 km/h)
+      2. vType_car (15%, 1.0 PCU): Length 4.5m, Width 1.8m, minGap 1.5m, maxSpeed 16.6m/s (~60 km/h)
          Standard passenger car behavior with latAlignment="center".
+      3. vType_bus (5%, 2.0 PCU): Length 10.5m, Width 2.5m, minGap 2.0m, maxSpeed 13.89m/s (~50 km/h)
+         Urban bus with latAlignment="center" and HBEFA3/Bus emissions.
     -->
     <vType id="vType_motorcycle"
            vClass="motorcycle"
@@ -16,19 +18,19 @@
            accel="2.5"
            decel="4.5"
            emergencyDecel="6.0"
-           sigma="0.5"
-           tau="1.0"
+           sigma="0.0"
+           tau="1.2"
            latAlignment="arbitrary"
-           minGapLat="0.2"
-           maxSpeedLat="2.0"
+           minGapLat="0.4"
+           maxSpeedLat="0.8"
            laneChangeModel="SL2015"
-           lcSublane="1.0"
+           lcSublane="0.5"
            lcPushy="0.0"
-           lcAssertive="1.0"
-           lcImpatience="0.5"
+           lcAssertive="0.5"
+           lcImpatience="0.0"
            lcStrategic="1.0"
-           lcCooperative="0.5"
-           lcSpeedGain="1.0"
+           lcCooperative="1.0"
+           lcSpeedGain="0.0"
            lcKeepRight="0.0"
            color="0.2,0.6,1.0"
            emissionClass="HBEFA3/LDV_G_EU4"/>
@@ -43,20 +45,41 @@
            accel="2.0"
            decel="4.0"
            emergencyDecel="5.5"
-           sigma="0.5"
+           sigma="0.0"
            tau="1.2"
            latAlignment="center"
            minGapLat="0.6"
-           maxSpeedLat="1.0"
+           maxSpeedLat="0.8"
            laneChangeModel="SL2015"
-           lcSublane="0.5"
+           lcSublane="0.2"
            lcPushy="0.0"
-           lcAssertive="0.8"
-           lcImpatience="0.1"
+           lcAssertive="0.5"
+           lcImpatience="0.0"
            lcStrategic="1.0"
            lcCooperative="1.0"
-           lcSpeedGain="0.8"
+           lcSpeedGain="0.0"
            lcKeepRight="0.0"
            color="1.0,0.3,0.3"
            emissionClass="HBEFA3/PC_G_EU4"/>
+
+    <vType id="vType_bus"
+           vClass="bus"
+           guiShape="bus"
+           length="10.5"
+           width="2.5"
+           minGap="2.0"
+           maxSpeed="13.89"
+           accel="1.2"
+           decel="3.5"
+           emergencyDecel="5.0"
+           sigma="0.0"
+           tau="1.4"
+           latAlignment="center"
+           minGapLat="0.6"
+           maxSpeedLat="0.8"
+           laneChangeModel="SL2015"
+           lcSublane="0.2"
+           lcCooperative="1.0"
+           color="1.0,0.8,0.0"
+           emissionClass="HBEFA3/Bus"/>
 </additional>

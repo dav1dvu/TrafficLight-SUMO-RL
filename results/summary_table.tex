@@ -1,44 +1,37 @@
 % =============================================================================
-% BẢNG TỔNG HỢP SỐ LIỆU ĐỐI CHỨNG 4 THUẬT TOÁN ĐIỀU KHIỂN TRÊN 5 KỊCH BẢN SUMO
-% Sẵn sàng nhúng trực tiếp vào latex/Chuong/4_Ket_qua_thuc_nghiem.tex
+% BANG TONG HOP SO LIEU DOI CHUNG 4 THUAT TOAN TREN 4 KICH BAN 5x2 RTOR (3,600s)
 % =============================================================================
 \begin{table*}[tbp]
 \centering
 \small
-\caption{Bảng tổng hợp so sánh hiệu năng 4 thuật toán điều khiển đèn tín hiệu qua 100 lượt mô phỏng SUMO (Trung bình $\pm$ Độ lệch chuẩn qua 5 random seeds độc lập)}
+\caption{Bang tong hop so sanh hieu nang 4 thuat toan qua 80 luot mo phong SUMO 5x2 RTOR (Trung binh $\pm$ Do lech chuan qua 5 random seeds)}
 \label{tab:benchmark_summary}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccccccc}
+\begin{tabular}{llccccccccccc}
 \toprule
-\textbf{Kịch bản}$^{\dagger}$ & \textbf{Thuật toán} & \textbf{Wait Time (s)} & \textbf{In-Net Wait (s)} & \textbf{Delay (s)} & \textbf{Mean Q (veh)} & \textbf{Peak Q} & \textbf{Throughput (veh/h)}$^{\ddagger}$ & \textbf{CO$_2$ (kg)} & \textbf{Fairness (s)} & \textbf{Eff Green} \\
+\textbf{Kich ban}$^{\dagger}$ & \textbf{Thuat toan} & \textbf{Wait (s)} & \textbf{P95 Wait (s)} & \textbf{Max Wait (s)} & \textbf{Delay (s)} & \textbf{Mean Q (veh)} & \textbf{Mean Q (m)} & \textbf{Throughput (veh/h)} & \textbf{CO$_2$ (kg)} & \textbf{CO$_2$ (mg/xe)} & \textbf{Inf (ms)} & \textbf{Eff Green} \\
 \midrule
-S1 (Low) & Fixed-Time & 26.6 $\pm$ 1.8 & 18.9 $\pm$ 0.8 & 36.9 $\pm$ 2.2 & 4.1 $\pm$ 0.2 & 12 & 566.6 $\pm$ 12.1 & 18.0 $\pm$ 0.4 & 3.7 $\pm$ 1.0 & \textbf{0.892 $\pm$ 0.000} \\
- & Max-Pressure & 12.0 $\pm$ 1.5 & \textbf{10.6 $\pm$ 2.6} & \textbf{19.7 $\pm$ 1.8} & 2.3 $\pm$ 0.3 & \textbf{6} & 573.8 $\pm$ 13.8 & \textbf{13.7 $\pm$ 0.7} & 6.7 $\pm$ 0.6 & 0.837 $\pm$ 0.002 \\
- & Q-Learning & 17.7 $\pm$ 2.7 & 19.5 $\pm$ 6.1 & 26.2 $\pm$ 3.7 & 3.4 $\pm$ 0.5 & 8 & 568.8 $\pm$ 16.7 & 15.3 $\pm$ 0.7 & 7.0 $\pm$ 3.5 & 0.852 $\pm$ 0.011 \\
- & DQN & \textbf{12.0 $\pm$ 2.1} & 11.7 $\pm$ 2.9 & 19.9 $\pm$ 2.7 & \textbf{2.3 $\pm$ 0.4} & 7 & \textbf{576.7 $\pm$ 14.9} & 13.8 $\pm$ 0.8 & \textbf{1.9 $\pm$ 1.1} & 0.839 $\pm$ 0.003 \\
-\cmidrule{1-11}
-S2 (Med) & Fixed-Time & 27.7 $\pm$ 1.2 & 19.1 $\pm$ 0.8 & 38.6 $\pm$ 2.0 & 10.1 $\pm$ 0.7 & 24 & 1329.1 $\pm$ 48.3 & 43.3 $\pm$ 2.0 & 3.7 $\pm$ 1.7 & \textbf{0.892 $\pm$ 0.000} \\
- & Max-Pressure & 15.7 $\pm$ 1.5 & 12.6 $\pm$ 1.4 & 23.6 $\pm$ 1.4 & 7.1 $\pm$ 0.7 & 16 & 1337.0 $\pm$ 55.8 & 35.0 $\pm$ 2.5 & 5.0 $\pm$ 1.3 & 0.835 $\pm$ 0.000 \\
- & Q-Learning & 16.9 $\pm$ 1.1 & 16.3 $\pm$ 3.0 & 25.3 $\pm$ 1.4 & 7.9 $\pm$ 0.7 & 18 & 1338.5 $\pm$ 60.0 & 35.8 $\pm$ 2.3 & 6.6 $\pm$ 1.4 & 0.845 $\pm$ 0.007 \\
- & DQN & \textbf{14.7 $\pm$ 1.5} & \textbf{11.7 $\pm$ 0.7} & \textbf{22.0 $\pm$ 1.2} & \textbf{6.7 $\pm$ 0.5} & \textbf{15} & \textbf{1339.2 $\pm$ 48.4} & \textbf{34.3 $\pm$ 1.5} & \textbf{3.5 $\pm$ 0.8} & 0.835 $\pm$ 0.000 \\
-\cmidrule{1-11}
-S3 (Peak) & Fixed-Time & 27.9 $\pm$ 1.5 & 18.3 $\pm$ 0.4 & 38.1 $\pm$ 1.5 & 17.4 $\pm$ 0.8 & 38 & 2320.6 $\pm$ 122.9 & 77.6 $\pm$ 2.8 & \textbf{3.4 $\pm$ 1.7} & \textbf{0.892 $\pm$ 0.000} \\
- & Max-Pressure & \textbf{16.4 $\pm$ 0.7} & \textbf{11.9 $\pm$ 0.9} & \textbf{23.9 $\pm$ 0.9} & \textbf{12.7 $\pm$ 0.6} & \textbf{25} & 2334.2 $\pm$ 121.0 & \textbf{63.4 $\pm$ 2.5} & 5.7 $\pm$ 1.6 & 0.835 $\pm$ 0.000 \\
- & Q-Learning & 17.8 $\pm$ 1.0 & 14.8 $\pm$ 0.9 & 25.5 $\pm$ 1.2 & 13.9 $\pm$ 1.0 & 29 & 2329.2 $\pm$ 114.6 & 64.9 $\pm$ 3.3 & 5.6 $\pm$ 0.7 & 0.837 $\pm$ 0.001 \\
- & DQN & 16.8 $\pm$ 0.7 & 12.2 $\pm$ 0.7 & 24.4 $\pm$ 1.0 & 12.8 $\pm$ 0.3 & 27 & \textbf{2335.0 $\pm$ 111.9} & 63.9 $\pm$ 2.3 & 5.5 $\pm$ 0.5 & 0.835 $\pm$ 0.000 \\
-\cmidrule{1-11}
-S4 (Asym) & Fixed-Time & 26.4 $\pm$ 0.5 & 18.0 $\pm$ 0.3 & 36.7 $\pm$ 0.8 & 13.4 $\pm$ 0.6 & 38 & 1931.0 $\pm$ 30.3 & 62.2 $\pm$ 1.7 & \textbf{2.2 $\pm$ 1.1} & \textbf{0.892 $\pm$ 0.000} \\
- & Max-Pressure & \textbf{13.1 $\pm$ 0.8} & 12.5 $\pm$ 1.5 & 21.0 $\pm$ 0.8 & \textbf{8.7 $\pm$ 0.7} & \textbf{20} & \textbf{1944.0 $\pm$ 37.8} & \textbf{47.8 $\pm$ 1.9} & 11.8 $\pm$ 1.8 & 0.835 $\pm$ 0.000 \\
- & Q-Learning & 15.1 $\pm$ 1.3 & 13.2 $\pm$ 1.8 & 22.7 $\pm$ 1.2 & 10.2 $\pm$ 0.7 & 22 & 1936.1 $\pm$ 52.0 & 50.2 $\pm$ 1.4 & 9.1 $\pm$ 1.9 & 0.836 $\pm$ 0.002 \\
- & DQN & 13.6 $\pm$ 0.8 & \textbf{11.1 $\pm$ 0.8} & \textbf{20.8 $\pm$ 0.6} & 8.9 $\pm$ 0.6 & 21 & 1932.5 $\pm$ 50.5 & 48.9 $\pm$ 1.8 & 9.3 $\pm$ 1.2 & 0.835 $\pm$ 0.000 \\
-\cmidrule{1-11}
-S5 (Burst) & Fixed-Time & 28.6 $\pm$ 1.4 & 18.9 $\pm$ 0.7 & 38.8 $\pm$ 1.1 & 10.0 $\pm$ 1.1 & 42 & 1312.6 $\pm$ 96.2 & 43.2 $\pm$ 4.5 & \textbf{4.3 $\pm$ 1.6} & \textbf{0.892 $\pm$ 0.000} \\
- & Max-Pressure & \textbf{15.1 $\pm$ 0.7} & 11.9 $\pm$ 1.3 & \textbf{22.8 $\pm$ 1.0} & \textbf{6.3 $\pm$ 0.6} & \textbf{24} & \textbf{1327.7 $\pm$ 98.4} & \textbf{34.3 $\pm$ 2.7} & 6.4 $\pm$ 2.8 & 0.835 $\pm$ 0.000 \\
- & Q-Learning & 18.1 $\pm$ 2.1 & 15.7 $\pm$ 1.8 & 26.0 $\pm$ 2.1 & 7.6 $\pm$ 1.0 & 28 & 1324.1 $\pm$ 102.5 & 36.2 $\pm$ 3.0 & 7.3 $\pm$ 1.9 & 0.845 $\pm$ 0.003 \\
- & DQN & 15.2 $\pm$ 1.1 & \textbf{11.5 $\pm$ 0.8} & 23.0 $\pm$ 1.0 & \textbf{6.3 $\pm$ 0.7} & 26 & \textbf{1327.7 $\pm$ 98.5} & 34.4 $\pm$ 2.3 & 4.8 $\pm$ 0.9 & 0.839 $\pm$ 0.008 \\
+S1 (Normal) & Fixed-Time & \textbf{145.6 $\pm$ 4.5} & 572.2 $\pm$ 12.4 & 773.4 $\pm$ 41.7 & \textbf{188.0 $\pm$ 6.2} & \textbf{305.5 $\pm$ 9.1} & \textbf{1044.8 $\pm$ 44.3} & \textbf{6950.2 $\pm$ 73.6} & \textbf{3876.8 $\pm$ 91.9} & \textbf{506448 $\pm$ 12455} & \textbf{0.0046 $\pm$ 0.0001} & 0.883 $\pm$ 0.000 \\
+ & Max-Pressure & 174.7 $\pm$ 2.6 & 545.0 $\pm$ 17.7 & \textbf{756.8 $\pm$ 55.0} & 245.0 $\pm$ 5.5 & 369.8 $\pm$ 8.2 & 1260.0 $\pm$ 36.7 & 6772.0 $\pm$ 63.3 & 4539.1 $\pm$ 91.3 & 591522 $\pm$ 10496 & 0.0436 $\pm$ 0.0009 & 0.837 $\pm$ 0.001 \\
+ & Q-Learning & 174.5 $\pm$ 11.3 & \textbf{536.9 $\pm$ 51.0} & 967.6 $\pm$ 10.9 & 283.4 $\pm$ 34.0 & 410.1 $\pm$ 38.2 & 1388.5 $\pm$ 115.5 & 6370.2 $\pm$ 267.7 & 4736.2 $\pm$ 233.5 & 656837 $\pm$ 50642 & 0.3330 $\pm$ 0.0107 & 0.876 $\pm$ 0.027 \\
+ & DQN & 153.0 $\pm$ 3.7 & 606.0 $\pm$ 11.9 & 811.2 $\pm$ 14.8 & 196.6 $\pm$ 4.6 & 324.6 $\pm$ 7.6 & 1108.1 $\pm$ 38.0 & 6886.8 $\pm$ 75.8 & 3946.7 $\pm$ 70.9 & 519726 $\pm$ 9762 & 0.3073 $\pm$ 0.0020 & \textbf{1.000 $\pm$ 0.000} \\
+\cmidrule{1-13}
+S2 (Peak) & Fixed-Time & 258.1 $\pm$ 3.5 & \textbf{640.2 $\pm$ 24.2} & \textbf{796.0 $\pm$ 1.0} & 367.5 $\pm$ 3.1 & 690.2 $\pm$ 9.6 & 2334.9 $\pm$ 12.6 & 8370.0 $\pm$ 72.6 & 7506.5 $\pm$ 63.3 & 783332 $\pm$ 5229 & \textbf{0.0046 $\pm$ 0.0001} & 0.883 $\pm$ 0.000 \\
+ & Max-Pressure & 235.6 $\pm$ 4.7 & 742.0 $\pm$ 5.8 & 802.8 $\pm$ 15.8 & 392.1 $\pm$ 4.5 & 603.9 $\pm$ 15.8 & 2036.4 $\pm$ 24.7 & 7914.6 $\pm$ 81.9 & 7249.5 $\pm$ 48.6 & 796117 $\pm$ 7356 & 0.0418 $\pm$ 0.0007 & 0.844 $\pm$ 0.003 \\
+ & Q-Learning & \textbf{179.8 $\pm$ 3.5} & 699.2 $\pm$ 43.0 & 997.8 $\pm$ 2.2 & 388.8 $\pm$ 6.4 & \textbf{581.9 $\pm$ 11.2} & \textbf{1985.3 $\pm$ 26.4} & 7822.0 $\pm$ 111.3 & \textbf{7178.3 $\pm$ 78.4} & 797413 $\pm$ 14551 & 0.3248 $\pm$ 0.0118 & 0.859 $\pm$ 0.002 \\
+ & DQN & 251.8 $\pm$ 3.1 & 664.1 $\pm$ 24.8 & 817.2 $\pm$ 3.7 & \textbf{357.1 $\pm$ 3.5} & 695.9 $\pm$ 10.1 & 2353.8 $\pm$ 6.8 & \textbf{8552.2 $\pm$ 69.6} & 7497.3 $\pm$ 46.9 & \textbf{768508 $\pm$ 5387} & 0.3139 $\pm$ 0.0044 & \textbf{1.000 $\pm$ 0.000} \\
+\cmidrule{1-13}
+S3 (Asym) & Fixed-Time & 180.6 $\pm$ 3.8 & \textbf{601.8 $\pm$ 10.4} & \textbf{794.8 $\pm$ 2.0} & 238.6 $\pm$ 5.1 & \textbf{428.1 $\pm$ 9.1} & \textbf{1465.8 $\pm$ 46.0} & \textbf{7725.6 $\pm$ 129.2} & 5044.3 $\pm$ 84.3 & 589458 $\pm$ 10180 & \textbf{0.0046 $\pm$ 0.0001} & 0.883 $\pm$ 0.000 \\
+ & Max-Pressure & 241.5 $\pm$ 1.3 & 722.8 $\pm$ 10.5 & 812.2 $\pm$ 13.6 & 376.8 $\pm$ 7.0 & 552.2 $\pm$ 5.2 & 1870.7 $\pm$ 19.9 & 7101.6 $\pm$ 108.6 & 6437.3 $\pm$ 89.1 & 779361 $\pm$ 10449 & 0.0464 $\pm$ 0.0016 & 0.840 $\pm$ 0.003 \\
+ & Q-Learning & 211.0 $\pm$ 9.6 & 709.4 $\pm$ 67.8 & 985.8 $\pm$ 13.5 & 395.8 $\pm$ 8.8 & 562.4 $\pm$ 13.1 & 1904.5 $\pm$ 45.0 & 6632.0 $\pm$ 91.9 & 6264.9 $\pm$ 36.1 & 815416 $\pm$ 13327 & 0.2948 $\pm$ 0.0057 & 0.855 $\pm$ 0.006 \\
+ & DQN & \textbf{179.3 $\pm$ 6.7} & 623.0 $\pm$ 2.6 & 818.2 $\pm$ 1.6 & \textbf{236.5 $\pm$ 8.7} & 429.9 $\pm$ 14.1 & 1470.4 $\pm$ 57.7 & 7702.2 $\pm$ 126.0 & \textbf{4973.9 $\pm$ 112.0} & \textbf{585445 $\pm$ 15170} & 0.3100 $\pm$ 0.0057 & \textbf{1.000 $\pm$ 0.000} \\
+\cmidrule{1-13}
+S4 (Wave) & Fixed-Time & 229.7 $\pm$ 4.0 & \textbf{601.5 $\pm$ 15.4} & \textbf{794.8 $\pm$ 2.2} & 318.8 $\pm$ 5.2 & 546.3 $\pm$ 12.3 & 1842.1 $\pm$ 36.6 & 7609.4 $\pm$ 62.2 & 6054.1 $\pm$ 69.0 & 708749 $\pm$ 5712 & \textbf{0.0048 $\pm$ 0.0001} & 0.883 $\pm$ 0.000 \\
+ & Max-Pressure & 214.3 $\pm$ 2.1 & 729.0 $\pm$ 8.8 & 808.0 $\pm$ 9.4 & 346.0 $\pm$ 2.4 & 504.7 $\pm$ 5.9 & 1696.0 $\pm$ 18.0 & 7212.8 $\pm$ 9.5 & 6050.2 $\pm$ 27.1 & 726588 $\pm$ 3425 & 0.0472 $\pm$ 0.0010 & 0.840 $\pm$ 0.001 \\
+ & Q-Learning & \textbf{185.7 $\pm$ 12.7} & 616.4 $\pm$ 114.4 & 973.8 $\pm$ 5.2 & 352.2 $\pm$ 10.6 & \textbf{470.8 $\pm$ 34.8} & \textbf{1582.0 $\pm$ 123.5} & 6842.6 $\pm$ 194.0 & \textbf{5812.0 $\pm$ 40.0} & 744467 $\pm$ 16972 & 0.2811 $\pm$ 0.0046 & 0.873 $\pm$ 0.010 \\
+ & DQN & 222.3 $\pm$ 1.9 & 631.2 $\pm$ 23.9 & 816.4 $\pm$ 1.5 & \textbf{306.3 $\pm$ 2.5} & 532.9 $\pm$ 2.2 & 1798.7 $\pm$ 14.7 & \textbf{7745.2 $\pm$ 130.5} & 5883.5 $\pm$ 51.0 & \textbf{693163 $\pm$ 4716} & 0.3456 $\pm$ 0.0767 & \textbf{1.000 $\pm$ 0.000} \\
 \bottomrule
-\multicolumn{11}{l}{\footnotesize $^{\dagger}$ ANOVA biến ngẫu nhiên: 34/45 đạt $p < 0.001$ (39/45 đạt $p < 0.05$; S1 Throughput: $F = 0.51, p = 6.8420e-01$; các ngoại lệ khác: S1 In-Net Wait ($F=8.13, p=0.0016$), S1 Fairness ($F=8.30, p=0.0015$), S2 Throughput ($F=0.04, p=0.9897$), S2 Fairness ($F=5.87, p=0.0067$), S3 Throughput ($F=0.02, p=0.9972$), S3 Fairness ($F=3.72, p=0.0334$), S4 Throughput ($F=0.09, p=0.9654$), S5 Throughput ($F=0.03, p=0.9940$), S5 CO2 ($F=8.35, p=0.0014$), S5 Fairness ($F=2.61, p=0.0871$)).} \\
-\multicolumn{11}{l}{\footnotesize $^{\ddagger}$ Thông lượng (Throughput) chuẩn hóa theo số xe hoàn thành chuyến trong cửa sổ 1,000s đa hạt giống ($\text{Throughput} = \frac{\text{completed\_trips}}{1000} \times 3600$).} \\
+\multicolumn{13}{l}{\footnotesize $^{\dagger}$ ANOVA bien ngau nhien: 57/60 dat $p < 0.001$ (60/60 dat $p < 0.05$; ngoai le: S1 P95 Wait ($F=6.09, p=0.0058$), S1 Fairness ($F=4.06, p=0.0253$), S4 P95 Wait ($F=4.75, p=0.0149$)).} \\
 \end{tabular}%
 }
 \end{table*}
