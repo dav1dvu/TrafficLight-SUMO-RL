@@ -1,16 +1,17 @@
-"""End-to-End Reproducibility Audit Script for 5x2 RTOR Mixed Traffic Intersection.
+"""End-to-End Reproducibility Audit Script for 5x3 RTOR Mixed Traffic Intersection.
 
 Verifies:
   1. Integrity and existence of all critical project artifacts:
      - Net & Vehicle specs (net/intersection.net.xml, net/mixed_vehicles.add.xml)
      - 2 Traffic Scenarios (scenarios/scenario_{normal,peak}.rou.xml)
-     - Trained Model Weights (models/saved_models/dqn_trained.pt, q_learning_trained.npz, obs_dim=36)
-     - Benchmark Datasets & Metrics (80-row raw_benchmark_metrics.csv, 8 figures in results/figures/ & latex/Hinhve/)
+     - Active 5x3 FixedTimeController benchmark artifacts (results/fixed_time_5x3_{raw.csv,summary.csv,summary.md})
+     - Legacy 36D / 5x2 checkpoints, datasets & figures (audited as legacy/optional pending 40D migration)
      - Master Academic Document (latex/DoAn.pdf)
-  2. End-to-End simulation execution for all 4 controllers:
-     - Fixed-Time, Max-Pressure, Tabular Q-Learning, Deep Q-Network (DQN)
-     - Scenario: Normal (8,000 veh/h), Seed: 42, 50 decision steps (250s)
-     - Invariants: obs.shape == (36,), 0 collisions, 0 teleports, valid action bounds.
+  2. End-to-End 40D simulation execution for FixedTimeController:
+     - Both signal modes (split, symmetric) x both scenarios (normal, peak)
+     - Seed: 42, 50 decision steps (250s)
+     - Invariants: obs.shape == (40,), 0 collisions, 0 teleports, valid action bounds.
+     - Explicit skip for Max-Pressure, Q-Learning, and DQN while still on obs_dim=36.
 """
 
 from __future__ import annotations
@@ -56,13 +57,13 @@ class ReproducibilityAuditor:
 
     def audit_artifacts(self) -> bool:
         print("\n" + "=" * 80)
-        print("STAGE 1: AUDITING CORE PROJECT ARTIFACTS & INTEGRITY (5x2 RTOR 36D)")
+        print("STAGE 1: AUDITING CORE PROJECT ARTIFACTS & INTEGRITY (5x3 RTOR 40D)")
         print("=" * 80)
 
         # 1. Network & Config
         net_files = [
-            ("net/intersection.net.xml", 5000, "SUMO 5x2 Road Network with RTOR & Sublane"),
-            ("net/mixed_vehicles.add.xml", 500, "3-Class Fleet (80% Moto / 15% Car / 5% Bus)"),
+            ("net/intersection.net.xml", 5000, "SUMO 5x3 Road Network with RTOR & Sublane"),
+            ("net/mixed_vehicles.add.xml", 500, "3-Class Fleet (70% Moto / 25% Car / 5% Bus)"),
             ("net/build_network.py", 2000, "Network Generator Script"),
             ("intersection.sumocfg", 200, "SUMO Configuration File (end=3600)"),
         ]
@@ -123,42 +124,77 @@ class ReproducibilityAuditor:
                 self.failures.append(f"Failed to load q_learning_trained.npz: {e}")
                 print(f"  [FAIL] models/saved_models/q_learning_trained.npz corrupted: {e}")
 
-        # 4. Benchmark Datasets & Summaries
-        print("\n  --> Verifying Benchmark Datasets & Results:")
-        res_files = [
-            ("results/raw_benchmark_metrics.csv", 5000, "Raw 80-run simulation dataset"),
-            ("results/benchmark_summary.csv", 2000, "Summary grouped metrics"),
-            ("results/peak_dynamics.csv", 10000, "S2 Peak 3600s time-series dynamics"),
-            ("results/training_log.csv", 1000, "Fair QL vs DQN training telemetry"),
-            ("results/statistical_tests.json", 2000, "ANOVA & Paired t-test validations"),
-            ("results/summary_table.md", 1000, "Markdown benchmark table"),
-            ("results/summary_table.tex", 1000, "LaTeX booktabs benchmark table"),
+        # 4. Active 5x3 FixedTimeController Benchmark Artifacts (Required)
+        print("\n  --> Verifying Active 5x3 Fixed-Time Benchmark Datasets:")
+        ft_files = [
+            ("results/fixed_time_5x3_raw.csv", 1000, "5x3 Fixed-Time 20-run raw dataset"),
+            ("results/fixed_time_5x3_summary.csv", 200, "5x3 Fixed-Time 4-row grouped summary"),
+            ("results/fixed_time_5x3_summary.md", 200, "5x3 Fixed-Time Markdown summary"),
         ]
-        for path, min_s, desc in res_files:
+        for path, min_s, desc in ft_files:
             ok = self.check_file(path, min_s, desc)
             status = "[OK]  " if ok else "[FAIL]"
             print(f"  {status} {path:<42} ({desc})")
 
-        raw_csv_path = os.path.join(self.root_dir, "results", "raw_benchmark_metrics.csv")
-        if os.path.isfile(raw_csv_path):
+        ft_raw_path = os.path.join(self.root_dir, "results", "fixed_time_5x3_raw.csv")
+        if os.path.isfile(ft_raw_path):
             try:
-                df_raw = pd.read_csv(raw_csv_path)
-                print(f"  [OK]   raw_benchmark_metrics.csv row count: {len(df_raw)} runs (Expected: 80)")
-                if len(df_raw) != 80:
-                    self.failures.append(f"raw_benchmark_metrics.csv has {len(df_raw)} rows, expected 80!")
-                if df_raw.isna().any().any():
-                    self.failures.append("raw_benchmark_metrics.csv contains NaN values!")
+                df_ft_raw = pd.read_csv(ft_raw_path)
+                if len(df_ft_raw) != 20:
+                    self.failures.append(f"fixed_time_5x3_raw.csv has {len(df_ft_raw)} rows, expected 20")
+                if df_ft_raw.isna().any().any():
+                    self.failures.append("fixed_time_5x3_raw.csv contains NaN values")
+                if (df_ft_raw["collisions"] != 0).any():
+                    self.failures.append("fixed_time_5x3_raw.csv contains non-zero collisions")
+                if (df_ft_raw["teleports"] != 0).any():
+                    self.failures.append("fixed_time_5x3_raw.csv contains non-zero teleports")
+                if set(df_ft_raw["scenario"]) != {"normal", "peak"}:
+                    self.failures.append(f"Unexpected scenarios in fixed_time_5x3_raw.csv: {set(df_ft_raw['scenario'])}")
+                if set(df_ft_raw["signal_mode"]) != {"split_4phase", "symmetric_4phase"}:
+                    self.failures.append(
+                        f"Unexpected signal_mode in fixed_time_5x3_raw.csv: {set(df_ft_raw['signal_mode'])}"
+                    )
+                print(
+                    f"  [OK]   fixed_time_5x3_raw.csv validated: {len(df_ft_raw)} rows, "
+                    "0 NaN, Col=0, Tel=0, scenarios={normal,peak}, modes={split_4phase,symmetric_4phase}"
+                )
             except (OSError, ValueError, KeyError, pd.errors.ParserError) as e:
-                self.failures.append(f"Error parsing raw_benchmark_metrics.csv: {e}")
+                self.failures.append(f"Error parsing fixed_time_5x3_raw.csv: {e}")
 
-        # 5. Visualizations (8 figures in results/figures/ and latex/Hinhve/)
-        print("\n  --> Verifying High-Resolution Figures (results/figures/ & latex/Hinhve/):")
+        ft_sum_path = os.path.join(self.root_dir, "results", "fixed_time_5x3_summary.csv")
+        if os.path.isfile(ft_sum_path):
+            try:
+                df_ft_sum = pd.read_csv(ft_sum_path)
+                if len(df_ft_sum) != 4:
+                    self.failures.append(f"fixed_time_5x3_summary.csv has {len(df_ft_sum)} rows, expected 4")
+                else:
+                    print(f"  [OK]   fixed_time_5x3_summary.csv validated: {len(df_ft_sum)} rows")
+            except (OSError, ValueError, KeyError, pd.errors.ParserError) as e:
+                self.failures.append(f"Error parsing fixed_time_5x3_summary.csv: {e}")
+
+        # 5. Legacy 4-Algorithm Benchmark Datasets & Figures (Optional pending 40D migration)
+        print("\n  --> Checking Legacy 4-Algorithm Datasets & Figures (optional pending 40D migration):")
+        legacy_files = [
+            ("results/raw_benchmark_metrics.csv", 5000, "Legacy 4-algo raw simulation dataset"),
+            ("results/benchmark_summary.csv", 2000, "Legacy 4-algo grouped metrics"),
+            ("results/peak_dynamics.csv", 10000, "S2 Peak 3600s time-series dynamics"),
+            ("results/training_log.csv", 1000, "QL vs DQN training telemetry"),
+            ("results/statistical_tests.json", 2000, "ANOVA & Paired t-test validations"),
+            ("results/summary_table.md", 1000, "Markdown benchmark table"),
+            ("results/summary_table.tex", 1000, "LaTeX booktabs benchmark table"),
+        ]
+        for path, min_s, desc in legacy_files:
+            full_path = os.path.join(self.root_dir, path)
+            ok = os.path.isfile(full_path) and os.path.getsize(full_path) >= min_s
+            status = "[OK]  " if ok else "[SKIP]"
+            print(f"  {status} {path:<42} ({desc})")
+
         fig_names = [
             ("fig1_waiting_time_delay_comparison.png", "Fig 1: Waiting Time & Time Loss Delay"),
             ("fig2_queue_length_comparison.png", "Fig 2: Queue Length (veh, m, PCU)"),
             ("fig3_max_p95_waiting_time.png", "Fig 3: Max & P95 Waiting Time"),
             ("fig4_throughput_co2_comparison.png", "Fig 4: Throughput & 3-Class CO2"),
-            ("fig5_dynamic_wave_and_peak_dynamics.png", "Fig 5: Peak & Dynamic Wave Dynamics"),
+            ("fig5_peak_dynamics.png", "Fig 5: Peak Dynamics"),
             ("fig6_rl_learning_curves_comparison.png", "Fig 6: QL vs DQN Learning Curves"),
             ("fig7_rl_inference_time_comparison.png", "Fig 7: Inference Time (ms/decision)"),
             ("fig8_radar_and_switching_tradeoff.png", "Fig 8: Radar & Switching Tradeoff"),
@@ -166,8 +202,9 @@ class ReproducibilityAuditor:
         for fname, desc in fig_names:
             for folder in ("results/figures", "latex/Hinhve"):
                 rel = f"{folder}/{fname}"
-                ok = self.check_file(rel, 50000, desc)
-                status = "[OK]  " if ok else "[FAIL]"
+                full_path = os.path.join(self.root_dir, rel)
+                ok = os.path.isfile(full_path) and os.path.getsize(full_path) >= 50000
+                status = "[OK]  " if ok else "[SKIP]"
                 print(f"  {status} {rel:<52} ({desc})")
 
         # 6. Master Thesis Document
@@ -222,94 +259,110 @@ class ReproducibilityAuditor:
 
     def audit_simulation_loop(self, steps: int = 50, seed: int = 42) -> bool:
         print("\n" + "=" * 80)
-        print(f"STAGE 2: END-TO-END SIMULATION EXECUTION AUDIT (4 CONTROLLERS, SEED {seed})")
+        print(f"STAGE 2: END-TO-END 40D SIMULATION AUDIT (FixedTimeController, SEED {seed})")
         print("=" * 80)
 
-        algorithms = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+        for legacy_algo in ("Max-Pressure", "Q-Learning", "DQN"):
+            print(f"  [SKIP] {legacy_algo:<14} pending 5x3 obs_dim=40 migration (currently obs_dim=36)")
+
         results_summary: list[dict[str, Any]] = []
 
-        for algo in algorithms:
-            print(f"\n[Audit Run] Testing {algo} on Scenario: Normal (50 decision steps, 250s)...")
-            t_start = time.time()
-            env = SumoIntersectionEnv(
-                net_file="net/intersection.net.xml",
-                route_file="scenarios/scenario_normal.rou.xml",
-                add_file="net/mixed_vehicles.add.xml",
-                use_gui=False,
-                sim_max_time=steps * 5,
-                delta_time=5,
-                yellow_time=3,
-                min_green_time=15,
-                lateral_resolution=0.8,
-                seed=seed,
-            )
+        for signal_mode in ("split", "symmetric"):
+            for scenario in ("normal", "peak"):
+                print(
+                    f"\n[Audit Run] Testing Fixed-Time ({signal_mode}) on Scenario: {scenario} "
+                    f"({steps} decision steps, {steps * 5}s)..."
+                )
+                t_start = time.time()
+                env = SumoIntersectionEnv(
+                    net_file="net/intersection.net.xml",
+                    route_file=f"scenarios/scenario_{scenario}.rou.xml",
+                    add_file="net/mixed_vehicles.add.xml",
+                    use_gui=False,
+                    sim_max_time=steps * 5,
+                    delta_time=5,
+                    yellow_time=3,
+                    min_green_time=15,
+                    lateral_resolution=0.8,
+                    seed=seed,
+                    signal_mode=signal_mode,
+                )
 
-            ctrl = self.create_controller(algo, seed)
-            obs, info = env.reset(seed=seed)
-            ctrl.reset()
+                ctrl = FixedTimeController(
+                    signal_mode=signal_mode,
+                    traffic_regime=scenario,
+                    default_delta_time=5.0,
+                )
+                obs, info = env.reset(seed=seed)
+                ctrl.reset()
 
-            step_count = 0
-            done = False
-            collisions_observed = 0
-            teleports_observed = 0
-            queue_records: list[int] = []
-            total_co2 = 0.0
+                step_count = 0
+                done = False
+                collisions_observed = 0
+                teleports_observed = 0
+                queue_records: list[int] = []
+                total_co2 = 0.0
 
-            try:
-                while not done and step_count < steps:
-                    action = ctrl.act(obs, info)
-                    if action not in [0, 1, 2, 3]:
-                        self.failures.append(f"{algo}: Invalid action returned: {action}")
+                try:
+                    while not done and step_count < steps:
+                        action = ctrl.act(obs, info)
+                        if action not in [0, 1, 2, 3]:
+                            self.failures.append(f"Fixed-Time ({signal_mode}/{scenario}): Invalid action {action}")
 
-                    next_obs, _reward, terminated, truncated, info = env.step(action)
-                    done = terminated or truncated
-                    step_count += 1
+                        next_obs, _reward, terminated, truncated, info = env.step(action)
+                        done = terminated or truncated
+                        step_count += 1
 
-                    if next_obs.shape != (36,):
-                        self.failures.append(f"{algo}: Expected obs shape (36,), got {next_obs.shape}")
-                    if not (np.all(next_obs >= 0.0) and np.all(next_obs <= 1.0)):
-                        self.failures.append(f"{algo}: Observation out of bounds at step {step_count}")
+                        if next_obs.shape != (40,):
+                            self.failures.append(
+                                f"Fixed-Time ({signal_mode}/{scenario}): Expected obs shape (40,), got {next_obs.shape}"
+                            )
+                        if not (np.all(next_obs >= 0.0) and np.all(next_obs <= 1.0)):
+                            self.failures.append(
+                                f"Fixed-Time ({signal_mode}/{scenario}): Observation out of bounds at step {step_count}"
+                            )
 
-                    col = int(info.get("collisions", 0))
-                    tel = int(info.get("teleports", 0))
-                    if col > 0:
-                        collisions_observed += col
-                    if tel > 0:
-                        teleports_observed += tel
+                        col = int(info.get("collisions", 0))
+                        tel = int(info.get("teleports", 0))
+                        if col > 0:
+                            collisions_observed += col
+                        if tel > 0:
+                            teleports_observed += tel
 
-                    queue_records.append(int(info.get("total_queue", 0)))
-                    total_co2 += float(info.get("co2_emission_mg", 0.0)) / 1000.0
-                    obs = next_obs
+                        queue_records.append(int(info.get("total_queue", 0)))
+                        total_co2 += float(info.get("co2_emission_mg", 0.0)) / 1000.0
+                        obs = next_obs
 
-            except (OSError, RuntimeError, ValueError, KeyError) as e:
-                self.failures.append(f"{algo} crashed during simulation: {e}")
-                print(f"  [ERROR] Simulation crashed: {e}")
-            finally:
-                env.close()
+                except (OSError, RuntimeError, ValueError, KeyError) as e:
+                    self.failures.append(f"Fixed-Time ({signal_mode}/{scenario}) crashed: {e}")
+                    print(f"  [ERROR] Simulation crashed: {e}")
+                finally:
+                    env.close()
 
-            elapsed = time.time() - t_start
-            mean_q = np.mean(queue_records) if queue_records else 0.0
-            throughput = int(info.get("arrived_vehicles", 0))
+                elapsed = time.time() - t_start
+                mean_q = np.mean(queue_records) if queue_records else 0.0
+                throughput = int(info.get("arrived_vehicles", 0))
 
-            if collisions_observed > 0:
-                self.failures.append(f"{algo}: {collisions_observed} collisions detected!")
-            if teleports_observed > 0:
-                self.failures.append(f"{algo}: {teleports_observed} teleports detected!")
+                if collisions_observed > 0:
+                    self.failures.append(f"Fixed-Time ({signal_mode}/{scenario}): {collisions_observed} collisions!")
+                if teleports_observed > 0:
+                    self.failures.append(f"Fixed-Time ({signal_mode}/{scenario}): {teleports_observed} teleports!")
 
-            results_summary.append({
-                "Algorithm": algo,
-                "Steps": step_count,
-                "Time(s)": round(elapsed, 2),
-                "Mean Queue": round(float(mean_q), 2),
-                "Throughput (veh)": throughput,
-                "CO2 (g)": round(float(total_co2), 1),
-                "Collisions": collisions_observed,
-                "Teleports": teleports_observed,
-                "Status": "PASS" if collisions_observed == 0 and teleports_observed == 0 else "FAIL",
-            })
+                results_summary.append({
+                    "Algorithm": f"Fixed-Time ({signal_mode})",
+                    "Scenario": scenario,
+                    "Steps": step_count,
+                    "Time(s)": round(elapsed, 2),
+                    "Mean Queue": round(float(mean_q), 2),
+                    "Throughput (veh)": throughput,
+                    "CO2 (g)": round(float(total_co2), 1),
+                    "Collisions": collisions_observed,
+                    "Teleports": teleports_observed,
+                    "Status": "PASS" if collisions_observed == 0 and teleports_observed == 0 else "FAIL",
+                })
 
         print("\n" + "-" * 80)
-        print("SIMULATION REPRODUCIBILITY AUDIT RESULTS TABLE:")
+        print("SIMULATION REPRODUCIBILITY AUDIT RESULTS TABLE (5x3 40D):")
         print("-" * 80)
         df_audit = pd.DataFrame(results_summary)
         print(df_audit.to_string(index=False))
@@ -319,7 +372,7 @@ class ReproducibilityAuditor:
 
     def run_full_audit(self) -> int:
         print("\n" + "#" * 80)
-        print("# SUMO MIXED TRAFFIC 5x2 RTOR: END-TO-END REPRODUCIBILITY AUDIT")
+        print("# SUMO MIXED TRAFFIC 5x3 RTOR: END-TO-END REPRODUCIBILITY AUDIT")
         print("# Roles involved: qa_engineer, teamlead")
         print("#" * 80)
 
@@ -330,9 +383,10 @@ class ReproducibilityAuditor:
         print("FINAL AUDIT SUMMARY")
         print("=" * 80)
         if ok_artifacts and ok_sim and len(self.failures) == 0:
-            print("[STATUS: SUCCESS] ALL 100% REPRODUCIBILITY CRITERIA SATISFIED!")
-            print("  - All 5x2 RTOR artifacts, 2 scenarios, 36D models, 80-run datasets, 8 figures, and PDF valid.")
-            print("  - All 4 algorithms executed successfully with 0 collisions and 0 teleports.")
+            print("[STATUS: SUCCESS] ALL 5x3 REPRODUCIBILITY CRITERIA SATISFIED!")
+            print("  - All 5x3 RTOR artifacts, 2 scenarios (normal, peak), FixedTime 20-run dataset, and PDF valid.")
+            print("  - FixedTimeController (split & symmetric x normal & peak) passed 40D loop with 0 collisions/teleports.")
+            print("  - Max-Pressure, Q-Learning, DQN explicitly skipped pending obs_dim=40 migration.")
             return 0
         else:
             print(f"[STATUS: FAILED] Found {len(self.failures)} reproducibility issues:")

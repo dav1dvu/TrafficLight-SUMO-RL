@@ -240,21 +240,26 @@ class TestNewBenchmarkMetrics:
 class TestBenchmarkDataIntegrity:
     @pytest.fixture
     def benchmark_df(self) -> pd.DataFrame | None:
-        """Load results/raw_benchmark_metrics.csv if regenerated for 5x2 (80 runs)."""
+        """Load results/raw_benchmark_metrics.csv for legacy 5x2 (80 runs) or 5x3 (40 runs)."""
         path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
         if not os.path.exists(path):
             return None
         df = pd.read_csv(path)
-        if "scenario" in df.columns and "dynamic_wave" not in set(df["scenario"].astype(str)):
+        if "scenario" not in df.columns:
             return None
-        return df
+        scenarios = set(df["scenario"].astype(str))
+        if len(df) == 80 and scenarios == {"normal", "peak", "asym", "dynamic_wave"}:
+            return df
+        if len(df) == 40 and scenarios == {"normal", "peak"}:
+            return df
+        return None
 
     def test_csv_structure_and_invariants(self, benchmark_df):
-        """Verify 5x2 benchmark CSV has 80 rows, 0 collisions/teleports, and zero NaNs."""
+        """Verify 4-algorithm benchmark CSV (80-run 5x2 legacy or 40-run 5x3) invariants."""
         if benchmark_df is None:
-            pytest.skip("80-run 5x2 raw_benchmark_metrics.csv not yet generated (pending Phase 3).")
+            pytest.skip("4-algorithm raw_benchmark_metrics.csv (80-run 5x2 or 40-run 5x3) not available.")
 
-        assert len(benchmark_df) == 80, f"Expected 80 simulation runs (4x4x5), got {len(benchmark_df)}"
+        assert len(benchmark_df) in (40, 80), f"Expected 40 (5x3) or 80 (5x2) runs, got {len(benchmark_df)}"
         assert not benchmark_df.isna().any().any(), "Found NaN values in raw_benchmark_metrics.csv!"
         assert (benchmark_df["collisions"] == 0).all(), "Found non-zero collisions in benchmark!"
         assert (benchmark_df["teleports"] == 0).all(), "Found non-zero teleports in benchmark!"

@@ -1,4 +1,4 @@
-"""Publication-Quality Traffic Signal Control Visualization Suite (5x2 RTOR).
+"""Publication-Quality Traffic Signal Control Visualization Suite (5x3 RTOR).
 
 Generates 8 core comparison figures at DPI=300 in results/figures/ and syncs
 each file to latex/Hinhve/:
@@ -53,6 +53,7 @@ STALE_FIGURES = [
     "fig8_co2_fuel_tradeoff.png",
     "fig9_radar_tradeoff.png",
     "fig10_switching_and_effective_green.png",
+    "fig5_dynamic_wave_and_peak_dynamics.png",
 ]
 
 
@@ -245,8 +246,8 @@ def plot_fig4_throughput_co2_comparison(raw_df: pd.DataFrame) -> None:
     car_kg = mean_by_algo["co2_car_g"] / 1000.0
     bus_kg = mean_by_algo["co2_bus_g"] / 1000.0
 
-    ax2.bar(x, moto_kg, bar_width, label="Motorcycles (80%)", color="#4682b4", edgecolor="black", linewidth=0.7)
-    ax2.bar(x, car_kg, bar_width, bottom=moto_kg, label="Passenger Cars (15%)", color="#ff7f0e", edgecolor="black", linewidth=0.7)
+    ax2.bar(x, moto_kg, bar_width, label="Motorcycles (70%)", color="#4682b4", edgecolor="black", linewidth=0.7)
+    ax2.bar(x, car_kg, bar_width, bottom=moto_kg, label="Passenger Cars (25%)", color="#ff7f0e", edgecolor="black", linewidth=0.7)
     ax2.bar(x, bus_kg, bar_width, bottom=moto_kg + car_kg, label="Buses (5%)", color="#d62728", edgecolor="black", linewidth=0.7)
 
     for i in range(len(ALGOS)):

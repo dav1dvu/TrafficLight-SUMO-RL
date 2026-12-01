@@ -1,4 +1,4 @@
-"""Statistical Hypothesis Testing & Table Exporter for 5x2 RTOR SUMO Benchmark.
+"""Statistical Hypothesis Testing & Table Exporter for 5x3 RTOR SUMO Benchmark.
 
 Applies rigorous statistical testing and academic table formatting:
   1. One-way ANOVA (F-statistic & p-value across all 4 controllers per scenario).
@@ -317,10 +317,10 @@ def generate_markdown_summary_table(
         comp_range_txt = f"{c_min:.1f}% - {c_max:.1f}%"
 
     lines: list[str] = [
-        "# BANG TONG HOP KET QUA THUC NGHIEM 5x2 RTOR MIXED TRAFFIC (80 LUOT MO PHONG)",
+        "# BANG TONG HOP KET QUA THUC NGHIEM 5x3 RTOR MIXED TRAFFIC (40 LUOT MO PHONG)",
         "",
         "> **Ghi chu & Footnotes**:",
-        "> - Ma tran thuc nghiem: $4 \\text{ thuat toan} \\times 4 \\text{ kich ban} \\times 5 \\text{ seeds } (42, 101, 202, 303, 404) = 80$ luot mo phong SUMO ($3,600\\text{s/luot}$, nut giao $5\\times 2$ nhanh $400\\text{m}$, RTOR `'s'`, `min_green=15s`, doi xe $80\\%$ xe may / $15\\%$ o to / $5\\%$ xe buyt).",
+        "> - Ma tran thuc nghiem: $4 \\text{ thuat toan} \\times 2 \\text{ kich ban} \\times 5 \\text{ seeds } (42, 101, 202, 303, 404) = 40$ luot mo phong SUMO ($3,600\\text{s/luot}$, nut giao $5\\times 3$ nhanh $400\\text{m}$, RTOR `'s'`, `min_green=15s`, doi xe $70\\%$ xe may / $25\\%$ o to / $5\\%$ xe buyt).",
         "> - **Quy tac in dam (Cell-level Bolding)**: In dam gia tri tot nhat theo tung o cua moi kich ban.",
         f"> - **ANOVA tong hop**: Tren toan bo {anova_meta['stochastic_total']} phep kiem dinh ANOVA bien ngau nhien{det_clause}, **{anova_meta['sig_001']}/{anova_meta['stochastic_total']}** dat $p < 0.001$ va **{anova_meta['sig_005']}/{anova_meta['stochastic_total']}** dat $p < 0.05${exc_text}.",
         f"> - **Ty le hoan thanh chuyen (3,600s)**: Dat **{comp_range_txt}** so voi tong nhu cau sinh cua tung seed.",
@@ -418,12 +418,12 @@ def generate_latex_table(
 
     latex: list[str] = [
         r"% =============================================================================",
-        r"% BANG TONG HOP SO LIEU DOI CHUNG 4 THUAT TOAN TREN 4 KICH BAN 5x2 RTOR (3,600s)",
+        r"% BANG TONG HOP SO LIEU DOI CHUNG 4 THUAT TOAN TREN 2 KICH BAN 5x3 RTOR (3,600s)",
         r"% =============================================================================",
         r"\begin{table*}[tbp]",
         r"\centering",
         r"\small",
-        r"\caption{Bang tong hop so sanh hieu nang 4 thuat toan qua 80 luot mo phong SUMO 5x2 RTOR (Trung binh $\pm$ Do lech chuan qua 5 random seeds)}",
+        r"\caption{Bang tong hop so sanh hieu nang 4 thuat toan qua 40 luot mo phong SUMO 5x3 RTOR (Trung binh $\pm$ Do lech chuan qua 5 random seeds)}",
         r"\label{tab:benchmark_summary}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{llccccccccccccccc}",
@@ -518,7 +518,7 @@ def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
     anova_meta = _summarize_anova_footnotes(test_results)
 
     lines = [
-        "# BAO CAO KIEM DINH Y NGHIA THONG KE (5x2 RTOR STATISTICAL REPORT)",
+        "# BAO CAO KIEM DINH Y NGHIA THONG KE (5x3 RTOR STATISTICAL REPORT)",
         "",
         "> **Tieu chuan kiem dinh**: Paired Student's t-test (ghep cap 5 random seeds [42, 101, 202, 303, 404]), One-Way ANOVA qua 4 thuat toan, va 95% Confidence Intervals ($df=4$).",
         "",

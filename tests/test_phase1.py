@@ -332,7 +332,7 @@ def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
 
 
 def test_motorcycles_two_abreast_in_single_lane():
-    """Verify 2 motorcycles travel/queue abreast in a single 3.2m lane under SL2015 with 0 collisions/teleports."""
+    """Verify 2-abreast (and <=2) in-lane motorcycles on both N-S and E-W axes over 300s with 0 collisions/teleports."""
     rou_file = os.path.join(PROJECT_ROOT, "scenarios", "scenario_normal.rou.xml")
     cmd = [
         sumolib.checkBinary("sumo"),
@@ -347,45 +347,51 @@ def test_motorcycles_two_abreast_in_single_lane():
     conn = traci.getConnection(label)
     try:
         conn.trafficlight.setProgram("J0", "split_4phase")
+        ns_lanes = ("N2J0_1", "N2J0_2", "N2J0_3", "S2J0_1", "S2J0_2", "S2J0_3")
+        ew_lanes = ("E2J0_1", "E2J0_2", "W2J0_1", "W2J0_2")
         total_collisions = 0
         total_teleports = 0
-        observed_abreast = False
+        ns_abreast = False
+        ew_abreast = False
+        max_in_slice = 0
 
-        for _ in range(150):
+        for _ in range(300):
             conn.simulationStep()
             total_collisions += conn.simulation.getCollidingVehiclesNumber()
             total_teleports += conn.simulation.getStartingTeleportNumber()
 
-            for lane_id in ("E2J0_1", "E2J0_2", "W2J0_1", "W2J0_2"):
-                lane_motos = [
-                    vid for vid in conn.lane.getLastStepVehicleIDs(lane_id)
-                    if conn.vehicle.getTypeID(vid) == "vType_motorcycle"
-                ]
-                if len(lane_motos) >= 2:
-                    positions = [
-                        (
-                            conn.vehicle.getPosition(vid)[0],
-                            conn.vehicle.getLateralLanePosition(vid),
-                        )
-                        for vid in lane_motos
-                    ]
-                    for i in range(len(positions)):
-                        for j in range(i + 1, len(positions)):
-                            x1, lat1 = positions[i]
-                            x2, lat2 = positions[j]
-                            if abs(x1 - x2) < 1.5 and abs(lat1 - lat2) > 0.2:
-                                observed_abreast = True
-                                break
-                        if observed_abreast:
-                            break
-                if observed_abreast:
-                    break
-            if observed_abreast:
-                break
+            for axis, lanes in (("NS", ns_lanes), ("EW", ew_lanes)):
+                for lane_id in lanes:
+                    in_lane = []
+                    for vid in conn.lane.getLastStepVehicleIDs(lane_id):
+                        if conn.vehicle.getTypeID(vid) != "vType_motorcycle":
+                            continue
+                        lat = conn.vehicle.getLateralLanePosition(vid)
+                        if abs(lat) <= 1.25:
+                            long_pos = conn.vehicle.getLanePosition(vid)
+                            in_lane.append((long_pos, lat))
+
+                    for i in range(len(in_lane)):
+                        long_i, lat_i = in_lane[i]
+                        slice_count = 1
+                        for j in range(len(in_lane)):
+                            if i == j:
+                                continue
+                            long_j, lat_j = in_lane[j]
+                            if 0.0 <= (long_j - long_i) < 1.9:
+                                slice_count += 1
+                                if abs(lat_i - lat_j) >= 0.85:
+                                    if axis == "NS":
+                                        ns_abreast = True
+                                    else:
+                                        ew_abreast = True
+                        max_in_slice = max(max_in_slice, slice_count)
 
         assert total_collisions == 0, f"Unexpected collisions: {total_collisions}"
         assert total_teleports == 0, f"Unexpected teleports: {total_teleports}"
-        assert observed_abreast, "Expected at least 2 motorcycles abreast in a single 3.2m lane"
+        assert ns_abreast, "Expected genuine in-lane 2-abreast motorcycles on N-S axis"
+        assert ew_abreast, "Expected genuine in-lane 2-abreast motorcycles on E-W axis"
+        assert max_in_slice <= 2, f"Expected <=2 in-lane motorcycles within <1.9m slice, got {max_in_slice}"
     finally:
         conn.close()
 
