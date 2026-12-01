@@ -310,3 +310,45 @@ def test_dual_mode_and_determinism_by_seed(signal_mode: str):
         assert ia["teleports"] == 0
 
 
+def test_symmetric_signal_mode_phases():
+    """Verify symmetric_4phase mode initializes and transitions through all 4 named phases."""
+    env = SumoIntersectionEnv(
+        net_file="net/intersection.net.xml",
+        route_file="scenarios/scenario_normal.rou.xml",
+        add_file="net/mixed_vehicles.add.xml",
+        use_gui=False,
+        use_libsumo=True,
+        sim_max_time=300,
+        delta_time=5,
+        yellow_time=3,
+        min_green_time=15,
+        lateral_resolution=0.8,
+        seed=42,
+        signal_mode="symmetric",
+    )
+    try:
+        obs, info0 = env.reset(seed=42)
+        assert obs.shape == (40,)
+        assert env.signal_mode == "symmetric"
+        assert env.program_id == "symmetric_4phase"
+        assert info0["current_action"] == 0
+        assert info0["current_phase_name"] == "NS_STRAIGHT"
+
+        expected_phases = [
+            (0, "NS_STRAIGHT"),
+            (1, "NS_LEFT"),
+            (2, "EW_STRAIGHT"),
+            (3, "EW_LEFT"),
+        ]
+        observed = [(info0["current_action"], info0["current_phase_name"])]
+        for action in (1, 2, 3):
+            _, _, _, _, info = env.step(action)
+            observed.append((info["current_action"], info["current_phase_name"]))
+            assert info["collisions"] == 0
+            assert info["teleports"] == 0
+
+        assert observed == expected_phases
+    finally:
+        env.close()
+
+

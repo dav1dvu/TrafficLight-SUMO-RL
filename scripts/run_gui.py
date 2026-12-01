@@ -107,17 +107,18 @@ def parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def load_controller(algo_key: str, seed: int, signal_mode: str):
+def load_controller(algo_key: str, seed: int, signal_mode: str, scenario_key: str = "normal"):
     """Instantiate and configure the requested traffic signal controller (40D, min_green=15s)."""
     models_dir = os.path.join(PROJECT_ROOT, "models", "saved_models")
 
     if algo_key == "fixed_time":
-        durations = (
-            {0: 25.0, 1: 20.0, 2: 25.0, 3: 20.0}
-            if signal_mode == "split"
-            else {0: 35.0, 1: 15.0, 2: 20.0, 3: 15.0}
+        traffic_regime = "peak" if scenario_key == "peak" else "normal"
+        return FixedTimeController(
+            obs_dim=40,
+            default_delta_time=5.0,
+            signal_mode=signal_mode,
+            traffic_regime=traffic_regime,
         )
-        return FixedTimeController(obs_dim=40, phase_durations=durations, default_delta_time=5.0)
     if algo_key == "max_pressure":
         return MaxPressureController(
             min_green=15.0,
@@ -174,7 +175,7 @@ def run_single_mode(
     print(f"  Random Seed         : {seed}")
     print("=" * 90)
 
-    controller = load_controller(algo_key, seed, canonical_mode)
+    controller = load_controller(algo_key, seed, canonical_mode, scenario_key=scenario_key)
 
     env = SumoIntersectionEnv(
         net_file="net/intersection.net.xml",
@@ -189,6 +190,7 @@ def run_single_mode(
         seed=seed,
         gui_delay=float(delay) if use_gui else None,
         signal_mode=canonical_mode,
+        use_libsumo=not use_gui,
     )
 
     print(f"\n[SUMO] Dang khoi dong mo phong ({canonical_mode})...")

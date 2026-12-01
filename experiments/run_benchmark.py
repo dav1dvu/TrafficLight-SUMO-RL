@@ -1,27 +1,30 @@
-"""Batch Benchmarking Runner for SUMO 5x2 RTOR Mixed Traffic Intersection.
+"""Batch Benchmarking Runner for SUMO 5x3 (20-lane, obs_dim=40) Mixed Traffic Intersection.
 
-Executes full 80-simulation experimental matrix:
-  - 4 Algorithms: Fixed-Time, Max-Pressure, Q-Learning, DQN
-  - 4 Scenarios: normal (8,000 veh/h), peak (14,800 veh/h),
-                 asym (12,000 veh/h, 55/45), dynamic_wave (4x900s wave)
-  - 5 Independent Random Seeds: [42, 101, 202, 303, 404]
-  => 4 x 4 x 5 = 80 simulations (each 3,600 seconds).
+Supports two execution modes:
+  1. Dedicated Fixed-Time 5x3 benchmark (`--fixed-time-5x3`):
+     - 2 Signal Modes: split_4phase, symmetric_4phase
+     - 2 Scenarios: normal (8,000 veh/h), peak (14,800 veh/h)
+     - 5 Independent Random Seeds: [42, 101, 202, 303, 404]
+     => 2 x 2 x 5 = 20 simulations (each 3,600 seconds).
+  2. Full 4-algorithm matrix (`run_benchmark_matrix()`):
+     - Currently BLOCKED until Max-Pressure, Q-Learning, and DQN are migrated from
+       36D (5x2) to 40D (5x3). Calling `run_benchmark_matrix()` without migration
+       fails fast with a clear RuntimeError instead of crashing workers on obs_dim=40.
 
 Measures 8 Core Quantitative Metric Groups:
-  1. Waiting Time (avg_waiting_time_s, in_network_avg_wait_s)
+  1. Waiting Time (avg_waiting_time_s, in_network_avg_wait_s, system_avg_wait_s, wait_n/s/e/w_s)
   2. Average Delay / SUMO Time Loss (avg_delay_s)
   3. Queue Length (mean/peak in veh, meters, and PCU)
-  4. Throughput & Completion (throughput_veh_h, completed_trips, demand_veh_h, completion_rate_pct)
+  4. Throughput, Completion & Pending Demand (throughput_veh_h, completed_trips, demand_veh_h, completion_rate_pct, pending_vehicles_end)
   5. Tail Waiting Time (max_waiting_time_s, p95_waiting_time_s)
   6. Emissions & Fuel (total_co2_kg, avg_co2_mg_per_veh, 3-class CO2 & fuel)
   7. RL Inference Latency (inference_time_mean_ms, inference_time_p95_ms, inference_time_max_ms)
   8. Fairness, Signal Stability & Safety (fairness_index_s, phase_switch_count, effective_green_ratio, collisions, teleports)
 
-Outputs:
-  - results/raw_benchmark_metrics.csv: All 80 individual runs
-  - results/benchmark_summary.csv: Grouped mean and std deviations
-  - results/peak_dynamics.csv: Step-by-step 3,600s dynamics for peak (seed=42)
-  - results/dynamic_wave_dynamics.csv: Step-by-step 3,600s dynamics for dynamic_wave (seed=42)
+Outputs (`--fixed-time-5x3`):
+  - results/fixed_time_5x3_raw.csv: All 20 individual runs
+  - results/fixed_time_5x3_summary.csv: Grouped mean and std deviations
+  - results/fixed_time_5x3_summary.md: Formatted Markdown comparison report
 """
 
 from __future__ import annotations
@@ -111,6 +114,10 @@ RAW_FIELDNAMES = [
     "inference_time_p95_ms",
     "inference_time_max_ms",
     "fairness_index_s",
+    "wait_n_s",
+    "wait_s_s",
+    "wait_e_s",
+    "wait_w_s",
     "phase_switch_count",
     "effective_green_ratio",
     "pending_vehicles_end",
@@ -383,15 +390,15 @@ def run_single_simulation(
     mean_depart_delay_s = float(info.get("mean_depart_delay_s", 0.0))
     system_avg_wait_s = float(info.get("system_avg_wait_s", 0.0))
 
-    dir_avg_waits: list[float] = []
-    for d in ["N", "S", "E", "W"]:
+    dir_wait_map: dict[str, float] = {}
+    for d in ("N", "S", "E", "W"):
         d_waits = [
             float(rec.get("accum_wait", 0.0))
             for rec in vehicle_records.values()
             if rec.get("direction") == d
         ]
-        dir_avg_waits.append(float(np.mean(d_waits)) if d_waits else 0.0)
-    fairness_index_s = float(np.std(dir_avg_waits))
+        dir_wait_map[d] = float(np.mean(d_waits)) if d_waits else 0.0
+    fairness_index_s = float(np.std(list(dir_wait_map.values())))
 
     metrics = {
         "algorithm": algorithm,
@@ -426,6 +433,10 @@ def run_single_simulation(
         "inference_time_p95_ms": round(inference_time_p95_ms, 4),
         "inference_time_max_ms": round(inference_time_max_ms, 4),
         "fairness_index_s": round(fairness_index_s, 2),
+        "wait_n_s": round(dir_wait_map["N"], 2),
+        "wait_s_s": round(dir_wait_map["S"], 2),
+        "wait_e_s": round(dir_wait_map["E"], 2),
+        "wait_w_s": round(dir_wait_map["W"], 2),
         "phase_switch_count": int(phase_switch_count),
         "effective_green_ratio": round(effective_green_ratio, 4),
         "pending_vehicles_end": pending_vehicles_end,
@@ -463,7 +474,28 @@ def run_benchmark_matrix(
     max_workers: int = 6,
     use_libsumo: bool = False,
 ) -> None:
-    """Run full 4 x 4 x 5 = 80 simulations matrix."""
+    """Run full 4 x 4 x 5 = 80 simulations matrix.
+
+    Currently guarded because Max-Pressure, Q-Learning, and DQN expect 36D (5x2)
+    observations whereas the active 5x3 environment produces 40D observations.
+    """
+    raise RuntimeError(
+        "run_benchmark_matrix() is blocked: Max-Pressure, Q-Learning, and DQN are "
+        "still 36D and have not been migrated to the 5x3 (obs_dim=40) environment. "
+        "Run with '--fixed-time-5x3' (or call run_fixed_time_5x3_benchmark()) instead."
+    )
+
+
+def _execute_benchmark_matrix(
+    sim_max_time: int = 3600,
+    output_raw_file: str = "results/raw_benchmark_metrics.csv",
+    output_summary_file: str = "results/benchmark_summary.csv",
+    output_peak_dynamics_file: str = "results/peak_dynamics.csv",
+    output_wave_dynamics_file: str = "results/dynamic_wave_dynamics.csv",
+    max_workers: int = 6,
+    use_libsumo: bool = False,
+) -> None:
+    """Execute the 4 x 4 x 5 = 80 simulations matrix once all 4 controllers support 40D."""
     os.makedirs("results", exist_ok=True)
 
     # Pre-generate all canonical & multi-seed route files sequentially so workers never collide on XML writes
@@ -591,6 +623,10 @@ SUMMARY_METRIC_COLS = [
     "inference_time_p95_ms",
     "inference_time_max_ms",
     "fairness_index_s",
+    "wait_n_s",
+    "wait_s_s",
+    "wait_e_s",
+    "wait_w_s",
     "phase_switch_count",
     "effective_green_ratio",
     "pending_vehicles_end",
@@ -655,16 +691,32 @@ def _build_fixed_time_5x3_markdown(
         "",
         "## 4-Scenario Performance Table (Mean ± Std)",
         "",
-        "| Signal Mode | Scenario | Wait Time (s) | Delay / Time Loss (s) | Mean Queue (veh) | Mean Queue (PCU) | Throughput (veh/h) | Completion Rate (%) | Collisions | Teleports |",
-        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Signal Mode | Scenario | Wait Time (s) | System Wait (s) | Delay / Time Loss (s) | Mean Queue (veh) | Mean Queue (PCU) | Throughput (veh/h) | Completion Rate (%) | Pending End | Collisions | Teleports |",
+        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for _, row in summary_df.iterrows():
         lines.append(
             f"| `{row['signal_mode']}` | `{row['scenario']}` | "
-            f"{row['avg_waiting_time_s_display']} | {row['avg_delay_s_display']} | "
-            f"{row['mean_queue_veh_display']} | {row['mean_queue_pcu_display']} | "
-            f"{row['throughput_veh_h_display']} | {row['completion_rate_pct_display']} | "
+            f"{row['avg_waiting_time_s_display']} | {row['system_avg_wait_s_display']} | "
+            f"{row['avg_delay_s_display']} | {row['mean_queue_veh_display']} | "
+            f"{row['mean_queue_pcu_display']} | {row['throughput_veh_h_display']} | "
+            f"{row['completion_rate_pct_display']} | {row['pending_vehicles_end_display']} | "
             f"{row['collisions_display']} | {row['teleports_display']} |"
+        )
+
+    lines.extend([
+        "",
+        "## Per-Direction Average Wait Breakdown (Mean ± Std, s)",
+        "",
+        "| Signal Mode | Scenario | Wait N (s) | Wait S (s) | Wait E (s) | Wait W (s) | Fairness (std, s) |",
+        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: |",
+    ])
+    for _, row in summary_df.iterrows():
+        lines.append(
+            f"| `{row['signal_mode']}` | `{row['scenario']}` | "
+            f"{row['wait_n_s_display']} | {row['wait_s_s_display']} | "
+            f"{row['wait_e_s_display']} | {row['wait_w_s_display']} | "
+            f"{row['fairness_index_s_display']} |"
         )
 
     lines.extend(["", "## Mode Comparison (`symmetric_4phase` vs `split_4phase`)", ""])
@@ -674,14 +726,17 @@ def _build_fixed_time_5x3_markdown(
             sp = sub.loc["split_4phase"]
             sy = sub.loc["symmetric_4phase"]
             d_wait = float(sy["avg_waiting_time_s_mean"]) - float(sp["avg_waiting_time_s_mean"])
+            d_sys_wait = float(sy["system_avg_wait_s_mean"]) - float(sp["system_avg_wait_s_mean"])
             d_delay = float(sy["avg_delay_s_mean"]) - float(sp["avg_delay_s_mean"])
             d_q = float(sy["mean_queue_veh_mean"]) - float(sp["mean_queue_veh_mean"])
             d_thru = float(sy["throughput_veh_h_mean"]) - float(sp["throughput_veh_h_mean"])
             d_comp = float(sy["completion_rate_pct_mean"]) - float(sp["completion_rate_pct_mean"])
+            d_pend = float(sy["pending_vehicles_end_mean"]) - float(sp["pending_vehicles_end_mean"])
             lines.append(
                 f"- **`{sc}`**: `symmetric_4phase` minus `split_4phase` -> "
-                f"Wait `{d_wait:+.2f}s`, Delay `{d_delay:+.2f}s`, Mean Queue `{d_q:+.2f} veh`, "
-                f"Throughput `{d_thru:+.2f} veh/h`, Completion `{d_comp:+.2f}%`"
+                f"Wait `{d_wait:+.2f}s`, System Wait `{d_sys_wait:+.2f}s`, Delay `{d_delay:+.2f}s`, "
+                f"Mean Queue `{d_q:+.2f} veh`, Throughput `{d_thru:+.2f} veh/h`, "
+                f"Completion `{d_comp:+.2f}%`, Pending End `{d_pend:+.2f}`"
             )
     lines.append("")
     return "\n".join(lines)

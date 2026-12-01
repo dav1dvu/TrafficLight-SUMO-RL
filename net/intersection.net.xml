@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- generated on 2026-12-01T21:55:26.267002+07:00 by Eclipse SUMO netconvert 1.28.0
+<!-- generated on 2026-12-01T23:30:16.679430+07:00 by Eclipse SUMO netconvert 1.28.0
 <netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
 
     <input>
-        <node-files value="C:\Users\Admin\.gemini\antigravity-cli\worktrees\317b436f-c764-468c-bb8f-3457ae47143f\swarm-traffic-env-6f30deea\net\intersection.nod.xml"/>
-        <edge-files value="C:\Users\Admin\.gemini\antigravity-cli\worktrees\317b436f-c764-468c-bb8f-3457ae47143f\swarm-traffic-env-6f30deea\net\intersection.edg.xml"/>
-        <connection-files value="C:\Users\Admin\.gemini\antigravity-cli\worktrees\317b436f-c764-468c-bb8f-3457ae47143f\swarm-traffic-env-6f30deea\net\intersection.con.xml"/>
-        <tllogic-files value="C:\Users\Admin\.gemini\antigravity-cli\worktrees\317b436f-c764-468c-bb8f-3457ae47143f\swarm-traffic-env-6f30deea\net\intersection.tll.xml"/>
+        <node-files value="C:\DATA\01_Projects\da2\turn-1\net\intersection.nod.xml"/>
+        <edge-files value="C:\DATA\01_Projects\da2\turn-1\net\intersection.edg.xml"/>
+        <connection-files value="C:\DATA\01_Projects\da2\turn-1\net\intersection.con.xml"/>
+        <tllogic-files value="C:\DATA\01_Projects\da2\turn-1\net\intersection.tll.xml"/>
     </input>
 
     <output>
-        <output-file value="C:\Users\Admin\.gemini\antigravity-cli\worktrees\317b436f-c764-468c-bb8f-3457ae47143f\swarm-traffic-env-6f30deea\net\intersection.net.xml"/>
+        <output-file value="C:\DATA\01_Projects\da2\turn-1\net\intersection.net.xml"/>
     </output>
 
     <junctions>
@@ -120,21 +120,21 @@
     <tlLogic id="J0" type="static" programID="split_4phase" offset="0">
         <phase duration="25" state="GGGGGsrrsrrrrsrr"/>
         <phase duration="3"  state="yyyyysrrsrrrrsrr"/>
-        <phase duration="20" state="srrrrsrrsrrrrGGG"/>
+        <phase duration="35" state="srrrrsrrsrrrrGGG"/>
         <phase duration="3"  state="srrrrsrrsrrrryyy"/>
         <phase duration="25" state="srrrrsrrGGGGGsrr"/>
         <phase duration="3"  state="srrrrsrryyyyysrr"/>
-        <phase duration="20" state="srrrrGGGsrrrrsrr"/>
+        <phase duration="35" state="srrrrGGGsrrrrsrr"/>
         <phase duration="3"  state="srrrryyysrrrrsrr"/>
     </tlLogic>
     <tlLogic id="J0" type="static" programID="symmetric_4phase" offset="0">
-        <phase duration="38" state="GGGGrsrrGGGGrsrr"/>
+        <phase duration="30" state="GGGGrsrrGGGGrsrr"/>
         <phase duration="3"  state="yyyyrsrryyyyrsrr"/>
-        <phase duration="15" state="srrrGsrrsrrrGsrr"/>
+        <phase duration="20" state="srrrGsrrsrrrGsrr"/>
         <phase duration="3"  state="srrrysrrsrrrysrr"/>
-        <phase duration="20" state="srrrrGGrsrrrrGGr"/>
+        <phase duration="15" state="srrrrGGrsrrrrGGr"/>
         <phase duration="3"  state="srrrryyrsrrrryyr"/>
-        <phase duration="15" state="srrrrsrGsrrrrsrG"/>
+        <phase duration="50" state="srrrrsrGsrrrrsrG"/>
         <phase duration="3"  state="srrrrsrysrrrrsry"/>
     </tlLogic>
 

@@ -61,18 +61,42 @@ def test_network_topology_and_signal_links():
 
     tls_conns = []
     lane_dirs: dict[tuple[str, str], set[str]] = {}
+    lane_targets: dict[str, set[str]] = {}
     for conn in root.findall("connection"):
         if conn.get("tl") == "J0":
             link_idx = int(conn.get("linkIndex", -1))
             from_edge = conn.get("from", "")
             from_lane = conn.get("fromLane", "")
+            to_edge = conn.get("to", "")
+            to_lane = conn.get("toLane", "")
             direction = conn.get("dir", "")
             tls_conns.append((link_idx, from_edge, from_lane, direction))
             lane_dirs.setdefault((from_edge, from_lane), set()).add(direction)
+            lane_targets.setdefault(f"{from_edge}_{from_lane}", set()).add(f"{to_edge}_{to_lane}")
 
     tls_conns.sort(key=lambda x: x[0])
     assert len(tls_conns) == 16, f"Expected 16 signal links, got {len(tls_conns)}"
     assert [c[0] for c in tls_conns] == list(range(16))
+
+    expected_lane_targets = {
+        "N2J0_0": {"J02W_0"},
+        "N2J0_1": {"J02S_1"},
+        "N2J0_2": {"J02S_2"},
+        "N2J0_3": {"J02S_3"},
+        "N2J0_4": {"J02E_2"},
+        "S2J0_0": {"J02E_0"},
+        "S2J0_1": {"J02N_1"},
+        "S2J0_2": {"J02N_2"},
+        "S2J0_3": {"J02N_3"},
+        "S2J0_4": {"J02W_2"},
+        "E2J0_0": {"J02N_0"},
+        "E2J0_1": {"J02W_1"},
+        "E2J0_2": {"J02S_4"},
+        "W2J0_0": {"J02S_0"},
+        "W2J0_1": {"J02E_1"},
+        "W2J0_2": {"J02N_4"},
+    }
+    assert lane_targets == expected_lane_targets, f"Unexpected lane_targets: {lane_targets}"
 
     right_turn_indices = [c[0] for c in tls_conns if c[3] == "r"]
     assert right_turn_indices == [0, 5, 8, 13], f"Unexpected right-turn indices: {right_turn_indices}"
@@ -177,9 +201,13 @@ def test_scenario_fleet_and_turn_ratios(scenario: str):
 
     ns_total = sum(ns_turns.values())
     ew_total = sum(ew_turns.values())
-    assert abs((ns_total / total) - 0.60) <= (0.06 if scenario == "asym" else 0.02), (
-        f"{scenario} ns_share={ns_total / total:.4f}"
-    )
+    ns_share = ns_total / total
+    if scenario in ("normal", "peak"):
+        assert abs(ns_share - 0.60) <= 0.02, f"{scenario} expected 60/40 axis split, got ns_share={ns_share:.4f}"
+    elif scenario == "asym":
+        assert abs(ns_share - 0.55) <= 0.02, f"asym expected 55/45 control split, got ns_share={ns_share:.4f}"
+    else:  # dynamic_wave: 3x 60/40 segments + 1x 55/45 segment -> ~0.585 weighted share
+        assert abs(ns_share - 0.585) <= 0.02, f"dynamic_wave expected ~0.585 ns_share, got {ns_share:.4f}"
     if scenario == "normal":
         assert abs(total - 8000) <= 250, f"normal expected ~8000 veh/h, got {total}"
     elif scenario == "peak":
@@ -196,8 +224,15 @@ def test_scenario_fleet_and_turn_ratios(scenario: str):
     assert abs((ew_turns["left"] / ew_total) - 0.65) <= 0.025
 
 
-def test_rtor_proceeds_when_clear_and_yields_when_blocked():
-    """Verify RTOR 's' allows right turn on red when clear and yields when blocked."""
+@pytest.mark.parametrize(
+    "signal_mode,program_id",
+    [
+        ("split", "split_4phase"),
+        ("symmetric", "symmetric_4phase"),
+    ],
+)
+def test_rtor_proceeds_when_clear_and_yields_when_blocked(signal_mode: str, program_id: str):
+    """Verify RTOR 's' allows right turn on red when clear and yields when blocked in both modes."""
     with tempfile.TemporaryDirectory() as td:
         rou_file = os.path.join(td, "rtor_test.rou.xml")
         with open(rou_file, "w", encoding="utf-8") as f:
@@ -218,12 +253,12 @@ def test_rtor_proceeds_when_clear_and_yields_when_blocked():
             "--lateral-resolution", "0.8",
             "--no-warnings", "true",
         ]
-        label = f"rtor_test_{os.getpid()}"
+        label = f"rtor_test_{signal_mode}_{os.getpid()}"
         traci.start(cmd, label=label)
         conn = traci.getConnection(label)
         try:
-            # Keep Phase 0 (NORTH_ALL in split_4phase) active: E2J0 is RED with 's' on link 5
-            conn.trafficlight.setProgram("J0", "split_4phase")
+            # Phase 0 in both split_4phase (NORTH_ALL) and symmetric_4phase (NS_STRAIGHT) gives E2J0_0 RTOR 's' (link 5)
+            conn.trafficlight.setProgram("J0", program_id)
             conn.trafficlight.setPhase("J0", 0)
             clear_entered_j02n = False
             blocked_waiting_at_35 = False
@@ -241,14 +276,15 @@ def test_rtor_proceeds_when_clear_and_yields_when_blocked():
                         and conn.vehicle.getSpeed("rtor_blocked") < 0.2
                     )
 
-            assert clear_entered_j02n, "Right-turning vehicle failed to proceed on red ('s') when clear"
-            assert blocked_waiting_at_35, "Right-turning vehicle failed to yield behind stopped vehicle on red"
+            assert clear_entered_j02n, f"[{signal_mode}] Right-turning vehicle failed to proceed on red ('s') when clear"
+            assert blocked_waiting_at_35, f"[{signal_mode}] Right-turning vehicle failed to yield behind stopped vehicle on red"
         finally:
             conn.close()
 
 
-def test_phase1_300s_smoke_and_multi_scenario():
-    """Verify 300s simulation on 5x3 network with 0 collisions/teleports and 40D obs."""
+@pytest.mark.parametrize("signal_mode", ["split", "symmetric"])
+def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
+    """Verify 300s simulation on 5x3 network with 0 collisions/teleports and 40D obs for both signal modes."""
     env = SumoIntersectionEnv(
         net_file="net/intersection.net.xml",
         route_file="scenarios/scenario_normal.rou.xml",
@@ -260,7 +296,7 @@ def test_phase1_300s_smoke_and_multi_scenario():
         min_green_time=15,
         lateral_resolution=0.8,
         seed=42,
-        signal_mode="split",
+        signal_mode=signal_mode,
     )
     try:
         assert env.action_space.n == 4

@@ -345,3 +345,43 @@ class TestMultiSeedAndStatsConsistency:
             assert (df_raw[col] >= 0.0).all()
 
 
+class TestFixedTime5x3BenchmarkOutputs:
+    def test_run_benchmark_matrix_raises_runtime_error_before_40d_migration(self):
+        """Verify run_benchmark_matrix() fails fast with RuntimeError when called without 40D migration."""
+        from experiments.run_benchmark import run_benchmark_matrix
+
+        with pytest.raises(RuntimeError, match="obs_dim=40"):
+            run_benchmark_matrix()
+
+    def test_fixed_time_5x3_benchmark_files_integrity(self):
+        """Verify results/fixed_time_5x3_{raw.csv,summary.csv,summary.md} structure and invariants."""
+        raw_path = os.path.join(PROJECT_ROOT, "results", "fixed_time_5x3_raw.csv")
+        summary_csv_path = os.path.join(PROJECT_ROOT, "results", "fixed_time_5x3_summary.csv")
+        summary_md_path = os.path.join(PROJECT_ROOT, "results", "fixed_time_5x3_summary.md")
+
+        assert os.path.exists(raw_path), "Missing results/fixed_time_5x3_raw.csv"
+        assert os.path.exists(summary_csv_path), "Missing results/fixed_time_5x3_summary.csv"
+        assert os.path.exists(summary_md_path), "Missing results/fixed_time_5x3_summary.md"
+
+        df_raw = pd.read_csv(raw_path)
+        assert len(df_raw) == 20, f"Expected 20 rows, got {len(df_raw)}"
+        assert not df_raw.isna().any().any(), "Found NaN values in fixed_time_5x3_raw.csv"
+        assert (df_raw["collisions"] == 0).all(), "Found non-zero collisions in fixed_time_5x3_raw.csv"
+        assert (df_raw["teleports"] == 0).all(), "Found non-zero teleports in fixed_time_5x3_raw.csv"
+
+        df_summary = pd.read_csv(summary_csv_path)
+        assert len(df_summary) == 4, f"Expected 4 summary rows, got {len(df_summary)}"
+
+        with open(summary_md_path, "r", encoding="utf-8") as f:
+            md_text = f.read()
+        for col_header in (
+            "System Wait (s)",
+            "Pending End",
+            "Wait N (s)",
+            "Wait S (s)",
+            "Wait E (s)",
+            "Wait W (s)",
+        ):
+            assert col_header in md_text, f"Missing '{col_header}' in fixed_time_5x3_summary.md"
+
+

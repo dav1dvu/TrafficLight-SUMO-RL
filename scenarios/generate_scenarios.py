@@ -26,18 +26,22 @@ SCENARIO_SEED_OFFSETS: dict[str, int] = {
     "dynamic_wave": 3,
 }
 
+# Standard scenarios (normal, peak, and dynamic_wave base/off-peak/peak segments)
+# use a 60% N-S / 40% E-W axis split matching the 5x3 arterial-vs-collector geometry.
+# Intentionally, `asym` (and dynamic_wave segment 3) keeps 55% N-S / 45% E-W as a
+# heavier-cross-street control scenario to stress-test E-W left-turn pressure.
 SCENARIO_RATES: dict[str, dict[str, float]] = {
-    "normal": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},
-    "peak": {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0},
-    "asym": {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0},
-    "dynamic_wave": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},
+    "normal": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},       # 8,000 veh/h (60/40)
+    "peak": {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0},         # 14,800 veh/h (60/40)
+    "asym": {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0},         # 12,000 veh/h (55/45 control)
+    "dynamic_wave": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0}, # base 8,000 veh/h (60/40)
 }
 
 DYNAMIC_WAVE_SEGMENTS: list[tuple[float, float, dict[str, float]]] = [
-    (0.0, 900.0, {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0}),
-    (900.0, 1800.0, {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0}),
-    (1800.0, 2700.0, {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0}),
-    (2700.0, 3600.0, {"N": 1920.0, "S": 1920.0, "E": 1280.0, "W": 1280.0}),
+    (0.0, 900.0, {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0}),     # 8,000 veh/h (60/40)
+    (900.0, 1800.0, {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0}),  # 14,800 veh/h (60/40)
+    (1800.0, 2700.0, {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0}), # 12,000 veh/h (55/45 control)
+    (2700.0, 3600.0, {"N": 1920.0, "S": 1920.0, "E": 1280.0, "W": 1280.0}), # 6,400 veh/h (60/40)
 ]
 
 

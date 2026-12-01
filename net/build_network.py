@@ -102,7 +102,7 @@ def generate_tllogic() -> str:
         <!-- Action 0: NORTH_ALL Yellow (3s) -->
         <phase duration="3"  state="yyyyysrrsrrrrsrr"/>
         <!-- Action 1: WEST_ALL Green (G at 13..15, s at 0,5,8) -->
-        <phase duration="20" state="srrrrsrrsrrrrGGG"/>
+        <phase duration="35" state="srrrrsrrsrrrrGGG"/>
         <!-- Action 1: WEST_ALL Yellow (3s) -->
         <phase duration="3"  state="srrrrsrrsrrrryyy"/>
         <!-- Action 2: SOUTH_ALL Green (G at 8..12, s at 0,5,13) -->
@@ -110,25 +110,25 @@ def generate_tllogic() -> str:
         <!-- Action 2: SOUTH_ALL Yellow (3s) -->
         <phase duration="3"  state="srrrrsrryyyyysrr"/>
         <!-- Action 3: EAST_ALL Green (G at 5..7, s at 0,8,13) -->
-        <phase duration="20" state="srrrrGGGsrrrrsrr"/>
+        <phase duration="35" state="srrrrGGGsrrrrsrr"/>
         <!-- Action 3: EAST_ALL Yellow (3s) -->
         <phase duration="3"  state="srrrryyysrrrrsrr"/>
     </tlLogic>
     <tlLogic id="J0" type="static" programID="symmetric_4phase" offset="0">
         <!-- Action 0: NS_STRAIGHT Green (G at 0..3,8..11, s at 5,13) -->
-        <phase duration="38" state="GGGGrsrrGGGGrsrr"/>
+        <phase duration="30" state="GGGGrsrrGGGGrsrr"/>
         <!-- Action 0: NS_STRAIGHT Yellow (3s) -->
         <phase duration="3"  state="yyyyrsrryyyyrsrr"/>
         <!-- Action 1: NS_LEFT Green (G at 4,12, s at 0,5,8,13) -->
-        <phase duration="15" state="srrrGsrrsrrrGsrr"/>
+        <phase duration="20" state="srrrGsrrsrrrGsrr"/>
         <!-- Action 1: NS_LEFT Yellow (3s) -->
         <phase duration="3"  state="srrrysrrsrrrysrr"/>
         <!-- Action 2: EW_STRAIGHT Green (G at 5,6,13,14, s at 0,8) -->
-        <phase duration="20" state="srrrrGGrsrrrrGGr"/>
+        <phase duration="15" state="srrrrGGrsrrrrGGr"/>
         <!-- Action 2: EW_STRAIGHT Yellow (3s) -->
         <phase duration="3"  state="srrrryyrsrrrryyr"/>
         <!-- Action 3: EW_LEFT Green (G at 7,15, s at 0,5,8,13) -->
-        <phase duration="15" state="srrrrsrGsrrrrsrG"/>
+        <phase duration="50" state="srrrrsrGsrrrrsrG"/>
         <!-- Action 3: EW_LEFT Yellow (3s) -->
         <phase duration="3"  state="srrrrsrysrrrrsry"/>
     </tlLogic>
