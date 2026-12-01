@@ -1,9 +1,7 @@
 """Traffic Flow Scenario Generator for 4-Way Mixed Traffic Intersection in SUMO.
-Asymmetric geometry: Major Arterial (North-South, 5x5) and Minor Collector (East-West, 3x3).
-Simulates 3,600s with 3-class mixed fleet (70% motorcycle, 25% car, 5% bus) and
-approach-specific turns:
-  - N/S: 70% straight, 15% right, 15% left
-  - E/W: 15% straight, 20% right, 65% left
+5x3 dedicated-lane geometry: Major Arterial (North-South, 5x5) and Minor Collector (East-West, 3x3).
+Simulates 3,600s with 3-class mixed fleet (70% motorcycle, 25% car, 5% bus).
+Turn proportions: N/S = 70% straight / 15% right / 15% left; E/W = 15% straight / 20% right / 65% left.
 
 Generates 4 realistic traffic scenarios:
   1. scenario_normal.rou.xml       (8,000 veh/h, 60% NS / 40% EW)
@@ -97,7 +95,10 @@ ROUTE_DEFINITIONS = """    <!-- Routes for North approach -->
 
 
 def sample_turn_route(origin: str, rng: random.Random) -> str:
-    """Sample a turn route: N/S 70% straight / 15% right / 15% left; E/W 15% straight / 20% right / 65% left."""
+    """Sample a turn route by approach axis:
+    N/S: 70% straight, 15% right, 15% left.
+    E/W: 15% straight, 20% right, 65% left.
+    """
     r = rng.random()
     if origin in ("N", "S"):
         if r < 0.70:
@@ -105,7 +106,6 @@ def sample_turn_route(origin: str, rng: random.Random) -> str:
         if r < 0.85:
             return ROUTES[origin]["right"]
         return ROUTES[origin]["left"]
-
     if r < 0.15:
         return ROUTES[origin]["straight"]
     if r < 0.35:

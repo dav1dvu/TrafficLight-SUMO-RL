@@ -1,5 +1,5 @@
 """Gymnasium Environment Wrapper for 4-Way Mixed Traffic SUMO Intersection.
-Asymmetric 5x3 dedicated-lane geometry with Right Turn On Red (RTOR) and 3-class mixed fleet
+5x3 dedicated-lane geometry with Right Turn On Red (RTOR) and 3-class mixed fleet
 (70% motorcycle, 25% car, 5% bus).
 Inherits design principles from LucasAlegre/sumo-rl and AndreaVidali/Deep-QLearning-Agent-for-Traffic-Signal-Control.
 """
@@ -81,9 +81,7 @@ class SumoIntersectionEnv(gym.Env):
     Features:
       - 4-approach 90-degree intersection (N/S 5 lanes, E/W 3 lanes, 400m branches).
       - Mixed traffic fleet (70% motorcycle, 25% car, 5% bus) with SL2015 sublane model.
-      - Two 4-action signal modes:
-        * split     (programID="split_4phase"):     0: NORTH_ALL, 1: WEST_ALL, 2: SOUTH_ALL, 3: EAST_ALL
-        * symmetric (programID="symmetric_4phase"): 0: NS_STRAIGHT, 1: NS_LEFT, 2: EW_STRAIGHT, 3: EW_LEFT
+      - Two 4-action signal modes: 'split' (split_4phase) and 'symmetric' (symmetric_4phase).
       - RTOR ('s' state) on right-turn links [0, 5, 8, 13] during red phases.
       - Standard 3-second yellow transition and 15-second minimum green time.
       - 40-dimensional continuous observation vector (16 queues, 16 occupancies, 4 phase, 3 fleet ratios, 1 phase time).
@@ -95,12 +93,34 @@ class SumoIntersectionEnv(gym.Env):
         "render_fps": 10,
     }
 
+    SIGNAL_MODE_ALIASES: ClassVar[dict[str, str]] = {
+        "split": "split",
+        "split_4phase": "split",
+        "symmetric": "symmetric",
+        "symmetric_4phase": "symmetric",
+    }
+
     SIGNAL_MODE_PROGRAMS: ClassVar[dict[str, str]] = {
         "split": "split_4phase",
         "symmetric": "symmetric_4phase",
     }
 
-    # Signal mapping in intersection.tll.xml (8 phases total per programID)
+    SIGNAL_MODE_PHASE_NAMES: ClassVar[dict[str, dict[int, str]]] = {
+        "split": {
+            0: "NORTH_ALL",
+            1: "WEST_ALL",
+            2: "SOUTH_ALL",
+            3: "EAST_ALL",
+        },
+        "symmetric": {
+            0: "NS_STRAIGHT",
+            1: "NS_LEFT",
+            2: "EW_STRAIGHT",
+            3: "EW_LEFT",
+        },
+    }
+
+    # Signal mapping in intersection.tll.xml (8 phases total per program)
     ACTION_TO_GREEN_PHASE: ClassVar[dict[int, int]] = {
         0: 0,
         1: 2,
@@ -123,20 +143,7 @@ class SumoIntersectionEnv(gym.Env):
         v: k for k, v in ACTION_TO_YELLOW_PHASE.items()
     }
 
-    PHASE_NAMES_BY_MODE: ClassVar[dict[str, dict[int, str]]] = {
-        "split": {
-            0: "NORTH_ALL",
-            1: "WEST_ALL",
-            2: "SOUTH_ALL",
-            3: "EAST_ALL",
-        },
-        "symmetric": {
-            0: "NS_STRAIGHT",
-            1: "NS_LEFT",
-            2: "EW_STRAIGHT",
-            3: "EW_LEFT",
-        },
-    }
+    PHASE_NAMES: ClassVar[dict[int, str]] = SIGNAL_MODE_PHASE_NAMES["split"]
 
     PHASE_NAMES: ClassVar[dict[int, str]] = PHASE_NAMES_BY_MODE["split"]
 
@@ -187,6 +194,15 @@ class SumoIntersectionEnv(gym.Env):
         self.program_id = self.SIGNAL_MODE_PROGRAMS[signal_mode]
         self.PHASE_NAMES = dict(self.PHASE_NAMES_BY_MODE[signal_mode])
 
+        mode_key = signal_mode.strip().lower()
+        if mode_key not in self.SIGNAL_MODE_ALIASES:
+            raise ValueError(
+                f"Invalid signal_mode '{signal_mode}'. Expected one of {list(self.SIGNAL_MODE_ALIASES)}"
+            )
+        self.signal_mode: str = self.SIGNAL_MODE_ALIASES[mode_key]
+        self.program_id: str = self.SIGNAL_MODE_PROGRAMS[self.signal_mode]
+        self.phase_names: dict[int, str] = self.SIGNAL_MODE_PHASE_NAMES[self.signal_mode]
+
         self.project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.net_file = os.path.normpath(os.path.join(self.project_dir, net_file))
         self.route_file = os.path.normpath(os.path.join(self.project_dir, route_file))
@@ -218,7 +234,7 @@ class SumoIntersectionEnv(gym.Env):
                     stacklevel=2,
                 )
 
-        # 4 Discrete Actions: 0: NS_STRAIGHT, 1: NS_LEFT, 2: EAST_ALL, 3: WEST_ALL
+        # 4 Discrete Actions (mode-dependent: split_4phase or symmetric_4phase)
         self.action_space = spaces.Discrete(4)
 
         # Observation Space (Box of shape 40, bounded in [0, 1]):
@@ -805,11 +821,11 @@ class SumoIntersectionEnv(gym.Env):
             queues.append(halting / 60.0)
             densities.append(occ / 100.0)
 
-        # 28..31: One-hot vector of current active green action (size 4)
+        # 32..35: One-hot vector of current active green action (size 4)
         one_hot_phase = [0.0] * 4
         one_hot_phase[self.current_action] = 1.0
 
-        # 32..34: Fleet ratios [moto_ratio, car_ratio, bus_ratio]
+        # 36..38: Fleet ratios [moto_ratio, car_ratio, bus_ratio]
         moto_count = 0
         car_count = 0
         bus_count = 0
@@ -848,7 +864,7 @@ class SumoIntersectionEnv(gym.Env):
         else:
             moto_ratio, car_ratio, bus_ratio = 0.70, 0.25, 0.05
 
-        # 35: Normalized time in current green phase (capped at 60s)
+        # 39: Normalized time in current green phase (capped at 60s)
         phase_time_norm = min(float(self.current_phase_time) / 60.0, 1.0)
 
         features = (
@@ -1061,7 +1077,7 @@ class SumoIntersectionEnv(gym.Env):
             "step_discounted_reward": round(step_discounted_reward, 6),
             "current_action": self.current_action,
             "sumo_phase": sumo_phase,
-            "current_phase_name": self.PHASE_NAMES[self.current_action],
+            "current_phase_name": self.phase_names[self.current_action],
             "signal_mode": self.signal_mode,
             "program_id": self.program_id,
             "phase_switch_count": self.phase_switch_count,

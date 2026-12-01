@@ -1,13 +1,9 @@
 """Script to build SUMO network and traffic light programs for 4-way mixed traffic intersection.
-
-Asymmetric geometry: Major Arterial (North-South, 5x5) and Minor Collector (East-West, 3x3).
-Dedicated lanes on all approaches (16 incoming, 16 outgoing, 16 signal links 0..15):
-  - N/S (N2J0, S2J0, J02N, J02S): 5 lanes (_0 right, _1.._3 straight, _4 left)
-  - E/W (E2J0, W2J0, J02E, J02W): 3 lanes (_0 right, _1 straight, _2 left)
+5x3 dedicated-lane geometry:
+  - North-South (N2J0, S2J0, J02N, J02S): 5 lanes (0: R, 1..3: S, 4: L)
+  - East-West   (E2J0, W2J0, J02E, J02W): 3 lanes (0: R, 1: S, 2: L)
 Supports Right Turn On Red (RTOR) via SUMO 's' signal state on right-turn links [0, 5, 8, 13]
-and two tlLogic programIDs:
-  - split_4phase:     0 NORTH_ALL, 1 WEST_ALL, 2 SOUTH_ALL, 3 EAST_ALL
-  - symmetric_4phase: 0 NS_STRAIGHT, 1 NS_LEFT, 2 EW_STRAIGHT, 3 EW_LEFT
+and defines two 4-action signal programs: `split_4phase` and `symmetric_4phase`.
 """
 
 from __future__ import annotations
@@ -53,9 +49,9 @@ def generate_edges() -> str:
 
 
 def generate_connections() -> str:
-    """Generate dedicated-lane connections for 5x3 intersection.
+    """Generate connections for 5x3 dedicated-lane intersection (16 links, 0..15 clockwise N -> E -> S -> W).
 
-    Total 16 connections (linkIndex 0..15 clockwise N -> E -> S -> W):
+    Link ordering:
       North (N2J0, 5 lanes): 0:R (lane 0->J02W_0), 1..3:S (lanes 1..3->J02S_1..3), 4:L (lane 4->J02E_2)
       East  (E2J0, 3 lanes): 5:R (lane 0->J02N_0), 6:S (lane 1->J02W_1), 7:L (lane 2->J02S_4)
       South (S2J0, 5 lanes): 8:R (lane 0->J02E_0), 9..11:S (lanes 1..3->J02N_1..3), 12:L (lane 4->J02W_2)
@@ -90,50 +86,50 @@ def generate_connections() -> str:
 
 
 def generate_tllogic() -> str:
-    """Generate split_4phase and symmetric_4phase tlLogic programs with RTOR 's' on [0, 5, 8, 13].
+    """Generate both 8-phase traffic light programs (split_4phase and symmetric_4phase) with RTOR 's'.
 
     Link indices (16 links total):
       Links 0..4   (5 links): North (N2J0) -> [0: R, 1: S, 2: S, 3: S, 4: L]
       Links 5..7   (3 links): East  (E2J0) -> [5: R, 6: S, 7: L]
       Links 8..12  (5 links): South (S2J0) -> [8: R, 9: S, 10: S, 11: S, 12: L]
       Links 13..15 (3 links): West  (W2J0) -> [13: R, 14: S, 15: L]
+    Right-turn RTOR links: [0, 5, 8, 13].
     """
     return """<tlLogics xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/tllogic_file.xsd">
     <tlLogic id="J0" type="static" programID="split_4phase" offset="0">
-        <!-- Action 0: NORTH_ALL Green (G 0..4, RTOR s 5,8,13) -->
+        <!-- Action 0: NORTH_ALL Green (G at 0..4, s at 5,8,13) -->
         <phase duration="25" state="GGGGGsrrsrrrrsrr"/>
-        <!-- Action 0 Yellow (3s) -->
+        <!-- Action 0: NORTH_ALL Yellow (3s) -->
         <phase duration="3"  state="yyyyysrrsrrrrsrr"/>
-        <!-- Action 1: WEST_ALL Green (G 13..15, RTOR s 0,5,8) -->
+        <!-- Action 1: WEST_ALL Green (G at 13..15, s at 0,5,8) -->
         <phase duration="20" state="srrrrsrrsrrrrGGG"/>
-        <!-- Action 1 Yellow (3s) -->
+        <!-- Action 1: WEST_ALL Yellow (3s) -->
         <phase duration="3"  state="srrrrsrrsrrrryyy"/>
-        <!-- Action 2: SOUTH_ALL Green (G 8..12, RTOR s 0,5,13) -->
+        <!-- Action 2: SOUTH_ALL Green (G at 8..12, s at 0,5,13) -->
         <phase duration="25" state="srrrrsrrGGGGGsrr"/>
-        <!-- Action 2 Yellow (3s) -->
+        <!-- Action 2: SOUTH_ALL Yellow (3s) -->
         <phase duration="3"  state="srrrrsrryyyyysrr"/>
-        <!-- Action 3: EAST_ALL Green (G 5..7, RTOR s 0,8,13) -->
+        <!-- Action 3: EAST_ALL Green (G at 5..7, s at 0,8,13) -->
         <phase duration="20" state="srrrrGGGsrrrrsrr"/>
-        <!-- Action 3 Yellow (3s) -->
+        <!-- Action 3: EAST_ALL Yellow (3s) -->
         <phase duration="3"  state="srrrryyysrrrrsrr"/>
     </tlLogic>
-
     <tlLogic id="J0" type="static" programID="symmetric_4phase" offset="0">
-        <!-- Action 0: NS_STRAIGHT Green (G 0..3,8..11, RTOR s 5,13) -->
-        <phase duration="30" state="GGGGrsrrGGGGrsrr"/>
-        <!-- Action 0 Yellow (3s) -->
+        <!-- Action 0: NS_STRAIGHT Green (G at 0..3,8..11, s at 5,13) -->
+        <phase duration="38" state="GGGGrsrrGGGGrsrr"/>
+        <!-- Action 0: NS_STRAIGHT Yellow (3s) -->
         <phase duration="3"  state="yyyyrsrryyyyrsrr"/>
-        <!-- Action 1: NS_LEFT Green (G 4,12, RTOR s 0,5,8,13) -->
+        <!-- Action 1: NS_LEFT Green (G at 4,12, s at 0,5,8,13) -->
         <phase duration="15" state="srrrGsrrsrrrGsrr"/>
-        <!-- Action 1 Yellow (3s) -->
+        <!-- Action 1: NS_LEFT Yellow (3s) -->
         <phase duration="3"  state="srrrysrrsrrrysrr"/>
-        <!-- Action 2: EW_STRAIGHT Green (G 5,6,13,14, RTOR s 0,8) -->
+        <!-- Action 2: EW_STRAIGHT Green (G at 5,6,13,14, s at 0,8) -->
         <phase duration="20" state="srrrrGGrsrrrrGGr"/>
-        <!-- Action 2 Yellow (3s) -->
+        <!-- Action 2: EW_STRAIGHT Yellow (3s) -->
         <phase duration="3"  state="srrrryyrsrrrryyr"/>
-        <!-- Action 3: EW_LEFT Green (G 7,15, RTOR s 0,5,8,13) -->
-        <phase duration="20" state="srrrrsrGsrrrrsrG"/>
-        <!-- Action 3 Yellow (3s) -->
+        <!-- Action 3: EW_LEFT Green (G at 7,15, s at 0,5,8,13) -->
+        <phase duration="15" state="srrrrsrGsrrrrsrG"/>
+        <!-- Action 3: EW_LEFT Yellow (3s) -->
         <phase duration="3"  state="srrrrsrysrrrrsry"/>
     </tlLogic>
 </tlLogics>
@@ -141,7 +137,7 @@ def generate_tllogic() -> str:
 
 
 def inspect_net_connections(net_file: str) -> None:
-    """Parse generated .net.xml and verify all 16 traffic light connections, RTOR indices, and tlLogics."""
+    """Parse generated .net.xml and verify all 16 traffic light connections, RTOR indices, and both programs."""
     tree = ET.parse(net_file)
     root = tree.getroot()
 
@@ -177,24 +173,24 @@ def inspect_net_connections(net_file: str) -> None:
         f"Expected right-turn links at [0, 5, 8, 13], got {right_turn_indices}!"
     )
 
-    programs_found: list[str] = []
+    programs_found: set[str] = set()
     for tl in root.findall("tlLogic"):
         if tl.get("id") == "J0":
             prog_id = tl.get("programID", "")
-            programs_found.append(prog_id)
-            print(f"  Program '{prog_id}':")
+            programs_found.add(prog_id)
             phases = tl.findall("phase")
-            assert len(phases) == 8, f"Program '{prog_id}' has {len(phases)} phases, expected 8!"
+            print(f"  Program '{prog_id}' ({len(phases)} phases):")
+            assert len(phases) == 8, f"Expected 8 phases for '{prog_id}', got {len(phases)}!"
             for i, p in enumerate(phases):
                 state = p.get("state", "")
                 dur = p.get("duration", "")
                 print(f"    Phase {i} (duration {dur:>2}s): state = '{state}' (len={len(state)})")
-                assert len(state) == 16, (
-                    f"Program '{prog_id}' Phase {i} state '{state}' length is {len(state)}, expected 16!"
-                )
+                assert len(state) == 16, f"Phase {i} state '{state}' length is {len(state)}, expected 16!"
 
-    assert "split_4phase" in programs_found, f"Missing split_4phase in {programs_found}"
-    assert "symmetric_4phase" in programs_found, f"Missing symmetric_4phase in {programs_found}"
+    expected_programs = {"split_4phase", "symmetric_4phase"}
+    assert expected_programs.issubset(programs_found), (
+        f"Missing expected programs {expected_programs}; found {programs_found}"
+    )
     print("=" * 80 + "\n")
 
 
