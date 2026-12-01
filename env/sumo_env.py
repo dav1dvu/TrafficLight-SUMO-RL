@@ -145,8 +145,6 @@ class SumoIntersectionEnv(gym.Env):
 
     PHASE_NAMES: ClassVar[dict[int, str]] = SIGNAL_MODE_PHASE_NAMES["split"]
 
-    PHASE_NAMES: ClassVar[dict[int, str]] = PHASE_NAMES_BY_MODE["split"]
-
     INCOMING_LANES: ClassVar[list[str]] = [
         "N2J0_0", "N2J0_1", "N2J0_2", "N2J0_3", "N2J0_4",
         "S2J0_0", "S2J0_1", "S2J0_2", "S2J0_3", "S2J0_4",
@@ -185,14 +183,6 @@ class SumoIntersectionEnv(gym.Env):
         super().__init__()
         if not 0.0 < semi_mdp_gamma <= 1.0:
             raise ValueError(f"semi_mdp_gamma must be in (0, 1], got {semi_mdp_gamma}")
-        if signal_mode not in self.SIGNAL_MODE_PROGRAMS:
-            raise ValueError(
-                f"signal_mode must be one of {list(self.SIGNAL_MODE_PROGRAMS)}, got {signal_mode!r}"
-            )
-
-        self.signal_mode = signal_mode
-        self.program_id = self.SIGNAL_MODE_PROGRAMS[signal_mode]
-        self.PHASE_NAMES = dict(self.PHASE_NAMES_BY_MODE[signal_mode])
 
         mode_key = signal_mode.strip().lower()
         if mode_key not in self.SIGNAL_MODE_ALIASES:

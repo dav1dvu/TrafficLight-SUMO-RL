@@ -65,14 +65,6 @@ def parse_arguments() -> argparse.Namespace:
         help="Thuat toan dieu khien: fixed_time, max_pressure, q_learning, dqn",
     )
     parser.add_argument(
-        "-m",
-        "--signal-mode",
-        type=str,
-        default="split",
-        choices=["split", "symmetric"],
-        help="Che do dieu khien den tin hieu: split (split_4phase) hoac symmetric (symmetric_4phase)",
-    )
-    parser.add_argument(
         "-s",
         "--scenario",
         type=str,
@@ -136,7 +128,7 @@ def load_controller(algo_key: str, seed: int, signal_mode: str):
         )
     if algo_key == "q_learning":
         weights_path = os.path.join(models_dir, "q_learning_trained.npz")
-        ctrl = QLearningController(obs_dim=40, training=False, seed=seed)
+        ctrl = QLearningController(training=False, seed=seed)
         if os.path.isfile(weights_path):
             ctrl.load(weights_path)
             ctrl.training = False

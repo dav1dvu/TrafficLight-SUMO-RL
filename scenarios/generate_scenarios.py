@@ -238,7 +238,6 @@ def ensure_scenario_route_file(
     seed: int = 42,
     base_dir: Optional[str] = None,
     duration: float = 3600.0,
-    overwrite: bool = False,
 ) -> str:
     """Return canonical route file for seed=42 or deterministic seed variant for seed!=42."""
     if scenario not in SCENARIO_RATES:
@@ -250,7 +249,7 @@ def ensure_scenario_route_file(
 
     if int(seed) == 42:
         canonical = os.path.join(scenarios_dir, f"scenario_{scenario}.rou.xml")
-        if not overwrite and os.path.exists(canonical):
+        if os.path.exists(canonical):
             return canonical
         vehicles = generate_scenario_vehicles(
             SCENARIO_RATES[scenario],
@@ -263,7 +262,7 @@ def ensure_scenario_route_file(
 
     variant_dir = os.path.join(scenarios_dir, "seed_variants")
     variant_path = os.path.join(variant_dir, f"scenario_{scenario}_seed{int(seed)}.rou.xml")
-    if not overwrite and os.path.exists(variant_path):
+    if os.path.exists(variant_path):
         return variant_path
 
     vehicles = generate_scenario_vehicles(
@@ -286,12 +285,8 @@ def count_scenario_demand(route_file: str, sim_max_time: float = 3600.0) -> Tupl
     return veh_count, demand_vph
 
 
-def generate_all_scenarios(
-    base_dir: Optional[str] = None,
-    seed: int = 42,
-    variant_seeds: Tuple[int, ...] = (101, 202, 303, 404),
-) -> None:
-    """Generate all 4 canonical seed=42 scenarios and seed variants for 3,600s benchmarking."""
+def generate_all_scenarios(base_dir: Optional[str] = None, seed: int = 42) -> None:
+    """Generate all 4 canonical seed=42 scenarios for 3,600s benchmarking."""
     out_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
 
     specs = [
@@ -312,15 +307,6 @@ def generate_all_scenarios(
         filepath = os.path.join(out_dir, f"scenario_{name}.rou.xml")
         write_rou_file(filepath, vehicles)
         summarize_vehicles(label, vehicles)
-
-        for vseed in variant_seeds:
-            ensure_scenario_route_file(
-                name,
-                seed=vseed,
-                base_dir=out_dir,
-                duration=3600.0,
-                overwrite=True,
-            )
 
 
 if __name__ == "__main__":
