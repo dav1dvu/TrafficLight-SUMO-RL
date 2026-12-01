@@ -44,8 +44,11 @@ SCENARIO_SHORT = {
 }
 
 METRICS_TO_TEST = [
+    "system_avg_wait_s",
     "avg_waiting_time_s",
     "in_network_avg_wait_s",
+    "pending_vehicles_end",
+    "mean_depart_delay_s",
     "avg_delay_s",
     "mean_queue_veh",
     "mean_queue_m",
@@ -86,10 +89,11 @@ def _paired_ttest_pair(
     mean_a = float(np.mean(vals_a))
     mean_b = float(np.mean(vals_b))
 
+    delta_pct = ((mean_a - mean_b) / max(abs(mean_b), 1e-6)) * 100.0
     if higher_is_better:
-        pct_change = ((mean_a - mean_b) / max(abs(mean_b), 1e-6)) * 100.0
+        pct_change = delta_pct
     else:
-        pct_change = ((mean_b - mean_a) / max(abs(mean_b), 1e-6)) * 100.0
+        pct_change = -delta_pct
 
     diff_std = float(np.std(diff_vals, ddof=1)) if len(diff_vals) > 1 else 0.0
     if diff_std < 1e-9:
@@ -99,6 +103,7 @@ def _paired_ttest_pair(
             "p_value_scientific": "N/A (const)",
             "cohens_d": None,
             "improvement_pct": round(float(pct_change), 2),
+            "delta_pct": round(float(delta_pct), 2),
             "significant_005": False,
             "significant_001": False,
             "is_deterministic": True,
@@ -112,6 +117,7 @@ def _paired_ttest_pair(
         "p_value_scientific": f"{p_val:.4e}",
         "cohens_d": round(float(d), 3),
         "improvement_pct": round(float(pct_change), 2),
+        "delta_pct": round(float(delta_pct), 2),
         "significant_005": bool(p_val < 0.05),
         "significant_001": bool(p_val < 0.001),
         "is_deterministic": False,
@@ -179,8 +185,13 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
                     higher_is_better=(m in HIGHER_IS_BETTER),
                 )
 
-    # 3. Paired Student t-test: DQN vs Q-Learning (inference_time_mean_ms & avg_waiting_time_s)
-    rl_compare_metrics = ["inference_time_mean_ms", "avg_waiting_time_s"]
+    # 3. Paired Student t-test: DQN vs Q-Learning (latency & waiting time metrics)
+    rl_compare_metrics = [
+        "inference_time_mean_ms",
+        "system_avg_wait_s",
+        "in_network_avg_wait_s",
+        "avg_waiting_time_s",
+    ]
     for sc in SCENARIOS:
         sc_df = raw_df[raw_df["scenario"] == sc]
         ql_data = sc_df[sc_df["algorithm"] == "Q-Learning"].sort_values("seed")
@@ -229,8 +240,11 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
 def _summarize_anova_footnotes(test_results: dict[str, Any]) -> dict[str, Any]:
     """Compute exact dynamic ANOVA summary counts and non-<0.001 exceptions."""
     metric_short = {
+        "system_avg_wait_s": "Sys Wait",
         "avg_waiting_time_s": "Wait Time",
         "in_network_avg_wait_s": "In-Net Wait",
+        "pending_vehicles_end": "Pending End",
+        "mean_depart_delay_s": "Depart Delay",
         "avg_delay_s": "Delay",
         "mean_queue_veh": "Mean Q (veh)",
         "mean_queue_m": "Mean Q (m)",
@@ -315,8 +329,8 @@ def generate_markdown_summary_table(
         f"> - **ANOVA tong hop**: Tren toan bo {anova_meta['stochastic_total']} phep kiem dinh ANOVA bien ngau nhien{det_clause}, **{anova_meta['sig_001']}/{anova_meta['stochastic_total']}** dat $p < 0.001$ va **{anova_meta['sig_005']}/{anova_meta['stochastic_total']}** dat $p < 0.05${exc_text}.",
         f"> - **Ty le hoan thanh chuyen (3,600s)**: Dat **{comp_range_txt}** so voi tong nhu cau sinh cua tung seed.",
         "",
-        "| Kich Ban | Thuat Toan | Wait Time (s) | P95 Wait (s) | Max Wait (s) | Delay (s) | Mean Q (veh) | Mean Q (m) | Throughput (veh/h) | CO2 (kg) | CO2 (mg/veh) | Inf Time (ms) | Fairness (s) | Eff Green |",
-        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Kich Ban | Thuat Toan | Sys Wait (s) | In-Net Wait (s) | Wait Time (s) | Pending End | Depart Delay (s) | P95 Wait (s) | Max Wait (s) | Delay (s) | Mean Q (veh) | Mean Q (m) | Throughput (veh/h) | CO2 (kg) | CO2 (mg/veh) | Inf Time (ms) | Fairness (s) | Eff Green |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
     for sc_key, sc_display in SCENARIO_DISPLAY.items():
@@ -324,7 +338,11 @@ def generate_markdown_summary_table(
         if sub.empty:
             continue
 
+        best_sys_wait = sub["system_avg_wait_s_mean"].min()
+        best_in_net = sub["in_network_avg_wait_s_mean"].min()
         best_wait = sub["avg_waiting_time_s_mean"].min()
+        best_pending = sub["pending_vehicles_end_mean"].min()
+        best_depart_delay = sub["mean_depart_delay_s_mean"].min()
         best_p95 = sub["p95_waiting_time_s_mean"].min()
         best_max = sub["max_waiting_time_s_mean"].min()
         best_delay = sub["avg_delay_s_mean"].min()
@@ -335,10 +353,20 @@ def generate_markdown_summary_table(
         best_co2_mg = sub["avg_co2_mg_per_veh_mean"].min()
         best_inf = sub["inference_time_mean_ms_mean"].min()
         best_fair = sub["fairness_index_s_mean"].min()
-        best_eg = sub["effective_green_ratio_mean"].max()
+        non_deg = (
+            sub[sub["phase_switch_count_mean"] > 0]
+            if "phase_switch_count_mean" in sub.columns
+            else sub
+        )
+        best_eg = non_deg["effective_green_ratio_mean"].max() if not non_deg.empty else None
 
         for _, row in sub.iterrows():
             algo = row["algorithm"]
+            is_best_eg = (
+                best_eg is not None
+                and float(row.get("phase_switch_count_mean", 1.0)) > 0.0
+                and bool(np.isclose(row["effective_green_ratio_mean"], best_eg))
+            )
 
             def fmt(val_mean: float, val_std: float, is_best: bool, precision: int = 1) -> str:
                 txt = f"{val_mean:.{precision}f} +/- {val_std:.{precision}f}"
@@ -349,7 +377,11 @@ def generate_markdown_summary_table(
                 + " | ".join([
                     sc_display,
                     algo,
+                    fmt(row["system_avg_wait_s_mean"], row["system_avg_wait_s_std"], np.isclose(row["system_avg_wait_s_mean"], best_sys_wait)),
+                    fmt(row["in_network_avg_wait_s_mean"], row["in_network_avg_wait_s_std"], np.isclose(row["in_network_avg_wait_s_mean"], best_in_net)),
                     fmt(row["avg_waiting_time_s_mean"], row["avg_waiting_time_s_std"], np.isclose(row["avg_waiting_time_s_mean"], best_wait)),
+                    fmt(row["pending_vehicles_end_mean"], row["pending_vehicles_end_std"], np.isclose(row["pending_vehicles_end_mean"], best_pending), precision=0),
+                    fmt(row["mean_depart_delay_s_mean"], row["mean_depart_delay_s_std"], np.isclose(row["mean_depart_delay_s_mean"], best_depart_delay)),
                     fmt(row["p95_waiting_time_s_mean"], row["p95_waiting_time_s_std"], np.isclose(row["p95_waiting_time_s_mean"], best_p95)),
                     fmt(row["max_waiting_time_s_mean"], row["max_waiting_time_s_std"], np.isclose(row["max_waiting_time_s_mean"], best_max)),
                     fmt(row["avg_delay_s_mean"], row["avg_delay_s_std"], np.isclose(row["avg_delay_s_mean"], best_delay)),
@@ -360,7 +392,7 @@ def generate_markdown_summary_table(
                     fmt(row["avg_co2_mg_per_veh_mean"], row["avg_co2_mg_per_veh_std"], np.isclose(row["avg_co2_mg_per_veh_mean"], best_co2_mg), precision=0),
                     fmt(row["inference_time_mean_ms_mean"], row["inference_time_mean_ms_std"], np.isclose(row["inference_time_mean_ms_mean"], best_inf), precision=4),
                     fmt(row["fairness_index_s_mean"], row["fairness_index_s_std"], np.isclose(row["fairness_index_s_mean"], best_fair)),
-                    fmt(row["effective_green_ratio_mean"], row["effective_green_ratio_std"], np.isclose(row["effective_green_ratio_mean"], best_eg), precision=3),
+                    fmt(row["effective_green_ratio_mean"], row["effective_green_ratio_std"], is_best_eg, precision=3),
                 ])
                 + " |"
             )
@@ -398,9 +430,9 @@ def generate_latex_table(
         r"\caption{Bang tong hop so sanh hieu nang 4 thuat toan qua 80 luot mo phong SUMO 5x2 RTOR (Trung binh $\pm$ Do lech chuan qua 5 random seeds)}",
         r"\label{tab:benchmark_summary}",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{llccccccccccc}",
+        r"\begin{tabular}{llccccccccccccccc}",
         r"\toprule",
-        r"\textbf{Kich ban}$^{\dagger}$ & \textbf{Thuat toan} & \textbf{Wait (s)} & \textbf{P95 Wait (s)} & \textbf{Max Wait (s)} & \textbf{Delay (s)} & \textbf{Mean Q (veh)} & \textbf{Mean Q (m)} & \textbf{Throughput (veh/h)} & \textbf{CO$_2$ (kg)} & \textbf{CO$_2$ (mg/xe)} & \textbf{Inf (ms)} & \textbf{Eff Green} \\",
+        r"\textbf{Kich ban}$^{\dagger}$ & \textbf{Thuat toan} & \textbf{Sys Wait (s)} & \textbf{In-Net Wait (s)} & \textbf{Wait (s)} & \textbf{Pending} & \textbf{Depart Delay (s)} & \textbf{P95 Wait (s)} & \textbf{Max Wait (s)} & \textbf{Delay (s)} & \textbf{Mean Q (veh)} & \textbf{Mean Q (m)} & \textbf{Throughput (veh/h)} & \textbf{CO$_2$ (kg)} & \textbf{CO$_2$ (mg/xe)} & \textbf{Inf (ms)} & \textbf{Eff Green} \\",
         r"\midrule",
     ]
 
@@ -416,7 +448,11 @@ def generate_latex_table(
         if sub.empty:
             continue
 
+        best_sys_wait = sub["system_avg_wait_s_mean"].min()
+        best_in_net = sub["in_network_avg_wait_s_mean"].min()
         best_wait = sub["avg_waiting_time_s_mean"].min()
+        best_pending = sub["pending_vehicles_end_mean"].min()
+        best_depart_delay = sub["mean_depart_delay_s_mean"].min()
         best_p95 = sub["p95_waiting_time_s_mean"].min()
         best_max = sub["max_waiting_time_s_mean"].min()
         best_delay = sub["avg_delay_s_mean"].min()
@@ -426,13 +462,23 @@ def generate_latex_table(
         best_co2_kg = sub["total_co2_kg_mean"].min()
         best_co2_mg = sub["avg_co2_mg_per_veh_mean"].min()
         best_inf = sub["inference_time_mean_ms_mean"].min()
-        best_eg = sub["effective_green_ratio_mean"].max()
+        non_deg = (
+            sub[sub["phase_switch_count_mean"] > 0]
+            if "phase_switch_count_mean" in sub.columns
+            else sub
+        )
+        best_eg = non_deg["effective_green_ratio_mean"].max() if not non_deg.empty else None
 
         first_in_block = True
         for _, row in sub.iterrows():
             algo = row["algorithm"]
             sc_col = sc_tex[sc] if first_in_block else ""
             first_in_block = False
+            is_best_eg = (
+                best_eg is not None
+                and float(row.get("phase_switch_count_mean", 1.0)) > 0.0
+                and bool(np.isclose(row["effective_green_ratio_mean"], best_eg))
+            )
 
             def fmt_tex(m: float, s: float, is_b: bool, precision: int = 1) -> str:
                 val = f"{m:.{precision}f} $\\pm$ {s:.{precision}f}"
@@ -441,7 +487,11 @@ def generate_latex_table(
             row_cells = [
                 sc_col,
                 algo,
+                fmt_tex(row["system_avg_wait_s_mean"], row["system_avg_wait_s_std"], np.isclose(row["system_avg_wait_s_mean"], best_sys_wait)),
+                fmt_tex(row["in_network_avg_wait_s_mean"], row["in_network_avg_wait_s_std"], np.isclose(row["in_network_avg_wait_s_mean"], best_in_net)),
                 fmt_tex(row["avg_waiting_time_s_mean"], row["avg_waiting_time_s_std"], np.isclose(row["avg_waiting_time_s_mean"], best_wait)),
+                fmt_tex(row["pending_vehicles_end_mean"], row["pending_vehicles_end_std"], np.isclose(row["pending_vehicles_end_mean"], best_pending), precision=0),
+                fmt_tex(row["mean_depart_delay_s_mean"], row["mean_depart_delay_s_std"], np.isclose(row["mean_depart_delay_s_mean"], best_depart_delay)),
                 fmt_tex(row["p95_waiting_time_s_mean"], row["p95_waiting_time_s_std"], np.isclose(row["p95_waiting_time_s_mean"], best_p95)),
                 fmt_tex(row["max_waiting_time_s_mean"], row["max_waiting_time_s_std"], np.isclose(row["max_waiting_time_s_mean"], best_max)),
                 fmt_tex(row["avg_delay_s_mean"], row["avg_delay_s_std"], np.isclose(row["avg_delay_s_mean"], best_delay)),
@@ -451,16 +501,16 @@ def generate_latex_table(
                 fmt_tex(row["total_co2_kg_mean"], row["total_co2_kg_std"], np.isclose(row["total_co2_kg_mean"], best_co2_kg), precision=1),
                 fmt_tex(row["avg_co2_mg_per_veh_mean"], row["avg_co2_mg_per_veh_std"], np.isclose(row["avg_co2_mg_per_veh_mean"], best_co2_mg), precision=0),
                 fmt_tex(row["inference_time_mean_ms_mean"], row["inference_time_mean_ms_std"], np.isclose(row["inference_time_mean_ms_mean"], best_inf), precision=4),
-                fmt_tex(row["effective_green_ratio_mean"], row["effective_green_ratio_std"], np.isclose(row["effective_green_ratio_mean"], best_eg), precision=3),
+                fmt_tex(row["effective_green_ratio_mean"], row["effective_green_ratio_std"], is_best_eg, precision=3),
             ]
             latex.append(" & ".join(row_cells) + r" \\")
 
         if sc_idx < len(SCENARIOS) - 1:
-            latex.append(r"\cmidrule{1-13}")
+            latex.append(r"\cmidrule{1-17}")
 
     latex.extend([
         r"\bottomrule",
-        rf"\multicolumn{{13}}{{l}}{{\footnotesize $^{{\dagger}}$ {footnote_anova}}} \\",
+        rf"\multicolumn{{17}}{{l}}{{\footnotesize $^{{\dagger}}$ {footnote_anova}}} \\",
         r"\end{tabular}%",
         r"}",
         r"\end{table*}",
@@ -489,8 +539,11 @@ def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
     ]
 
     metrics_labels = {
+        "system_avg_wait_s": "System Avg Wait (s)",
         "avg_waiting_time_s": "Avg Waiting Time (s)",
         "in_network_avg_wait_s": "In-Network Avg Wait (s)",
+        "pending_vehicles_end": "Pending Vehicles at End",
+        "mean_depart_delay_s": "Mean Depart Delay (s)",
         "avg_delay_s": "Avg Delay / Time Loss (s)",
         "mean_queue_veh": "Mean Queue (veh)",
         "mean_queue_m": "Mean Queue (m)",
@@ -521,8 +574,8 @@ def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
             sig_lbl = "**PASSED (p < 0.001)**" if res["significant_001"] else ("p < 0.05" if res["significant_005"] else "p >= 0.05")
             lines.append(f"| {sc_name} | {m_lbl} | {f_stat:.2f} | {p_val_sci} | {sig_lbl} |")
 
-    def _format_paired_row(sc_name: str, m_lbl: str, r: dict[str, Any]) -> str:
-        pct = float(r.get("improvement_pct", 0.0))
+    def _format_paired_row(sc_name: str, m_lbl: str, r: dict[str, Any], pct_key: str = "improvement_pct") -> str:
+        pct = float(r.get(pct_key, 0.0))
         if r.get("is_deterministic", False) or r.get("t_stat") is None:
             sig_txt = "No diff (const)" if abs(pct) < 1e-6 else "Deterministic diff"
             return f"| {sc_name} | {m_lbl} | {pct:+.1f}% | N/A (const) | N/A | N/A | {sig_txt} |"
@@ -567,9 +620,9 @@ def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
     for sc in SCENARIOS:
         sc_name = SCENARIO_DISPLAY[sc]
         dqn_ql = test_results.get("paired_ttest_dqn_vs_q_learning", {}).get(sc, {})
-        for m in ["inference_time_mean_ms", "avg_waiting_time_s"]:
+        for m in ["inference_time_mean_ms", "system_avg_wait_s", "in_network_avg_wait_s", "avg_waiting_time_s"]:
             if m in dqn_ql:
-                lines.append(_format_paired_row(sc_name, metrics_labels[m], dqn_ql[m]))
+                lines.append(_format_paired_row(sc_name, metrics_labels[m], dqn_ql[m], pct_key="delta_pct"))
 
     return "\n".join(lines)
 

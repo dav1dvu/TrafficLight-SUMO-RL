@@ -45,6 +45,29 @@ FIGURES_DIR = os.path.join(PROJECT_ROOT, "results", "figures")
 LATEX_IMG_DIR = os.path.join(PROJECT_ROOT, "latex", "Hinhve")
 
 
+STALE_FIGURES = [
+    "fig2_queue_length_distribution.png",
+    "fig3_peak_queue_dynamics.png",
+    "fig4_throughput_co2_tradeoff.png",
+    "fig5_rl_learning_curves.png",
+    "fig6_benchmark_waiting_time.png",
+    "fig7_queue_dynamics_peak.png",
+    "fig8_co2_fuel_tradeoff.png",
+    "fig9_radar_tradeoff.png",
+    "fig10_switching_and_effective_green.png",
+]
+
+
+def cleanup_stale_figures() -> None:
+    """Remove legacy stale 4x2 PNG files from results/figures/ and latex/Hinhve/."""
+    for folder in (FIGURES_DIR, LATEX_IMG_DIR):
+        for fname in STALE_FIGURES:
+            fpath = os.path.join(folder, fname)
+            if os.path.exists(fpath):
+                os.remove(fpath)
+                print(f"[Visualization] Removed stale figure: {fpath}")
+
+
 def setup_plot_style() -> None:
     """Configure matplotlib global typography and layout styles."""
     plt.rcParams.update({
@@ -134,19 +157,23 @@ def _grouped_bar_with_ci(
 
 
 def plot_fig1_waiting_time_and_delay(raw_df: pd.DataFrame) -> None:
-    """Figure 1: Average Waiting Time, In-Network Wait, and Time Loss Delay (95% CI)."""
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(18, 5.5))
+    """Figure 1: System Avg Wait, Departed Wait, In-Network Wait, and Time Loss Delay (95% CI)."""
+    fig, axes = plt.subplots(2, 2, figsize=(15, 10))
     _grouped_bar_with_ci(
-        ax1, raw_df, "avg_waiting_time_s",
-        "Average Waiting Time (s)", "(a) Vehicle Waiting Time (95% CI)",
+        axes[0, 0], raw_df, "system_avg_wait_s",
+        "System Avg Wait (s)", "(a) System-Wide Avg Wait (incl. Pending/Depart Delay, 95% CI)",
     )
     _grouped_bar_with_ci(
-        ax2, raw_df, "in_network_avg_wait_s",
-        "In-Network Avg Wait (s)", "(b) In-Network Waiting Time (1 Hz)",
+        axes[0, 1], raw_df, "avg_waiting_time_s",
+        "Departed Vehicle Wait (s)", "(b) Departed Vehicle Waiting Time (95% CI)",
     )
     _grouped_bar_with_ci(
-        ax3, raw_df, "avg_delay_s",
-        "Average Time Loss Delay (s)", "(c) SUMO Time Loss Delay (95% CI)",
+        axes[1, 0], raw_df, "in_network_avg_wait_s",
+        "In-Network Avg Wait (s)", "(c) In-Network Waiting Time (1 Hz, 95% CI)",
+    )
+    _grouped_bar_with_ci(
+        axes[1, 1], raw_df, "avg_delay_s",
+        "Average Time Loss Delay (s)", "(d) SUMO Time Loss Delay (95% CI)",
     )
     fig.tight_layout()
     save_and_sync_figure(fig, "fig1_waiting_time_delay_comparison.png")
@@ -299,21 +326,22 @@ def plot_fig5_dynamic_wave_and_peak_dynamics(
 
 
 def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
-    """Figure 6: Fair RL Learning Curves Comparison (Q-Learning vs DQN, 20 episodes each)."""
+    """Figure 6: Fair RL Learning Curves Comparison (Q-Learning vs DQN)."""
     fig, axes = plt.subplots(2, 2, figsize=(14, 7.5))
 
     configs = [
-        ("Q-Learning", 0, "Tabular Q-Learning (20 Episodes, 4-Scenario Cycle)"),
-        ("DQN", 1, "Deep Q-Network (20 Episodes, 4-Scenario Cycle)"),
+        ("Q-Learning", 0, "Tabular Q-Learning"),
+        ("DQN", 1, "Deep Q-Network"),
     ]
 
-    for algo, col_idx, subtitle in configs:
+    for algo, col_idx, algo_label in configs:
         sub = train_df[train_df["agent"] == algo].sort_values("episode")
         ax_rew = axes[0, col_idx]
         ax_wait = axes[1, col_idx]
         if sub.empty:
             continue
 
+        subtitle = f"{algo_label} ({len(sub)} Episodes, 4-Scenario Cycle)"
         color = ALGO_COLORS[algo]
         episodes = sub["episode"]
         rewards = sub["cumulative_reward"]
@@ -331,11 +359,24 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
 
         ax_wait.plot(episodes, waits, color=color, alpha=0.3, linestyle="--", linewidth=1.1, label="Episode Raw")
         ax_wait.plot(episodes, rolling_wait, color=color, linewidth=2.2, label=f"MA-{win} Trend")
+        if "val_system_avg_wait_s" in sub.columns:
+            val_sub = sub[sub["val_system_avg_wait_s"] > 0].drop_duplicates(subset=["val_system_avg_wait_s", "grad_steps"])
+            if not val_sub.empty:
+                ax_wait.plot(
+                    val_sub["episode"],
+                    val_sub["val_system_avg_wait_s"],
+                    color="black",
+                    marker="o",
+                    markersize=5,
+                    linewidth=1.4,
+                    linestyle="-.",
+                    label="Val System Wait (s)",
+                )
         ax_wait.set_xlabel("Training Episode")
-        ax_wait.set_ylabel("Cumulative Waiting Time (s)")
+        ax_wait.set_ylabel("Waiting Time (s)")
         ax_wait.legend(loc="upper right", frameon=True)
 
-    fig.suptitle("Fair RL Training Convergence Comparison (3,600s/ep, min_green=15s)", fontweight="bold", y=1.01)
+    fig.suptitle("RL Training Convergence Comparison (Q-Learning vs Dueling Double-DQN, min_green=15s)", fontweight="bold", y=1.01)
     fig.tight_layout()
     save_and_sync_figure(fig, "fig6_rl_learning_curves_comparison.png")
 
@@ -442,11 +483,12 @@ def plot_fig8_radar_and_switching_tradeoff(raw_df: pd.DataFrame) -> None:
 
     _grouped_bar_with_ci(
         ax_eg, raw_df, "effective_green_ratio",
-        "Effective Green Ratio (1 - 3s*switches / 3600s)",
+        "Effective Green Ratio (1 - total_yellow_time / sim_time)",
         "(b) Effective Green Ratio (min_green = 15s)",
         legend_loc="lower left",
     )
-    ax_eg.set_ylim(0.75, 1.0)
+    eg_min = float(raw_df["effective_green_ratio"].min()) if not raw_df.empty else 0.75
+    ax_eg.set_ylim(min(0.75, max(0.0, eg_min - 0.05)), 1.0)
 
     fig.tight_layout()
     save_and_sync_figure(fig, "fig8_radar_and_switching_tradeoff.png")
@@ -454,6 +496,7 @@ def plot_fig8_radar_and_switching_tradeoff(raw_df: pd.DataFrame) -> None:
 
 def main() -> None:
     setup_plot_style()
+    cleanup_stale_figures()
 
     raw_path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
     peak_path = os.path.join(PROJECT_ROOT, "results", "peak_dynamics.csv")

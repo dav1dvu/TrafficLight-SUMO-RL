@@ -26,6 +26,7 @@ Outputs:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import logging
 import os
@@ -34,6 +35,11 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import Any
 
+# Pin BLAS/OpenMP threads before importing numpy/torch to prevent worker oversubscription
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 # Ensure project root is in sys.path
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
@@ -41,6 +47,7 @@ if PROJECT_ROOT not in sys.path:
 
 import numpy as np
 import pandas as pd
+import torch
 
 from controllers.dqn import DQNController
 from controllers.fixed_time import FixedTimeController
@@ -97,6 +104,9 @@ RAW_FIELDNAMES = [
     "fairness_index_s",
     "phase_switch_count",
     "effective_green_ratio",
+    "pending_vehicles_end",
+    "mean_depart_delay_s",
+    "system_avg_wait_s",
     "collisions",
     "teleports",
 ]
@@ -107,7 +117,6 @@ def create_controller(algo_name: str, seed: int) -> Any:
     if algo_name == "Fixed-Time":
         return FixedTimeController(
             obs_dim=36,
-            phase_durations={0: 38.0, 1: 15.0, 2: 20.0, 3: 20.0},
             default_delta_time=5.0,
         )
     if algo_name == "Max-Pressure":
@@ -146,8 +155,11 @@ def run_single_simulation(
     seed: int,
     sim_max_time: int = 3600,
     record_step_dynamics: bool = False,
+    use_libsumo: bool = False,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Execute a single simulation run and compute all 8 core metric groups."""
+    torch.set_num_threads(1)
+
     route_file = ensure_scenario_route_file(scenario, seed)
     demand_veh, demand_veh_h = count_scenario_demand(route_file, sim_max_time=sim_max_time)
 
@@ -159,14 +171,16 @@ def run_single_simulation(
         min_green_time=15,
         lateral_resolution=0.8,
         seed=seed,
+        use_libsumo=use_libsumo,
     )
 
     controller = create_controller(algorithm, seed)
     obs, info = env.reset(seed=seed)
     controller.reset()
 
-    # Warm-up controller once (e.g. PyTorch first-call allocation) before timing inference, then reset state
-    _ = controller.act(obs, info)
+    # Warm-up controller (e.g. PyTorch JIT/first-call allocation) before timing inference, then reset state
+    for _ in range(5):
+        _ = controller.act(obs, info)
     controller.reset()
 
     queues_veh: list[int] = []
@@ -312,7 +326,16 @@ def run_single_simulation(
     inference_time_p95_ms = float(np.percentile(inf_arr, 95)) if inf_arr.size > 0 else 0.0
     inference_time_max_ms = float(np.max(inf_arr)) if inf_arr.size > 0 else 0.0
 
-    effective_green_ratio = float(max(0.0, 1.0 - (phase_switch_count * 3.0 / float(sim_max_time))))
+    phase_switch_count = int(info.get("phase_switch_count", phase_switch_count))
+    effective_green_ratio = float(
+        info.get(
+            "effective_green_ratio",
+            max(0.0, 1.0 - (phase_switch_count * 3.0 / float(sim_max_time))),
+        )
+    )
+    pending_vehicles_end = int(info.get("pending_vehicles_end", 0))
+    mean_depart_delay_s = float(info.get("mean_depart_delay_s", 0.0))
+    system_avg_wait_s = float(info.get("system_avg_wait_s", 0.0))
 
     dir_avg_waits: list[float] = []
     for d in ["N", "S", "E", "W"]:
@@ -358,6 +381,9 @@ def run_single_simulation(
         "fairness_index_s": round(fairness_index_s, 2),
         "phase_switch_count": int(phase_switch_count),
         "effective_green_ratio": round(effective_green_ratio, 4),
+        "pending_vehicles_end": pending_vehicles_end,
+        "mean_depart_delay_s": round(mean_depart_delay_s, 2),
+        "system_avg_wait_s": round(system_avg_wait_s, 2),
         "collisions": int(info.get("collisions", 0)),
         "teleports": int(info.get("teleports", 0)),
     }
@@ -365,15 +391,16 @@ def run_single_simulation(
     return metrics, dynamics_records
 
 
-def _worker_run(task: tuple[str, str, int, int, bool]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def _worker_run(task: tuple[str, str, int, int, bool, bool]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Top-level worker function for ProcessPoolExecutor."""
-    algo, sc, seed, sim_max_time, record_dyn = task
+    algo, sc, seed, sim_max_time, record_dyn, use_libsumo = task
     return run_single_simulation(
         algorithm=algo,
         scenario=sc,
         seed=seed,
         sim_max_time=sim_max_time,
         record_step_dynamics=record_dyn,
+        use_libsumo=use_libsumo,
     )
 
 
@@ -384,6 +411,7 @@ def run_benchmark_matrix(
     output_peak_dynamics_file: str = "results/peak_dynamics.csv",
     output_wave_dynamics_file: str = "results/dynamic_wave_dynamics.csv",
     max_workers: int = 6,
+    use_libsumo: bool = False,
 ) -> None:
     """Run full 4 x 4 x 5 = 80 simulations matrix."""
     os.makedirs("results", exist_ok=True)
@@ -393,12 +421,12 @@ def run_benchmark_matrix(
         for s in SEEDS:
             ensure_scenario_route_file(sc, s)
 
-    tasks: list[tuple[str, str, int, int, bool]] = []
+    tasks: list[tuple[str, str, int, int, bool, bool]] = []
     for algo in ALGORITHMS:
         for sc in SCENARIOS:
             for s in SEEDS:
                 record_dyn = (sc in ("peak", "dynamic_wave") and s == 42)
-                tasks.append((algo, sc, s, sim_max_time, record_dyn))
+                tasks.append((algo, sc, s, sim_max_time, record_dyn, use_libsumo))
 
     total_runs = len(tasks)
     t_global_start = time.time()
@@ -419,7 +447,7 @@ def run_benchmark_matrix(
     with ProcessPoolExecutor(max_workers=max_workers) as executor:
         future_to_task = {executor.submit(_worker_run, t): t for t in tasks}
         for future in as_completed(future_to_task):
-            algo, sc, s, _, _ = future_to_task[future]
+            algo, sc, s, _, _, _ = future_to_task[future]
             metrics, dynamics = future.result()
             completed_count += 1
             raw_results.append(metrics)
@@ -505,6 +533,9 @@ def run_benchmark_matrix(
         "fairness_index_s",
         "phase_switch_count",
         "effective_green_ratio",
+        "pending_vehicles_end",
+        "mean_depart_delay_s",
+        "system_avg_wait_s",
     ]
 
     summary_rows: list[dict[str, Any]] = []
@@ -533,7 +564,16 @@ def run_benchmark_matrix(
 
 
 def main() -> None:
-    run_benchmark_matrix(sim_max_time=3600, max_workers=6)
+    parser = argparse.ArgumentParser(description="Run 80-simulation SUMO traffic signal benchmark.")
+    parser.add_argument("--sim-max-time", type=int, default=3600, help="Simulation duration in seconds.")
+    parser.add_argument("--workers", type=int, default=6, help="Number of parallel worker processes.")
+    parser.add_argument("--use-libsumo", action="store_true", help="Use libsumo in each worker process.")
+    args = parser.parse_args()
+    run_benchmark_matrix(
+        sim_max_time=args.sim_max_time,
+        max_workers=args.workers,
+        use_libsumo=args.use_libsumo,
+    )
 
 
 if __name__ == "__main__":

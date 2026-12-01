@@ -89,13 +89,13 @@ def test_controllers_initialization_and_actions(dummy_obs, dummy_info):
 
 
 def test_fixed_time_webster_default_durations():
-    """Verify FixedTimeController default phase durations comply with 5x2 Webster splits."""
+    """Verify FixedTimeController default phase durations comply with 5x2 Webster splits (aligned to 5s)."""
     ctrl = FixedTimeController()
-    assert ctrl.phase_durations[0] == 38.0
+    assert ctrl.phase_durations[0] == 40.0
     assert ctrl.phase_durations[1] == 15.0
     assert ctrl.phase_durations[2] == 20.0
     assert ctrl.phase_durations[3] == 20.0
-    assert sum(ctrl.phase_durations.values()) == 93.0
+    assert sum(ctrl.phase_durations.values()) == 95.0
 
 
 def test_fixed_time_phase_progression_and_min_green():
@@ -123,17 +123,16 @@ def test_fixed_time_phase_progression_and_min_green():
 
 
 def test_max_pressure_topology_links():
-    """Verify MaxPressureController lane topology reflects 14 lanes and Split-Phasing."""
+    """Verify MaxPressureController lane topology reflects 14 lanes, RTOR exclusion on Phase 0, and Split-Phasing."""
     ctrl = MaxPressureController()
     assert len(ctrl.ORDERED_INCOMING_LANES) == 14
     assert ctrl.PHASE_INCOMING_LANES[0] == [
-        "N2J0_0", "N2J0_1", "N2J0_2", "N2J0_3",
-        "S2J0_0", "S2J0_1", "S2J0_2", "S2J0_3",
+        "N2J0_1", "N2J0_2", "N2J0_3",
+        "S2J0_1", "S2J0_2", "S2J0_3",
     ]
     assert ctrl.PHASE_OUTGOING_LANES[0] == [
         "J02S_1", "J02S_2", "J02S_3",
         "J02N_1", "J02N_2", "J02N_3",
-        "J02W_0", "J02E_0",
     ]
     assert ctrl.PHASE_INCOMING_LANES[1] == ["N2J0_4", "S2J0_4"]
     assert ctrl.PHASE_OUTGOING_LANES[1] == ["J02E_1", "J02W_1"]
@@ -481,3 +480,179 @@ def test_controller_100_steps_in_sumo_env(controller_class, kwargs):
         assert info["throughput"] >= 0
     finally:
         env.close()
+
+
+# -----------------------------------------------------------------------------
+# 4. Phase 2 Bugfix Regression Tests
+# -----------------------------------------------------------------------------
+
+
+def test_max_pressure_rtor_excluded_and_hysteresis():
+    """Regression: RTOR lanes excluded from Phase 0 and hysteresis prevents rapid switching."""
+    ctrl = MaxPressureController(min_green=15.0, hysteresis=1.0)
+    assert "N2J0_0" not in ctrl.PHASE_INCOMING_LANES[0]
+    assert "S2J0_0" not in ctrl.PHASE_INCOMING_LANES[0]
+    assert len(ctrl.PHASE_INCOMING_LANES[0]) == 6
+
+    ctrl.reset()
+    obs = np.zeros(36, dtype=np.float32)
+    # Build info where phase 2 has only a tiny advantage (< hysteresis=1.0) over phase 0
+    lane_q = {lane: 0.0 for lane in SumoIntersectionEnv.INCOMING_LANES}
+    out_q = {lane: 0.0 for lane in SumoIntersectionEnv.OUTGOING_LANES}
+    lane_q["E2J0_0"] = 0.5  # phase 2 normalized pressure = 0.5 / 2 = 0.25 (< hysteresis 1.0)
+    info = {"step_time": 0.0, "lane_queues_pcu": lane_q, "outflow_lane_pcu": out_q}
+    assert ctrl.act(obs, info) == 0
+    info["step_time"] = 20.0
+    assert ctrl.act(obs, info) == 0
+
+
+def test_q_learning_starvation_guard_forces_unserved_phase():
+    """Regression: QLearningController forces starved phase when time_since_served >= max_red_time."""
+    ctrl = QLearningController(training=False, max_red_time=120.0, seed=42)
+    ctrl.reset()
+    obs = np.zeros(36, dtype=np.float32)
+    obs[12] = 0.5  # Non-zero demand on W2J0_0 (phase 3)
+    obs[28:32] = [1.0, 0.0, 0.0, 0.0]
+
+    # Set Q-table to strongly prefer phase 0
+    ctrl.q_table[:, 0] = 100.0
+    ctrl.visit_counts[:, 0] = 10
+    ctrl.last_step_time = 120.0
+    ctrl.time_since_served = {0: 0.0, 1: 30.0, 2: 30.0, 3: 125.0}
+
+    action = ctrl.act(obs, {"step_time": 125.0, "current_action": 0})
+    assert action == 3
+
+
+def test_dqn_semi_mdp_gamma_eff_and_finite_update(dummy_obs):
+    """Regression: DQNController stores Semi-MDP gamma_eff and produces finite loss."""
+    ctrl = DQNController(obs_dim=36, gamma=0.95, batch_size=4, replay_start_size=4, seed=42)
+    next_obs = np.clip(dummy_obs + 0.05, 0.0, 1.0).astype(np.float32)
+
+    # Stay on phase 0 (dt=5.0) -> gamma_eff = 0.95
+    ctrl.update(dummy_obs, 0, -10.0, next_obs, False, {"step_time": 5.0})
+    assert np.isclose(ctrl.buffer.buffer[-1][-1], 0.95)
+
+    # Switch to phase 1 (dt=18.0) -> gamma_eff = 0.95 ** (18.0 / 5.0)
+    ctrl.update(dummy_obs, 1, -10.0, next_obs, False, {"step_time": 23.0})
+    assert np.isclose(ctrl.buffer.buffer[-1][-1], 0.95 ** (18.0 / 5.0))
+
+    ctrl.update(dummy_obs, 0, -10.0, next_obs, False, {"step_time": 28.0})
+    res = ctrl.update(dummy_obs, 2, -10.0, next_obs, False, {"step_time": 46.0})
+    assert res is not None and np.isfinite(res["loss"])
+
+
+# -----------------------------------------------------------------------------
+# 5. Gate 0 Red-Phase Regression Tests (Root Bug Reproduction)
+# -----------------------------------------------------------------------------
+
+
+def test_max_pressure_total_pcu_and_approaching_vehicles():
+    """Red-phase: MaxPressure must weight 6-lane NS_STRAIGHT by total PCU and include moving vehicles."""
+    ctrl = MaxPressureController(min_green=15.0, hysteresis=1.0)
+    ctrl.reset()
+
+    # 6-lane Phase 0 has 12.0 total PCU (2.0/lane); 2-lane Phase 2 has 6.0 total PCU (3.0/lane).
+    # Dividing by len(in_lanes) gave Phase 0 pressure=2.0 < Phase 2 pressure=3.0 (3x bias bug).
+    in_pcu = {lane: 0.0 for lane in SumoIntersectionEnv.INCOMING_LANES}
+    for lane in ["N2J0_1", "N2J0_2", "N2J0_3", "S2J0_1", "S2J0_2", "S2J0_3"]:
+        in_pcu[lane] = 2.0
+    for lane in ["E2J0_0", "E2J0_1"]:
+        in_pcu[lane] = 3.0
+    out_pcu = {lane: 0.0 for lane in SumoIntersectionEnv.OUTGOING_LANES}
+
+    p0 = ctrl.compute_phase_pressure(0, in_pcu, out_pcu, 1.0)
+    p2 = ctrl.compute_phase_pressure(2, in_pcu, out_pcu, 1.0)
+    assert p0 > p2, f"6-lane NS_STRAIGHT total PCU pressure ({p0}) must exceed 2-lane EAST_ALL ({p2})"
+
+    # Approaching/moving vehicles (lane_effective_pcu > 0 when halting lane_queues_pcu == 0)
+    ctrl.reset()
+    obs = np.zeros(36, dtype=np.float32)
+    obs[28] = 1.0
+    zero_q = {lane: 0.0 for lane in SumoIntersectionEnv.INCOMING_LANES}
+    eff_pcu = {lane: 0.0 for lane in SumoIntersectionEnv.INCOMING_LANES}
+    eff_pcu["E2J0_0"] = 10.0
+    eff_pcu["E2J0_1"] = 10.0
+    info_moving = {
+        "step_time": 0.0,
+        "lane_queues_pcu": zero_q,
+        "lane_effective_pcu": eff_pcu,
+        "outflow_lane_pcu": out_pcu,
+    }
+    assert ctrl.act(obs, info_moving) == 0
+    info_moving["step_time"] = 20.0
+    assert ctrl.act(obs, info_moving) == 2, (
+        "MaxPressure must switch to EAST_ALL when approaching/moving PCU is high even if halting queue is 0"
+    )
+
+
+def test_dqn_anti_starvation_and_no_switch_collapse(dummy_obs):
+    """Red-phase: DQNController must enforce max_red_time and not collapse to 100% switch on zero/single-phase states."""
+    ctrl = DQNController(obs_dim=36, max_red_time=120.0, training=False, seed=42)
+    ctrl.reset()
+
+    obs_starve = np.zeros(36, dtype=np.float32)
+    obs_starve[28] = 1.0  # current phase 0
+    obs_starve[12] = 0.5  # demand on W2J0_0 (phase 3)
+
+    # Simulate 125s without serving phase 3
+    for t in [0.0, 30.0, 60.0, 90.0]:
+        ctrl.act(obs_starve, {"step_time": t, "current_action": 0})
+    action = ctrl.act(obs_starve, {"step_time": 125.0, "current_action": 0})
+    assert action == 3, f"DQNController must force starved phase 3 after max_red_time=120s, got {action}"
+
+    # Unclipped large negative reward should not saturate gradient at -10.0
+    ctrl_train = DQNController(obs_dim=36, batch_size=4, replay_start_size=4, reward_scale=0.01, seed=42)
+    next_obs = np.clip(dummy_obs + 0.01, 0.0, 1.0).astype(np.float32)
+    ctrl_train.update(dummy_obs, 0, -2500.0, next_obs, False, {"step_dt_s": 5})
+    stored_reward = ctrl_train.buffer.buffer[-1][2]
+    assert stored_reward < -10.0, f"Reward -2500*0.01=-25.0 should not be hard-clipped to -10.0 (got {stored_reward})"
+
+
+def test_q_learning_excludes_rtor_and_resolves_6lane_vs_2lane_demand():
+    """Red-phase: QLearningController must exclude N2J0_0/S2J0_0 RTOR lanes and normalize per-lane demand."""
+    ctrl = QLearningController(training=False, seed=42)
+    ctrl.reset()
+
+    # RTOR-only demand on N2J0_0 and S2J0_0 must NOT count toward Phase 0
+    obs_rtor = np.zeros(36, dtype=np.float32)
+    obs_rtor[28] = 1.0
+    obs_rtor[0] = 0.5  # N2J0_0
+    obs_rtor[5] = 0.5  # S2J0_0
+    info_rtor = {
+        "current_action": 0,
+        "lane_queues_pcu": {"N2J0_0": 20.0, "S2J0_0": 20.0},
+    }
+    demands_info = ctrl._get_phase_demands(obs_rtor, info_rtor)
+    assert demands_info[0] == 0.0, f"Phase 0 demand must exclude RTOR lanes (info), got {demands_info[0]}"
+    demands_obs = ctrl._get_phase_demands(obs_rtor, None)
+    assert demands_obs[0] == 0.0, f"Phase 0 demand must exclude RTOR lanes (obs), got {demands_obs[0]}"
+
+    # 6-lane Phase 0 must distinguish medium (2.5 PCU/lane = 15 PCU) vs overloaded (10.0 PCU/lane = 60 PCU)
+    obs_p0 = np.zeros(36, dtype=np.float32)
+    obs_p0[28] = 1.0
+    info_med = {
+        "current_action": 0,
+        "lane_queues_pcu": {l: 2.5 for l in ["N2J0_1", "N2J0_2", "N2J0_3", "S2J0_1", "S2J0_2", "S2J0_3"]},
+    }
+    info_over = {
+        "current_action": 0,
+        "lane_queues_pcu": {l: 10.0 for l in ["N2J0_1", "N2J0_2", "N2J0_3", "S2J0_1", "S2J0_2", "S2J0_3"]},
+    }
+    s_med = ctrl.discretize_state(obs_p0, info_med)
+    s_over = ctrl.discretize_state(obs_p0, info_over)
+    assert s_med != s_over, (
+        f"6-lane Phase 0 medium (15 PCU) and overloaded (60 PCU) aliased to same state {s_med}"
+    )
+
+    # 2-lane Phase 2 must also distinguish medium (3.0 PCU/lane) vs overloaded (12.0 PCU/lane)
+    obs_p2 = np.zeros(36, dtype=np.float32)
+    obs_p2[30] = 1.0
+    s2_med = ctrl.discretize_state(obs_p2, {"current_action": 2, "lane_queues_pcu": {"E2J0_0": 3.0, "E2J0_1": 3.0}})
+    s2_over = ctrl.discretize_state(obs_p2, {"current_action": 2, "lane_queues_pcu": {"E2J0_0": 12.0, "E2J0_1": 12.0}})
+    assert s2_med != s2_over, (
+        f"2-lane Phase 2 medium (6 PCU) and overloaded (24 PCU) aliased to same state {s2_med}"
+    )
+
+
+

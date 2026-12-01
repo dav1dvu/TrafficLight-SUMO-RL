@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project 2 Defense - SUMO 5x2 RTOR Mixed Traffic (English)</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+
+:root {
+  --bg-outer: #0f172a;
+  --bg-slide: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --accent: #1e40af;
+  --accent-soft: #dbeafe;
+  --border: #cbd5e1;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-outer);
+  font-family: var(--font-sans);
+  font-size: 32px;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+#stage-wrap {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+#deck {
+  width: 1920px;
+  height: 1080px;
+  position: relative;
+  transform-origin: center center;
+  background: var(--bg-slide);
+  box-shadow: 0 24px 64px rgba(2, 6, 23, 0.55);
+  overflow: hidden;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  padding: 68px 88px 80px 88px;
+  display: none;
+  flex-direction: column;
+  justify-content: flex-start;
+  background: var(--bg-slide);
+  overflow: hidden;
+}
+
+.slide.active {
+  display: flex;
+  animation: fadeSlide 0.24s ease-out;
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide.active { animation: none; }
+}
+
+.slide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.slide-tag {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+h2 {
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.18;
+  color: var(--ink);
+  padding-bottom: 18px;
+  margin-bottom: 32px;
+  border-bottom: 2px solid var(--border);
+}
+
+/* Title Slide */
+.slide-title {
+  justify-content: center;
+  padding: 88px 112px;
+  border-top: 10px solid var(--accent);
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 28px;
+}
+
+.slide-title h1 {
+  font-size: 62px;
+  font-weight: 700;
+  line-height: 1.16;
+  color: var(--ink);
+  margin-bottom: 28px;
+  max-width: 1620px;
+}
+
+.subtitle {
+  font-size: 32px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+  margin-bottom: 52px;
+  max-width: 1560px;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 48px;
+  padding-top: 32px;
+  border-top: 2px solid var(--border);
+}
+
+.meta-item {
+  font-size: 28px;
+  line-height: 1.35;
+}
+
+.meta-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+/* Two-column layout */
+.cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px;
+  flex: 1;
+  align-content: start;
+}
+
+.panel {
+  background: var(--bg-subtle);
+  border-left: 6px solid var(--accent);
+  padding: 32px 36px;
+  height: 100%;
+}
+
+.panel h3 {
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 22px;
+}
+
+ul.bullets {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+ul.bullets li {
+  font-size: 32px;
+  line-height: 1.4;
+  padding-left: 24px;
+  position: relative;
+}
+
+ul.bullets li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 17px;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+}
+
+/* Table layout */
+.table-wrap {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+}
+
+table.bench {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+table.bench th {
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 10px 12px;
+  text-align: center;
+  border: 1px solid #334155;
+}
+
+table.bench td {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+table.bench td:nth-child(1),
+table.bench td:nth-child(2) {
+  text-align: left;
+  font-weight: 500;
+}
+
+table.bench tbody tr:nth-child(4n+1) td {
+  border-top: 2px solid #64748b;
+}
+
+table.bench tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+table.bench b {
+  color: var(--accent);
+}
+
+/* Figure + Side Text */
+.fig-side-grid {
+  display: grid;
+  grid-template-columns: 1.32fr 0.95fr;
+  gap: 44px;
+  flex: 1;
+  align-items: center;
+}
+
+.fig-box {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  max-height: 760px;
+}
+
+.fig-box img {
+  max-width: 100%;
+  max-height: 720px;
+  object-fit: contain;
+  display: block;
+}
+
+/* Two Figures + Bottom Bullets */
+.two-figs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-bottom: 24px;
+}
+
+.two-figs-grid .fig-box {
+  max-height: 500px;
+}
+
+.two-figs-grid .fig-box img {
+  max-height: 468px;
+}
+
+.bottom-bullets ul.bullets {
+  gap: 14px;
+}
+
+/* Footer & Controls */
+.slide-footer {
+  position: absolute;
+  left: 88px;
+  right: 88px;
+  bottom: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  color: var(--ink-muted);
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.hud {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  display: flex;
+  gap: 10px;
+  z-index: 100;
+  opacity: 0.88;
+}
+
+.hud button {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border: 1px solid #475569;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  cursor: pointer;
+}
+
+.hud button:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+</style>
+</head>
+<body>
+  <nav class="hud" aria-label="Slide Controls"><button id="btn-prev" type="button">PREV</button><button id="btn-next" type="button">NEXT</button><button id="btn-fs" type="button">FULLSCREEN</button></nav>
+  <main id="stage-wrap">
+    <div id="deck">
+      
+        <section class="slide slide-title active" id="slide-1">
+          <div class="kicker">HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY | SCHOOL OF APPLIED MATHEMATICS AND INFORMATICS</div>
+          <h1>Traffic Signal Control for a 5x2 Mixed-Traffic Intersection with RTOR in SUMO</h1>
+          <p class="subtitle">Benchmarking Fixed-Time, Max-Pressure, Semi-MDP Q-Learning, and Deep Q-Network Across 80 Simulation Runs</p>
+          <div class="meta-grid"><div class="meta-item"><span class="meta-label">Author</span><strong>Vu Nguyen Quoc Dat (Student ID: 20237425)</strong></div><div class="meta-item"><span class="meta-label">Program</span><strong>Management Information Systems K68</strong></div><div class="meta-item"><span class="meta-label">Advisor</span><strong>Dr. Dang Huu Tu</strong></div><div class="meta-item"><span class="meta-label">Date</span><strong>Hanoi, December 2026</strong></div></div>
+          <footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer>
+        </section>
+<section class="slide" id="slide-2"><div class="slide-header"><span class="slide-tag">01 / PROBLEM STATEMENT</span></div><h2>Mixed Traffic Characteristics & Research Gap</h2>
+        <div class="cols-2">
+          <div class="panel">
+            <h3>Urban Traffic Reality in Vietnam</h3>
+            <ul class="bullets"><li>Three-class fleet: 80% motorcycles (0.25 PCU), 15% cars (1.0 PCU), and 5% 10.5m buses (2.0 PCU).</li><li>Motorcycles move between larger vehicles and wait side by side at the stop line.</li><li>Right-Turn-On-Red (RTOR) helps clear turns early, but stopped buses often block shared side-road lanes.</li></ul>
+          </div>
+          <div class="panel">
+            <h3>Research Gap</h3>
+            <ul class="bullets"><li>Standard benchmarks (RESCO, CityFlow) assume car-only traffic that stays strictly in lanes.</li><li>Few studies combine an asymmetric 5x2 layout, SL2015 sublanes, RTOR, 5% buses, and 15s min green.</li><li>A fair comparison is needed across traffic efficiency, CO2 emissions, and real-time decision speed.</li></ul>
+          </div>
+        </div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-3"><div class="slide-header"><span class="slide-tag">02 / INTERSECTION MODEL</span></div><h2>Asymmetric 5x2 Geometry, SL2015 Sublanes & RTOR</h2>
+        <div class="cols-2">
+          <div class="panel">
+            <h3>Geometry & Lane Allocation (400m Approaches)</h3>
+            <ul class="bullets"><li>North-South arterial (5 lanes/dir): Lane 0 dedicated right, Lanes 1..3 through, Lane 4 protected left.</li><li>East-West minor road (2 lanes/dir): Lane 0 shared through+right, Lane 1 shared through+left.</li><li>SL2015 sublane model (0.8m lateral resolution): 20 virtual sublanes on N-S and 8 on E-W.</li></ul>
+          </div>
+          <div class="panel">
+            <h3>Signal Phasing & Fleet Parameters</h3>
+            <ul class="bullets"><li>18 signal links and 8 phases using Split-Phasing (EAST_ALL, WEST_ALL) to stop shared-lane conflicts.</li><li>Four right-turn links [0, 5, 9, 14] use RTOR ('s') during red phases.</li><li>Turning split: 70% straight, 15% right, 15% left; average fleet factor is 0.45 PCU per vehicle.</li></ul>
+          </div>
+        </div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-4"><div class="slide-header"><span class="slide-tag">03 / SCENARIOS & CONTROLLERS</span></div><h2>4 Traffic Scenarios & 4 Controllers (15s Min Green)</h2>
+        <div class="cols-2">
+          <div class="panel">
+            <h3>Four 3,600s Poisson Scenarios</h3>
+            <ul class="bullets"><li>S1 Normal: 8,000 veh/h (70% North-South / 30% East-West).</li><li>S2 Peak: 14,800 veh/h (185% of normal demand, 70% / 30% split).</li><li>S3 Asymmetric: 12,000 veh/h (150%, shifted 55% / 45% corridor split).</li><li>S4 Dynamic Wave: Four 15-min intervals (8,000 -> 14,800 -> 12,000 -> 6,400 veh/h).</li></ul>
+          </div>
+          <div class="panel">
+            <h3>Four Controllers (3s Yellow, 5s Step)</h3>
+            <ul class="bullets"><li>Fixed-Time: 105s Webster cycle (38/15/20/20s) tuned for S1.</li><li>Max-Pressure: 3-class PCU queue pressure across 14 incoming and outgoing lanes.</li><li>Semi-MDP Q-Learning: 144 phase-aligned states, 4/12 PCU levels, visit-count mask.</li><li>DQN: Neural network 36 -> 128 -> 64 -> 4, 20,000-sample replay buffer, target network.</li></ul>
+          </div>
+        </div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-5"><div class="slide-header"><span class="slide-tag">04 / 80-RUN BENCHMARK SUMMARY</span></div><h2>Benchmark Summary (0 Collisions, 0 Teleports, 59.2% - 87.5% Completion)</h2>
+        <div class="table-wrap">
+          <table class="bench">
+            <thead><tr><th>Scenario</th><th>Algorithm</th><th>Wait (s)</th><th>Sys Wait (s)</th><th>Delay (s)</th><th>Queue (veh)</th><th>Throughput</th><th>CO2 (mg/veh)</th><th>Inf (ms)</th></tr></thead>
+            <tbody><tr><td>S1 Normal</td><td>Fixed-Time</td><td><b>158.9</b></td><td>195.8</td><td><b>202.0</b></td><td><b>328.5</b></td><td><b>6898.0</b></td><td><b>528,743</b></td><td><b>0.0044</b></td></tr><tr><td>S1 Normal</td><td>Max-Pressure</td><td>171.9</td><td><b>189.7</b></td><td>235.0</td><td>358.9</td><td>6828.8</td><td>578,115</td><td>0.0492</td></tr><tr><td>S1 Normal</td><td>Q-Learning</td><td>171.3</td><td>225.6</td><td>218.6</td><td>342.1</td><td>6753.8</td><td>557,852</td><td>0.0410</td></tr><tr><td>S1 Normal</td><td>DQN</td><td>179.1</td><td>235.4</td><td>223.9</td><td>391.2</td><td>6769.4</td><td>569,432</td><td>0.4327</td></tr><tr><td>S2 Peak</td><td>Fixed-Time</td><td>250.8</td><td>659.0</td><td>348.3</td><td>682.6</td><td>8750.0</td><td>754,843</td><td><b>0.0046</b></td></tr><tr><td>S2 Peak</td><td>Max-Pressure</td><td>199.1</td><td>596.8</td><td>308.9</td><td>571.7</td><td>9300.0</td><td>675,493</td><td>0.0455</td></tr><tr><td>S2 Peak</td><td>Q-Learning</td><td>206.5</td><td>566.1</td><td>282.8</td><td>599.7</td><td>9553.8</td><td>650,457</td><td>0.0364</td></tr><tr><td>S2 Peak</td><td>DQN</td><td><b>188.1</b></td><td><b>545.3</b></td><td><b>269.8</b></td><td><b>566.2</b></td><td><b>9722.2</b></td><td><b>627,586</b></td><td>0.4087</td></tr><tr><td>S3 Asym</td><td>Fixed-Time</td><td><b>183.1</b></td><td><b>597.8</b></td><td><b>236.2</b></td><td><b>424.2</b></td><td><b>7721.8</b></td><td><b>585,712</b></td><td><b>0.0050</b></td></tr><tr><td>S3 Asym</td><td>Max-Pressure</td><td>229.4</td><td>630.7</td><td>323.3</td><td>520.0</td><td>7366.0</td><td>711,895</td><td>0.0484</td></tr><tr><td>S3 Asym</td><td>Q-Learning</td><td>213.5</td><td>620.2</td><td>278.9</td><td>502.0</td><td>7574.0</td><td>655,685</td><td>0.0405</td></tr><tr><td>S3 Asym</td><td>DQN</td><td>223.4</td><td>632.9</td><td>280.8</td><td>515.7</td><td>7410.8</td><td>656,082</td><td>0.4190</td></tr><tr><td>S4 Wave</td><td>Fixed-Time</td><td>221.6</td><td><b>458.7</b></td><td>297.7</td><td>514.9</td><td><b>7750.6</b></td><td>682,119</td><td><b>0.0052</b></td></tr><tr><td>S4 Wave</td><td>Max-Pressure</td><td><b>202.1</b></td><td>468.6</td><td>288.1</td><td>472.4</td><td>7416.6</td><td>653,602</td><td>0.0477</td></tr><tr><td>S4 Wave</td><td>Q-Learning</td><td>206.0</td><td>468.4</td><td>273.7</td><td><b>470.8</b></td><td>7586.2</td><td>643,117</td><td>0.0389</td></tr><tr><td>S4 Wave</td><td>DQN</td><td>204.0</td><td>467.6</td><td><b>266.9</b></td><td>490.5</td><td>7435.6</td><td><b>631,730</b></td><td>0.3697</td></tr></tbody>
+          </table>
+        </div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-6"><div class="slide-header"><span class="slide-tag">05 / WAITING TIME & DELAY</span></div><h2>Average Waiting Time & Travel Delay (Time Loss)</h2>
+        <div class="fig-side-grid">
+          <div class="fig-box"><img src="../results/figures/fig1_waiting_time_delay_comparison.png" alt="Waiting time and delay comparison"></div>
+          <div class="panel"><ul class="bullets"><li>S1 Normal & S3 Asym: Fixed-Time holds the lowest completed-trip wait (158.9s and 183.1s) near its design load.</li><li>S2 Peak (14,800 veh/h): DQN cuts completed-trip wait by 25.0% (188.1s vs 250.8s) and system wait by 17.2% (545.3s).</li><li>S4 Dynamic Wave: Max-Pressure achieves the lowest wait (202.1s), while DQN leads in travel delay (266.9s).</li></ul></div>
+        </div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-7"><div class="slide-header"><span class="slide-tag">06 / QUEUE & TAIL LATENCY</span></div><h2>Queue Length (veh, m, PCU) & Max / P95 Waiting Time</h2>
+        <div class="two-figs-grid"><div class="fig-box"><img src="../results/figures/fig2_queue_length_comparison.png" alt="Queue length comparison"></div><div class="fig-box"><img src="../results/figures/fig3_max_p95_waiting_time.png" alt="Max and P95 waiting time"></div></div>
+        <div class="bottom-bullets"><ul class="bullets"><li>SL2015 lets motorcycles queue side by side: peak S2 queues stay at 1,931.5 - 2,310.9m within 5,600m road space.</li><li>Fairness tradeoff: Fixed-Time keeps Max Wait (939 - 1,067s) lower than adaptive RL (1,420 - 1,474s) in S2.</li></ul></div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-8"><div class="slide-header"><span class="slide-tag">07 / THROUGHPUT & CO2</span></div><h2>Throughput & 3-Class Disaggregated CO2 Emissions</h2>
+        <div class="fig-side-grid">
+          <div class="fig-box"><img src="../results/figures/fig4_throughput_co2_comparison.png" alt="Throughput and CO2 comparison"></div>
+          <div class="panel"><ul class="bullets"><li>In S2 Peak, DQN reaches the highest flow at 9,722.2 veh/h (+11.1% vs Fixed-Time) and lowest CO2 (627,586 mg/veh).</li><li>Q-Learning ranks second in S2 throughput at 9,553.8 veh/h (+9.2%).</li><li>Buses are only 5% of vehicles yet emit 1,148.1 kg CO2 in S2 (DQN), almost equal to 15% cars (1,228.2 kg).</li></ul></div>
+        </div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-9"><div class="slide-header"><span class="slide-tag">08 / DYNAMICS & TRAINING</span></div><h2>3,600s Queue Dynamics & RL Learning Curves</h2>
+        <div class="two-figs-grid"><div class="fig-box"><img src="../results/figures/fig5_dynamic_wave_and_peak_dynamics.png" alt="Dynamic wave and peak dynamics"></div><div class="fig-box"><img src="../results/figures/fig6_rl_learning_curves_comparison.png" alt="RL learning curves"></div></div>
+        <div class="bottom-bullets"><ul class="bullets"><li>S4 Dynamic Wave: all four controllers react right away at the 900s surge and clear queues fast after 2,700s.</li><li>Q-Learning (32 episodes, 58/144 states) and DQN (20 episodes, 25,355 updates) reach 100% zero-starvation.</li></ul></div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-10"><div class="slide-header"><span class="slide-tag">09 / LATENCY & TRADEOFFS</span></div><h2>Real-Time Inference Latency & Multi-Objective Tradeoffs</h2>
+        <div class="two-figs-grid"><div class="fig-box"><img src="../results/figures/fig7_rl_inference_time_comparison.png" alt="Inference time comparison"></div><div class="fig-box"><img src="../results/figures/fig8_radar_and_switching_tradeoff.png" alt="Radar and switching tradeoff"></div></div>
+        <div class="bottom-bullets"><ul class="bullets"><li>Q-Learning table lookup takes 0.036 - 0.041 ms (max < 0.20 ms), 10x faster than DQN (0.370 - 0.433 ms, max 1.30 ms).</li><li>Both RL agents switch phases actively (125.6 - 164.0 times/h; effective green ratio 0.864 - 0.895).</li></ul></div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-11"><div class="slide-header"><span class="slide-tag">10 / STATISTICAL VALIDATION</span></div><h2>One-Way ANOVA & Paired Student's t-test Validation</h2>
+        <div class="cols-2">
+          <div class="panel">
+            <h3>One-Way ANOVA (72 Random-Variable Tests)</h3>
+            <ul class="bullets"><li>53 of 72 tests reach strong statistical significance at p < 0.001.</li><li>67 of 72 tests reach statistical significance at p < 0.05.</li><li>Only 5 tests have p >= 0.05 (variance in S1/S4 wait/pending and S3 depart delay).</li></ul>
+          </div>
+          <div class="panel">
+            <h3>Paired t-test: DQN vs Q-Learning</h3>
+            <ul class="bullets"><li>S2 Peak waiting time: DQN beats Q-Learning by 8.9% (t = -3.25, p = 0.0315, Cohen's d = -1.90).</li><li>In S1, S3, S4: waiting-time differences between DQN and Q-Learning are not significant (p > 0.25).</li><li>Decision speed: Q-Learning is significantly faster across all 4 scenarios (p < 0.0001).</li></ul>
+          </div>
+        </div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-12"><div class="slide-header"><span class="slide-tag">11 / CONCLUSION & FUTURE WORK</span></div><h2>Conclusion, Limitations & Future Directions</h2>
+        <div class="cols-2">
+          <div class="panel">
+            <h3>Key Conclusions & Current Limitations</h3>
+            <ul class="bullets"><li>Built a verified 5x2 RTOR mixed-traffic environment and an 80-run zero-collision benchmark.</li><li>DQN works best under heavy peak load S2 (+11.1% flow, -25.0% wait); Fixed-Time suits steady loads S1/S3.</li><li>Limitations: single intersection only, peak fairness tradeoff, and clean 36D simulation data without noise.</li></ul>
+          </div>
+          <div class="panel">
+            <h3>Future Research Directions</h3>
+            <ul class="bullets"><li>Expand to multiple intersections using Multi-Agent Reinforcement Learning (MARL).</li><li>Add Transit Signal Priority (TSP) for the 5% bus fleet and pedestrian crossing phases.</li><li>Connect Edge AI vision models to estimate 36D traffic states from real cameras.</li></ul>
+          </div>
+        </div><footer class="slide-footer"><div>Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)</div><div class="slide-num">01 / 12</div></footer></section>
+    </div>
+  </main>
+  <script>
+(function () {
+  const deck = document.getElementById('deck');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counterEls = Array.from(document.querySelectorAll('.slide-num'));
+  let current = 0;
+  let wheelLock = false;
+  let touchStartX = null;
+
+  function fitDeck() {
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    deck.style.transform = 'scale(' + scale + ')';
+  }
+
+  function showSlide(index) {
+    const next = Math.max(0, Math.min(slides.length - 1, index));
+    slides[current].classList.remove('active');
+    current = next;
+    slides[current].classList.add('active');
+    const label = String(current + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    counterEls.forEach(el => { el.textContent = label; });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+      e.preventDefault();
+      showSlide(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      showSlide(current - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      showSlide(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      showSlide(slides.length - 1);
+    } else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  });
+
+  window.addEventListener('wheel', (e) => {
+    if (wheelLock) return;
+    if (Math.abs(e.deltaY) > 20 || Math.abs(e.deltaX) > 20) {
+      wheelLock = true;
+      if (e.deltaY > 0 || e.deltaX > 0) showSlide(current + 1);
+      else showSlide(current - 1);
+      setTimeout(() => { wheelLock = false; }, 320);
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+  }, { passive: true });
+
+  window.addEventListener('touchend', (e) => {
+    if (touchStartX === null) return;
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(dx) > 40) {
+      if (dx < 0) showSlide(current + 1);
+      else showSlide(current - 1);
+    }
+    touchStartX = null;
+  }, { passive: true });
+
+  document.getElementById('btn-prev').addEventListener('click', () => showSlide(current - 1));
+  document.getElementById('btn-next').addEventListener('click', () => showSlide(current + 1));
+  document.getElementById('btn-fs').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  });
+
+  window.addEventListener('resize', fitDeck);
+  fitDeck();
+  showSlide(0);
+})();
+</script>
+</body>
+</html>

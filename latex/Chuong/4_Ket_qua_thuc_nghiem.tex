@@ -43,10 +43,10 @@ Bảng \ref{tab:benchmark_summary} tổng hợp giá trị trung bình và độ
 
 Phân tích bảng số liệu cho thấy sự phân hóa hiệu năng rõ rệt theo từng chế độ tải:
 \begin{enumerate}
-    \item \textbf{Kịch bản bình thường S1 (8.000 xe/giờ)}: Bộ điều khiển Fixed-Time hiệu chỉnh theo công thức Webster cho kịch bản này đạt thời gian chờ trung bình thấp nhất ($145,6 \pm 4,5$ giây), độ trễ $188,0 \pm 6,2$ giây và thông lượng $6.950,2 \pm 73,6$ xe/giờ (tỷ lệ hoàn thành $87,4\%$). DQN bám sát ở vị trí thứ hai với thời gian chờ $153,0 \pm 3,7$ giây và thông lượng $6.886,8 \pm 75,8$ xe/giờ. Max-Pressure giữ chỉ số công bằng hướng tốt nhất ($95,5 \pm 7,1$ giây) và thời gian chờ cực đại thấp nhất ($756,8 \pm 55,0$ giây), còn Q-Learning đạt phân vị thứ 95 thấp nhất ($536,9 \pm 51,0$ giây).
-    \item \textbf{Kịch bản cao điểm S2 (14.800 xe/giờ)}: Khi lưu lượng tăng lên 185\%, Fixed-Time bị đẩy thời gian chờ lên $258,1 \pm 3,5$ giây và hàng đợi trung bình lên $690,2 \pm 9,6$ xe ($2.334,9$ m). Q-Learning đạt thời gian chờ trung bình thấp nhất ($179,8 \pm 3,5$ giây, giảm $30,4\%$ so với Fixed-Time, $p = 2,82 \times 10^{-6}$), hàng đợi thấp nhất ($581,9 \pm 11,2$ xe; $1.985,3$ m) và tổng lượng $\text{CO}_2$ thấp nhất ($7.178,3$ kg). DQN đạt thông lượng giải tỏa cao nhất ($8.552,2 \pm 69,6$ xe/giờ, vượt $2,2\%$ so với Fixed-Time, $p = 4,60 \times 10^{-5}$), độ trễ trung bình thấp nhất ($357,1 \pm 3,5$ giây) và phát thải trên mỗi xe thấp nhất ($768.508 \pm 5.387$ mg/xe).
-    \item \textbf{Kịch bản lệch hướng S3 (12.000 xe/giờ, 55/45)}: DQN đạt thời gian chờ trung bình thấp nhất ($179,3 \pm 6,7$ giây), độ trễ thấp nhất ($236,5 \pm 8,7$ giây) và phát thải thấp nhất ($4.973,9$ kg; $585.445$ mg/xe), đồng thời duy trì thông lượng $7.702,2 \pm 126,0$ xe/giờ tương đương Fixed-Time ($7.725,6 \pm 129,2$ xe/giờ).
-    \item \textbf{Kịch bản sóng lưu lượng động S4 (4 khung 900s)}: Q-Learning giữ thời gian chờ trung bình thấp nhất ($185,7 \pm 12,7$ giây, giảm $19,2\%$ so với Fixed-Time $229,7$ giây) và hàng đợi nhỏ nhất ($470,8 \pm 34,8$ xe; $1.582,0$ m). DQN tiếp tục dẫn đầu về thông lượng ($7.745,2 \pm 130,5$ xe/giờ), độ trễ hành trình ($306,3 \pm 2,5$ giây) và phát thải trên mỗi xe ($693.163 \pm 4.716$ mg/xe).
+    \item \textbf{Kịch bản bình thường S1 (8.000 xe/giờ)}: Bộ điều khiển Fixed-Time hiệu chỉnh theo công thức Webster cho kịch bản này đạt thời gian chờ hoàn thành chuyến thấp nhất ($158,9 \pm 3,0$ giây), độ trễ $202,0 \pm 3,9$ giây, hàng đợi $328,5 \pm 6,2$ xe ($1.120,3$ m), thông lượng $6.898,0 \pm 60,0$ xe/giờ (tỷ lệ hoàn thành $86,8\%$) và phát thải $3.992,2 \pm 69,5$ kg $\text{CO}_2$. Max-Pressure đạt thời gian chờ toàn hệ thống thấp nhất ($189,7 \pm 9,6$ giây), thời gian chờ nội mạng thấp nhất ($20,4 \pm 0,6$ giây), phân vị thứ 95 thấp nhất ($555,2 \pm 43,0$ giây) và chỉ số công bằng hướng tốt nhất ($91,6 \pm 8,2$ giây). Q-Learning đạt thời gian chờ $171,3 \pm 18,6$ giây, còn DQN đạt $179,1 \pm 10,0$ giây.
+    \item \textbf{Kịch bản cao điểm S2 (14.800 xe/giờ)}: Khi lưu lượng tăng lên 185\%, Fixed-Time bị đẩy thời gian chờ hoàn thành chuyến lên $250,8 \pm 1,4$ giây, thời gian chờ toàn hệ thống lên $659,0 \pm 6,3$ giây và hàng đợi trung bình lên $682,6 \pm 7,1$ xe ($2.310,9$ m). DQN dẫn đầu toàn diện ở kịch bản này với thời gian chờ hoàn thành chuyến thấp nhất ($188,1 \pm 9,9$ giây, giảm $25,0\%$ so với Fixed-Time, $p = 1,36 \times 10^{-4}$), thời gian chờ toàn hệ thống thấp nhất ($545,3 \pm 14,4$ giây, giảm $17,2\%$), độ trễ trung bình thấp nhất ($269,8 \pm 31,4$ giây), hàng đợi nhỏ nhất ($566,2 \pm 29,2$ xe; $1.931,5$ m), thông lượng cao nhất ($9.722,2 \pm 306,4$ xe/giờ, vượt $11,1\%$ so với Fixed-Time) và phát thải $\text{CO}_2$ thấp nhất ($6.750,7$ kg; $627.586 \pm 43.826$ mg/xe). Q-Learning đứng thứ hai về thông lượng ($9.553,8 \pm 207,3$ xe/giờ, vượt $9,2\%$) và thời gian chờ toàn hệ thống ($566,1 \pm 7,6$ giây).
+    \item \textbf{Kịch bản lệch hướng S3 (12.000 xe/giờ, 55/45)}: Fixed-Time giữ mức thời gian chờ hoàn thành chuyến thấp nhất ($183,1 \pm 2,5$ giây), độ trễ thấp nhất ($236,2 \pm 3,4$ giây), thông lượng cao nhất ($7.721,8 \pm 110,4$ xe/giờ) và tổng $\text{CO}_2$ thấp nhất ($4.938,5$ kg). Q-Learning đạt số xe tồn đọng cuối giờ thấp nhất ($3.536 \pm 131$ xe), còn Max-Pressure giữ chỉ số công bằng hướng tốt nhất ($188,9 \pm 17,6$ giây) và thời gian chờ nội mạng thấp nhất ($24,8 \pm 1,8$ giây).
+    \item \textbf{Kịch bản sóng lưu lượng động S4 (4 khung 900s)}: Fixed-Time giữ thời gian chờ toàn hệ thống thấp nhất ($458,7 \pm 5,7$ giây) và thông lượng cao nhất ($7.750,6 \pm 86,2$ xe/giờ). Max-Pressure đạt thời gian chờ hoàn thành chuyến thấp nhất ($202,1 \pm 3,5$ giây) và chiều dài hàng đợi theo mét nhỏ nhất ($1.582,9 \pm 31,2$ m). Q-Learning đạt số xe hàng đợi trung bình nhỏ nhất ($470,8 \pm 20,9$ xe), còn DQN dẫn đầu về độ trễ hành trình ($266,9 \pm 16,9$ giây) và phát thải $\text{CO}_2$ ($5.241,1$ kg; $631.730 \pm 22.615$ mg/xe).
 \end{enumerate}
 
 \section{Phân tích chuyên sâu qua bộ 8 biểu đồ trực quan hóa}
@@ -63,7 +63,7 @@ Hình \ref{fig:fig1_wait_delay} so sánh thời gian chờ trung bình (\texttt{
     \label{fig:fig1_wait_delay}
 \end{figure}
 
-Tại S2 Peak và S4 Dynamic Wave, Q-Learning cắt giảm rõ rệt thời gian chờ trung bình của các phương tiện hoàn thành hành trình ($179,8$s và $185,7$s), nhưng độ trễ nội mạng (\texttt{in\_network\_avg\_wait\_s}) của Q-Learning lại tăng lên $184,8$s ở S2 và $76,0$s ở S4 do một số xe ở nhánh phụ bị giữ lâu. Ngược lại, DQN giữ \texttt{in\_network\_avg\_wait\_s} ở mức thấp $20,7$--$24,1$s trên cả 4 kịch bản và đạt độ trễ \texttt{timeLoss} thấp nhất tại S2 ($357,1$s), S3 ($236,5$s) và S4 ($306,3$s).
+Tại S2 Peak, DQN cắt giảm rõ rệt cả thời gian chờ hoàn thành chuyến ($188,1$s) lẫn thời gian chờ toàn hệ thống ($545,3$s, so với $659,0$s của Fixed-Time) và đạt độ trễ \texttt{timeLoss} thấp nhất ($269,8$s). Ở S4 Dynamic Wave, Max-Pressure giữ thời gian chờ hoàn thành chuyến thấp nhất ($202,1$s), còn DQN tiếp tục dẫn đầu về độ trễ hành trình ($266,9$s). Đối với chỉ số nội mạng (\texttt{in\_network\_avg\_wait\_s}), Fixed-Time giữ mức thấp ($21,2$--$25,0$s) nhờ chu kỳ xoay vòng cố định, trong khi các thuật toán RL dao động từ $30,7$s đến $36,0$s.
 
 \subsection{Độ dài hàng đợi theo số lượng xe, chiều dài mét và PCU}
 
@@ -76,7 +76,7 @@ Hình \ref{fig:fig2_queue} trình bày phân bố độ dài hàng đợi trung 
     \label{fig:fig2_queue}
 \end{figure}
 
-Nhờ cơ chế phân làn phụ SL2015 cho 80\% xe máy xếp hàng song song, tổng chiều dài hàng đợi quy đổi ở S2 Peak dao động từ $1.985,3$ m (Q-Learning, 581,9 xe) đến $2.353,8$ m (DQN, 695,9 xe), nằm gọn trong giới hạn $400$ m $\times 14$ làn $= 5.600$ m mặt đường của nút giao 5x2 mà không xảy ra tràn ngược. Giá trị PCU luôn bằng khoảng $0,43$--$0,45$ lần số xe thực tế, khớp với tỷ trọng lý thuyết $0,45$ PCU/xe.
+Nhờ cơ chế phân làn phụ SL2015 cho 80\% xe máy xếp hàng song song, tổng chiều dài hàng đợi quy đổi ở S2 Peak dao động từ $1.931,5$ m (DQN, $566,2$ xe) đến $2.310,9$ m (Fixed-Time, $682,6$ xe), nằm gọn trong giới hạn $400$ m $\times 14$ làn $= 5.600$ m mặt đường của nút giao 5x2 mà không xảy ra tràn ngược. Giá trị PCU luôn bằng khoảng $0,43$--$0,45$ lần số xe thực tế, khớp với tỷ trọng lý thuyết $0,45$ PCU/xe.
 
 \subsection{Thời gian chờ cực đại (Max) và phân vị thứ 95 (P95)}
 
@@ -89,7 +89,7 @@ Hình \ref{fig:fig3_max_p95} đánh giá phần đuôi phân bố thời gian ch
     \label{fig:fig3_max_p95}
 \end{figure}
 
-Fixed-Time nhờ xoay vòng đều đặn mỗi chu kỳ 105 giây nên khống chế thời gian chờ cực đại ổn định ở mức $773,4$--$796,0$ giây và P95 ở mức $572,2$--$640,2$ giây. Trong khi đó, Q-Learning đẩy \texttt{max\_waiting\_time\_s} lên $967,6$--$997,8$ giây do xu hướng ưu tiên giải tỏa nhánh có hàng đợi lớn, làm tăng chênh lệch công bằng giữa các hướng (\texttt{fairness\_index\_s} lên tới $320,4$ giây ở S2). DQN kiểm soát tốt hơn ở mức Max $811,2$--$818,2$ giây và P95 $606,0$--$664,1$ giây.
+Fixed-Time nhờ xoay vòng đều đặn mỗi chu kỳ 105 giây nên khống chế thời gian chờ cực đại ổn định ở mức $939,4$--$1.067,2$ giây và P95 ở mức $624,8$--$668,0$ giây. Ở tải bình thường S1, Max-Pressure giữ P95 thấp nhất ($555,2$ giây) và độ công bằng hướng tốt nhất ($91,6$ giây). Ngược lại, ở tải cao điểm S2, các thuật toán thích ứng ưu tiên giải tỏa trục chính nên đẩy \texttt{max\_waiting\_time\_s} lên $1.420,8$--$1.474,2$ giây và \texttt{fairness\_index\_s} lên $301,6$--$333,7$ giây.
 
 \subsection{Thông lượng giải tỏa và phát thải $\text{CO}_2$ phân rã 3 nhóm xe}
 
@@ -102,7 +102,7 @@ Hình \ref{fig:fig4_thru_co2} thể hiện thông lượng hoàn thành chuyến
     \label{fig:fig4_thru_co2}
 \end{figure}
 
-Dữ liệu HBEFA3 cho thấy xe buýt tuy chỉ chiếm 5\% số lượng phương tiện nhưng đóng góp tỷ trọng $\text{CO}_2$ tương đương ô tô con (tại S2 Peak với DQN: xe máy $4.858,5$ kg, ô tô $1.449,3$ kg, xe buýt $1.189,4$ kg). Ở S2 Peak và S4 Dynamic Wave, DQN đạt thông lượng cao nhất ($8.552,2$ xe/giờ và $7.745,2$ xe/giờ) đi kèm phát thải trên mỗi xe thấp nhất ($768.508$ mg/xe và $693.163$ mg/xe).
+Dữ liệu HBEFA3 cho thấy xe buýt tuy chỉ chiếm 5\% số lượng phương tiện nhưng đóng góp tỷ trọng $\text{CO}_2$ gần tương đương ô tô con (tại S2 Peak với DQN: xe máy $4.374,5$ kg, ô tô $1.228,2$ kg, xe buýt $1.148,1$ kg). Ở S2 Peak, DQN đạt thông lượng cao nhất ($9.722,2$ xe/giờ, vượt $11,1\%$ so với Fixed-Time) đi kèm phát thải thấp nhất ($6.750,7$ kg; $627.586$ mg/xe). Tại S4 Dynamic Wave, DQN cũng giữ mức phát thải $\text{CO}_2$ thấp nhất ($5.241,1$ kg; $631.730$ mg/xe).
 
 \subsection{Diễn biến chuỗi thời gian 3.600 giây tại S2 Peak và S4 Dynamic Wave}
 
@@ -119,7 +119,7 @@ Trên đồ thị S4 Dynamic Wave, hàng đợi của cả 4 thuật toán phả
 
 \subsection{Đánh giá quá trình học Q-Learning và DQN}
 
-Hình \ref{fig:fig6_learning} so sánh đường cong hội tụ phần thưởng tích lũy và thời gian chờ trong 20 tập huấn luyện công bằng (3.600 giây/tập, luân phiên 4 kịch bản) giữa Q-Learning và DQN.
+Hình \ref{fig:fig6_learning} so sánh đường cong hội tụ phần thưởng tích lũy và thời gian chờ trong quá trình huấn luyện luân phiên 4 kịch bản (3.600 giây/tập) giữa Q-Learning (32 tập) và DQN (20 tập).
 
 \begin{figure}[H]
     \centering
@@ -128,7 +128,7 @@ Hình \ref{fig:fig6_learning} so sánh đường cong hội tụ phần thưởn
     \label{fig:fig6_learning}
 \end{figure}
 
-Trong cùng ngân sách 20 tập huấn luyện, Q-Learning đạt điểm trung bình 4 kịch bản tốt nhất là $-156.784,0$ (khám phá 79/144 trạng thái, $\epsilon$ giảm về $0,056$), cho thấy tốc độ hội tụ nhanh trên không gian bảng nhỏ. DQN đạt điểm trung bình tốt nhất là $-192.878,3$ ở giai đoạn đầu ($\epsilon$ giảm về $0,050$ sau 1.048 bước cập nhật) do phải ước lượng xấp xỉ trên 36 chiều liên tục với số bước cập nhật mỗi tập bị giới hạn bởi ràng buộc xanh tối thiểu 15 giây.
+Trong quá trình huấn luyện, Q-Learning đạt điểm trung bình 4 kịch bản tốt nhất là $-47.360,3$ (khám phá $58/144$ trạng thái, đạt $40,28\%$ không gian bảng, $\epsilon$ giảm về $0,0737$) và đạt thời gian chờ kiểm định hệ thống tốt nhất $229,04$ giây (thông lượng $7.771,5$ xe/giờ). DQN thực hiện $25.355$ bước cập nhật gradient qua 20 tập ($\epsilon$ giảm về $0,050$), đạt điểm trung bình 4 kịch bản tốt nhất là $-166.820,7$ và thông lượng kiểm định $7.774,8$ xe/giờ với tỷ lệ không bỏ đói nhánh đạt $100\%$.
 
 \subsection{Thời gian suy luận (Inference Time) giữa Q-Learning và DQN}
 
@@ -141,7 +141,7 @@ Hình \ref{fig:fig7_inference} đối chiếu trực tiếp tốc độ suy lu�
     \label{fig:fig7_inference}
 \end{figure}
 
-Fixed-Time ($0,0046$--$0,0048$ ms) và Max-Pressure ($0,0418$--$0,0472$ ms) có độ trễ thấp nhất. Giữa hai thuật toán RL, thời gian suy luận trung bình tương đương nhau: Q-Learning từ $0,2811$ đến $0,3330$ ms (P95: $0,3519$--$0,4169$ ms) và DQN từ $0,3073$ đến $0,3456$ ms (P95: $0,3561$--$0,3652$ ms). Tuy nhiên, độ trễ cực đại (\texttt{inference\_time\_max\_ms}) của Q-Learning luôn giữ dưới $0,62$ ms nhờ phép tra bảng $O(1)$, trong khi DQN xuất hiện các đỉnh trễ từ $1,53$ ms đến $44,65$ ms do chi phí thực thi mạng nơ-ron. Dù vậy, cả hai đều nhỏ hơn rất nhiều so với chu kỳ điều khiển 5.000 ms (5 giây).
+Fixed-Time ($0,0044$--$0,0052$ ms) và Q-Learning ($0,0364$--$0,0410$ ms, P95: $0,0668$--$0,0699$ ms) có độ trễ thấp nhất nhờ phép tra bảng $O(1)$, ngang bằng với Max-Pressure ($0,0455$--$0,0492$ ms). Trong khi đó, DQN đạt trung bình $0,3697$--$0,4327$ ms (P95: $0,5516$--$0,5937$ ms). Độ trễ cực đại (\texttt{inference\_time\_max\_ms}) của Q-Learning qua toàn bộ 20 lượt chạy giữ dưới $0,20$ ms, còn DQN dao động từ $0,59$ ms đến $1,30$ ms do chi phí truyền thẳng mạng nơ-ron. Cả hai đều nhỏ hơn rất nhiều so với chu kỳ điều khiển 5.000 ms (5 giây).
 
 \subsection{Đánh đổi đa mục tiêu trên biểu đồ Radar và chuyển pha}
 
@@ -154,19 +154,19 @@ Hình \ref{fig:fig8_radar} tổng hợp đánh đổi giữa các mục tiêu hi
     \label{fig:fig8_radar}
 \end{figure}
 
-Số liệu từ 80 lượt chạy cho thấy DQN hội tụ về chiến lược giữ pha (\texttt{phase\_switch\_count = 0,00}, \texttt{effective\_green\_ratio = 1,000}) tận dụng 3 làn đi thẳng trục chính kết hợp RTOR \texttt{'s'}, qua đó loại bỏ hoàn toàn 3 giây đèn vàng mất mát mỗi lần chuyển pha và tối đa hóa thông lượng. Trong khi đó, Max-Pressure chuyển pha nhiều nhất ($187,6$--$195,4$ lần/3.600s, $\eta_g \approx 0,84$) và Q-Learning chuyển pha trung bình ($149,0$--$174,0$ lần/3.600s, $\eta_g \approx 0,86$--$0,88$).
+Số liệu từ 80 lượt chạy cho thấy cả hai thuật toán RL đều chuyển pha linh hoạt chứ không giữ cố định một pha: DQN chuyển pha $141,4$--$156,8$ lần/3.600s (tỷ lệ xanh hiệu dụng $\eta_g = 0,870$--$0,882$), tương đương với Q-Learning ($125,6$--$164,0$ lần/3.600s, $\eta_g = 0,864$--$0,895$) và Fixed-Time ($134,0$ lần/3.600s, $\eta_g = 0,889$). Trong khi đó, Max-Pressure chuyển pha nhiều nhất ($159,2$--$193,2$ lần/3.600s, $\eta_g = 0,840$--$0,868$).
 
 \section{Kiểm định ý nghĩa thống kê và bàn luận kỹ thuật}
 \label{section:4.4}
 
 \subsection{Kết quả One-Way ANOVA và Paired Student's t-test}
 
-Trên toàn bộ 60 phép kiểm định ANOVA một yếu tố (4 kịch bản $\times$ 15 chỉ số biến ngẫu nhiên), có 57/60 phép thử đạt $p < 0,001$ và 60/60 phép thử đạt $p < 0,05$. Ba phép thử có $p$ nằm trong $[0,001; 0,05)$ gồm S1 P95 Wait ($F = 6,09, p = 0,0058$), S1 Fairness ($F = 4,06, p = 0,0253$) và S4 P95 Wait ($F = 4,75, p = 0,0149$).
+Trên toàn bộ 72 phép kiểm định ANOVA một yếu tố (4 kịch bản $\times$ 18 chỉ số biến ngẫu nhiên), có 53/72 phép thử đạt $p < 0,001$ và 67/72 phép thử đạt $p < 0,05$. Năm phép thử có $p \ge 0,05$ gồm S1 Avg Waiting Time ($p = 0,0611$), S1 Pending Vehicles ($p = 0,0568$), S3 Mean Depart Delay ($p = 0,7471$), S4 System Avg Wait ($p = 0,4364$) và S4 Pending Vehicles ($p = 0,0716$).
 
 Kiểm định ghép cặp Paired Student's t-test trực tiếp giữa DQN và Q-Learning qua 5 hạt giống cho thấy:
 \begin{itemize}
-    \item Về thời gian chờ trung bình: Q-Learning thấp hơn DQN có ý nghĩa thống kê ở S2 Peak ($-40,1\%$, $t = 36,82, p = 3,25 \times 10^{-6}, d = 21,59$) và S4 Dynamic Wave ($-19,7\%$, $t = 5,86, p = 4,23 \times 10^{-3}, d = 4,04$). Ngược lại, DQN thấp hơn Q-Learning ở S1 Normal ($+12,3\%$, $t = -3,43, p = 0,0265$) và S3 Asym ($+15,0\%$, $t = -4,97, p = 7,63 \times 10^{-3}$).
-    \item Về thời gian suy luận trung bình: Chênh lệch giữa DQN và Q-Learning rất nhỏ ($< 0,065$ ms), đạt ý nghĩa thống kê tại S1 ($p = 0,0031$), S2 ($p = 0,0490$) và S3 ($p = 0,0240$), và không khác biệt có ý nghĩa tại S4 ($p = 0,1435$).
+    \item Về thời gian chờ trung bình: DQN thấp hơn Q-Learning có ý nghĩa thống kê tại kịch bản cao điểm S2 Peak ($-8,9\%$, $t = -3,25, p = 0,0315, d = -1,90$), trong khi không có khác biệt có ý nghĩa thống kê tại S1 Normal ($p = 0,5525$), S3 Asym ($p = 0,2562$) và S4 Dynamic Wave ($p = 0,5996$).
+    \item Về thời gian suy luận trung bình: Q-Learning nhanh hơn DQN khoảng 10 lần với ý nghĩa thống kê tuyệt đối trên cả 4 kịch bản ($p < 10^{-4}$, Cohen's $d$ từ $10,85$ đến $80,83$).
 \end{itemize}
 
 \subsection{Tác động của cấu hình 5x2, RTOR và độ trễ 1 Hz}

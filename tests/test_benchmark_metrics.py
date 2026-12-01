@@ -298,3 +298,50 @@ class TestMultiSeedAndStatsConsistency:
         c202, _ = count_scenario_demand(v202, sim_max_time=3600.0)
         assert os.path.exists(v101) and os.path.exists(v202)
         assert c101 > 7000 and c202 > 7000
+
+    def test_phase3_outputs_and_figures_consistency(self):
+        """Regression: verify 80-run metrics, 16-row summary, 60/60 ANOVA, and 8 clean figures."""
+        raw_path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
+        if not os.path.exists(raw_path):
+            pytest.skip("raw_benchmark_metrics.csv not found.")
+        df_raw = pd.read_csv(raw_path)
+        assert len(df_raw) == 80
+        assert (df_raw["phase_switch_count"] > 0).all()
+        assert ((df_raw["effective_green_ratio"] > 0.5) & (df_raw["effective_green_ratio"] < 1.0)).all()
+        assert (df_raw["pending_vehicles_end"] >= 0).all()
+        assert (df_raw["mean_depart_delay_s"] >= 0.0).all()
+        assert (df_raw["system_avg_wait_s"] >= 0.0).all()
+
+        summary_csv = pd.read_csv(os.path.join(PROJECT_ROOT, "results", "benchmark_summary.csv"))
+        assert len(summary_csv) == 16
+
+        fig_dir = os.path.join(PROJECT_ROOT, "results", "figures")
+        pngs = sorted(f for f in os.listdir(fig_dir) if f.endswith(".png"))
+        assert len(pngs) == 8
+        for idx in range(1, 9):
+            assert any(f.startswith(f"fig{idx}_") for f in pngs), f"Missing fig{idx}_*.png"
+
+    def test_system_wait_and_non_degeneracy_invariants(self):
+        """Red-phase: verify system_avg_wait_s, in_network_avg_wait_s, pending_vehicles_end, and non-degeneracy."""
+        raw_path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
+        if not os.path.exists(raw_path):
+            pytest.skip("raw_benchmark_metrics.csv not found.")
+        df_raw = pd.read_csv(raw_path)
+        for col in ("system_avg_wait_s", "in_network_avg_wait_s", "pending_vehicles_end"):
+            assert col in df_raw.columns, f"Missing required column: {col}"
+            assert not df_raw[col].isna().any(), f"NaN in {col}"
+            assert (df_raw[col] >= 0.0).all(), f"Negative values in {col}"
+
+        # Non-degeneracy: no controller stuck at <=10 switches or thrashing at >=200 switches
+        assert (df_raw["phase_switch_count"] > 10).all(), (
+            f"Degenerate low switch count detected: min={df_raw['phase_switch_count'].min()}"
+        )
+        assert (df_raw["phase_switch_count"] < 200).all(), (
+            f"Degenerate switch thrashing detected: max={df_raw['phase_switch_count'].max()}"
+        )
+
+        # If phase starvation telemetry is recorded, verify no phase is starved
+        for col in [c for c in df_raw.columns if c.startswith(("max_red_time_", "starved_"))]:
+            assert (df_raw[col] >= 0.0).all()
+
+

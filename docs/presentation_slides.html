@@ -3,77 +3,541 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bảo vệ Đồ án 2 - Điều khiển Tín hiệu Giao thông 5x2 RTOR trên SUMO</title>
+  <title>Đồ án 2 - Bảo vệ 5x2 RTOR SUMO (Song ngữ VI/EN)</title>
   <style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #f8fafc; color: #1e293b; }
-    .slide { max-width: 1080px; margin: 28px auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 36px 46px; box-shadow: 0 4px 12px rgba(15,23,42,0.06); }
-    h1 { color: #0f172a; font-size: 28px; margin-bottom: 10px; }
-    h2 { color: #1e40af; font-size: 22px; border-bottom: 2px solid #3b82f6; padding-bottom: 6px; margin-top: 0; }
-    h3 { color: #0369a1; font-size: 18px; margin-bottom: 6px; }
-    p, li { font-size: 16px; line-height: 1.55; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
-    th { background: #e2e8f0; color: #0f172a; padding: 6px; border: 1px solid #cbd5e1; }
-    td { padding: 5px 6px; border: 1px solid #e2e8f0; text-align: center; }
-    .box { background: #f1f5f9; border-left: 4px solid #3b82f6; padding: 12px 16px; margin-top: 12px; }
-    .center { text-align: center; }
-  </style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+
+:root {
+  --bg-outer: #0f172a;
+  --bg-slide: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --accent: #1e40af;
+  --accent-soft: #dbeafe;
+  --border: #cbd5e1;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-outer);
+  font-family: var(--font-sans);
+  font-size: 32px;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+#stage-wrap {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+#deck {
+  width: 1920px;
+  height: 1080px;
+  position: relative;
+  transform-origin: center center;
+  background: var(--bg-slide);
+  box-shadow: 0 24px 64px rgba(2, 6, 23, 0.55);
+  overflow: hidden;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  padding: 68px 88px 80px 88px;
+  display: none;
+  flex-direction: column;
+  justify-content: flex-start;
+  background: var(--bg-slide);
+  overflow: hidden;
+}
+
+.slide.active {
+  display: flex;
+  animation: fadeSlide 0.24s ease-out;
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide.active { animation: none; }
+}
+
+.slide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.slide-tag {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+h2 {
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.18;
+  color: var(--ink);
+  padding-bottom: 18px;
+  margin-bottom: 32px;
+  border-bottom: 2px solid var(--border);
+}
+
+/* Title Slide */
+.slide-title {
+  justify-content: center;
+  padding: 88px 112px;
+  border-top: 10px solid var(--accent);
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 28px;
+}
+
+.slide-title h1 {
+  font-size: 62px;
+  font-weight: 700;
+  line-height: 1.16;
+  color: var(--ink);
+  margin-bottom: 28px;
+  max-width: 1620px;
+}
+
+.subtitle {
+  font-size: 32px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+  margin-bottom: 52px;
+  max-width: 1560px;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 48px;
+  padding-top: 32px;
+  border-top: 2px solid var(--border);
+}
+
+.meta-item {
+  font-size: 28px;
+  line-height: 1.35;
+}
+
+.meta-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+/* Two-column layout */
+.cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px;
+  flex: 1;
+  align-content: start;
+}
+
+.panel {
+  background: var(--bg-subtle);
+  border-left: 6px solid var(--accent);
+  padding: 32px 36px;
+  height: 100%;
+}
+
+.panel h3 {
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 22px;
+}
+
+ul.bullets {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+ul.bullets li {
+  font-size: 32px;
+  line-height: 1.4;
+  padding-left: 24px;
+  position: relative;
+}
+
+ul.bullets li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 17px;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+}
+
+/* Table layout */
+.table-wrap {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+}
+
+table.bench {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+table.bench th {
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 10px 12px;
+  text-align: center;
+  border: 1px solid #334155;
+}
+
+table.bench td {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+table.bench td:nth-child(1),
+table.bench td:nth-child(2) {
+  text-align: left;
+  font-weight: 500;
+}
+
+table.bench tbody tr:nth-child(4n+1) td {
+  border-top: 2px solid #64748b;
+}
+
+table.bench tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+table.bench b {
+  color: var(--accent);
+}
+
+/* Figure + Side Text */
+.fig-side-grid {
+  display: grid;
+  grid-template-columns: 1.32fr 0.95fr;
+  gap: 44px;
+  flex: 1;
+  align-items: center;
+}
+
+.fig-box {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  max-height: 760px;
+}
+
+.fig-box img {
+  max-width: 100%;
+  max-height: 720px;
+  object-fit: contain;
+  display: block;
+}
+
+/* Two Figures + Bottom Bullets */
+.two-figs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-bottom: 24px;
+}
+
+.two-figs-grid .fig-box {
+  max-height: 500px;
+}
+
+.two-figs-grid .fig-box img {
+  max-height: 468px;
+}
+
+.bottom-bullets ul.bullets {
+  gap: 14px;
+}
+
+/* Footer & Controls */
+.slide-footer {
+  position: absolute;
+  left: 88px;
+  right: 88px;
+  bottom: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  color: var(--ink-muted);
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.hud {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  display: flex;
+  gap: 10px;
+  z-index: 100;
+  opacity: 0.88;
+}
+
+.hud button {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border: 1px solid #475569;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  cursor: pointer;
+}
+
+.hud button:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+</style>
 </head>
 <body>
-  <section class="slide center">
-    <h3>TRƯỜNG ĐẠI HỌC BÁCH KHOA HÀ NỘI - KHOA TOÁN - TIN</h3>
-    <h1>NGHIÊN CỨU &amp; THỰC NGHIỆM ĐIỀU KHIỂN TÍN HIỆU GIAO THÔNG NGÃ TƯ HỖN HỢP 5x2 TÍCH HỢP RTOR TRÊN SUMO</h1>
-    <p><strong>BÁO CÁO BẢO VỆ ĐỒ ÁN 2</strong></p>
-    <p>Sinh viên thực hiện: <strong>Vũ Nguyễn Quốc Đạt</strong> (MSSV: 20237425) - Lớp HTTTQL K68<br>
-    Giảng viên hướng dẫn: <strong>TS. Đặng Hữu Tú</strong><br>
-    Hà Nội, Tháng 11/2026</p>
-  </section>
-
-  <section class="slide">
-    <h2>1. Đặt Vấn Đề &amp; Thiết Kế Hệ Thống 5x2 RTOR</h2>
-    <ul>
-      <li><strong>Đội xe hỗn hợp 3 nhóm</strong>: 80% xe máy (0.25 PCU), 15% ô tô con (1.0 PCU), 5% xe buýt (2.0 PCU, dài 10.5m, <code>HBEFA3/Bus</code>); PCU trung bình kỳ vọng = <code>0.45 PCU/xe</code>.</li>
-      <li><strong>Hình học 5x2 (nhánh 400m, 14 làn vào/ra, 70/15/15 chuyển hướng)</strong>: Bắc - Nam 5 làn phân làn cứng (R, S, S, S, L); Đông - Tây 2 làn dùng chung (S+R, S+L).</li>
-      <li><strong>Split-Phasing &amp; RTOR <code>'s'</code></strong>: 18 Signal Links, 8 pha (<code>EAST_ALL</code> pha 4, <code>WEST_ALL</code> pha 6), 4 link rẽ phải <code>[0, 5, 9, 14]</code> dùng <code>'s'</code> trong pha đỏ.</li>
-      <li><strong>4 Kịch bản 3.600s</strong>: S1 Normal (8.000), S2 Peak (14.800), S3 Asym (12.000, 55/45), S4 Dynamic Wave (4x900s: 8k -> 14.8k -> 12k -> 6.4k).</li>
-    </ul>
-  </section>
-
-  <section class="slide">
-    <h2>2. 4 Thuật Toán Điều Khiển (min_green = 15s)</h2>
-    <ul>
-      <li><strong>Fixed-Time</strong>: Chu kỳ Webster <code>38/15/20/20s</code> + vàng 3s/pha (C = 105s).</li>
-      <li><strong>Max-Pressure</strong>: Áp lực PCU 3 nhóm xe (0.25 / 1.0 / 2.0) trên 14 làn, <code>min_green = 15s</code>.</li>
-      <li><strong>Semi-MDP Q-Learning</strong>: 144 trạng thái đồng trục theo pha, ngưỡng <code>4/12</code> và <code>2/6</code> PCU, mặt nạ <code>visit_counts</code>, chiết khấu Semi-MDP.</li>
-      <li><strong>DQN (36D)</strong>: Mạng MLP <code>36 -&gt; 128 -&gt; 64 -&gt; 4</code>, Replay Buffer 20.000, Target Network, Smooth L1 Loss.</li>
-    </ul>
-  </section>
-
-  <section class="slide">
-    <h2>3. Bảng Kết Quả 80 Lượt Mô Phỏng (3.600s/lượt, 0 Va Chạm, 0 Teleport)</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Kịch bản</th><th>Thuật toán</th><th>Wait (s)</th><th>P95 (s)</th><th>Max (s)</th><th>Delay (s)</th><th>Mean Q (m)</th><th>Throughput (veh/h)</th><th>CO2 (kg)</th><th>Inf (ms)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>S1 Normal</td><td>Fixed-Time</td><td><strong>145.6</strong></td><td>572.2</td><td>773.4</td><td><strong>188.0</strong></td><td><strong>1044.8</strong></td><td><strong>6950.2</strong></td><td><strong>3876.8</strong></td><td><strong>0.0046</strong></td></tr>
-        <tr><td>S1 Normal</td><td>Max-Pressure</td><td>174.7</td><td>545.0</td><td><strong>756.8</strong></td><td>245.0</td><td>1260.0</td><td>6772.0</td><td>4539.1</td><td>0.0436</td></tr>
-        <tr><td>S1 Normal</td><td>Q-Learning</td><td>174.5</td><td><strong>536.9</strong></td><td>967.6</td><td>283.4</td><td>1388.5</td><td>6370.2</td><td>4736.2</td><td>0.3330</td></tr>
-        <tr><td>S1 Normal</td><td>DQN</td><td>153.0</td><td>606.0</td><td>811.2</td><td>196.6</td><td>1108.1</td><td>6886.8</td><td>3946.7</td><td>0.3073</td></tr>
-        <tr><td>S2 Peak</td><td>Fixed-Time</td><td>258.1</td><td><strong>640.2</strong></td><td><strong>796.0</strong></td><td>367.5</td><td>2334.9</td><td>8370.0</td><td>7506.5</td><td><strong>0.0046</strong></td></tr>
-        <tr><td>S2 Peak</td><td>Max-Pressure</td><td>235.6</td><td>742.0</td><td>802.8</td><td>392.1</td><td>2036.4</td><td>7914.6</td><td>7249.5</td><td>0.0418</td></tr>
-        <tr><td>S2 Peak</td><td>Q-Learning</td><td><strong>179.8</strong></td><td>699.2</td><td>997.8</td><td>388.8</td><td><strong>1985.3</strong></td><td>7822.0</td><td><strong>7178.3</strong></td><td>0.3248</td></tr>
-        <tr><td>S2 Peak</td><td>DQN</td><td>251.8</td><td>664.1</td><td>817.2</td><td><strong>357.1</strong></td><td>2353.8</td><td><strong>8552.2</strong></td><td>7497.3</td><td>0.3139</td></tr>
-        <tr><td>S3 Asym</td><td>Fixed-Time</td><td>180.6</td><td><strong>601.8</strong></td><td><strong>794.8</strong></td><td>238.6</td><td><strong>1465.8</strong></td><td><strong>7725.6</strong></td><td>5044.3</td><td><strong>0.0046</strong></td></tr>
-        <tr><td>S3 Asym</td><td>DQN</td><td><strong>179.3</strong></td><td>623.0</td><td>818.2</td><td><strong>236.5</strong></td><td>1470.4</td><td>7702.2</td><td><strong>4973.9</strong></td><td>0.3100</td></tr>
-        <tr><td>S4 Wave</td><td>Q-Learning</td><td><strong>185.7</strong></td><td>616.4</td><td>973.8</td><td>352.2</td><td><strong>1582.0</strong></td><td>6842.6</td><td><strong>5812.0</strong></td><td>0.2811</td></tr>
-        <tr><td>S4 Wave</td><td>DQN</td><td>222.3</td><td>631.2</td><td>816.4</td><td><strong>306.3</strong></td><td>1798.7</td><td><strong>7745.2</strong></td><td>5883.5</td><td>0.3456</td></tr>
-      </tbody>
-    </table>
-    <div class="box">
-      <strong>Kết luận chính</strong>: 57/60 phép ANOVA đạt p &lt; 0.001 (60/60 p &lt; 0.05). Q-Learning giảm 30.4% chờ đợi ở S2 và 19.2% ở S4 với độ trễ suy luận cực đại dưới 0.62 ms; DQN dẫn đầu thông lượng S2 (8,552.2 veh/h) và S4 (7,745.2 veh/h) cùng độ trễ trung bình hành trình ở S2, S3, S4.
+  <nav class="hud" aria-label="Slide Controls"><button id="btn-lang" type="button" title="Toggle Language (L)">LANG: VI / EN</button><button id="btn-prev" type="button">PREV</button><button id="btn-next" type="button">NEXT</button><button id="btn-fs" type="button">FULLSCREEN</button></nav>
+  <main id="stage-wrap">
+    <div id="deck">
+      
+        <section class="slide slide-title active" id="slide-1">
+          <div class="kicker"><span data-vi="TRƯỜNG ĐẠI HỌC BÁCH KHOA HÀ NỘI | KHOA TOÁN - TIN" data-en="HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY | FACULTY OF APPLIED MATHEMATICS AND INFORMATICS">TRƯỜNG ĐẠI HỌC BÁCH KHOA HÀ NỘI | KHOA TOÁN - TIN</span></div>
+          <h1><span data-vi="Điều Khiển Tín Hiệu Giao Thông Ngã Tư Hỗn Hợp 5x2 Tích Hợp RTOR Trên SUMO" data-en="Traffic Signal Control for a 5x2 Mixed-Traffic Intersection with RTOR in SUMO">Điều Khiển Tín Hiệu Giao Thông Ngã Tư Hỗn Hợp 5x2 Tích Hợp RTOR Trên SUMO</span></h1>
+          <p class="subtitle"><span data-vi="So sánh Fixed-Time, Max-Pressure, Semi-MDP Q-Learning và Deep Q-Network qua 80 lượt mô phỏng" data-en="Benchmarking Fixed-Time, Max-Pressure, Semi-MDP Q-Learning, and Deep Q-Network Across 80 Simulation Runs">So sánh Fixed-Time, Max-Pressure, Semi-MDP Q-Learning và Deep Q-Network qua 80 lượt mô phỏng</span></p>
+          <div class="meta-grid"><div class="meta-item"><span class="meta-label"><span data-vi="Sinh viên thực hiện" data-en="Author">Sinh viên thực hiện</span></span><strong><span data-vi="Vũ Nguyễn Quốc Đạt (MSSV: 20237425)" data-en="Vu Nguyen Quoc Dat (Student ID: 20237425)">Vũ Nguyễn Quốc Đạt (MSSV: 20237425)</span></strong></div><div class="meta-item"><span class="meta-label"><span data-vi="Lớp" data-en="Program">Lớp</span></span><strong><span data-vi="Hệ thống thông tin quản lý K68" data-en="Management Information Systems K68">Hệ thống thông tin quản lý K68</span></strong></div><div class="meta-item"><span class="meta-label"><span data-vi="Giảng viên hướng dẫn" data-en="Advisor">Giảng viên hướng dẫn</span></span><strong><span data-vi="TS. Đặng Hữu Tú" data-en="Dr. Dang Huu Tu">TS. Đặng Hữu Tú</span></strong></div><div class="meta-item"><span class="meta-label"><span data-vi="Thời gian" data-en="Date">Thời gian</span></span><strong><span data-vi="Hà Nội, Tháng 12/2026" data-en="Hanoi, December 2026">Hà Nội, Tháng 12/2026</span></strong></div></div>
+          <footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer>
+        </section>
+<section class="slide" id="slide-2"><div class="slide-header"><span class="slide-tag"><span data-vi="01 / ĐẶT VẤN ĐỀ" data-en="01 / PROBLEM STATEMENT">01 / ĐẶT VẤN ĐỀ</span></span></div><h2><span data-vi="Đặc Thù Dòng Xe Hỗn Hợp & Khoảng Trống Nghiên Cứu" data-en="Mixed Traffic Characteristics & Research Gap">Đặc Thù Dòng Xe Hỗn Hợp & Khoảng Trống Nghiên Cứu</span></h2>
+        <div class="cols-2">
+          <div class="panel">
+            <h3><span data-vi="Thực trạng giao thông đô thị Việt Nam" data-en="Urban Traffic Reality in Vietnam">Thực trạng giao thông đô thị Việt Nam</span></h3>
+            <ul class="bullets"><li><span data-vi="Cơ cấu đội xe 3 nhóm: 80% xe máy (0,25 PCU), 15% ô tô con (1,0 PCU) và 5% xe buýt thân dài 10,5m (2,0 PCU)." data-en="Three-class fleet: 80% motorcycles (0.25 PCU), 15% cars (1.0 PCU), and 5% 10.5m buses (2.0 PCU).">Cơ cấu đội xe 3 nhóm: 80% xe máy (0,25 PCU), 15% ô tô con (1,0 PCU) và 5% xe buýt thân dài 10,5m (2,0 PCU).</span></li><li><span data-vi="Xe máy di chuyển phi làn, len lỏi và xếp hàng song song trước vạch dừng." data-en="Motorcycles move between larger vehicles and wait side by side at the stop line.">Xe máy di chuyển phi làn, len lỏi và xếp hàng song song trước vạch dừng.</span></li><li><span data-vi="Cơ chế rẽ phải khi đèn đỏ (RTOR) giúp thoát dòng sớm nhưng dễ bị xe buýt chắn trên làn dùng chung." data-en="Right-Turn-On-Red (RTOR) helps clear turns early, but stopped buses often block shared side-road lanes.">Cơ chế rẽ phải khi đèn đỏ (RTOR) giúp thoát dòng sớm nhưng dễ bị xe buýt chắn trên làn dùng chung.</span></li></ul>
+          </div>
+          <div class="panel">
+            <h3><span data-vi="Khoảng trống nghiên cứu" data-en="Research Gap">Khoảng trống nghiên cứu</span></h3>
+            <ul class="bullets"><li><span data-vi="Các bộ chuẩn quốc tế (RESCO, CityFlow) thường giả định dòng xe thuần ô tô đi đúng tim làn." data-en="Standard benchmarks (RESCO, CityFlow) assume car-only traffic that stays strictly in lanes.">Các bộ chuẩn quốc tế (RESCO, CityFlow) thường giả định dòng xe thuần ô tô đi đúng tim làn.</span></li><li><span data-vi="Thiếu nút giao bất đối xứng 5x2 tích hợp đồng thời Sublane SL2015, RTOR, xe buýt 5% và xanh tối thiểu 15s." data-en="Few studies combine an asymmetric 5x2 layout, SL2015 sublanes, RTOR, 5% buses, and 15s min green.">Thiếu nút giao bất đối xứng 5x2 tích hợp đồng thời Sublane SL2015, RTOR, xe buýt 5% và xanh tối thiểu 15s.</span></li><li><span data-vi="Cần đánh giá công bằng cả hiệu năng giao thông, phát thải CO2 và độ trễ suy luận thời gian thực." data-en="A fair comparison is needed across traffic efficiency, CO2 emissions, and real-time decision speed.">Cần đánh giá công bằng cả hiệu năng giao thông, phát thải CO2 và độ trễ suy luận thời gian thực.</span></li></ul>
+          </div>
+        </div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-3"><div class="slide-header"><span class="slide-tag"><span data-vi="02 / MÔ HÌNH HÌNH HỌC" data-en="02 / INTERSECTION MODEL">02 / MÔ HÌNH HÌNH HỌC</span></span></div><h2><span data-vi="Nút Giao Bất Đối Xứng 5x2, Sublane SL2015 & RTOR" data-en="Asymmetric 5x2 Geometry, SL2015 Sublanes & RTOR">Nút Giao Bất Đối Xứng 5x2, Sublane SL2015 & RTOR</span></h2>
+        <div class="cols-2">
+          <div class="panel">
+            <h3><span data-vi="Cấu trúc hình học & phân làn (nhánh 400m)" data-en="Geometry & Lane Allocation (400m Approaches)">Cấu trúc hình học & phân làn (nhánh 400m)</span></h3>
+            <ul class="bullets"><li><span data-vi="Trục chính Bắc - Nam (5 làn/hướng): Làn 0 rẽ phải riêng, làn 1..3 đi thẳng, làn 4 rẽ trái bảo vệ." data-en="North-South arterial (5 lanes/dir): Lane 0 dedicated right, Lanes 1..3 through, Lane 4 protected left.">Trục chính Bắc - Nam (5 làn/hướng): Làn 0 rẽ phải riêng, làn 1..3 đi thẳng, làn 4 rẽ trái bảo vệ.</span></li><li><span data-vi="Trục phụ Đông - Tây (2 làn/hướng): Làn 0 đi thẳng + rẽ phải, làn 1 đi thẳng + rẽ trái." data-en="East-West minor road (2 lanes/dir): Lane 0 shared through+right, Lane 1 shared through+left.">Trục phụ Đông - Tây (2 làn/hướng): Làn 0 đi thẳng + rẽ phải, làn 1 đi thẳng + rẽ trái.</span></li><li><span data-vi="Mô hình Sublane SL2015 (độ phân giải 0,8m): tạo 20 sublane trục Bắc - Nam và 8 sublane trục Đông - Tây." data-en="SL2015 sublane model (0.8m lateral resolution): 20 virtual sublanes on N-S and 8 on E-W.">Mô hình Sublane SL2015 (độ phân giải 0,8m): tạo 20 sublane trục Bắc - Nam và 8 sublane trục Đông - Tây.</span></li></ul>
+          </div>
+          <div class="panel">
+            <h3><span data-vi="Tổ chức pha đèn & đội xe" data-en="Signal Phasing & Fleet Parameters">Tổ chức pha đèn & đội xe</span></h3>
+            <ul class="bullets"><li><span data-vi="18 liên kết tín hiệu và 8 pha với Split-Phasing (EAST_ALL, WEST_ALL) nhằm tránh khóa chéo làn 1." data-en="18 signal links and 8 phases using Split-Phasing (EAST_ALL, WEST_ALL) to stop shared-lane conflicts.">18 liên kết tín hiệu và 8 pha với Split-Phasing (EAST_ALL, WEST_ALL) nhằm tránh khóa chéo làn 1.</span></li><li><span data-vi="4 liên kết rẽ phải [0, 5, 9, 14] gán trạng thái RTOR ('s') trong các pha đỏ." data-en="Four right-turn links [0, 5, 9, 14] use RTOR ('s') during red phases.">4 liên kết rẽ phải [0, 5, 9, 14] gán trạng thái RTOR ('s') trong các pha đỏ.</span></li><li><span data-vi="Tỷ lệ chuyển hướng 70% thẳng, 15% phải, 15% trái; hệ số quy đổi trung bình 0,45 PCU/xe." data-en="Turning split: 70% straight, 15% right, 15% left; average fleet factor is 0.45 PCU per vehicle.">Tỷ lệ chuyển hướng 70% thẳng, 15% phải, 15% trái; hệ số quy đổi trung bình 0,45 PCU/xe.</span></li></ul>
+          </div>
+        </div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-4"><div class="slide-header"><span class="slide-tag"><span data-vi="03 / KỊCH BẢN & THUẬT TOÁN" data-en="03 / SCENARIOS & CONTROLLERS">03 / KỊCH BẢN & THUẬT TOÁN</span></span></div><h2><span data-vi="4 Kịch Bản Lưu Lượng & 4 Bộ Điều Khiển (Xanh Tối Thiểu 15s)" data-en="4 Traffic Scenarios & 4 Controllers (15s Min Green)">4 Kịch Bản Lưu Lượng & 4 Bộ Điều Khiển (Xanh Tối Thiểu 15s)</span></h2>
+        <div class="cols-2">
+          <div class="panel">
+            <h3><span data-vi="4 kịch bản 3.600s (phân phối Poisson)" data-en="Four 3,600s Poisson Scenarios">4 kịch bản 3.600s (phân phối Poisson)</span></h3>
+            <ul class="bullets"><li><span data-vi="S1 Normal: 8.000 xe/giờ (70% Bắc - Nam / 30% Đông - Tây)." data-en="S1 Normal: 8,000 veh/h (70% North-South / 30% East-West).">S1 Normal: 8.000 xe/giờ (70% Bắc - Nam / 30% Đông - Tây).</span></li><li><span data-vi="S2 Peak: 14.800 xe/giờ (185% giờ bình thường, 70% / 30%)." data-en="S2 Peak: 14,800 veh/h (185% of normal demand, 70% / 30% split).">S2 Peak: 14.800 xe/giờ (185% giờ bình thường, 70% / 30%).</span></li><li><span data-vi="S3 Asymmetric: 12.000 xe/giờ (150%, tỷ lệ trục dịch chuyển 55% / 45%)." data-en="S3 Asymmetric: 12,000 veh/h (150%, shifted 55% / 45% corridor split).">S3 Asymmetric: 12.000 xe/giờ (150%, tỷ lệ trục dịch chuyển 55% / 45%).</span></li><li><span data-vi="S4 Dynamic Wave: Sóng 4 khung 15 phút (8.000 -> 14.800 -> 12.000 -> 6.400 xe/giờ)." data-en="S4 Dynamic Wave: Four 15-min intervals (8,000 -> 14,800 -> 12,000 -> 6,400 veh/h).">S4 Dynamic Wave: Sóng 4 khung 15 phút (8.000 -> 14.800 -> 12.000 -> 6.400 xe/giờ).</span></li></ul>
+          </div>
+          <div class="panel">
+            <h3><span data-vi="4 thuật toán đối chứng (vàng 3s, bước 5s)" data-en="Four Controllers (3s Yellow, 5s Step)">4 thuật toán đối chứng (vàng 3s, bước 5s)</span></h3>
+            <ul class="bullets"><li><span data-vi="Fixed-Time: Chu kỳ Webster 38/15/20/20s (C = 105s) tối ưu cho S1." data-en="Fixed-Time: 105s Webster cycle (38/15/20/20s) tuned for S1.">Fixed-Time: Chu kỳ Webster 38/15/20/20s (C = 105s) tối ưu cho S1.</span></li><li><span data-vi="Max-Pressure: Áp lực quy đổi PCU 3 nhóm xe trên 14 làn vào và làn ra." data-en="Max-Pressure: 3-class PCU queue pressure across 14 incoming and outgoing lanes.">Max-Pressure: Áp lực quy đổi PCU 3 nhóm xe trên 14 làn vào và làn ra.</span></li><li><span data-vi="Semi-MDP Q-Learning: 144 trạng thái đồng trục theo pha, ngưỡng 4/12 PCU, mặt nạ lượt thăm." data-en="Semi-MDP Q-Learning: 144 phase-aligned states, 4/12 PCU levels, visit-count mask.">Semi-MDP Q-Learning: 144 trạng thái đồng trục theo pha, ngưỡng 4/12 PCU, mặt nạ lượt thăm.</span></li><li><span data-vi="DQN: Mạng MLP 36 -> 128 -> 64 -> 4, Replay Buffer 20.000 mẫu, Target Network." data-en="DQN: Neural network 36 -> 128 -> 64 -> 4, 20,000-sample replay buffer, target network.">DQN: Mạng MLP 36 -> 128 -> 64 -> 4, Replay Buffer 20.000 mẫu, Target Network.</span></li></ul>
+          </div>
+        </div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-5"><div class="slide-header"><span class="slide-tag"><span data-vi="04 / TỔNG HỢP 80 LƯỢT CHẠY" data-en="04 / 80-RUN BENCHMARK SUMMARY">04 / TỔNG HỢP 80 LƯỢT CHẠY</span></span></div><h2><span data-vi="Kết Quả Tổng Hợp (0 Va Chạm, 0 Teleport, Hoàn Thành 59,2% - 87,5%)" data-en="Benchmark Summary (0 Collisions, 0 Teleports, 59.2% - 87.5% Completion)">Kết Quả Tổng Hợp (0 Va Chạm, 0 Teleport, Hoàn Thành 59,2% - 87,5%)</span></h2>
+        <div class="table-wrap">
+          <table class="bench">
+            <thead><tr><th><span data-vi="Kịch bản" data-en="Scenario">Kịch bản</span></th><th><span data-vi="Thuật toán" data-en="Algorithm">Thuật toán</span></th><th><span data-vi="Wait (s)" data-en="Wait (s)">Wait (s)</span></th><th><span data-vi="Sys Wait (s)" data-en="Sys Wait (s)">Sys Wait (s)</span></th><th><span data-vi="Delay (s)" data-en="Delay (s)">Delay (s)</span></th><th><span data-vi="Queue (veh)" data-en="Queue (veh)">Queue (veh)</span></th><th><span data-vi="Throughput" data-en="Throughput">Throughput</span></th><th><span data-vi="CO2 (mg/xe)" data-en="CO2 (mg/veh)">CO2 (mg/xe)</span></th><th><span data-vi="Inf (ms)" data-en="Inf (ms)">Inf (ms)</span></th></tr></thead>
+            <tbody><tr><td>S1 Normal</td><td>Fixed-Time</td><td><b>158.9</b></td><td>195.8</td><td><b>202.0</b></td><td><b>328.5</b></td><td><b>6898.0</b></td><td><b>528,743</b></td><td><b>0.0044</b></td></tr><tr><td>S1 Normal</td><td>Max-Pressure</td><td>171.9</td><td><b>189.7</b></td><td>235.0</td><td>358.9</td><td>6828.8</td><td>578,115</td><td>0.0492</td></tr><tr><td>S1 Normal</td><td>Q-Learning</td><td>171.3</td><td>225.6</td><td>218.6</td><td>342.1</td><td>6753.8</td><td>557,852</td><td>0.0410</td></tr><tr><td>S1 Normal</td><td>DQN</td><td>179.1</td><td>235.4</td><td>223.9</td><td>391.2</td><td>6769.4</td><td>569,432</td><td>0.4327</td></tr><tr><td>S2 Peak</td><td>Fixed-Time</td><td>250.8</td><td>659.0</td><td>348.3</td><td>682.6</td><td>8750.0</td><td>754,843</td><td><b>0.0046</b></td></tr><tr><td>S2 Peak</td><td>Max-Pressure</td><td>199.1</td><td>596.8</td><td>308.9</td><td>571.7</td><td>9300.0</td><td>675,493</td><td>0.0455</td></tr><tr><td>S2 Peak</td><td>Q-Learning</td><td>206.5</td><td>566.1</td><td>282.8</td><td>599.7</td><td>9553.8</td><td>650,457</td><td>0.0364</td></tr><tr><td>S2 Peak</td><td>DQN</td><td><b>188.1</b></td><td><b>545.3</b></td><td><b>269.8</b></td><td><b>566.2</b></td><td><b>9722.2</b></td><td><b>627,586</b></td><td>0.4087</td></tr><tr><td>S3 Asym</td><td>Fixed-Time</td><td><b>183.1</b></td><td><b>597.8</b></td><td><b>236.2</b></td><td><b>424.2</b></td><td><b>7721.8</b></td><td><b>585,712</b></td><td><b>0.0050</b></td></tr><tr><td>S3 Asym</td><td>Max-Pressure</td><td>229.4</td><td>630.7</td><td>323.3</td><td>520.0</td><td>7366.0</td><td>711,895</td><td>0.0484</td></tr><tr><td>S3 Asym</td><td>Q-Learning</td><td>213.5</td><td>620.2</td><td>278.9</td><td>502.0</td><td>7574.0</td><td>655,685</td><td>0.0405</td></tr><tr><td>S3 Asym</td><td>DQN</td><td>223.4</td><td>632.9</td><td>280.8</td><td>515.7</td><td>7410.8</td><td>656,082</td><td>0.4190</td></tr><tr><td>S4 Wave</td><td>Fixed-Time</td><td>221.6</td><td><b>458.7</b></td><td>297.7</td><td>514.9</td><td><b>7750.6</b></td><td>682,119</td><td><b>0.0052</b></td></tr><tr><td>S4 Wave</td><td>Max-Pressure</td><td><b>202.1</b></td><td>468.6</td><td>288.1</td><td>472.4</td><td>7416.6</td><td>653,602</td><td>0.0477</td></tr><tr><td>S4 Wave</td><td>Q-Learning</td><td>206.0</td><td>468.4</td><td>273.7</td><td><b>470.8</b></td><td>7586.2</td><td>643,117</td><td>0.0389</td></tr><tr><td>S4 Wave</td><td>DQN</td><td>204.0</td><td>467.6</td><td><b>266.9</b></td><td>490.5</td><td>7435.6</td><td><b>631,730</b></td><td>0.3697</td></tr></tbody>
+          </table>
+        </div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-6"><div class="slide-header"><span class="slide-tag"><span data-vi="05 / THỜI GIAN CHỜ & ĐỘ TRỄ" data-en="05 / WAITING TIME & DELAY">05 / THỜI GIAN CHỜ & ĐỘ TRỄ</span></span></div><h2><span data-vi="Thời Gian Chờ Trung Bình & Độ Trễ Hành Trình (Time Loss)" data-en="Average Waiting Time & Travel Delay (Time Loss)">Thời Gian Chờ Trung Bình & Độ Trễ Hành Trình (Time Loss)</span></h2>
+        <div class="fig-side-grid">
+          <div class="fig-box"><img src="../results/figures/fig1_waiting_time_delay_comparison.png" alt="Biểu đồ thời gian chờ và độ trễ"></div>
+          <div class="panel"><ul class="bullets"><li><span data-vi="S1 Normal & S3 Asym: Fixed-Time giữ mức chờ hoàn thành chuyến thấp nhất (158,9s và 183,1s) nhờ chu kỳ khớp tải." data-en="S1 Normal & S3 Asym: Fixed-Time holds the lowest completed-trip wait (158.9s and 183.1s) near its design load.">S1 Normal & S3 Asym: Fixed-Time giữ mức chờ hoàn thành chuyến thấp nhất (158,9s và 183,1s) nhờ chu kỳ khớp tải.</span></li><li><span data-vi="S2 Peak (14.800 xe/giờ): DQN giảm 25,0% thời gian chờ (188,1s so với 250,8s) và 17,2% chờ toàn hệ thống (545,3s)." data-en="S2 Peak (14,800 veh/h): DQN cuts completed-trip wait by 25.0% (188.1s vs 250.8s) and system wait by 17.2% (545.3s).">S2 Peak (14.800 xe/giờ): DQN giảm 25,0% thời gian chờ (188,1s so với 250,8s) và 17,2% chờ toàn hệ thống (545,3s).</span></li><li><span data-vi="S4 Dynamic Wave: Max-Pressure đạt chờ thấp nhất (202,1s), còn DQN dẫn đầu về độ trễ hành trình (266,9s)." data-en="S4 Dynamic Wave: Max-Pressure achieves the lowest wait (202.1s), while DQN leads in travel delay (266.9s).">S4 Dynamic Wave: Max-Pressure đạt chờ thấp nhất (202,1s), còn DQN dẫn đầu về độ trễ hành trình (266,9s).</span></li></ul></div>
+        </div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-7"><div class="slide-header"><span class="slide-tag"><span data-vi="06 / HÀNG ĐỢI & PHÂN VỊ ĐUÔI" data-en="06 / QUEUE & TAIL LATENCY">06 / HÀNG ĐỢI & PHÂN VỊ ĐUÔI</span></span></div><h2><span data-vi="Độ Dài Hàng Đợi (veh, m, PCU) & Thời Gian Chờ Cực Đại / P95" data-en="Queue Length (veh, m, PCU) & Max / P95 Waiting Time">Độ Dài Hàng Đợi (veh, m, PCU) & Thời Gian Chờ Cực Đại / P95</span></h2>
+        <div class="two-figs-grid"><div class="fig-box"><img src="../results/figures/fig2_queue_length_comparison.png" alt="Queue length comparison"></div><div class="fig-box"><img src="../results/figures/fig3_max_p95_waiting_time.png" alt="Max and P95 waiting time"></div></div>
+        <div class="bottom-bullets"><ul class="bullets"><li><span data-vi="SL2015 cho phép xe máy xếp hàng song song: hàng đợi S2 tối đa chỉ 1.931,5 - 2.310,9m, nằm gọn trong sức chứa 5.600m." data-en="SL2015 lets motorcycles queue side by side: peak S2 queues stay at 1,931.5 - 2,310.9m within 5,600m road space.">SL2015 cho phép xe máy xếp hàng song song: hàng đợi S2 tối đa chỉ 1.931,5 - 2.310,9m, nằm gọn trong sức chứa 5.600m.</span></li><li><span data-vi="Đánh đổi công bằng: Fixed-Time giữ Max Wait (939 - 1.067s) thấp hơn RL (1.420 - 1.474s) ở tải cao điểm S2." data-en="Fairness tradeoff: Fixed-Time keeps Max Wait (939 - 1,067s) lower than adaptive RL (1,420 - 1,474s) in S2.">Đánh đổi công bằng: Fixed-Time giữ Max Wait (939 - 1.067s) thấp hơn RL (1.420 - 1.474s) ở tải cao điểm S2.</span></li></ul></div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-8"><div class="slide-header"><span class="slide-tag"><span data-vi="07 / THÔNG LƯỢNG & PHÁT THẢI" data-en="07 / THROUGHPUT & CO2">07 / THÔNG LƯỢNG & PHÁT THẢI</span></span></div><h2><span data-vi="Thông Lượng Giải Tỏa & Phát Thải CO2 Phân Rã 3 Nhóm Xe" data-en="Throughput & 3-Class Disaggregated CO2 Emissions">Thông Lượng Giải Tỏa & Phát Thải CO2 Phân Rã 3 Nhóm Xe</span></h2>
+        <div class="fig-side-grid">
+          <div class="fig-box"><img src="../results/figures/fig4_throughput_co2_comparison.png" alt="Biểu đồ thông lượng và CO2"></div>
+          <div class="panel"><ul class="bullets"><li><span data-vi="Tại S2 Peak, DQN đạt thông lượng cao nhất 9.722,2 xe/giờ (+11,1% so với Fixed-Time) và CO2 thấp nhất (627.586 mg/xe)." data-en="In S2 Peak, DQN reaches the highest flow at 9,722.2 veh/h (+11.1% vs Fixed-Time) and lowest CO2 (627,586 mg/veh).">Tại S2 Peak, DQN đạt thông lượng cao nhất 9.722,2 xe/giờ (+11,1% so với Fixed-Time) và CO2 thấp nhất (627.586 mg/xe).</span></li><li><span data-vi="Q-Learning đạt thông lượng đứng thứ hai ở S2 với 9.553,8 xe/giờ (+9,2%)." data-en="Q-Learning ranks second in S2 throughput at 9,553.8 veh/h (+9.2%).">Q-Learning đạt thông lượng đứng thứ hai ở S2 với 9.553,8 xe/giờ (+9,2%).</span></li><li><span data-vi="Xe buýt chỉ chiếm 5% số lượng nhưng phát thải 1.148,1 kg CO2 ở S2 (DQN), gần bằng 15% ô tô con (1.228,2 kg)." data-en="Buses are only 5% of vehicles yet emit 1,148.1 kg CO2 in S2 (DQN), almost equal to 15% cars (1,228.2 kg).">Xe buýt chỉ chiếm 5% số lượng nhưng phát thải 1.148,1 kg CO2 ở S2 (DQN), gần bằng 15% ô tô con (1.228,2 kg).</span></li></ul></div>
+        </div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-9"><div class="slide-header"><span class="slide-tag"><span data-vi="08 / CHUỖI THỜI GIAN & HUẤN LUYỆN" data-en="08 / DYNAMICS & TRAINING">08 / CHUỖI THỜI GIAN & HUẤN LUYỆN</span></span></div><h2><span data-vi="Diễn Biến Hàng Đợi 3.600s & Đường Cong Huấn Luyện RL" data-en="3,600s Queue Dynamics & RL Learning Curves">Diễn Biến Hàng Đợi 3.600s & Đường Cong Huấn Luyện RL</span></h2>
+        <div class="two-figs-grid"><div class="fig-box"><img src="../results/figures/fig5_dynamic_wave_and_peak_dynamics.png" alt="Dynamic wave and peak dynamics"></div><div class="fig-box"><img src="../results/figures/fig6_rl_learning_curves_comparison.png" alt="RL learning curves"></div></div>
+        <div class="bottom-bullets"><ul class="bullets"><li><span data-vi="S4 Dynamic Wave: cả 4 bộ điều khiển phản ứng tức thì tại mốc chuyển tải 900s và xả hàng đợi nhanh sau 2.700s." data-en="S4 Dynamic Wave: all four controllers react right away at the 900s surge and clear queues fast after 2,700s.">S4 Dynamic Wave: cả 4 bộ điều khiển phản ứng tức thì tại mốc chuyển tải 900s và xả hàng đợi nhanh sau 2.700s.</span></li><li><span data-vi="Q-Learning (32 tập, 58/144 trạng thái) và DQN (20 tập, 25.355 bước gradient) đều đạt 100% không bỏ đói nhánh khi kiểm định." data-en="Q-Learning (32 episodes, 58/144 states) and DQN (20 episodes, 25,355 updates) reach 100% zero-starvation.">Q-Learning (32 tập, 58/144 trạng thái) và DQN (20 tập, 25.355 bước gradient) đều đạt 100% không bỏ đói nhánh khi kiểm định.</span></li></ul></div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-10"><div class="slide-header"><span class="slide-tag"><span data-vi="09 / SUY LUẬN & ĐÁNH ĐỔI" data-en="09 / LATENCY & TRADEOFFS">09 / SUY LUẬN & ĐÁNH ĐỔI</span></span></div><h2><span data-vi="Tốc Độ Suy Luận Thời Gian Thực & Biểu Đồ Radar Chuyển Pha" data-en="Real-Time Inference Latency & Multi-Objective Tradeoffs">Tốc Độ Suy Luận Thời Gian Thực & Biểu Đồ Radar Chuyển Pha</span></h2>
+        <div class="two-figs-grid"><div class="fig-box"><img src="../results/figures/fig7_rl_inference_time_comparison.png" alt="Inference time comparison"></div><div class="fig-box"><img src="../results/figures/fig8_radar_and_switching_tradeoff.png" alt="Radar and switching tradeoff"></div></div>
+        <div class="bottom-bullets"><ul class="bullets"><li><span data-vi="Q-Learning tra bảng trong 0,036 - 0,041 ms (cực đại < 0,20 ms), nhanh hơn 10 lần so với DQN (0,370 - 0,433 ms, cực đại 1,30 ms)." data-en="Q-Learning table lookup takes 0.036 - 0.041 ms (max < 0.20 ms), 10x faster than DQN (0.370 - 0.433 ms, max 1.30 ms).">Q-Learning tra bảng trong 0,036 - 0,041 ms (cực đại < 0,20 ms), nhanh hơn 10 lần so với DQN (0,370 - 0,433 ms, cực đại 1,30 ms).</span></li><li><span data-vi="Cả hai tác tử RL đều chuyển pha linh hoạt (125,6 - 164,0 lần/giờ; tỷ lệ xanh hiệu dụng 0,864 - 0,895)." data-en="Both RL agents switch phases actively (125.6 - 164.0 times/h; effective green ratio 0.864 - 0.895).">Cả hai tác tử RL đều chuyển pha linh hoạt (125,6 - 164,0 lần/giờ; tỷ lệ xanh hiệu dụng 0,864 - 0,895).</span></li></ul></div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-11"><div class="slide-header"><span class="slide-tag"><span data-vi="10 / KIỂM ĐỊNH THỐNG KÊ" data-en="10 / STATISTICAL VALIDATION">10 / KIỂM ĐỊNH THỐNG KÊ</span></span></div><h2><span data-vi="Kiểm Định One-Way ANOVA & Paired Student's t-test" data-en="One-Way ANOVA & Paired Student's t-test Validation">Kiểm Định One-Way ANOVA & Paired Student's t-test</span></h2>
+        <div class="cols-2">
+          <div class="panel">
+            <h3><span data-vi="One-Way ANOVA (72 phép thử ngẫu nhiên)" data-en="One-Way ANOVA (72 Random-Variable Tests)">One-Way ANOVA (72 phép thử ngẫu nhiên)</span></h3>
+            <ul class="bullets"><li><span data-vi="53/72 phép kiểm định đạt mức ý nghĩa cao p < 0,001." data-en="53 of 72 tests reach strong statistical significance at p < 0.001.">53/72 phép kiểm định đạt mức ý nghĩa cao p < 0,001.</span></li><li><span data-vi="67/72 phép kiểm định đạt mức ý nghĩa thống kê p < 0,05." data-en="67 of 72 tests reach statistical significance at p < 0.05.">67/72 phép kiểm định đạt mức ý nghĩa thống kê p < 0,05.</span></li><li><span data-vi="5 ngoại lệ p >= 0,05 tập trung ở độ phân tán S1/S4 và depart delay tại S3." data-en="Only 5 tests have p >= 0.05 (variance in S1/S4 wait/pending and S3 depart delay).">5 ngoại lệ p >= 0,05 tập trung ở độ phân tán S1/S4 và depart delay tại S3.</span></li></ul>
+          </div>
+          <div class="panel">
+            <h3><span data-vi="Đối chứng ghép cặp DQN vs Q-Learning" data-en="Paired t-test: DQN vs Q-Learning">Đối chứng ghép cặp DQN vs Q-Learning</span></h3>
+            <ul class="bullets"><li><span data-vi="Thời gian chờ S2 Peak: DQN thấp hơn Q-Learning 8,9% (t = -3,25, p = 0,0315, Cohen's d = -1,90)." data-en="S2 Peak waiting time: DQN beats Q-Learning by 8.9% (t = -3.25, p = 0.0315, Cohen's d = -1.90).">Thời gian chờ S2 Peak: DQN thấp hơn Q-Learning 8,9% (t = -3,25, p = 0,0315, Cohen's d = -1,90).</span></li><li><span data-vi="Tại S1, S3, S4: khác biệt thời gian chờ giữa DQN và Q-Learning không có ý nghĩa thống kê (p > 0,25)." data-en="In S1, S3, S4: waiting-time differences between DQN and Q-Learning are not significant (p > 0.25).">Tại S1, S3, S4: khác biệt thời gian chờ giữa DQN và Q-Learning không có ý nghĩa thống kê (p > 0,25).</span></li><li><span data-vi="Tốc độ suy luận: Q-Learning nhanh hơn có ý nghĩa trên cả 4 kịch bản (p < 0,0001)." data-en="Decision speed: Q-Learning is significantly faster across all 4 scenarios (p < 0.0001).">Tốc độ suy luận: Q-Learning nhanh hơn có ý nghĩa trên cả 4 kịch bản (p < 0,0001).</span></li></ul>
+          </div>
+        </div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
+<section class="slide" id="slide-12"><div class="slide-header"><span class="slide-tag"><span data-vi="11 / KẾT LUẬN & HƯỚNG MỞ RỘNG" data-en="11 / CONCLUSION & FUTURE WORK">11 / KẾT LUẬN & HƯỚNG MỞ RỘNG</span></span></div><h2><span data-vi="Kết Luận, Hạn Chế & Hướng Phát Triển" data-en="Conclusion, Limitations & Future Directions">Kết Luận, Hạn Chế & Hướng Phát Triển</span></h2>
+        <div class="cols-2">
+          <div class="panel">
+            <h3><span data-vi="Kết luận & hạn chế hiện tại" data-en="Key Conclusions & Current Limitations">Kết luận & hạn chế hiện tại</span></h3>
+            <ul class="bullets"><li><span data-vi="Đã chuẩn hóa môi trường 5x2 RTOR với đội xe 3 nhóm và benchmark 80 lượt chạy an toàn tuyệt đối." data-en="Built a verified 5x2 RTOR mixed-traffic environment and an 80-run zero-collision benchmark.">Đã chuẩn hóa môi trường 5x2 RTOR với đội xe 3 nhóm và benchmark 80 lượt chạy an toàn tuyệt đối.</span></li><li><span data-vi="DQN tối ưu khi quá tải cao điểm S2 (+11,1% thông lượng, -25,0% chờ); Fixed-Time hiệu quả ở tải thiết kế S1/S3." data-en="DQN works best under heavy peak load S2 (+11.1% flow, -25.0% wait); Fixed-Time suits steady loads S1/S3.">DQN tối ưu khi quá tải cao điểm S2 (+11,1% thông lượng, -25,0% chờ); Fixed-Time hiệu quả ở tải thiết kế S1/S3.</span></li><li><span data-vi="Hạn chế: nút giao đơn lập, đánh đổi công bằng nhánh phụ ở tải cao, cảm biến 36D lý tưởng." data-en="Limitations: single intersection only, peak fairness tradeoff, and clean 36D simulation data without noise.">Hạn chế: nút giao đơn lập, đánh đổi công bằng nhánh phụ ở tải cao, cảm biến 36D lý tưởng.</span></li></ul>
+          </div>
+          <div class="panel">
+            <h3><span data-vi="Hướng phát triển tiếp theo" data-en="Future Research Directions">Hướng phát triển tiếp theo</span></h3>
+            <ul class="bullets"><li><span data-vi="Mở rộng sang điều phối hành lang đa nút giao bằng Học tăng cường đa tác tử (MARL)." data-en="Expand to multiple intersections using Multi-Agent Reinforcement Learning (MARL).">Mở rộng sang điều phối hành lang đa nút giao bằng Học tăng cường đa tác tử (MARL).</span></li><li><span data-vi="Tích hợp ưu tiên xe buýt (TSP) cho 5% đội xe buýt và pha cho người đi bộ." data-en="Add Transit Signal Priority (TSP) for the 5% bus fleet and pedestrian crossing phases.">Tích hợp ưu tiên xe buýt (TSP) cho 5% đội xe buýt và pha cho người đi bộ.</span></li><li><span data-vi="Kết nối mô hình thị giác máy tính biên (Edge AI) ước lượng trạng thái từ camera thực tế." data-en="Connect Edge AI vision models to estimate 36D traffic states from real cameras.">Kết nối mô hình thị giác máy tính biên (Edge AI) ước lượng trạng thái từ camera thực tế.</span></li></ul>
+          </div>
+        </div><footer class="slide-footer"><div><span data-vi="Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)" data-en="Vu Nguyen Quoc Dat | ID 20237425 | Project 2 (SUMO 5x2 RTOR)">Vũ Nguyễn Quốc Đạt | MSSV 20237425 | Đồ án 2 (SUMO 5x2 RTOR)</span></div><div class="slide-num">01 / 12</div></footer></section>
     </div>
-  </section>
+  </main>
+  <script>
+(function () {
+  const deck = document.getElementById('deck');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const counterEls = Array.from(document.querySelectorAll('.slide-num'));
+  let current = 0;
+  let wheelLock = false;
+  let touchStartX = null;
+
+  function fitDeck() {
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    deck.style.transform = 'scale(' + scale + ')';
+  }
+
+  function showSlide(index) {
+    const next = Math.max(0, Math.min(slides.length - 1, index));
+    slides[current].classList.remove('active');
+    current = next;
+    slides[current].classList.add('active');
+    const label = String(current + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    counterEls.forEach(el => { el.textContent = label; });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+      e.preventDefault();
+      showSlide(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      showSlide(current - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      showSlide(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      showSlide(slides.length - 1);
+    } else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  });
+
+  window.addEventListener('wheel', (e) => {
+    if (wheelLock) return;
+    if (Math.abs(e.deltaY) > 20 || Math.abs(e.deltaX) > 20) {
+      wheelLock = true;
+      if (e.deltaY > 0 || e.deltaX > 0) showSlide(current + 1);
+      else showSlide(current - 1);
+      setTimeout(() => { wheelLock = false; }, 320);
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+  }, { passive: true });
+
+  window.addEventListener('touchend', (e) => {
+    if (touchStartX === null) return;
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(dx) > 40) {
+      if (dx < 0) showSlide(current + 1);
+      else showSlide(current - 1);
+    }
+    touchStartX = null;
+  }, { passive: true });
+
+  document.getElementById('btn-prev').addEventListener('click', () => showSlide(current - 1));
+  document.getElementById('btn-next').addEventListener('click', () => showSlide(current + 1));
+  document.getElementById('btn-fs').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  });
+
+  window.addEventListener('resize', fitDeck);
+  fitDeck();
+  showSlide(0);
+})();
+
+(function () {
+  let lang = 'vi';
+  const btn = document.getElementById('btn-lang');
+  function applyLang(nextLang) {
+    lang = nextLang;
+    document.documentElement.lang = lang;
+    btn.textContent = lang === 'vi' ? 'LANG: VI / EN' : 'LANG: EN / VI';
+    document.querySelectorAll('[data-vi][data-en]').forEach(el => {
+      el.innerHTML = el.getAttribute('data-' + lang);
+    });
+  }
+  btn.addEventListener('click', () => applyLang(lang === 'vi' ? 'en' : 'vi'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'l' || e.key === 'L') applyLang(lang === 'vi' ? 'en' : 'vi');
+  });
+})();
+</script>
 </body>
 </html>

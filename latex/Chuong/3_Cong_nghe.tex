@@ -185,7 +185,7 @@ Bài toán điều khiển được mô hình hóa thành Quá trình quyết đ
         \label{eq:reward_formula}
     \end{equation}
     với $|In| = 14$ làn vào, $q_l$ là số xe dừng chờ và $w_l$ là thời gian chờ tích lũy trên làn $l$.
-    \item \textbf{Cập nhật Semi-MDP Bellman}: Do thời gian giữ pha ($\Delta t_{\text{stay}} = 5$s) khác thời gian chuyển pha ($\Delta t_{\text{switch}} = 18$s gồm 3s vàng và 15s xanh tối thiểu), hệ số chiết khấu hiệu dụng tính theo $\gamma_{\text{eff}} = \gamma^{\Delta t / \Delta t_{\text{stay}}}$. Tác tử dùng mặt nạ lượt thăm $N(s, a) > 0$ để tránh bẫy khởi tạo $Q = 0$ thắng giá trị âm, huấn luyện 20 tập (3.600 giây/tập, luân phiên 4 kịch bản) và hội tụ tại $79/144$ trạng thái được thăm.
+    \item \textbf{Cập nhật Semi-MDP Bellman}: Do thời gian giữ pha ($\Delta t_{\text{stay}} = 5$s) khác thời gian chuyển pha ($\Delta t_{\text{switch}} = 18$s gồm 3s vàng và 15s xanh tối thiểu), hệ số chiết khấu hiệu dụng tính theo $\gamma_{\text{eff}} = \gamma^{\Delta t / \Delta t_{\text{stay}}}$. Tác tử dùng mặt nạ lượt thăm $N(s, a) > 0$ để tránh bẫy khởi tạo $Q = 0$ thắng giá trị âm, huấn luyện 32 tập (3.600 giây/tập, luân phiên 4 kịch bản) và bao phủ $58/144$ trạng thái ($40,28\%$).
 \end{itemize}
 
 \subsection{Thuật toán 4: Học tăng cường sâu (Deep Q-Network - DQN)}

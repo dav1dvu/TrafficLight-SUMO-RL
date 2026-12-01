@@ -31,20 +31,22 @@ class QLearningController(BaseTrafficController):
     NUM_PHASES = 4
     NUM_CURR_BINS = 3
     NUM_GAP_BINS = 3
+    PHASE_LANE_COUNTS = (6, 2, 2, 2)
 
     def __init__(
         self,
         action_dim: int = 4,
         obs_dim: int = 36,
-        learning_rate: float = 0.2,
+        learning_rate: float = 0.15,
         min_learning_rate: float = 0.02,
-        lr_decay_rate: float = 0.005,
+        lr_decay_rate: float = 0.002,
         discount_factor: float = 0.98,
         epsilon: float = 1.0,
         epsilon_min: float = 0.05,
-        epsilon_decay: float = 0.9994,
+        epsilon_decay: float = 0.9998,
         dt_stay: float = 5.0,
         dt_switch: float = 18.0,
+        max_red_time: float = 120.0,
         training: bool = True,
         seed: int | None = None,
         motorcycle_pcu: float = 0.25,
@@ -81,6 +83,7 @@ class QLearningController(BaseTrafficController):
         self.epsilon_decay = float(epsilon_decay)
         self.dt_stay = float(dt_stay)
         self.dt_switch = float(dt_switch)
+        self.max_red_time = float(max_red_time)
         self.training = bool(training)
         self.motorcycle_pcu = float(motorcycle_pcu)
         self.car_pcu = float(car_pcu)
@@ -90,16 +93,20 @@ class QLearningController(BaseTrafficController):
         self.q_table = np.zeros((self.NUM_STATES, self.action_dim), dtype=np.float32)
         self.visit_counts = np.zeros((self.NUM_STATES, self.action_dim), dtype=np.int32)
 
-        # Transient step state for pre/post transition consistency
+        # Transient step state for pre/post transition consistency and starvation guard
         self.last_state: int | None = None
         self.last_phase: int | None = None
         self.last_action: int | None = None
+        self.time_since_served: list[float] = [0.0] * self.action_dim
+        self.last_step_time: float = 0.0
 
     def reset(self) -> None:
         """Reset transient episode variables."""
         self.last_state = None
         self.last_phase = None
         self.last_action = None
+        self.time_since_served = [0.0] * self.action_dim
+        self.last_step_time = 0.0
 
     def _compute_pcu_weight(
         self, obs: np.ndarray, info: dict[str, Any] | None = None
@@ -137,16 +144,21 @@ class QLearningController(BaseTrafficController):
     def _get_current_phase(
         self, obs: np.ndarray, info: dict[str, Any] | None = None
     ) -> int:
-        """Extract current active green phase index in [0, 3].
-
-        Prioritizes explicit telemetry `info["current_action"]` or one-hot `obs[28:32]`
-        before `self.last_action` so post-act() calls do not leak the chosen action as
-        the pre-step active phase.
-        """
+        """Extract current active green phase index in [0, 3]."""
         if info is not None and "current_action" in info:
             return int(info["current_action"]) % self.action_dim
-        if len(obs) >= 32 and float(np.sum(obs[28:32])) > 0.0:
-            return int(np.argmax(obs[28:32])) % self.action_dim
+        if len(obs) >= 32:
+            p0, p1, p2, p3 = float(obs[28]), float(obs[29]), float(obs[30]), float(obs[31])
+            if p0 + p1 + p2 + p3 > 0.0:
+                best_p = 0
+                best_v = p0
+                if p1 > best_v:
+                    best_p, best_v = 1, p1
+                if p2 > best_v:
+                    best_p, best_v = 2, p2
+                if p3 > best_v:
+                    best_p = 3
+                return best_p
         if self.last_action is not None:
             return int(self.last_action) % self.action_dim
         return 0
@@ -154,22 +166,22 @@ class QLearningController(BaseTrafficController):
     def _get_phase_demands(
         self, obs: np.ndarray, info: dict[str, Any] | None = None
     ) -> list[float]:
-        """Extract PCU-weighted queues for each of the 4 green phases.
+        """Extract PCU-weighted queues for each of the 4 green phases (excluding RTOR N2J0_0/S2J0_0)."""
+        pcu_dict = None
+        if info is not None:
+            if info.get("lane_effective_pcu"):
+                pcu_dict = info["lane_effective_pcu"]
+            elif info.get("lane_queues_pcu"):
+                pcu_dict = info["lane_queues_pcu"]
 
-        Phase 0 (NS_STRAIGHT): N2J0_0..3, S2J0_0..3
-        Phase 1 (NS_LEFT):     N2J0_4, S2J0_4
-        Phase 2 (EAST_ALL):    E2J0_0, E2J0_1
-        Phase 3 (WEST_ALL):    W2J0_0, W2J0_1
-        """
-        if info is not None and "lane_queues_pcu" in info and info["lane_queues_pcu"]:
-            lqp = info["lane_queues_pcu"]
+        if pcu_dict is not None:
             q0 = float(
-                sum(lqp.get(f"N2J0_{i}", 0.0) for i in range(4))
-                + sum(lqp.get(f"S2J0_{i}", 0.0) for i in range(4))
+                pcu_dict.get("N2J0_1", 0.0) + pcu_dict.get("N2J0_2", 0.0) + pcu_dict.get("N2J0_3", 0.0)
+                + pcu_dict.get("S2J0_1", 0.0) + pcu_dict.get("S2J0_2", 0.0) + pcu_dict.get("S2J0_3", 0.0)
             )
-            q1 = float(lqp.get("N2J0_4", 0.0) + lqp.get("S2J0_4", 0.0))
-            q2 = float(lqp.get("E2J0_0", 0.0) + lqp.get("E2J0_1", 0.0))
-            q3 = float(lqp.get("W2J0_0", 0.0) + lqp.get("W2J0_1", 0.0))
+            q1 = float(pcu_dict.get("N2J0_4", 0.0) + pcu_dict.get("S2J0_4", 0.0))
+            q2 = float(pcu_dict.get("E2J0_0", 0.0) + pcu_dict.get("E2J0_1", 0.0))
+            q3 = float(pcu_dict.get("W2J0_0", 0.0) + pcu_dict.get("W2J0_1", 0.0))
             return [q0, q1, q2, q3]
 
         pcu_weight = self._compute_pcu_weight(obs, info)
@@ -177,26 +189,27 @@ class QLearningController(BaseTrafficController):
         if info is not None and "lane_queues" in info and info["lane_queues"]:
             lq = info["lane_queues"]
             q0 = float(
-                sum(lq.get(f"N2J0_{i}", 0) for i in range(4))
-                + sum(lq.get(f"S2J0_{i}", 0) for i in range(4))
+                lq.get("N2J0_1", 0) + lq.get("N2J0_2", 0) + lq.get("N2J0_3", 0)
+                + lq.get("S2J0_1", 0) + lq.get("S2J0_2", 0) + lq.get("S2J0_3", 0)
             ) * pcu_weight
             q1 = float(lq.get("N2J0_4", 0) + lq.get("S2J0_4", 0)) * pcu_weight
             q2 = float(lq.get("E2J0_0", 0) + lq.get("E2J0_1", 0)) * pcu_weight
             q3 = float(lq.get("W2J0_0", 0) + lq.get("W2J0_1", 0)) * pcu_weight
         else:
-            q0 = float(np.sum(obs[0:4]) + np.sum(obs[5:9])) * 60.0 * pcu_weight
-            q1 = float(obs[4] + obs[9]) * 60.0 * pcu_weight
-            q2 = float(obs[10] + obs[11]) * 60.0 * pcu_weight
-            q3 = float(obs[12] + obs[13]) * 60.0 * pcu_weight
+            scale = 60.0 * pcu_weight
+            q0 = float(obs[1] + obs[2] + obs[3] + obs[6] + obs[7] + obs[8]) * scale
+            q1 = float(obs[4] + obs[9]) * scale
+            q2 = float(obs[10] + obs[11]) * scale
+            q3 = float(obs[12] + obs[13]) * scale
 
         return [q0, q1, q2, q3]
 
     @staticmethod
-    def _bin_curr_demand(demand: float) -> int:
-        """Discretize current phase PCU demand into 3 levels (<=4.0, <=12.0, >12.0)."""
-        if demand <= 4.0:
+    def _bin_curr_demand(demand_per_lane: float) -> int:
+        """Discretize per-lane current phase PCU demand into 3 levels (<=2.0, <=6.0, >6.0)."""
+        if demand_per_lane <= 2.0:
             return 0
-        if demand <= 12.0:
+        if demand_per_lane <= 6.0:
             return 1
         return 2
 
@@ -220,68 +233,106 @@ class QLearningController(BaseTrafficController):
             and np.isclose(float(np.max(phase_vec)), 1.0, atol=1e-4)
         )
 
-    def discretize_state(
+    def _discretize_with_context(
         self, obs: np.ndarray, info: dict[str, Any] | None = None
-    ) -> int:
-        """Discretize observation into compact phase-aligned state index in [0, 143].
-
-        State tuple: (curr_ph, max_ph, curr_bin, gap_bin)
-        Total states: 4 * 4 * 3 * 3 = 144.
-        """
+    ) -> tuple[int, int, list[float]]:
+        """Fast O(1) discretization returning (state_idx, curr_ph, demands)."""
         curr_ph = self._get_current_phase(obs, info)
         demands = self._get_phase_demands(obs, info)
 
-        max_demand = max(demands)
-        max_ph = curr_ph if max_demand <= 1e-6 else int(np.argmax(demands))
-        curr_demand = demands[curr_ph]
-        max_other = max(d for idx, d in enumerate(demands) if idx != curr_ph)
+        max_demand = demands[0]
+        max_ph = 0
+        for idx in range(1, 4):
+            if demands[idx] > max_demand:
+                max_demand = demands[idx]
+                max_ph = idx
+        if max_demand <= 1e-6:
+            max_ph = curr_ph
 
-        curr_bin = self._bin_curr_demand(curr_demand)
+        curr_demand = demands[curr_ph]
+        max_other = -1.0
+        for idx in range(4):
+            if idx != curr_ph and demands[idx] > max_other:
+                max_other = demands[idx]
+
+        curr_demand_per_lane = curr_demand / float(self.PHASE_LANE_COUNTS[curr_ph])
+        curr_bin = self._bin_curr_demand(curr_demand_per_lane)
         gap_bin = self._bin_gap(max_other - curr_demand)
 
         state_idx = ((curr_ph * 4 + max_ph) * 3 + curr_bin) * 3 + gap_bin
-        return int(np.clip(state_idx, 0, self.NUM_STATES - 1))
+        if state_idx < 0:
+            state_idx = 0
+        elif state_idx >= self.NUM_STATES:
+            state_idx = self.NUM_STATES - 1
+        return state_idx, curr_ph, demands
 
-    def _heuristic_fallback(
-        self, obs: np.ndarray, info: dict[str, Any] | None, current_phase: int
+    def discretize_state(
+        self, obs: np.ndarray, info: dict[str, Any] | None = None
     ) -> int:
-        """Select highest-demand phase when all actions in state are unvisited."""
-        phase_demands = self._get_phase_demands(obs, info)
-        max_demand = max(phase_demands)
-        curr_demand = phase_demands[current_phase]
+        """Discretize observation into compact phase-aligned state index in [0, 143]."""
+        state_idx, _, _ = self._discretize_with_context(obs, info)
+        return state_idx
 
-        if max_demand <= 1e-4 or (max_demand - min(phase_demands)) <= 1.0 or curr_demand >= max_demand - 1.0:
-            return current_phase
-        return int(np.argmax(phase_demands))
+    def _update_starvation_timers(
+        self, current_phase: int, info: dict[str, Any] | None
+    ) -> None:
+        """Update per-phase red-time starvation counters."""
+        if info is not None and "step_time" in info:
+            now = float(info["step_time"])
+            dt = max(0.0, now - self.last_step_time)
+            self.last_step_time = now
+        else:
+            dt = self.dt_stay
+            self.last_step_time += dt
+
+        for p in range(self.action_dim):
+            if p == current_phase:
+                self.time_since_served[p] = 0.0
+            else:
+                self.time_since_served[p] += dt
 
     def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
-        """Choose action via epsilon-greedy (train) or visit-masked greedy policy (eval)."""
-        state_idx = self.discretize_state(obs, info)
-        current_phase = self._get_current_phase(obs, info)
+        """O(1) action selection with max-red starvation guard and visit-masked greedy policy."""
+        state_idx, current_phase, phase_demands = self._discretize_with_context(obs, info)
+        self._update_starvation_timers(current_phase, info)
 
-        if self.training and self.rng.random() < self.epsilon:
+        # Max-red starvation guard: serve any waiting phase exceeding max_red_time
+        starved_phase = -1
+        worst_red = self.max_red_time
+        for p in range(self.action_dim):
+            if p != current_phase and phase_demands[p] > 0.0 and self.time_since_served[p] >= worst_red:
+                worst_red = self.time_since_served[p]
+                starved_phase = p
+
+        if starved_phase >= 0:
+            action = starved_phase
+        elif self.training and self.rng.random() < self.epsilon:
             action = int(self.rng.integers(0, self.action_dim))
-        elif not self.training:
-            visited_mask = self.visit_counts[state_idx] > 0
-            if not np.any(visited_mask):
-                action = self._heuristic_fallback(obs, info, current_phase)
+        elif self.training:
+            v_row = self.visit_counts[state_idx]
+            unvisited = [a for a in range(self.action_dim) if v_row[a] == 0]
+            if unvisited:
+                action = int(unvisited[int(self.rng.integers(0, len(unvisited)))])
             else:
-                visited_actions = np.flatnonzero(visited_mask)
-                visited_q = self.q_table[state_idx, visited_actions]
-                max_q = np.max(visited_q)
-                best_actions = visited_actions[np.isclose(visited_q, max_q, atol=1e-5)]
-                if current_phase in best_actions:
+                q_row = self.q_table[state_idx]
+                max_q = max(float(q_row[a]) for a in range(self.action_dim))
+                best = [a for a in range(self.action_dim) if abs(float(q_row[a]) - max_q) <= 1e-5]
+                action = current_phase if current_phase in best else int(best[int(self.rng.integers(0, len(best)))])
+        else:
+            v_row = self.visit_counts[state_idx]
+            visited = [a for a in range(self.action_dim) if v_row[a] > 0]
+            if not visited:
+                max_d = max(phase_demands)
+                curr_d = phase_demands[current_phase]
+                if max_d <= 1e-4 or (max_d - min(phase_demands)) <= 1.0 or curr_d >= max_d - 1.0:
                     action = current_phase
                 else:
-                    action = int(self.rng.choice(best_actions))
-        else:
-            q_values = self.q_table[state_idx]
-            max_q = np.max(q_values)
-            best_actions = np.flatnonzero(np.isclose(q_values, max_q, atol=1e-5))
-            if current_phase in best_actions:
-                action = current_phase
+                    action = max(range(self.action_dim), key=lambda a: phase_demands[a])
             else:
-                action = int(self.rng.choice(best_actions))
+                q_row = self.q_table[state_idx]
+                max_q = max(float(q_row[a]) for a in visited)
+                best = [a for a in visited if abs(float(q_row[a]) - max_q) <= 1e-5]
+                action = current_phase if current_phase in best else int(best[int(self.rng.integers(0, len(best)))])
 
         self.last_state = state_idx
         self.last_phase = current_phase
@@ -348,19 +399,28 @@ class QLearningController(BaseTrafficController):
         alpha_eff = max(self.min_alpha, self.alpha / (1.0 + self.lr_decay_rate * state_visits))
         self.visit_counts[s, action_idx] = prev_visits + 1
 
-        dt = self.dt_stay if action_idx == prev_phase else self.dt_switch
+        step_info = next_info if (next_info is not None and "step_dt_s" in next_info) else info
+        if step_info is not None and "step_dt_s" in step_info:
+            dt = float(step_info["step_dt_s"])
+        else:
+            dt = self.dt_stay if action_idx == prev_phase else self.dt_switch
         gamma_eff = float(self.gamma ** (dt / self.dt_stay))
+
+        if step_info is not None and "step_discounted_reward" in step_info:
+            effective_reward = float(step_info["step_discounted_reward"])
+        else:
+            effective_reward = float(reward)
 
         current_q = float(self.q_table[s, action_idx])
         if done:
-            target = float(reward)
+            target = effective_reward
         else:
             next_visited = self.visit_counts[s_next] > 0
             if np.any(next_visited):
                 next_max_q = float(np.max(self.q_table[s_next, next_visited]))
             else:
                 next_max_q = 0.0
-            target = float(reward) + gamma_eff * next_max_q
+            target = effective_reward + gamma_eff * next_max_q
 
         td_error = target - current_q
         self.q_table[s, action_idx] = current_q + alpha_eff * td_error
@@ -401,6 +461,7 @@ class QLearningController(BaseTrafficController):
             epsilon_decay=np.array([self.epsilon_decay], dtype=np.float32),
             dt_stay=np.array([self.dt_stay], dtype=np.float32),
             dt_switch=np.array([self.dt_switch], dtype=np.float32),
+            max_red_time=np.array([self.max_red_time], dtype=np.float32),
             action_dim=np.array([self.action_dim], dtype=np.int32),
             obs_dim=np.array([self.obs_dim], dtype=np.int32),
             motorcycle_pcu=np.array([self.motorcycle_pcu], dtype=np.float32),
@@ -439,6 +500,8 @@ class QLearningController(BaseTrafficController):
                 self.dt_stay = float(data["dt_stay"][0])
             if "dt_switch" in data:
                 self.dt_switch = float(data["dt_switch"][0])
+            if "max_red_time" in data:
+                self.max_red_time = float(data["max_red_time"][0])
             if "action_dim" in data:
                 self.action_dim = int(data["action_dim"][0])
             if "obs_dim" in data:

@@ -11,10 +11,10 @@
     \item \textbf{Triển khai và hiệu chỉnh 4 bộ điều khiển với ràng buộc xanh tối thiểu 15 giây}: Các chiến lược Fixed-Time Webster (38/15/20/20s), Max-Pressure PCU 3 nhóm xe, Semi-MDP Tabular Q-Learning (144 trạng thái hiệu chỉnh ngưỡng 4/12 PCU) và Deep Q-Network (vector quan sát 36 chiều) đều được chuẩn hóa qua lớp môi trường Gymnasium \texttt{SumoIntersectionEnv}.
     \item \textbf{Thực nghiệm quy mô lớn 80 lượt chạy và kiểm định thống kê}: Quá trình đánh giá trên 4 kịch bản (bình thường 8.000 xe/giờ, cao điểm 14.800 xe/giờ, lệch hướng 12.000 xe/giờ, sóng lưu lượng động 4 khung 15 phút) với 5 hạt giống ngẫu nhiên cho thấy những kết quả rõ rệt:
     \begin{itemize}
-        \item Tại kịch bản cao điểm S2 (14.800 xe/giờ), Q-Learning giảm 30,4\% thời gian chờ trung bình xuống 179,8 giây (so với 258,1 giây của Fixed-Time) và giảm hàng đợi xuống 581,9 xe (1.985,3 m). DQN đạt thông lượng cao nhất 8.552,2 xe/giờ (+2,2\% so với Fixed-Time) và phát thải $\text{CO}_2$ trên mỗi xe thấp nhất (768.508 mg/xe).
-        \item Tại kịch bản lệch hướng S3 (12.000 xe/giờ, tỷ lệ 55/45), DQN đạt thời gian chờ trung bình thấp nhất (179,3 giây), độ trễ thấp nhất (236,5 giây) và tổng lượng $\text{CO}_2$ thấp nhất (4.973,9 kg).
-        \item Tại kịch bản sóng lưu lượng động S4, Q-Learning giữ thời gian chờ trung bình thấp nhất (185,7 giây, giảm 19,2\% so với Fixed-Time), trong khi DQN đạt thông lượng cao nhất (7.745,2 xe/giờ) và độ trễ thấp nhất (306,3 giây).
-        \item Cả hai thuật toán RL đạt tốc độ suy luận trung bình dưới 0,35 ms/quyết định; Q-Learning có độ ổn định đuôi cao hơn (tối đa dưới 0,62 ms) so với mạng nơ-ron DQN (tối đa tới 44,65 ms). Kiểm định ANOVA đạt $p < 0,001$ ở 57/60 phép thử và $p < 0,05$ ở 60/60 phép thử.
+        \item Tại kịch bản cao điểm S2 (14.800 xe/giờ), DQN dẫn đầu toàn diện khi giảm 25,0\% thời gian chờ trung bình xuống 188,1 giây (so với 250,8 giây của Fixed-Time), giảm hàng đợi xuống 566,2 xe (1.931,5 m), đạt thông lượng cao nhất 9.722,2 xe/giờ (+11,1\% so với Fixed-Time) và phát thải $\text{CO}_2$ trên mỗi xe thấp nhất (627.586 mg/xe). Q-Learning xếp thứ hai về thông lượng (9.553,8 xe/giờ, +9,2\%).
+        \item Tại kịch bản bình thường S1 (8.000 xe/giờ) và lệch hướng S3 (12.000 xe/giờ, tỷ lệ 55/45), Fixed-Time Webster giữ mức thời gian chờ hoàn thành chuyến thấp nhất (158,9 giây và 183,1 giây) cùng tổng $\text{CO}_2$ thấp nhất, trong khi Max-Pressure đạt chỉ số công bằng hướng tốt nhất (91,6 giây ở S1 và 188,9 giây ở S3).
+        \item Tại kịch bản sóng lưu lượng động S4, Max-Pressure giữ thời gian chờ hoàn thành chuyến thấp nhất (202,1 giây), Q-Learning giữ số xe hàng đợi thấp nhất (470,8 xe), còn DQN đạt độ trễ hành trình thấp nhất (266,9 giây) và phát thải $\text{CO}_2$ thấp nhất (5.241,1 kg).
+        \item Cả hai thuật toán RL đạt tốc độ suy luận trung bình dưới 0,44 ms/quyết định; Q-Learning có độ ổn định đuôi cao hơn (tối đa dưới 0,20 ms) so với mạng nơ-ron DQN (tối đa 0,59--1,30 ms). Kiểm định ANOVA đạt $p < 0,001$ ở 53/72 phép thử và $p < 0,05$ ở 67/72 phép thử.
     \end{itemize}
 \end{enumerate}
 
@@ -25,7 +25,7 @@ Bên cạnh các kết quả đạt được, nghiên cứu vẫn còn một s�
 
 \begin{enumerate}
     \item \textbf{Phạm vi nút giao đơn lập}: Mô hình hiện chỉ tối ưu hóa tại một nút giao 5x2 độc lập, chưa xét đến sự phối hợp tín hiệu (làn sóng xanh) giữa các nút giao kế cận trên cùng hành lang.
-    \item \textbf{Chính sách giữ pha của DQN và thời gian chờ cực đại của Q-Learning}: Trong đánh giá 3.600 giây, DQN có xu hướng hội tụ về giữ pha chính kết hợp RTOR để tối đa hóa thông lượng, trong khi Q-Learning đạt thời gian chờ trung bình thấp ở S2/S4 nhưng đẩy thời gian chờ cực đại nhánh phụ lên 973,8--997,8 giây. Cân bằng đa mục tiêu giữa thông lượng và công bằng nhánh phụ vẫn cần tiếp tục tinh chỉnh hàm thưởng.
+    \item \textbf{Đánh đổi giữa thông lượng và thời gian chờ cực đại}: Trong đánh giá 3.600 giây ở tải cao điểm S2, các bộ điều khiển RL tối đa hóa thông lượng nhưng đẩy chỉ số công bằng (\texttt{fairness\_index\_s} khoảng 301,6--324,8 giây) và thời gian chờ cực đại (1.448,6--1.474,2 giây) cao hơn Fixed-Time (1.067,2 giây). Cân bằng đa mục tiêu giữa thông lượng và công bằng nhánh phụ vẫn cần tiếp tục tinh chỉnh hàm thưởng.
     \item \textbf{Dữ liệu cảm biến lý tưởng}: Vector quan sát 36 chiều hiện lấy trực tiếp từ API SUMO với độ chính xác tuyệt đối, chưa mô phỏng nhiễu đo đạc hoặc độ trễ truyền thông từ camera giao thông thực tế.
 \end{enumerate}
 

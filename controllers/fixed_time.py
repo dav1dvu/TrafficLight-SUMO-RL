@@ -3,11 +3,11 @@
 Implements baseline cyclic fixed-time control switching sequentially
 through 4 green phases with Webster-optimized durations for asymmetric 5x2 J0
 (8,000 veh/h normal, 70/30 NS/EW, 70/15/15 turns, RTOR 's', Split-Phasing EW):
-  - Phase 0 (NS_STRAIGHT): 38.0s
+  - Phase 0 (NS_STRAIGHT): 40.0s
   - Phase 1 (NS_LEFT): 15.0s
   - Phase 2 (EAST_ALL): 20.0s
   - Phase 3 (WEST_ALL): 20.0s
-Total green cycle: 93.0s (+ 12.0s yellow safety clearance = 105.0s cycle).
+Total green cycle: 95.0s (+ 12.0s yellow safety clearance = 107.0s cycle).
 
 Yellow safety clearance (3s) is automatically handled by SumoIntersectionEnv.
 Minimum green hold (>= 15.0s) is strictly enforced before any phase switch.
@@ -28,7 +28,7 @@ class FixedTimeController(BaseTrafficController):
     """Cyclic Fixed-Time Traffic Signal Controller."""
 
     DEFAULT_PHASE_DURATIONS: ClassVar[dict[int, float]] = {
-        0: 38.0,  # NS_STRAIGHT Green - Major axis (5x5 lanes)
+        0: 40.0,  # NS_STRAIGHT Green - Major axis (5x5 lanes), multiple of 5s
         1: 15.0,  # NS_LEFT Turn Green - Major axis protected left
         2: 20.0,  # EAST_ALL Green - Minor axis Split-Phasing (2x2 lanes)
         3: 20.0,  # WEST_ALL Green - Minor axis Split-Phasing (2x2 lanes)
@@ -60,13 +60,13 @@ class FixedTimeController(BaseTrafficController):
         # Internal execution state
         self.current_phase: int = 0
         self.time_in_phase: float = 0.0
-        self.last_step_time: float | None = None
+        self.last_step_time: float = 0.0
 
     def reset(self) -> None:
         """Reset internal phase counter and timers."""
         self.current_phase = 0
         self.time_in_phase = 0.0
-        self.last_step_time = None
+        self.last_step_time = 0.0
 
     def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
         """Select action based on fixed cycle progression.
@@ -82,11 +82,9 @@ class FixedTimeController(BaseTrafficController):
         if info is not None and "step_time" in info:
             current_step_time = float(info["step_time"])
 
-        if self.last_step_time is not None and current_step_time is not None:
+        if current_step_time is not None:
             dt = max(0.0, current_step_time - self.last_step_time)
             self.time_in_phase += dt
-            self.last_step_time = current_step_time
-        elif current_step_time is not None:
             self.last_step_time = current_step_time
         else:
             # Fallback when info is missing

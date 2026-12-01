@@ -32,7 +32,7 @@ Trong thuật toán Max-Pressure cổ điển của Varaiya \cite{varaiya2013max
 \end{enumerate}
 
 \subsection{Kết quả đạt được}
-Sự điều chỉnh ngưỡng PCU giúp Q-Learning cắt giảm 30,4\% thời gian chờ trung bình ở kịch bản cao điểm S2 (từ 258,1 giây xuống 179,8 giây) và 19,2\% ở kịch bản sóng động S4 (từ 229,7 giây xuống 185,7 giây). Đồng thời, DQN đạt thông lượng cao nhất ở S2 (8.552,2 xe/giờ) và dẫn đầu thời gian chờ ở kịch bản lệch hướng S3 (179,3 giây).
+Sự điều chỉnh ngưỡng PCU giúp các tác tử RL khai thác hiệu quả trạng thái hàng đợi hỗn hợp ở lưu lượng cao: tại kịch bản cao điểm S2 (14.800 xe/giờ), DQN cắt giảm 25,0\% thời gian chờ trung bình (từ 250,8 giây xuống 188,1 giây), đạt thông lượng cao nhất (9.722,2 xe/giờ, +11,1\%) và phát thải $\text{CO}_2$ thấp nhất (627.586 mg/xe); Q-Learning đạt thông lượng 9.553,8 xe/giờ (+9,2\%) và giảm thời gian chờ xuống 206,5 giây.
 
 \section{Bộ benchmark 80 lượt mô phỏng 3.600 giây với 8 nhóm chỉ số}
 \label{section:5.3}
@@ -44,7 +44,7 @@ Nhiều công trình trước đây chỉ chạy mô phỏng ngắn (1.000 giây
 Đồ án thiết lập giao thức kiểm thử gồm $4 \text{ thuật toán} \times 4 \text{ kịch bản} \times 5 \text{ seeds} = 80 \text{ lượt chạy}$ với thời lượng 3.600 giây/lượt trên kiến trúc \texttt{libsumo}, đo đạc đầy đủ 8 nhóm chỉ số: thời gian chờ trung bình, độ trễ hành trình thực tế (\texttt{timeLoss}), chiều dài hàng đợi theo số xe và theo mét, thông lượng giải tỏa, P95 và Max waiting time, phát thải $\text{CO}_2$ phân rã 3 nhóm xe (tính theo kg và mg/xe), cùng đường cong học và thời gian suy luận (ms/quyết định) giữa Q-Learning và DQN.
 
 \subsection{Kết quả đạt được}
-Toàn bộ 80 lượt chạy hoàn thành an toàn với 0 va chạm, 0 teleport và không có dữ liệu khuyết thiếu. Kiểm định ANOVA ghi nhận 57/60 phép thử đạt $p < 0,001$ và 60/60 phép thử đạt $p < 0,05$. Bộ dữ liệu và 8 biểu đồ 300 DPI được đồng bộ tại \texttt{results/} và \texttt{latex/Hinhve/}, sẵn sàng cho việc đối chiếu và tái lập.
+Toàn bộ 80 lượt chạy hoàn thành an toàn với 0 va chạm, 0 teleport và không có dữ liệu khuyết thiếu. Kiểm định ANOVA ghi nhận 53/72 phép thử đạt $p < 0,001$ và 67/72 phép thử đạt $p < 0,05$. Bộ dữ liệu và 8 biểu đồ 300 DPI được đồng bộ tại \texttt{results/} và \texttt{latex/Hinhve/}, sẵn sàng cho việc đối chiếu và tái lập.
 
 \section{Phân tích tác động của RTOR, xe buýt và đánh đổi suy luận RL}
 \label{section:5.4}
@@ -53,6 +53,6 @@ Toàn bộ 80 lượt chạy hoàn thành an toàn với 0 va chạm, 0 teleport
 Trên mạng lưới 5x2, cơ chế RTOR \texttt{'s'} giúp 15\% lưu lượng rẽ phải trên trục Bắc - Nam thoát liên tục qua làn 0 mà không phụ thuộc đèn xanh. Tuy nhiên, trên trục Đông - Tây, làn 0 dùng chung cho xe đi thẳng và rẽ phải nên khi xe buýt (dài 10,5m, chiếm 2,0 PCU) dừng chờ đèn đỏ đi thẳng ở đầu làn 0, dòng xe máy và ô tô rẽ phải phía sau bị chặn tạm thời cho đến khi pha xanh mở. Điều này giải thích tại sao các thuật toán cần cân đối thời gian phục vụ nhánh Đông - Tây thay vì giữ pha chính quá dài.
 
 \subsection{Đánh đổi tốc độ suy luận giữa Q-Learning và DQN}
-Kết quả đo thời gian suy luận bằng bộ đếm nanosecond sau bước làm nóng cho thấy cả hai thuật toán RL đều đạt tốc độ trung bình dưới 0,35 ms/quyết định, dư sức đáp ứng chu kỳ ra quyết định 5 giây ngoài thực tế. Tuy vậy, bảng tra $O(1)$ của Q-Learning giữ độ trễ cực đại ổn định dưới 0,62 ms, trong khi phép truyền thẳng mạng nơ-ron của DQN có độ trễ cực đại từ 1,53 ms đến 44,65 ms do phân bổ bộ nhớ PyTorch và nhiễu hệ điều hành. Về mặt chính sách điều khiển, Q-Learning phản ứng linh hoạt với biến động hàng đợi (giảm 30,4\% chờ đợi ở S2) nhưng gây độ trễ nội mạng cao cho một số xe ở nhánh phụ (Max Wait 997,8 giây), còn DQN tối ưu thông lượng xả nút và độ trễ trung bình hành trình ở cả S2, S3 và S4.
+Kết quả đo thời gian suy luận bằng bộ đếm nanosecond sau bước làm nóng cho thấy cả hai thuật toán RL đều đạt tốc độ trung bình dưới 0,44 ms/quyết định, dư sức đáp ứng chu kỳ ra quyết định 5 giây ngoài thực tế. Bảng tra $O(1)$ của Q-Learning đạt trung bình 0,036--0,041 ms và giữ độ trễ cực đại ổn định dưới 0,20 ms, trong khi phép truyền thẳng mạng nơ-ron của DQN đạt trung bình 0,370--0,433 ms với độ trễ cực đại từ 0,59 ms đến 1,30 ms. Về mặt chính sách điều khiển, cả hai thuật toán RL đều chuyển pha linh hoạt (125,6--164,0 lần/giờ), trong đó DQN vượt trội ở tải cao điểm S2 (9.722,2 xe/giờ) và tối ưu độ trễ hành trình tại S2 và S4, còn Q-Learning cho tốc độ tra cứu nhanh hơn khoảng 10 lần và giảm thiểu xe tồn đọng tại S3.
 
 \end{document}

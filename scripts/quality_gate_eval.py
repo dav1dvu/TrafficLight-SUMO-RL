@@ -6,10 +6,10 @@ Integrates:
 3. Academic & Stylistic Metrics: Sentence length variance, passive voice count, AI buzzwords scan.
 """
 
-import os
-import sys
-import re
 import glob
+import os
+import re
+import sys
 from pathlib import Path
 
 # Paths to skills
@@ -19,13 +19,14 @@ MULTILINGUAL_PATH = Path(r"C:\Users\Admin\.agents\skills\multilingual-ai-human-t
 sys.path.insert(0, str(VIET_AI_DETECTOR_PATH))
 sys.path.insert(0, str(MULTILINGUAL_PATH / "src"))
 
-from preprocessing.text_utils import count_words, WHITESPACE_RE
-from config.settings import FPR_THRESHOLD, YOUDEN_THRESHOLD
-from schemas.models import ChunkDetail
-from processing.aggregator import ScoreAggregator
+from config.settings import FPR_THRESHOLD
 
 # Load statistical classifier
 from multilingual_ai_detection.models import load_model
+from preprocessing.text_utils import WHITESPACE_RE, count_words
+from processing.aggregator import ScoreAggregator
+from schemas.models import ChunkDetail
+
 model_path = MULTILINGUAL_PATH / "models" / "statistical" / "logistic_model.joblib"
 stat_classifier = load_model(str(model_path), "statistical")
 
@@ -85,8 +86,7 @@ def evaluate_file(file_path: str):
         raw_tex = f.read()
 
     plain_text = clean_latex(raw_tex)
-    paragraphs = [p for p in raw_tex.split('\n\n') if p.strip()]
-    
+
     # Sentences in plain text
     sentences = [s.strip() for s in re.split(r'[.!?]+', plain_text) if len(s.strip()) > 10]
     total_words = count_words(plain_text)
