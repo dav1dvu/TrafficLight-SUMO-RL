@@ -3,7 +3,7 @@
 Verifies:
   1. Integrity and existence of all critical project artifacts:
      - Net & Vehicle specs (net/intersection.net.xml, net/mixed_vehicles.add.xml)
-     - 4 Traffic Scenarios (scenarios/scenario_{normal,peak,asym,dynamic_wave}.rou.xml)
+     - 2 Traffic Scenarios (scenarios/scenario_{normal,peak}.rou.xml)
      - Trained Model Weights (models/saved_models/dqn_trained.pt, q_learning_trained.npz, obs_dim=36)
      - Benchmark Datasets & Metrics (80-row raw_benchmark_metrics.csv, 8 figures in results/figures/ & latex/Hinhve/)
      - Master Academic Document (latex/DoAn.pdf)
@@ -71,13 +71,11 @@ class ReproducibilityAuditor:
             status = "[OK]  " if ok else "[FAIL]"
             print(f"  {status} {path:<42} ({desc})")
 
-        # 2. 4 Canonical 5x2 Traffic Scenarios
+        # 2. 2 Canonical Traffic Scenarios (normal, peak)
         scenario_files = [
             ("scenarios/generate_scenarios.py", 2000, "Scenario Generator Script"),
-            ("scenarios/scenario_normal.rou.xml", 100000, "S1: Normal (8,000 veh/h, 70/30, seed=42)"),
-            ("scenarios/scenario_peak.rou.xml", 100000, "S2: Peak (14,800 veh/h, 70/30, seed=42)"),
-            ("scenarios/scenario_asym.rou.xml", 100000, "S3: Asymmetric (12,000 veh/h, 55/45, seed=42)"),
-            ("scenarios/scenario_dynamic_wave.rou.xml", 100000, "S4: Dynamic Wave (4x900s, seed=42)"),
+            ("scenarios/scenario_normal.rou.xml", 100000, "S1: Normal (8,000 veh/h, 60/40, seed=42)"),
+            ("scenarios/scenario_peak.rou.xml", 100000, "S2: Peak (14,800 veh/h, 60/40, seed=42)"),
         ]
         for path, min_s, desc in scenario_files:
             ok = self.check_file(path, min_s, desc)
@@ -131,7 +129,6 @@ class ReproducibilityAuditor:
             ("results/raw_benchmark_metrics.csv", 5000, "Raw 80-run simulation dataset"),
             ("results/benchmark_summary.csv", 2000, "Summary grouped metrics"),
             ("results/peak_dynamics.csv", 10000, "S2 Peak 3600s time-series dynamics"),
-            ("results/dynamic_wave_dynamics.csv", 10000, "S4 Dynamic Wave 3600s dynamics"),
             ("results/training_log.csv", 1000, "Fair QL vs DQN training telemetry"),
             ("results/statistical_tests.json", 2000, "ANOVA & Paired t-test validations"),
             ("results/summary_table.md", 1000, "Markdown benchmark table"),
@@ -334,7 +331,7 @@ class ReproducibilityAuditor:
         print("=" * 80)
         if ok_artifacts and ok_sim and len(self.failures) == 0:
             print("[STATUS: SUCCESS] ALL 100% REPRODUCIBILITY CRITERIA SATISFIED!")
-            print("  - All 5x2 RTOR artifacts, 4 scenarios, 36D models, 80-run datasets, 8 figures, and PDF valid.")
+            print("  - All 5x2 RTOR artifacts, 2 scenarios, 36D models, 80-run datasets, 8 figures, and PDF valid.")
             print("  - All 4 algorithms executed successfully with 0 collisions and 0 teleports.")
             return 0
         else:

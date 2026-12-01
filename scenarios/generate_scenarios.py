@@ -3,11 +3,9 @@
 Simulates 3,600s with 3-class mixed fleet (70% motorcycle, 25% car, 5% bus).
 Turn proportions: N/S = 70% straight / 15% right / 15% left; E/W = 15% straight / 20% right / 65% left.
 
-Generates 4 realistic traffic scenarios:
+Generates 2 realistic traffic scenarios:
   1. scenario_normal.rou.xml       (8,000 veh/h, 60% NS / 40% EW)
   2. scenario_peak.rou.xml         (14,800 veh/h, 60% NS / 40% EW)
-  3. scenario_asym.rou.xml         (12,000 veh/h, 55% NS / 45% EW)
-  4. scenario_dynamic_wave.rou.xml (4 x 900s segments: 8,000 -> 14,800 -> 12,000 -> 6,400 veh/h)
 """
 
 from __future__ import annotations
@@ -15,42 +13,20 @@ from __future__ import annotations
 import os
 import random
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SCENARIO_SEED_OFFSETS: dict[str, int] = {
     "normal": 0,
     "peak": 1,
-    "asym": 2,
-    "dynamic_wave": 3,
 }
 
-# Standard scenarios (normal, peak, and dynamic_wave base/off-peak/peak segments)
-# use a 60% N-S / 40% E-W axis split matching the 5x3 arterial-vs-collector geometry.
-# Intentionally, `asym` (and dynamic_wave segment 3) keeps 55% N-S / 45% E-W as a
-# heavier-cross-street control scenario to stress-test E-W left-turn pressure.
+# Standard scenarios (normal and peak) use a 60% N-S / 40% E-W axis split
+# matching the 5x3 arterial-vs-collector geometry.
 SCENARIO_RATES: dict[str, dict[str, float]] = {
     "normal": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},       # 8,000 veh/h (60/40)
     "peak": {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0},         # 14,800 veh/h (60/40)
-    "asym": {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0},         # 12,000 veh/h (55/45 control)
-    "dynamic_wave": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0}, # base 8,000 veh/h (60/40)
 }
-
-DYNAMIC_WAVE_SEGMENTS: list[tuple[float, float, dict[str, float]]] = [
-    (0.0, 900.0, {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0}),     # 8,000 veh/h (60/40)
-    (900.0, 1800.0, {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0}),  # 14,800 veh/h (60/40)
-    (1800.0, 2700.0, {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0}), # 12,000 veh/h (55/45 control)
-    (2700.0, 3600.0, {"N": 1920.0, "S": 1920.0, "E": 1280.0, "W": 1280.0}), # 6,400 veh/h (60/40)
-]
-
-
-def dynamic_wave_rate_fn(t: float, direction: str, base: float = 0.0) -> float:
-    """Return hourly arrival rate for dynamic_wave across four 900s segments."""
-    for seg_start, seg_end, rates in DYNAMIC_WAVE_SEGMENTS:
-        if seg_start <= t < seg_end:
-            return rates[direction]
-    return base
 
 
 ROUTES: dict[str, dict[str, str]] = {
@@ -131,49 +107,36 @@ def generate_scenario_vehicles(
     rates_by_direction: dict[str, float],
     duration: float = 3600.0,
     seed: int = 42,
-    time_varying_fn: Callable[[float, str, float], float] | None = None,
 ) -> list[dict]:
-    """Generate vehicles using a Poisson arrival process with dt >= 0.1s headway.
-
-    When time_varying_fn is provided, sampling is bounded per 900s segment so
-    inter-arrival jumps never overshoot segment boundaries.
-    """
+    """Generate vehicles using a Poisson arrival process with dt >= 0.1s headway."""
     rng = random.Random(seed)
     vehicles: list[dict] = []
     veh_counter = 0
 
-    if time_varying_fn is not None:
-        raw_segments = [(s, e) for s, e, _ in DYNAMIC_WAVE_SEGMENTS]
-        segments = [(s, min(e, duration)) for s, e in raw_segments if s < duration]
-    else:
-        segments = [(0.0, duration)]
-
     for direction, base_rate in rates_by_direction.items():
-        for seg_start, seg_end in segments:
-            t = seg_start
-            while t < seg_end:
-                rate = time_varying_fn(t, direction, base_rate) if time_varying_fn is not None else base_rate
-                lambda_sec = rate / 3600.0
-                if lambda_sec <= 0.0:
-                    t += 1.0
-                    continue
+        t = 0.0
+        while t < duration:
+            lambda_sec = base_rate / 3600.0
+            if lambda_sec <= 0.0:
+                t += 1.0
+                continue
 
-                dt = max(rng.expovariate(lambda_sec), 0.1)
-                t += dt
+            dt = max(rng.expovariate(lambda_sec), 0.1)
+            t += dt
 
-                if t < seg_end:
-                    veh_counter += 1
-                    vtype = sample_vtype(rng)
-                    route = sample_turn_route(direction, rng)
-                    vehicles.append(
-                        {
-                            "id": f"veh_{direction}_{veh_counter}",
-                            "depart": round(t, 2),
-                            "type": vtype,
-                            "route": route,
-                            "origin": direction,
-                        }
-                    )
+            if t < duration:
+                veh_counter += 1
+                vtype = sample_vtype(rng)
+                route = sample_turn_route(direction, rng)
+                vehicles.append(
+                    {
+                        "id": f"veh_{direction}_{veh_counter}",
+                        "depart": round(t, 2),
+                        "type": vtype,
+                        "route": route,
+                        "origin": direction,
+                    }
+                )
 
     vehicles.sort(key=lambda v: v["depart"])
     return vehicles
@@ -245,7 +208,6 @@ def ensure_scenario_route_file(
         raise ValueError(f"Unknown scenario '{scenario}'. Expected one of {list(SCENARIO_RATES)}")
 
     scenarios_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
-    time_fn = dynamic_wave_rate_fn if scenario == "dynamic_wave" else None
     effective_seed = int(seed) + SCENARIO_SEED_OFFSETS[scenario]
 
     if int(seed) == 42:
@@ -256,7 +218,6 @@ def ensure_scenario_route_file(
             SCENARIO_RATES[scenario],
             duration=duration,
             seed=effective_seed,
-            time_varying_fn=time_fn,
         )
         write_rou_file(canonical, vehicles)
         return canonical
@@ -270,7 +231,6 @@ def ensure_scenario_route_file(
         SCENARIO_RATES[scenario],
         duration=duration,
         seed=effective_seed,
-        time_varying_fn=time_fn,
     )
     write_rou_file(variant_path, vehicles)
     return variant_path
@@ -287,23 +247,20 @@ def count_scenario_demand(route_file: str, sim_max_time: float = 3600.0) -> tupl
 
 
 def generate_all_scenarios(base_dir: str | None = None, seed: int = 42) -> None:
-    """Generate all 4 canonical seed=42 scenarios for 3,600s benchmarking."""
+    """Generate all 2 canonical seed=42 scenarios for 3,600s benchmarking."""
     out_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
 
     specs = [
-        ("normal", "Scenario 1: Normal (8,000 veh/h, 60% NS / 40% EW)", None),
-        ("peak", "Scenario 2: Peak (14,800 veh/h, 60% NS / 40% EW)", None),
-        ("asym", "Scenario 3: Asymmetric (12,000 veh/h, 55% NS / 45% EW)", None),
-        ("dynamic_wave", "Scenario 4: Dynamic Wave (4x900s: 8000->14800->12000->6400)", dynamic_wave_rate_fn),
+        ("normal", "Scenario 1: Normal (8,000 veh/h, 60% NS / 40% EW)"),
+        ("peak", "Scenario 2: Peak (14,800 veh/h, 60% NS / 40% EW)"),
     ]
 
-    for name, label, time_fn in specs:
+    for name, label in specs:
         eff_seed = seed + SCENARIO_SEED_OFFSETS[name]
         vehicles = generate_scenario_vehicles(
             SCENARIO_RATES[name],
             duration=3600.0,
             seed=eff_seed,
-            time_varying_fn=time_fn,
         )
         filepath = os.path.join(out_dir, f"scenario_{name}.rou.xml")
         write_rou_file(filepath, vehicles)

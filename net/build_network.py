@@ -98,25 +98,25 @@ def generate_tllogic() -> str:
     return """<tlLogics xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/tllogic_file.xsd">
     <tlLogic id="J0" type="static" programID="split_4phase" offset="0">
         <!-- Action 0: NORTH_ALL Green (G at 0..4, s at 5,8,13) -->
-        <phase duration="25" state="GGGGGsrrsrrrrsrr"/>
+        <phase duration="30" state="GGGGGsrrsrrrrsrr"/>
         <!-- Action 0: NORTH_ALL Yellow (3s) -->
         <phase duration="3"  state="yyyyysrrsrrrrsrr"/>
-        <!-- Action 1: WEST_ALL Green (G at 13..15, s at 0,5,8) -->
-        <phase duration="35" state="srrrrsrrsrrrrGGG"/>
-        <!-- Action 1: WEST_ALL Yellow (3s) -->
-        <phase duration="3"  state="srrrrsrrsrrrryyy"/>
+        <!-- Action 1: EAST_ALL Green (G at 5..7, s at 0,8,13) -->
+        <phase duration="40" state="srrrrGGGsrrrrsrr"/>
+        <!-- Action 1: EAST_ALL Yellow (3s) -->
+        <phase duration="3"  state="srrrryyysrrrrsrr"/>
         <!-- Action 2: SOUTH_ALL Green (G at 8..12, s at 0,5,13) -->
-        <phase duration="25" state="srrrrsrrGGGGGsrr"/>
+        <phase duration="30" state="srrrrsrrGGGGGsrr"/>
         <!-- Action 2: SOUTH_ALL Yellow (3s) -->
         <phase duration="3"  state="srrrrsrryyyyysrr"/>
-        <!-- Action 3: EAST_ALL Green (G at 5..7, s at 0,8,13) -->
-        <phase duration="35" state="srrrrGGGsrrrrsrr"/>
-        <!-- Action 3: EAST_ALL Yellow (3s) -->
-        <phase duration="3"  state="srrrryyysrrrrsrr"/>
+        <!-- Action 3: WEST_ALL Green (G at 13..15, s at 0,5,8) -->
+        <phase duration="40" state="srrrrsrrsrrrrGGG"/>
+        <!-- Action 3: WEST_ALL Yellow (3s) -->
+        <phase duration="3"  state="srrrrsrrsrrrryyy"/>
     </tlLogic>
     <tlLogic id="J0" type="static" programID="symmetric_4phase" offset="0">
         <!-- Action 0: NS_STRAIGHT Green (G at 0..3,8..11, s at 5,13) -->
-        <phase duration="30" state="GGGGrsrrGGGGrsrr"/>
+        <phase duration="25" state="GGGGrsrrGGGGrsrr"/>
         <!-- Action 0: NS_STRAIGHT Yellow (3s) -->
         <phase duration="3"  state="yyyyrsrryyyyrsrr"/>
         <!-- Action 1: NS_LEFT Green (G at 4,12, s at 0,5,8,13) -->

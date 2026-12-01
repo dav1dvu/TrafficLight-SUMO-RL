@@ -5,13 +5,13 @@ Implements baseline cyclic fixed-time control switching sequentially through
 intersection (60/40 N-S/E-W axis split, N/S 70/15/15 turns, E/W 15/20/65 turns,
 RTOR 's' on right-turn links):
   - split / split_4phase:
-      0=NORTH_ALL, 1=WEST_ALL, 2=SOUTH_ALL, 3=EAST_ALL
-      normal: {0: 25.0, 1: 35.0, 2: 25.0, 3: 35.0}
-      peak:   {0: 30.0, 1: 50.0, 2: 30.0, 3: 50.0}
+      0=NORTH_ALL, 1=EAST_ALL, 2=SOUTH_ALL, 3=WEST_ALL
+      normal: {0: 30.0, 1: 40.0, 2: 30.0, 3: 40.0}
+      peak:   {0: 45.0, 1: 35.0, 2: 45.0, 3: 35.0}
   - symmetric / symmetric_4phase:
       0=NS_STRAIGHT, 1=NS_LEFT, 2=EW_STRAIGHT, 3=EW_LEFT
-      normal: {0: 30.0, 1: 20.0, 2: 15.0, 3: 50.0}
-      peak:   {0: 35.0, 1: 20.0, 2: 15.0, 3: 55.0}
+      normal: {0: 25.0, 1: 20.0, 2: 15.0, 3: 50.0}
+      peak:   {0: 45.0, 1: 20.0, 2: 15.0, 3: 55.0}
 
 Yellow safety clearance (3s) is automatically handled by SumoIntersectionEnv.
 Minimum green hold (>= 15.0s) is strictly enforced before any phase switch.
@@ -42,27 +42,27 @@ class FixedTimeController(BaseTrafficController):
     PRESET_PHASE_DURATIONS: ClassVar[dict[str, dict[str, dict[int, float]]]] = {
         "split": {
             "normal": {
-                0: 25.0,  # NORTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360)
-                1: 35.0,  # WEST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln — 65% E/W left)
-                2: 25.0,  # SOUTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360)
-                3: 35.0,  # EAST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln — 65% E/W left)
+                0: 30.0,  # NORTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360, 2-abreast MC)
+                1: 40.0,  # EAST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln — 65% E/W left)
+                2: 30.0,  # SOUTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360, 2-abreast MC)
+                3: 40.0,  # WEST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln — 65% E/W left)
             },
             "peak": {
-                0: 30.0,  # NORTH_ALL (peak 1,036 veh/h/ln straight)
-                1: 50.0,  # WEST_ALL (peak 1,924 veh/h/ln left)
-                2: 30.0,  # SOUTH_ALL (peak 1,036 veh/h/ln straight)
-                3: 50.0,  # EAST_ALL (peak 1,924 veh/h/ln left)
+                0: 45.0,  # NORTH_ALL (peak 1,036 veh/h/ln straight, 666 left)
+                1: 35.0,  # EAST_ALL (peak 1,924 veh/h/ln left — balanced cycle for 60/40 N-S/E-W)
+                2: 45.0,  # SOUTH_ALL (peak 1,036 veh/h/ln straight, 666 left)
+                3: 35.0,  # WEST_ALL (peak 1,924 veh/h/ln left — balanced cycle for 60/40 N-S/E-W)
             },
         },
         "symmetric": {
             "normal": {
-                0: 30.0,  # NS_STRAIGHT (3 lanes/approach @ 560 veh/h/ln)
+                0: 25.0,  # NS_STRAIGHT (3 lanes/approach @ 560 veh/h/ln, 2-abreast MC)
                 1: 20.0,  # NS_LEFT (1 lane/approach @ 360 veh/h/ln: N2J0_4 / S2J0_4)
                 2: 15.0,  # EW_STRAIGHT (1 lane/approach @ 240 veh/h/ln)
                 3: 50.0,  # EW_LEFT (1 lane/approach @ 1,040 veh/h/ln — 65% E/W left)
             },
             "peak": {
-                0: 35.0,  # NS_STRAIGHT (peak 1,036 veh/h/ln)
+                0: 45.0,  # NS_STRAIGHT (peak 1,036 veh/h/ln, 2-abreast MC)
                 1: 20.0,  # NS_LEFT (peak 666 veh/h/ln: N2J0_4 / S2J0_4)
                 2: 15.0,  # EW_STRAIGHT (peak 444 veh/h/ln)
                 3: 55.0,  # EW_LEFT (peak 1,924 veh/h/ln — 65% E/W left)

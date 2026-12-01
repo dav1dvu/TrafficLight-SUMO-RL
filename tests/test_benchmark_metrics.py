@@ -368,6 +368,12 @@ class TestFixedTime5x3BenchmarkOutputs:
         assert not df_raw.isna().any().any(), "Found NaN values in fixed_time_5x3_raw.csv"
         assert (df_raw["collisions"] == 0).all(), "Found non-zero collisions in fixed_time_5x3_raw.csv"
         assert (df_raw["teleports"] == 0).all(), "Found non-zero teleports in fixed_time_5x3_raw.csv"
+        assert set(df_raw["scenario"]) == {"normal", "peak"}, (
+            f"Unexpected scenarios: {set(df_raw['scenario'])}"
+        )
+        assert set(df_raw["signal_mode"]) == {"split_4phase", "symmetric_4phase"}, (
+            f"Unexpected signal modes: {set(df_raw['signal_mode'])}"
+        )
 
         df_summary = pd.read_csv(summary_csv_path)
         assert len(df_summary) == 4, f"Expected 4 summary rows, got {len(df_summary)}"

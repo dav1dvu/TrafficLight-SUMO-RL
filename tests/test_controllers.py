@@ -104,16 +104,16 @@ def test_fixed_time_webster_default_durations():
     assert ctrl.obs_dim == 40
     assert ctrl.signal_mode == "split"
     assert ctrl.traffic_regime == "normal"
-    assert ctrl.phase_durations == {0: 25.0, 1: 35.0, 2: 25.0, 3: 35.0}
+    assert ctrl.phase_durations == {0: 30.0, 1: 40.0, 2: 30.0, 3: 40.0}
 
     assert FixedTimeController(signal_mode="split_4phase", traffic_regime="peak").phase_durations == {
-        0: 30.0, 1: 50.0, 2: 30.0, 3: 50.0,
+        0: 45.0, 1: 35.0, 2: 45.0, 3: 35.0,
     }
     assert FixedTimeController(signal_mode="symmetric", traffic_regime="normal").phase_durations == {
-        0: 30.0, 1: 20.0, 2: 15.0, 3: 50.0,
+        0: 25.0, 1: 20.0, 2: 15.0, 3: 50.0,
     }
     assert FixedTimeController(signal_mode="symmetric_4phase", traffic_regime="peak").phase_durations == {
-        0: 35.0, 1: 20.0, 2: 15.0, 3: 55.0,
+        0: 45.0, 1: 20.0, 2: 15.0, 3: 55.0,
     }
 
     # Backward-compatible green_times & min_green enforcement
@@ -238,7 +238,7 @@ def test_fixed_time_save_load_and_sumo_env_dual_mode(tmp_path):
     assert ft_loaded.obs_dim == 40
     assert ft_loaded.signal_mode == "symmetric"
     assert ft_loaded.traffic_regime == "peak"
-    assert ft_loaded.phase_durations == {0: 35.0, 1: 20.0, 2: 15.0, 3: 55.0}
+    assert ft_loaded.phase_durations == {0: 45.0, 1: 20.0, 2: 15.0, 3: 55.0}
 
     for mode in ("split", "symmetric"):
         env = SumoIntersectionEnv(

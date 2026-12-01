@@ -2,7 +2,7 @@
 
 Launches SUMO-GUI (or headless SUMO with --no-gui) with real-time controller interaction:
   - 4 Algorithms: Fixed-Time, Max-Pressure, Tabular Q-Learning, Deep Q-Network (DQN)
-  - 4 Scenarios: normal, peak, asym, dynamic_wave (3,600s, 3-class fleet 70/25/5)
+  - 2 Scenarios: normal, peak (3,600s, 3-class fleet 70/25/5)
   - 2 Signal Modes: split (split_4phase), symmetric (symmetric_4phase), or both
   - Automatic loading of pretrained 40D weights (dqn_trained.pt, q_learning_trained.npz)
   - Live console telemetry logging per decision cycle (Moto / Car / Bus & phase mode)
@@ -30,9 +30,9 @@ from env.sumo_env import SumoIntersectionEnv
 PHASE_DISPLAY_NAMES_BY_MODE: dict[str, dict[int, str]] = {
     "split": {
         0: "Pha 0: Nhanh Bac Toan phan (NORTH_ALL)",
-        1: "Pha 1: Nhanh Tay Toan phan (WEST_ALL)",
+        1: "Pha 1: Nhanh Dong Toan phan (EAST_ALL)",
         2: "Pha 2: Nhanh Nam Toan phan (SOUTH_ALL)",
-        3: "Pha 3: Nhanh Dong Toan phan (EAST_ALL)",
+        3: "Pha 3: Nhanh Tay Toan phan (WEST_ALL)",
     },
     "symmetric": {
         0: "Pha 0: Bac-Nam Di thang (NS_STRAIGHT)",
@@ -69,8 +69,8 @@ def parse_arguments() -> argparse.Namespace:
         "--scenario",
         type=str,
         default="normal",
-        choices=["normal", "peak", "asym", "dynamic_wave"],
-        help="Kich ban luu luong: normal, peak, asym, dynamic_wave",
+        choices=["normal", "peak"],
+        help="Kich ban luu luong: normal, peak",
     )
     parser.add_argument(
         "-m",

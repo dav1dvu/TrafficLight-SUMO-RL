@@ -4,25 +4,25 @@
 - **Simulation Horizon**: `3600s` per run
 - **Seeds**: `[42, 101, 202, 303, 404]` (5 seeds per cell, 20 runs total)
 
-## 4-Scenario Performance Table (Mean ± Std)
+## Performance Summary Table (Mean ± Std)
 
 | Signal Mode | Scenario | Wait Time (s) | System Wait (s) | Delay / Time Loss (s) | Mean Queue (veh) | Mean Queue (PCU) | Throughput (veh/h) | Completion Rate (%) | Pending End | Collisions | Teleports |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `split_4phase` | `normal` | 245.13 ± 12.83 | 395.98 ± 29.67 | 308.34 ± 16.76 | 459.10 ± 19.12 | 227.05 ± 9.61 | 5924.20 ± 77.53 | 74.56 ± 1.14 | 1166.80 ± 107.30 | 0.00 ± 0.00 | 0.00 ± 0.00 |
-| `split_4phase` | `peak` | 300.88 ± 1.57 | 854.05 ± 12.62 | 369.43 ± 3.61 | 713.85 ± 4.48 | 364.24 ± 2.76 | 7483.20 ± 70.79 | 50.65 ± 0.29 | 6224.60 ± 93.01 | 0.00 ± 0.00 | 0.00 ± 0.00 |
-| `symmetric_4phase` | `normal` | 118.80 ± 13.51 | 151.57 ± 18.83 | 153.79 ± 17.79 | 259.78 ± 31.60 | 132.30 ± 15.98 | 7121.00 ± 74.57 | 89.63 ± 1.03 | 243.40 ± 31.56 | 0.00 ± 0.00 | 0.00 ± 0.00 |
-| `symmetric_4phase` | `peak` | 264.87 ± 0.99 | 727.47 ± 11.09 | 342.10 ± 4.40 | 699.40 ± 6.09 | 358.48 ± 2.93 | 8450.00 ± 55.01 | 57.19 ± 0.63 | 5183.40 ± 130.53 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| `split_4phase` | `normal` | 101.35 ± 4.74 | 194.79 ± 9.98 | 128.16 ± 5.71 | 207.89 ± 12.52 | 124.07 ± 5.94 | 6989.00 ± 95.86 | 87.96 ± 0.62 | 565.60 ± 42.45 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| `split_4phase` | `peak` | 212.91 ± 1.69 | 551.98 ± 18.67 | 276.03 ± 1.82 | 652.67 ± 6.57 | 365.62 ± 4.20 | 9997.20 ± 106.19 | 67.67 ± 0.93 | 3680.00 ± 146.16 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| `symmetric_4phase` | `normal` | 59.60 ± 1.89 | 62.79 ± 2.30 | 81.42 ± 2.64 | 133.07 ± 4.42 | 72.77 ± 2.91 | 7627.40 ± 80.24 | 96.00 ± 0.62 | 14.60 ± 27.89 | 0.00 ± 0.00 | 0.00 ± 0.00 |
+| `symmetric_4phase` | `peak` | 217.41 ± 6.04 | 470.31 ± 13.11 | 291.84 ± 8.22 | 713.62 ± 14.74 | 386.57 ± 6.21 | 10469.80 ± 93.89 | 70.86 ± 0.83 | 3020.40 ± 164.90 | 0.00 ± 0.00 | 0.00 ± 0.00 |
 
 ## Per-Direction Average Wait Breakdown (Mean ± Std, s)
 
 | Signal Mode | Scenario | Wait N (s) | Wait S (s) | Wait E (s) | Wait W (s) | Fairness (std, s) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| `split_4phase` | `normal` | 274.09 ± 23.70 | 268.90 ± 12.73 | 197.63 ± 7.03 | 196.08 ± 6.99 | 37.85 ± 6.08 |
-| `split_4phase` | `peak` | 397.29 ± 7.92 | 396.48 ± 7.43 | 166.60 ± 4.63 | 161.93 ± 2.34 | 116.41 ± 3.18 |
-| `symmetric_4phase` | `normal` | 117.88 ± 28.72 | 106.63 ± 32.57 | 126.03 ± 10.61 | 131.28 ± 12.55 | 18.70 ± 7.20 |
-| `symmetric_4phase` | `peak` | 297.53 ± 5.05 | 298.95 ± 4.73 | 213.33 ± 7.09 | 211.49 ± 10.65 | 43.29 ± 3.17 |
+| `split_4phase` | `normal` | 59.33 ± 11.36 | 55.07 ± 7.08 | 179.05 ± 10.46 | 184.84 ± 6.97 | 62.68 ± 5.30 |
+| `split_4phase` | `peak` | 209.37 ± 5.84 | 209.26 ± 4.40 | 222.44 ± 11.88 | 219.61 ± 5.93 | 8.43 ± 1.66 |
+| `symmetric_4phase` | `normal` | 56.21 ± 13.43 | 51.80 ± 11.33 | 71.36 ± 18.74 | 64.41 ± 24.34 | 16.47 ± 6.20 |
+| `symmetric_4phase` | `peak` | 206.12 ± 3.91 | 202.28 ± 10.43 | 241.98 ± 14.94 | 247.70 ± 8.42 | 21.05 ± 4.66 |
 
 ## Mode Comparison (`symmetric_4phase` vs `split_4phase`)
 
-- **`normal`**: `symmetric_4phase` minus `split_4phase` -> Wait `-126.33s`, System Wait `-244.41s`, Delay `-154.55s`, Mean Queue `-199.32 veh`, Throughput `+1196.80 veh/h`, Completion `+15.07%`, Pending End `-923.40`
-- **`peak`**: `symmetric_4phase` minus `split_4phase` -> Wait `-36.01s`, System Wait `-126.58s`, Delay `-27.33s`, Mean Queue `-14.45 veh`, Throughput `+966.80 veh/h`, Completion `+6.54%`, Pending End `-1041.20`
+- **`normal`**: `symmetric_4phase` minus `split_4phase` -> Wait `-41.75s`, System Wait `-132.00s`, Delay `-46.74s`, Mean Queue `-74.82 veh`, Throughput `+638.40 veh/h`, Completion `+8.04%`, Pending End `-551.00`
+- **`peak`**: `symmetric_4phase` minus `split_4phase` -> Wait `+4.50s`, System Wait `-81.67s`, Delay `+15.81s`, Mean Queue `+60.95 veh`, Throughput `+472.60 veh/h`, Completion `+3.19%`, Pending End `-659.60`

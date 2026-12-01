@@ -108,9 +108,9 @@ class SumoIntersectionEnv(gym.Env):
     SIGNAL_MODE_PHASE_NAMES: ClassVar[dict[str, dict[int, str]]] = {
         "split": {
             0: "NORTH_ALL",
-            1: "WEST_ALL",
+            1: "EAST_ALL",
             2: "SOUTH_ALL",
-            3: "EAST_ALL",
+            3: "WEST_ALL",
         },
         "symmetric": {
             0: "NS_STRAIGHT",

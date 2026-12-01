@@ -70,7 +70,7 @@ logging.basicConfig(
 logger = logging.getLogger("BenchmarkRunner")
 
 ALGORITHMS = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
-SCENARIOS = ["normal", "peak", "asym", "dynamic_wave"]
+SCENARIOS = ["normal", "peak"]
 SEEDS = [42, 101, 202, 303, 404]
 SIGNAL_MODES_5X3 = ["split_4phase", "symmetric_4phase"]
 FIXED_TIME_5X3_SCENARIOS = ["normal", "peak"]
@@ -470,11 +470,10 @@ def run_benchmark_matrix(
     output_raw_file: str = "results/raw_benchmark_metrics.csv",
     output_summary_file: str = "results/benchmark_summary.csv",
     output_peak_dynamics_file: str = "results/peak_dynamics.csv",
-    output_wave_dynamics_file: str = "results/dynamic_wave_dynamics.csv",
     max_workers: int = 6,
     use_libsumo: bool = False,
 ) -> None:
-    """Run full 4 x 4 x 5 = 80 simulations matrix.
+    """Run full 4 x 2 x 5 = 40 simulations matrix.
 
     Currently guarded because Max-Pressure, Q-Learning, and DQN expect 36D (5x2)
     observations whereas the active 5x3 environment produces 40D observations.
@@ -491,11 +490,10 @@ def _execute_benchmark_matrix(
     output_raw_file: str = "results/raw_benchmark_metrics.csv",
     output_summary_file: str = "results/benchmark_summary.csv",
     output_peak_dynamics_file: str = "results/peak_dynamics.csv",
-    output_wave_dynamics_file: str = "results/dynamic_wave_dynamics.csv",
     max_workers: int = 6,
     use_libsumo: bool = False,
 ) -> None:
-    """Execute the 4 x 4 x 5 = 80 simulations matrix once all 4 controllers support 40D."""
+    """Execute the 4 x 2 x 5 = 40 simulations matrix once all 4 controllers support 40D."""
     os.makedirs("results", exist_ok=True)
 
     # Pre-generate all canonical & multi-seed route files sequentially so workers never collide on XML writes
@@ -507,7 +505,7 @@ def _execute_benchmark_matrix(
     for algo in ALGORITHMS:
         for sc in SCENARIOS:
             for s in SEEDS:
-                record_dyn = (sc in ("peak", "dynamic_wave") and s == 42)
+                record_dyn = sc == "peak" and s == 42
                 tasks.append((algo, sc, s, sim_max_time, record_dyn, use_libsumo, "split_4phase"))
 
     total_runs = len(tasks)
@@ -523,7 +521,6 @@ def _execute_benchmark_matrix(
 
     raw_results: list[dict[str, Any]] = []
     all_peak_dynamics: list[dict[str, Any]] = []
-    all_wave_dynamics: list[dict[str, Any]] = []
 
     completed_count = 0
     with ProcessPoolExecutor(max_workers=max_workers) as executor:
@@ -534,11 +531,8 @@ def _execute_benchmark_matrix(
             completed_count += 1
             raw_results.append(metrics)
 
-            if dynamics:
-                if sc == "peak":
-                    all_peak_dynamics.extend(dynamics)
-                elif sc == "dynamic_wave":
-                    all_wave_dynamics.extend(dynamics)
+            if dynamics and sc == "peak":
+                all_peak_dynamics.extend(dynamics)
 
             logger.info(
                 f"[{completed_count:02d}/{total_runs}] {algo:12s} | {sc:12s} | seed={s:3d} | "
@@ -576,13 +570,6 @@ def _execute_benchmark_matrix(
         dyn_peak_df = dyn_peak_df.sort_values(["algo_rank", "step_time"]).drop(columns=["algo_rank"])
         dyn_peak_df.to_csv(output_peak_dynamics_file, index=False)
         logger.info(f"Saved {len(dyn_peak_df)} peak dynamics records to {output_peak_dynamics_file}")
-
-    if all_wave_dynamics:
-        dyn_wave_df = pd.DataFrame(all_wave_dynamics)
-        dyn_wave_df["algo_rank"] = dyn_wave_df["algorithm"].map(algo_order)
-        dyn_wave_df = dyn_wave_df.sort_values(["algo_rank", "step_time"]).drop(columns=["algo_rank"])
-        dyn_wave_df.to_csv(output_wave_dynamics_file, index=False)
-        logger.info(f"Saved {len(dyn_wave_df)} dynamic_wave dynamics records to {output_wave_dynamics_file}")
 
     raw_df = pd.DataFrame(raw_results)
     summary_df = _aggregate_summary_df(
@@ -689,7 +676,7 @@ def _build_fixed_time_5x3_markdown(
         f"- **Simulation Horizon**: `{sim_max_time}s` per run",
         f"- **Seeds**: `{seeds}` ({len(seeds)} seeds per cell, {len(summary_df) * len(seeds)} runs total)",
         "",
-        "## 4-Scenario Performance Table (Mean ± Std)",
+        "## Performance Summary Table (Mean ± Std)",
         "",
         "| Signal Mode | Scenario | Wait Time (s) | System Wait (s) | Delay / Time Loss (s) | Mean Queue (veh) | Mean Queue (PCU) | Throughput (veh/h) | Completion Rate (%) | Pending End | Collisions | Teleports |",
         "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",

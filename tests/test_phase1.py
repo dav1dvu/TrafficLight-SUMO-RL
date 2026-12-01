@@ -4,8 +4,8 @@ Validates:
   1. Network topology: 16 incoming lanes, 16 outgoing lanes, 16 signal links,
      N/S 5-lane rules (0:R, 1..3:S, 4:L), E/W 3-lane rules (0:R, 1:S, 2:L),
      and RTOR 's' states on links [0, 5, 8, 13] in both split_4phase and symmetric_4phase.
-  2. 4 canonical scenarios (normal, peak, asym, dynamic_wave) with 3-class fleet
-     (70% motorcycle, 25% car, 5% bus), 60/40 N-S/E-W axis split (normal/peak),
+  2. 2 canonical scenarios (normal, peak) with 3-class fleet
+     (70% motorcycle, 25% car, 5% bus), 60/40 N-S/E-W axis split,
      and N/S (70/15/15) + E/W (15/20/65) turn ratios.
   3. RTOR 's' behavior: right-turning vehicles proceed on red when clear and
      yield when blocked by a stopped vehicle ahead on the right-turn lane.
@@ -32,7 +32,7 @@ if PROJECT_ROOT not in sys.path:
 
 from env.sumo_env import SumoIntersectionEnv
 
-CANONICAL_SCENARIOS = ["normal", "peak", "asym", "dynamic_wave"]
+CANONICAL_SCENARIOS = ["normal", "peak"]
 NET_FILE = os.path.join(PROJECT_ROOT, "net", "intersection.net.xml")
 ADD_FILE = os.path.join(PROJECT_ROOT, "net", "mixed_vehicles.add.xml")
 
@@ -130,14 +130,18 @@ def test_network_topology_and_signal_links():
             assert len(state) == 16, f"{prog_id} phase {idx} state length {len(state)} != 16"
 
     split_p = programs["split_4phase"]
+    # Phase 0: NORTH_ALL (G at 0..4, s at 5,8,13)
     assert all(split_p[0][i] == "G" for i in range(5))
     assert all(split_p[0][i] == "s" for i in (5, 8, 13))
-    assert all(split_p[2][i] == "G" for i in range(13, 16))
-    assert all(split_p[2][i] == "s" for i in (0, 5, 8))
+    # Phase 2: EAST_ALL (G at 5..7, s at 0,8,13)
+    assert all(split_p[2][i] == "G" for i in range(5, 8))
+    assert all(split_p[2][i] == "s" for i in (0, 8, 13))
+    # Phase 4: SOUTH_ALL (G at 8..12, s at 0,5,13)
     assert all(split_p[4][i] == "G" for i in range(8, 13))
     assert all(split_p[4][i] == "s" for i in (0, 5, 13))
-    assert all(split_p[6][i] == "G" for i in range(5, 8))
-    assert all(split_p[6][i] == "s" for i in (0, 8, 13))
+    # Phase 6: WEST_ALL (G at 13..15, s at 0,5,8)
+    assert all(split_p[6][i] == "G" for i in range(13, 16))
+    assert all(split_p[6][i] == "s" for i in (0, 5, 8))
 
     sym_p = programs["symmetric_4phase"]
     assert all(sym_p[0][i] == "G" for i in (*range(4), *range(8, 12)))
@@ -202,12 +206,7 @@ def test_scenario_fleet_and_turn_ratios(scenario: str):
     ns_total = sum(ns_turns.values())
     ew_total = sum(ew_turns.values())
     ns_share = ns_total / total
-    if scenario in ("normal", "peak"):
-        assert abs(ns_share - 0.60) <= 0.02, f"{scenario} expected 60/40 axis split, got ns_share={ns_share:.4f}"
-    elif scenario == "asym":
-        assert abs(ns_share - 0.55) <= 0.02, f"asym expected 55/45 control split, got ns_share={ns_share:.4f}"
-    else:  # dynamic_wave: 3x 60/40 segments + 1x 55/45 segment -> ~0.585 weighted share
-        assert abs(ns_share - 0.585) <= 0.02, f"dynamic_wave expected ~0.585 ns_share, got {ns_share:.4f}"
+    assert abs(ns_share - 0.60) <= 0.02, f"{scenario} expected 60/40 axis split, got ns_share={ns_share:.4f}"
     if scenario == "normal":
         assert abs(total - 8000) <= 250, f"normal expected ~8000 veh/h, got {total}"
     elif scenario == "peak":
@@ -321,7 +320,7 @@ def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
             if terminated or truncated:
                 break
 
-        for sc in ["peak", "asym", "dynamic_wave"]:
+        for sc in ["peak"]:
             obs_sc, info_sc = env.reset(options={"scenario": sc})
             assert obs_sc.shape == (40,)
             for _ in range(3):
@@ -330,6 +329,65 @@ def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
                 assert info_sc["teleports"] == 0
     finally:
         env.close()
+
+
+def test_motorcycles_two_abreast_in_single_lane():
+    """Verify 2 motorcycles travel/queue abreast in a single 3.2m lane under SL2015 with 0 collisions/teleports."""
+    rou_file = os.path.join(PROJECT_ROOT, "scenarios", "scenario_normal.rou.xml")
+    cmd = [
+        sumolib.checkBinary("sumo"),
+        "-n", NET_FILE,
+        "-r", rou_file,
+        "-a", ADD_FILE,
+        "--lateral-resolution", "0.8",
+        "--no-warnings", "true",
+    ]
+    label = f"moto_abreast_test_{os.getpid()}"
+    traci.start(cmd, label=label)
+    conn = traci.getConnection(label)
+    try:
+        conn.trafficlight.setProgram("J0", "split_4phase")
+        total_collisions = 0
+        total_teleports = 0
+        observed_abreast = False
+
+        for _ in range(150):
+            conn.simulationStep()
+            total_collisions += conn.simulation.getCollidingVehiclesNumber()
+            total_teleports += conn.simulation.getStartingTeleportNumber()
+
+            for lane_id in ("E2J0_1", "E2J0_2", "W2J0_1", "W2J0_2"):
+                lane_motos = [
+                    vid for vid in conn.lane.getLastStepVehicleIDs(lane_id)
+                    if conn.vehicle.getTypeID(vid) == "vType_motorcycle"
+                ]
+                if len(lane_motos) >= 2:
+                    positions = [
+                        (
+                            conn.vehicle.getPosition(vid)[0],
+                            conn.vehicle.getLateralLanePosition(vid),
+                        )
+                        for vid in lane_motos
+                    ]
+                    for i in range(len(positions)):
+                        for j in range(i + 1, len(positions)):
+                            x1, lat1 = positions[i]
+                            x2, lat2 = positions[j]
+                            if abs(x1 - x2) < 1.5 and abs(lat1 - lat2) > 0.2:
+                                observed_abreast = True
+                                break
+                        if observed_abreast:
+                            break
+                if observed_abreast:
+                    break
+            if observed_abreast:
+                break
+
+        assert total_collisions == 0, f"Unexpected collisions: {total_collisions}"
+        assert total_teleports == 0, f"Unexpected teleports: {total_teleports}"
+        assert observed_abreast, "Expected at least 2 motorcycles abreast in a single 3.2m lane"
+    finally:
+        conn.close()
 
 
 if __name__ == "__main__":

@@ -26,21 +26,17 @@ from scipy import stats
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS_DIR = os.path.join(PROJECT_ROOT, "results")
 
-SCENARIOS = ["normal", "peak", "asym", "dynamic_wave"]
+SCENARIOS = ["normal", "peak"]
 ALGOS = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
 
 SCENARIO_DISPLAY = {
     "normal": "S1 Normal (8,000 veh/h)",
     "peak": "S2 Peak (14,800 veh/h)",
-    "asym": "S3 Asym (12,000 veh/h, 55/45)",
-    "dynamic_wave": "S4 Dynamic Wave (4x900s)",
 }
 
 SCENARIO_SHORT = {
     "normal": "S1",
     "peak": "S2",
-    "asym": "S3",
-    "dynamic_wave": "S4",
 }
 
 METRICS_TO_TEST = [
@@ -439,8 +435,6 @@ def generate_latex_table(
     sc_tex = {
         "normal": "S1 (Normal)",
         "peak": "S2 (Peak)",
-        "asym": "S3 (Asym)",
-        "dynamic_wave": "S4 (Wave)",
     }
 
     for sc_idx, sc in enumerate(SCENARIOS):

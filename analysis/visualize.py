@@ -6,7 +6,7 @@ each file to latex/Hinhve/:
   2. fig2_queue_length_comparison.png
   3. fig3_max_p95_waiting_time.png
   4. fig4_throughput_co2_comparison.png
-  5. fig5_dynamic_wave_and_peak_dynamics.png
+  5. fig5_peak_dynamics.png
   6. fig6_rl_learning_curves_comparison.png
   7. fig7_rl_inference_time_comparison.png
   8. fig8_radar_and_switching_tradeoff.png
@@ -31,13 +31,11 @@ ALGO_COLORS = {
 }
 
 ALGOS = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
-SCENARIOS = ["normal", "peak", "asym", "dynamic_wave"]
+SCENARIOS = ["normal", "peak"]
 
 SCENARIO_LABELS = {
     "normal": "S1: Normal\n(8,000 veh/h)",
     "peak": "S2: Peak\n(14,800 veh/h)",
-    "asym": "S3: Asym\n(12,000, 55/45)",
-    "dynamic_wave": "S4: Dynamic Wave\n(4x900s)",
 }
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -120,7 +118,7 @@ def _grouped_bar_with_ci(
     title: str,
     legend_loc: str = "upper left",
 ) -> None:
-    """Plot grouped bar chart across 4 scenarios and 4 algorithms with 95% CI error bars."""
+    """Plot grouped bar chart across 2 scenarios and 4 algorithms with 95% CI error bars."""
     indices = np.arange(len(SCENARIOS))
     bar_width = 0.19
 
@@ -277,52 +275,26 @@ def plot_fig4_throughput_co2_comparison(raw_df: pd.DataFrame) -> None:
     save_and_sync_figure(fig, "fig4_throughput_co2_comparison.png")
 
 
-def plot_fig5_dynamic_wave_and_peak_dynamics(
-    peak_df: pd.DataFrame | None,
-    wave_df: pd.DataFrame | None,
+def plot_fig5_peak_dynamics(
+    peak_df: pd.DataFrame,
 ) -> None:
-    """Figure 5: 3,600s Queue Evolution in S2 Peak and S4 Dynamic Wave."""
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(13, 8), sharex=True)
+    """Figure 5: 3,600s Queue Evolution in S2 Peak."""
+    fig, ax1 = plt.subplots(1, 1, figsize=(13, 5))
 
-    if peak_df is not None:
-        for algo in ALGOS:
-            sub = peak_df[peak_df["algorithm"] == algo].sort_values("step_time")
-            if sub.empty:
-                continue
-            lw = 2.0 if algo in ("Max-Pressure", "DQN") else 1.4
-            ax1.plot(sub["step_time"], sub["total_queue_m"], label=algo, color=ALGO_COLORS[algo], linewidth=lw, alpha=0.9)
+    for algo in ALGOS:
+        sub = peak_df[peak_df["algorithm"] == algo].sort_values("step_time")
+        if sub.empty:
+            continue
+        lw = 2.0 if algo in ("Max-Pressure", "DQN") else 1.4
+        ax1.plot(sub["step_time"], sub["total_queue_m"], label=algo, color=ALGO_COLORS[algo], linewidth=lw, alpha=0.9)
+    ax1.set_xlabel("Simulation Time (seconds)")
     ax1.set_ylabel("Physical Queue Length (m)")
-    ax1.set_title("(a) S2 Peak (14,800 veh/h) 3,600s Queue Evolution (seed=42)", fontweight="bold")
+    ax1.set_title("S2 Peak (14,800 veh/h) 3,600s Queue Evolution (seed=42)", fontweight="bold")
     ax1.legend(loc="upper left", frameon=True)
     ax1.set_ylim(bottom=0)
 
-    if wave_df is not None:
-        for algo in ALGOS:
-            sub = wave_df[wave_df["algorithm"] == algo].sort_values("step_time")
-            if sub.empty:
-                continue
-            lw = 2.0 if algo in ("Max-Pressure", "DQN") else 1.4
-            ax2.plot(sub["step_time"], sub["total_queue_m"], label=algo, color=ALGO_COLORS[algo], linewidth=lw, alpha=0.9)
-
-    for boundary, label_txt in [(900, "900s: Peak\n(14.8k)"), (1800, "1800s: Asym\n(12.0k)"), (2700, "2700s: Recovery\n(6.4k)")]:
-        ax2.axvline(x=boundary, color="#333333", linestyle=":", linewidth=1.3)
-        ax2.text(
-            boundary + 25,
-            ax2.get_ylim()[1] * 0.88 if ax2.get_ylim()[1] > 0 else 50,
-            label_txt,
-            fontsize=8.5,
-            color="#222222",
-            verticalalignment="top",
-        )
-
-    ax2.set_xlabel("Simulation Time (seconds)")
-    ax2.set_ylabel("Physical Queue Length (m)")
-    ax2.set_title("(b) S4 Dynamic Wave (8k -> 14.8k -> 12k -> 6.4k veh/h) 15-Min Regime Transitions (seed=42)", fontweight="bold")
-    ax2.legend(loc="upper left", frameon=True)
-    ax2.set_ylim(bottom=0)
-
     fig.tight_layout()
-    save_and_sync_figure(fig, "fig5_dynamic_wave_and_peak_dynamics.png")
+    save_and_sync_figure(fig, "fig5_peak_dynamics.png")
 
 
 def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
@@ -341,7 +313,7 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
         if sub.empty:
             continue
 
-        subtitle = f"{algo_label} ({len(sub)} Episodes, 4-Scenario Cycle)"
+        subtitle = f"{algo_label} ({len(sub)} Episodes, 2-Scenario Cycle)"
         color = ALGO_COLORS[algo]
         episodes = sub["episode"]
         rewards = sub["cumulative_reward"]
@@ -500,12 +472,10 @@ def main() -> None:
 
     raw_path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
     peak_path = os.path.join(PROJECT_ROOT, "results", "peak_dynamics.csv")
-    wave_path = os.path.join(PROJECT_ROOT, "results", "dynamic_wave_dynamics.csv")
     train_path = os.path.join(PROJECT_ROOT, "results", "training_log.csv")
 
     raw_df = pd.read_csv(raw_path) if os.path.exists(raw_path) else None
     peak_df = pd.read_csv(peak_path) if os.path.exists(peak_path) else None
-    wave_df = pd.read_csv(wave_path) if os.path.exists(wave_path) else None
     train_df = pd.read_csv(train_path) if os.path.exists(train_path) else None
 
     if raw_df is not None:
@@ -516,8 +486,8 @@ def main() -> None:
         plot_fig7_rl_inference_time(raw_df)
         plot_fig8_radar_and_switching_tradeoff(raw_df)
 
-    if peak_df is not None or wave_df is not None:
-        plot_fig5_dynamic_wave_and_peak_dynamics(peak_df, wave_df)
+    if peak_df is not None:
+        plot_fig5_peak_dynamics(peak_df)
 
     if train_df is not None:
         plot_fig6_rl_learning_curves(train_df)
