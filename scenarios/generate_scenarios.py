@@ -1,10 +1,11 @@
 """Traffic Flow Scenario Generator for 4-Way Mixed Traffic Intersection in SUMO.
-Asymmetric geometry: Major Arterial (North-South, 5x5) and Minor Collector (East-West, 2x2).
-Simulates 3,600s with 3-class mixed fleet (80% motorcycle, 15% car, 5% bus) and 70/15/15 turns.
+5x3 dedicated-lane geometry: Major Arterial (North-South, 5x5) and Minor Collector (East-West, 3x3).
+Simulates 3,600s with 3-class mixed fleet (70% motorcycle, 25% car, 5% bus).
+Turn proportions: N/S = 70% straight / 15% right / 15% left; E/W = 15% straight / 20% right / 65% left.
 
 Generates 4 realistic traffic scenarios:
-  1. scenario_normal.rou.xml       (8,000 veh/h, 70% NS / 30% EW)
-  2. scenario_peak.rou.xml         (14,800 veh/h, 70% NS / 30% EW)
+  1. scenario_normal.rou.xml       (8,000 veh/h, 60% NS / 40% EW)
+  2. scenario_peak.rou.xml         (14,800 veh/h, 60% NS / 40% EW)
   3. scenario_asym.rou.xml         (12,000 veh/h, 55% NS / 45% EW)
   4. scenario_dynamic_wave.rou.xml (4 x 900s segments: 8,000 -> 14,800 -> 12,000 -> 6,400 veh/h)
 """
@@ -26,15 +27,15 @@ SCENARIO_SEED_OFFSETS: Dict[str, int] = {
 }
 
 SCENARIO_RATES: Dict[str, Dict[str, float]] = {
-    "normal": {"N": 2800.0, "S": 2800.0, "E": 1200.0, "W": 1200.0},
-    "peak": {"N": 5180.0, "S": 5180.0, "E": 2220.0, "W": 2220.0},
+    "normal": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},
+    "peak": {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0},
     "asym": {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0},
-    "dynamic_wave": {"N": 2800.0, "S": 2800.0, "E": 1200.0, "W": 1200.0},
+    "dynamic_wave": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},
 }
 
 DYNAMIC_WAVE_SEGMENTS: List[Tuple[float, float, Dict[str, float]]] = [
-    (0.0, 900.0, {"N": 2800.0, "S": 2800.0, "E": 1200.0, "W": 1200.0}),
-    (900.0, 1800.0, {"N": 5180.0, "S": 5180.0, "E": 2220.0, "W": 2220.0}),
+    (0.0, 900.0, {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0}),
+    (900.0, 1800.0, {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0}),
     (1800.0, 2700.0, {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0}),
     (2700.0, 3600.0, {"N": 1920.0, "S": 1920.0, "E": 1280.0, "W": 1280.0}),
 ]
@@ -94,19 +95,28 @@ ROUTE_DEFINITIONS = """    <!-- Routes for North approach -->
 
 
 def sample_turn_route(origin: str, rng: random.Random) -> str:
-    """Sample a turn route uniformly across all 4 approaches: 70% straight, 15% right, 15% left."""
+    """Sample a turn route by approach axis:
+    N/S: 70% straight, 15% right, 15% left.
+    E/W: 15% straight, 20% right, 65% left.
+    """
     r = rng.random()
-    if r < 0.70:
+    if origin in ("N", "S"):
+        if r < 0.70:
+            return ROUTES[origin]["straight"]
+        if r < 0.85:
+            return ROUTES[origin]["right"]
+        return ROUTES[origin]["left"]
+    if r < 0.15:
         return ROUTES[origin]["straight"]
-    if r < 0.85:
+    if r < 0.35:
         return ROUTES[origin]["right"]
     return ROUTES[origin]["left"]
 
 
 def sample_vtype(rng: random.Random) -> str:
-    """Sample vehicle type: 80% motorcycle, 15% car, 5% bus."""
+    """Sample vehicle type: 70% motorcycle, 25% car, 5% bus."""
     r = rng.random()
-    if r < 0.80:
+    if r < 0.70:
         return "vType_motorcycle"
     if r < 0.95:
         return "vType_car"
@@ -280,8 +290,8 @@ def generate_all_scenarios(base_dir: Optional[str] = None, seed: int = 42) -> No
     out_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
 
     specs = [
-        ("normal", "Scenario 1: Normal (8,000 veh/h, 70% NS / 30% EW)", None),
-        ("peak", "Scenario 2: Peak (14,800 veh/h, 70% NS / 30% EW)", None),
+        ("normal", "Scenario 1: Normal (8,000 veh/h, 60% NS / 40% EW)", None),
+        ("peak", "Scenario 2: Peak (14,800 veh/h, 60% NS / 40% EW)", None),
         ("asym", "Scenario 3: Asymmetric (12,000 veh/h, 55% NS / 45% EW)", None),
         ("dynamic_wave", "Scenario 4: Dynamic Wave (4x900s: 8000->14800->12000->6400)", dynamic_wave_rate_fn),
     ]

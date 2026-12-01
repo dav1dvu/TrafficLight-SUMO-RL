@@ -4,24 +4,22 @@
     <connection from="N2J0" to="J02S" fromLane="1" toLane="1"/> <!-- Link 1: Straight to South lane 1 -->
     <connection from="N2J0" to="J02S" fromLane="2" toLane="2"/> <!-- Link 2: Straight to South lane 2 -->
     <connection from="N2J0" to="J02S" fromLane="3" toLane="3"/> <!-- Link 3: Straight to South lane 3 -->
-    <connection from="N2J0" to="J02E" fromLane="4" toLane="1"/> <!-- Link 4: Left to East lane 1 -->
+    <connection from="N2J0" to="J02E" fromLane="4" toLane="2"/> <!-- Link 4: Left to East lane 2 -->
+
+    <!-- East (E2J0: 3 lanes -> dedicated R, dedicated S, dedicated L) -->
+    <connection from="E2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Link 5: Right to North lane 0 -->
+    <connection from="E2J0" to="J02W" fromLane="1" toLane="1"/> <!-- Link 6: Straight to West lane 1 -->
+    <connection from="E2J0" to="J02S" fromLane="2" toLane="4"/> <!-- Link 7: Left to South lane 4 -->
 
     <!-- South (S2J0: 5 lanes -> dedicated R, 3x S, dedicated L) -->
-    <connection from="S2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Link 9: Right to East lane 0 -->
-    <connection from="S2J0" to="J02N" fromLane="1" toLane="1"/> <!-- Link 10: Straight to North lane 1 -->
-    <connection from="S2J0" to="J02N" fromLane="2" toLane="2"/> <!-- Link 11: Straight to North lane 2 -->
-    <connection from="S2J0" to="J02N" fromLane="3" toLane="3"/> <!-- Link 12: Straight to North lane 3 -->
-    <connection from="S2J0" to="J02W" fromLane="4" toLane="1"/> <!-- Link 13: Left to West lane 1 -->
+    <connection from="S2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Link 8: Right to East lane 0 -->
+    <connection from="S2J0" to="J02N" fromLane="1" toLane="1"/> <!-- Link 9: Straight to North lane 1 -->
+    <connection from="S2J0" to="J02N" fromLane="2" toLane="2"/> <!-- Link 10: Straight to North lane 2 -->
+    <connection from="S2J0" to="J02N" fromLane="3" toLane="3"/> <!-- Link 11: Straight to North lane 3 -->
+    <connection from="S2J0" to="J02W" fromLane="4" toLane="2"/> <!-- Link 12: Left to West lane 2 -->
 
-    <!-- East (E2J0: 2 lanes -> lane 0 R+S, lane 1 S+L) -->
-    <connection from="E2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Link 5: Right to North lane 0 -->
-    <connection from="E2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Link 6: Straight to West lane 0 -->
-    <connection from="E2J0" to="J02W" fromLane="1" toLane="1"/> <!-- Link 7: Straight to West lane 1 -->
-    <connection from="E2J0" to="J02S" fromLane="1" toLane="4"/> <!-- Link 8: Left to South lane 4 -->
-
-    <!-- West (W2J0: 2 lanes -> lane 0 R+S, lane 1 S+L) -->
-    <connection from="W2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Link 14: Right to South lane 0 -->
-    <connection from="W2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Link 15: Straight to East lane 0 -->
-    <connection from="W2J0" to="J02E" fromLane="1" toLane="1"/> <!-- Link 16: Straight to East lane 1 -->
-    <connection from="W2J0" to="J02N" fromLane="1" toLane="4"/> <!-- Link 17: Left to North lane 4 -->
+    <!-- West (W2J0: 3 lanes -> dedicated R, dedicated S, dedicated L) -->
+    <connection from="W2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Link 13: Right to South lane 0 -->
+    <connection from="W2J0" to="J02E" fromLane="1" toLane="1"/> <!-- Link 14: Straight to East lane 1 -->
+    <connection from="W2J0" to="J02N" fromLane="2" toLane="4"/> <!-- Link 15: Left to North lane 4 -->
 </connections>

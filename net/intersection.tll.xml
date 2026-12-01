@@ -1,20 +1,38 @@
 <tlLogics xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/tllogic_file.xsd">
-    <tlLogic id="J0" type="static" programID="0" offset="0">
-        <!-- Phase 0: North-South Straight Green (38s) + RTOR on E/W -->
-        <phase duration="38" state="GGGGrsrrrGGGGrsrrr"/>
-        <!-- Phase 1: North-South Straight Yellow (3s) + RTOR on E/W -->
-        <phase duration="3"  state="yyyyrsrrryyyyrsrrr"/>
-        <!-- Phase 2: North-South Left Turn Green (15s) + RTOR on all right turns -->
-        <phase duration="15" state="srrrGsrrrsrrrGsrrr"/>
-        <!-- Phase 3: North-South Left Yellow (3s) + RTOR on all right turns -->
-        <phase duration="3"  state="srrrysrrrsrrrysrrr"/>
-        <!-- Phase 4: East-All Split-Phase Green (20s) + RTOR on N/S/W -->
-        <phase duration="20" state="srrrrGGGGsrrrrsrrr"/>
-        <!-- Phase 5: East-All Split-Phase Yellow (3s) + RTOR on N/S/W -->
-        <phase duration="3"  state="srrrryyyysrrrrsrrr"/>
-        <!-- Phase 6: West-All Split-Phase Green (20s) + RTOR on N/E/S -->
-        <phase duration="20" state="srrrrsrrrsrrrrGGGG"/>
-        <!-- Phase 7: West-All Split-Phase Yellow (3s) + RTOR on N/E/S -->
-        <phase duration="3"  state="srrrrsrrrsrrrryyyy"/>
+    <tlLogic id="J0" type="static" programID="split_4phase" offset="0">
+        <!-- Action 0: NORTH_ALL Green (G at 0..4, s at 5,8,13) -->
+        <phase duration="25" state="GGGGGsrrsrrrrsrr"/>
+        <!-- Action 0: NORTH_ALL Yellow (3s) -->
+        <phase duration="3"  state="yyyyysrrsrrrrsrr"/>
+        <!-- Action 1: WEST_ALL Green (G at 13..15, s at 0,5,8) -->
+        <phase duration="20" state="srrrrsrrsrrrrGGG"/>
+        <!-- Action 1: WEST_ALL Yellow (3s) -->
+        <phase duration="3"  state="srrrrsrrsrrrryyy"/>
+        <!-- Action 2: SOUTH_ALL Green (G at 8..12, s at 0,5,13) -->
+        <phase duration="25" state="srrrrsrrGGGGGsrr"/>
+        <!-- Action 2: SOUTH_ALL Yellow (3s) -->
+        <phase duration="3"  state="srrrrsrryyyyysrr"/>
+        <!-- Action 3: EAST_ALL Green (G at 5..7, s at 0,8,13) -->
+        <phase duration="20" state="srrrrGGGsrrrrsrr"/>
+        <!-- Action 3: EAST_ALL Yellow (3s) -->
+        <phase duration="3"  state="srrrryyysrrrrsrr"/>
+    </tlLogic>
+    <tlLogic id="J0" type="static" programID="symmetric_4phase" offset="0">
+        <!-- Action 0: NS_STRAIGHT Green (G at 0..3,8..11, s at 5,13) -->
+        <phase duration="38" state="GGGGrsrrGGGGrsrr"/>
+        <!-- Action 0: NS_STRAIGHT Yellow (3s) -->
+        <phase duration="3"  state="yyyyrsrryyyyrsrr"/>
+        <!-- Action 1: NS_LEFT Green (G at 4,12, s at 0,5,8,13) -->
+        <phase duration="15" state="srrrGsrrsrrrGsrr"/>
+        <!-- Action 1: NS_LEFT Yellow (3s) -->
+        <phase duration="3"  state="srrrysrrsrrrysrr"/>
+        <!-- Action 2: EW_STRAIGHT Green (G at 5,6,13,14, s at 0,8) -->
+        <phase duration="20" state="srrrrGGrsrrrrGGr"/>
+        <!-- Action 2: EW_STRAIGHT Yellow (3s) -->
+        <phase duration="3"  state="srrrryyrsrrrryyr"/>
+        <!-- Action 3: EW_LEFT Green (G at 7,15, s at 0,5,8,13) -->
+        <phase duration="15" state="srrrrsrGsrrrrsrG"/>
+        <!-- Action 3: EW_LEFT Yellow (3s) -->
+        <phase duration="3"  state="srrrrsrysrrrrsry"/>
     </tlLogic>
 </tlLogics>

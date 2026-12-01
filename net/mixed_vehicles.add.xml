@@ -1,9 +1,9 @@
 <additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
     <!--
-      Mixed Traffic Vehicle Definitions (3-Class Fleet: 80% / 15% / 5%):
-      1. vType_motorcycle (80%, 0.25 PCU): Length 1.9m, Width 0.8m, minGap 0.5m, maxSpeed 16.6m/s (~60 km/h)
+      Mixed Traffic Vehicle Definitions (3-Class Fleet: 70% / 25% / 5%):
+      1. vType_motorcycle (70%, 0.25 PCU): Length 1.9m, Width 0.8m, minGap 0.5m, maxSpeed 16.6m/s (~60 km/h)
          Sublane model activated with latAlignment="arbitrary" (free sublane positioning & filtering).
-      2. vType_car (15%, 1.0 PCU): Length 4.5m, Width 1.8m, minGap 1.5m, maxSpeed 16.6m/s (~60 km/h)
+      2. vType_car (25%, 1.0 PCU): Length 4.5m, Width 1.8m, minGap 1.5m, maxSpeed 16.6m/s (~60 km/h)
          Standard passenger car behavior with latAlignment="center".
       3. vType_bus (5%, 2.0 PCU): Length 10.5m, Width 2.5m, minGap 2.0m, maxSpeed 13.89m/s (~50 km/h)
          Urban bus with latAlignment="center" and HBEFA3/Bus emissions.
