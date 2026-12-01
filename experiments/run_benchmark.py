@@ -112,12 +112,20 @@ RAW_FIELDNAMES = [
 ]
 
 
-def create_controller(algo_name: str, seed: int) -> Any:
+def create_controller(
+    algo_name: str,
+    seed: int,
+    signal_mode: str = "split",
+    traffic_regime: str = "normal",
+    obs_dim: int = 40,
+) -> Any:
     """Instantiate and load the requested controller with frozen evaluation weights."""
     if algo_name == "Fixed-Time":
         return FixedTimeController(
-            obs_dim=36,
+            obs_dim=obs_dim,
             default_delta_time=5.0,
+            signal_mode=signal_mode,
+            traffic_regime=traffic_regime,
         )
     if algo_name == "Max-Pressure":
         return MaxPressureController(
@@ -156,6 +164,8 @@ def run_single_simulation(
     sim_max_time: int = 3600,
     record_step_dynamics: bool = False,
     use_libsumo: bool = False,
+    signal_mode: str = "split",
+    traffic_regime: str | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Execute a single simulation run and compute all 8 core metric groups."""
     torch.set_num_threads(1)
@@ -172,9 +182,18 @@ def run_single_simulation(
         lateral_resolution=0.8,
         seed=seed,
         use_libsumo=use_libsumo,
+        signal_mode=signal_mode,
     )
 
-    controller = create_controller(algorithm, seed)
+    regime = traffic_regime if traffic_regime is not None else ("peak" if scenario == "peak" else "normal")
+    obs_dim = int(env.observation_space.shape[0])
+    controller = create_controller(
+        algorithm,
+        seed,
+        signal_mode=env.signal_mode,
+        traffic_regime=regime,
+        obs_dim=obs_dim,
+    )
     obs, info = env.reset(seed=seed)
     controller.reset()
 
@@ -349,6 +368,8 @@ def run_single_simulation(
 
     metrics = {
         "algorithm": algorithm,
+        "signal_mode": env.signal_mode,
+        "program_id": env.program_id,
         "scenario": scenario,
         "seed": seed,
         "avg_waiting_time_s": round(avg_waiting_time_s, 2),
@@ -479,7 +500,7 @@ def run_benchmark_matrix(
     )
 
     with open(output_raw_file, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=RAW_FIELDNAMES)
+        writer = csv.DictWriter(f, fieldnames=RAW_FIELDNAMES, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(raw_results)
 
@@ -563,12 +584,175 @@ def run_benchmark_matrix(
     logger.info(f"Saved aggregated benchmark summary to {output_summary_file}")
 
 
+FIXED_TIME_5X3_CONFIGS: list[tuple[str, str, str]] = [
+    ("split_4phase", "split", "normal"),
+    ("split_4phase", "split", "peak"),
+    ("symmetric_4phase", "symmetric", "normal"),
+    ("symmetric_4phase", "symmetric", "peak"),
+]
+
+FIXED_TIME_5X3_FIELDNAMES: list[str] = [
+    "algorithm",
+    "program_id",
+    "signal_mode",
+    "scenario",
+    "seed",
+    *[f for f in RAW_FIELDNAMES if f not in ("algorithm", "scenario", "seed")],
+]
+
+
+def _worker_run_5x3(task: tuple[str, str, str, int, int, bool]) -> dict[str, Any]:
+    """Worker function for Fixed-Time 5x3 4-scenario matrix."""
+    _program_id, signal_mode, scenario, seed, sim_max_time, use_libsumo = task
+    metrics, _ = run_single_simulation(
+        algorithm="Fixed-Time",
+        scenario=scenario,
+        seed=seed,
+        sim_max_time=sim_max_time,
+        record_step_dynamics=False,
+        use_libsumo=use_libsumo,
+        signal_mode=signal_mode,
+        traffic_regime=scenario,
+    )
+    return metrics
+
+
+def run_fixed_time_5x3_matrix(
+    sim_max_time: int = 3600,
+    output_raw_file: str = "results/fixed_time_5x3_raw.csv",
+    output_summary_file: str = "results/fixed_time_5x3_summary.csv",
+    output_md_file: str = "results/fixed_time_5x3_summary.md",
+    max_workers: int = 5,
+    use_libsumo: bool = True,
+) -> None:
+    """Run Fixed-Time 4-scenario x 5-seed = 20-simulation benchmark on 5x3 network."""
+    os.makedirs(os.path.dirname(output_raw_file) or "results", exist_ok=True)
+
+    for sc in ("normal", "peak"):
+        for s in SEEDS:
+            ensure_scenario_route_file(sc, s)
+
+    tasks: list[tuple[str, str, str, int, int, bool]] = [
+        (program_id, signal_mode, sc, s, sim_max_time, use_libsumo)
+        for program_id, signal_mode, sc in FIXED_TIME_5X3_CONFIGS
+        for s in SEEDS
+    ]
+    total_runs = len(tasks)
+    t_start = time.time()
+
+    logger.info("=" * 70)
+    logger.info(f"FIXED-TIME 5x3 BENCHMARK MATRIX: {total_runs} SIMULATIONS (workers={max_workers}, libsumo={use_libsumo})")
+    logger.info("Configs: split_4phase/normal, split_4phase/peak, symmetric_4phase/normal, symmetric_4phase/peak")
+    logger.info(f"Seeds:   {SEEDS} | Sim Time: {sim_max_time}s")
+    logger.info("=" * 70)
+
+    raw_results: list[dict[str, Any]] = []
+    completed = 0
+    with ProcessPoolExecutor(max_workers=max_workers) as executor:
+        future_to_task = {executor.submit(_worker_run_5x3, t): t for t in tasks}
+        for future in as_completed(future_to_task):
+            metrics = future.result()
+            completed += 1
+            raw_results.append(metrics)
+            logger.info(
+                f"[{completed:02d}/{total_runs}] {metrics['program_id']:16s} | {metrics['scenario']:6s} | "
+                f"seed={metrics['seed']:3d} | Wait={metrics['avg_waiting_time_s']:5.1f}s | "
+                f"Delay={metrics['avg_delay_s']:5.1f}s | Q={metrics['mean_queue_veh']:5.1f} | "
+                f"Thru={metrics['throughput_veh_h']:6.1f} | Comp={metrics['completion_rate_pct']:5.1f}% | "
+                f"Col={metrics['collisions']} Tel={metrics['teleports']}"
+            )
+
+    config_order = {(pid, sc): i for i, (pid, _sm, sc) in enumerate(FIXED_TIME_5X3_CONFIGS)}
+    seed_order = {s: i for i, s in enumerate(SEEDS)}
+    raw_results.sort(
+        key=lambda r: (config_order[(r["program_id"], r["scenario"])], seed_order[r["seed"]])
+    )
+
+    with open(output_raw_file, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=FIXED_TIME_5X3_FIELDNAMES, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(raw_results)
+
+    raw_df = pd.DataFrame(raw_results)
+    summary_metrics = [
+        "avg_waiting_time_s",
+        "in_network_avg_wait_s",
+        "avg_delay_s",
+        "mean_queue_veh",
+        "peak_queue_veh",
+        "mean_queue_m",
+        "mean_queue_pcu",
+        "throughput_veh_h",
+        "completed_trips",
+        "completion_rate_pct",
+        "collisions",
+        "teleports",
+    ]
+
+    summary_rows: list[dict[str, Any]] = []
+    for program_id, signal_mode, sc in FIXED_TIME_5X3_CONFIGS:
+        group = raw_df[(raw_df["program_id"] == program_id) & (raw_df["scenario"] == sc)]
+        row: dict[str, Any] = {
+            "program_id": program_id,
+            "signal_mode": signal_mode,
+            "scenario": sc,
+            "runs": len(group),
+        }
+        for m in summary_metrics:
+            mean_val = float(group[m].mean())
+            std_val = float(group[m].std())
+            row[f"{m}_mean"] = round(mean_val, 2)
+            row[f"{m}_std"] = round(std_val, 2)
+            row[f"{m}_display"] = f"{mean_val:.2f} ± {std_val:.2f}"
+        row["collisions_total"] = int(group["collisions"].sum())
+        row["teleports_total"] = int(group["teleports"].sum())
+        summary_rows.append(row)
+
+    summary_df = pd.DataFrame(summary_rows)
+    summary_df.to_csv(output_summary_file, index=False)
+
+    md_lines = [
+        "# Fixed-Time 5x3 Benchmark Summary (4 Scenarios x 5 Seeds, 3,600s)",
+        "",
+        "| Program | Signal Mode | Scenario | Avg Wait (s) | Avg Delay (s) | Mean Queue (veh) | Mean Queue (m) | Throughput (veh/h) | Completion (%) | Collisions (total) | Teleports (total) |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for r in summary_rows:
+        md_lines.append(
+            f"| {r['program_id']} | {r['signal_mode']} | {r['scenario']} | "
+            f"{r['avg_waiting_time_s_display']} | {r['avg_delay_s_display']} | "
+            f"{r['mean_queue_veh_display']} | {r['mean_queue_m_display']} | "
+            f"{r['throughput_veh_h_display']} | {r['completion_rate_pct_display']} | "
+            f"{r['collisions_total']} | {r['teleports_total']} |"
+        )
+    with open(output_md_file, "w", encoding="utf-8") as f:
+        f.write("\n".join(md_lines) + "\n")
+
+    elapsed = time.time() - t_start
+    logger.info("=" * 70)
+    logger.info(f"FIXED-TIME 5x3 COMPLETE: {len(raw_results)}/{total_runs} RUNS IN {elapsed / 60:.2f} MIN")
+    logger.info(f"Saved: {output_raw_file}, {output_summary_file}, {output_md_file}")
+    logger.info("=" * 70)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run 80-simulation SUMO traffic signal benchmark.")
+    parser = argparse.ArgumentParser(description="Run SUMO traffic signal benchmark.")
     parser.add_argument("--sim-max-time", type=int, default=3600, help="Simulation duration in seconds.")
     parser.add_argument("--workers", type=int, default=6, help="Number of parallel worker processes.")
     parser.add_argument("--use-libsumo", action="store_true", help="Use libsumo in each worker process.")
+    parser.add_argument(
+        "--fixed-time-5x3",
+        action="store_true",
+        help="Run Fixed-Time 4-scenario x 5-seed (20-run) benchmark on 5x3 network.",
+    )
     args = parser.parse_args()
+    if args.fixed_time_5x3:
+        run_fixed_time_5x3_matrix(
+            sim_max_time=args.sim_max_time,
+            max_workers=args.workers,
+            use_libsumo=True,
+        )
+        return
     run_benchmark_matrix(
         sim_max_time=args.sim_max_time,
         max_workers=args.workers,
