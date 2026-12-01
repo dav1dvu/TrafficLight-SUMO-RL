@@ -1,15 +1,18 @@
 """Fixed-Time Traffic Signal Controller.
 
-Implements deterministic cyclic fixed-time control for the 5x3 dedicated-lane
-intersection (`obs_dim=40`, `min_green=15s`, `yellow=3s`) across both signal modes
-and both traffic regimes (`normal`: 8,000 veh/h, `peak`: 14,800 veh/h):
+Implements baseline cyclic fixed-time control switching sequentially through
+4 green phases with Webster-calibrated durations for the 5x3 dedicated-lane J0
+intersection (60/40 N-S/E-W axis split, N/S 70/15/15 turns, E/W 15/20/65 turns,
+RTOR 's' on right-turn links):
   - split / split_4phase:
-      0: NORTH_ALL, 1: WEST_ALL, 2: SOUTH_ALL, 3: EAST_ALL
+      0=NORTH_ALL, 1=WEST_ALL, 2=SOUTH_ALL, 3=EAST_ALL
+      normal: {0: 20.0, 1: 35.0, 2: 20.0, 3: 35.0}
+      peak:   {0: 25.0, 1: 45.0, 2: 25.0, 3: 45.0}
   - symmetric / symmetric_4phase:
-      0: NS_STRAIGHT, 1: NS_LEFT, 2: EW_STRAIGHT, 3: EW_LEFT
+      0=NS_STRAIGHT, 1=NS_LEFT, 2=EW_STRAIGHT, 3=EW_LEFT
+      normal: {0: 25.0, 1: 15.0, 2: 15.0, 3: 40.0}
+      peak:   {0: 30.0, 1: 20.0, 2: 15.0, 3: 50.0}
 
-Splits account for the 65% left-turn ratio on E/W approaches (`E2J0_2`, `W2J0_2`)
-without starving the major N/S axis (60% of total flow, 70% straight).
 Yellow safety clearance (3s) is automatically handled by SumoIntersectionEnv.
 Minimum green hold (>= 15.0s) is strictly enforced before any phase switch.
 """
@@ -18,107 +21,139 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Sequence
 
 import numpy as np
 
 from controllers.base_controller import BaseTrafficController
 
-_SIGNAL_MODE_ALIASES: dict[str, str] = {
-    "split": "split",
-    "split_4phase": "split",
-    "symmetric": "symmetric",
-    "symmetric_4phase": "symmetric",
-}
-
-_VALID_REGIMES: frozenset[str] = frozenset({"normal", "peak"})
-
-
-def _normalize_signal_mode(signal_mode: str) -> str:
-    """Normalize signal_mode or SUMO programID to 'split' or 'symmetric'."""
-    key = signal_mode.strip().lower()
-    if key not in _SIGNAL_MODE_ALIASES:
-        raise ValueError(
-            f"Unsupported signal_mode {signal_mode!r}. Expected one of {sorted(_SIGNAL_MODE_ALIASES)}."
-        )
-    return _SIGNAL_MODE_ALIASES[key]
-
-
-def _normalize_regime(traffic_regime: str) -> str:
-    """Normalize traffic_regime to 'normal' or 'peak'."""
-    key = traffic_regime.strip().lower()
-    if key not in _VALID_REGIMES:
-        raise ValueError(
-            f"Unsupported traffic_regime {traffic_regime!r}. Expected one of {sorted(_VALID_REGIMES)}."
-        )
-    return key
-
 
 class FixedTimeController(BaseTrafficController):
     """Cyclic Fixed-Time Traffic Signal Controller."""
 
-    PHASE_DURATION_PRESETS: ClassVar[dict[str, dict[str, dict[int, float]]]] = {
+    SIGNAL_MODE_ALIASES: ClassVar[dict[str, str]] = {
+        "split": "split",
+        "split_4phase": "split",
+        "symmetric": "symmetric",
+        "symmetric_4phase": "symmetric",
+    }
+
+    PRESET_PHASE_DURATIONS: ClassVar[dict[str, dict[str, dict[int, float]]]] = {
         "split": {
             "normal": {
-                0: 25.0,  # NORTH_ALL
-                1: 30.0,  # WEST_ALL (65% left-turn on single lane W2J0_2)
-                2: 25.0,  # SOUTH_ALL
-                3: 30.0,  # EAST_ALL (65% left-turn on single lane E2J0_2)
+                0: 20.0,  # NORTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360)
+                1: 35.0,  # WEST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln — 65% E/W left)
+                2: 20.0,  # SOUTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360)
+                3: 35.0,  # EAST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln — 65% E/W left)
             },
             "peak": {
-                0: 30.0,  # NORTH_ALL
-                1: 35.0,  # WEST_ALL
-                2: 30.0,  # SOUTH_ALL
-                3: 35.0,  # EAST_ALL
+                0: 25.0,  # NORTH_ALL (peak 1,036 veh/h/ln straight)
+                1: 45.0,  # WEST_ALL (peak 1,924 veh/h/ln left)
+                2: 25.0,  # SOUTH_ALL (peak 1,036 veh/h/ln straight)
+                3: 45.0,  # EAST_ALL (peak 1,924 veh/h/ln left)
             },
         },
         "symmetric": {
             "normal": {
-                0: 25.0,  # NS_STRAIGHT (3 lanes per approach, 70% straight)
-                1: 15.0,  # NS_LEFT (15% left-turn)
-                2: 15.0,  # EW_STRAIGHT (15% straight)
-                3: 35.0,  # EW_LEFT (65% left-turn on single lane per approach)
+                0: 25.0,  # NS_STRAIGHT (3 lanes/approach @ 560 veh/h/ln)
+                1: 15.0,  # NS_LEFT (1 lane/approach @ 360 veh/h/ln)
+                2: 15.0,  # EW_STRAIGHT (1 lane/approach @ 240 veh/h/ln)
+                3: 40.0,  # EW_LEFT (1 lane/approach @ 1,040 veh/h/ln — 65% E/W left)
             },
             "peak": {
-                0: 30.0,  # NS_STRAIGHT
-                1: 20.0,  # NS_LEFT
-                2: 15.0,  # EW_STRAIGHT
-                3: 40.0,  # EW_LEFT
+                0: 30.0,  # NS_STRAIGHT (peak 1,036 veh/h/ln)
+                1: 20.0,  # NS_LEFT (peak 666 veh/h/ln)
+                2: 15.0,  # EW_STRAIGHT (peak 444 veh/h/ln)
+                3: 50.0,  # EW_LEFT (peak 1,924 veh/h/ln — 65% E/W left)
             },
         },
     }
 
-    DEFAULT_PHASE_DURATIONS: ClassVar[dict[int, float]] = PHASE_DURATION_PRESETS["split"]["normal"]
+    DEFAULT_PHASE_DURATIONS: ClassVar[dict[int, float]] = PRESET_PHASE_DURATIONS["split"]["normal"]
 
     MIN_GREEN_TIME: float = 15.0
+
+    @classmethod
+    def normalize_signal_mode(cls, signal_mode: str) -> str:
+        """Normalize signal_mode alias to 'split' or 'symmetric'."""
+        key = signal_mode.strip().lower()
+        if key not in cls.SIGNAL_MODE_ALIASES:
+            raise ValueError(
+                f"Invalid signal_mode {signal_mode!r}. Expected one of {list(cls.SIGNAL_MODE_ALIASES)}"
+            )
+        return cls.SIGNAL_MODE_ALIASES[key]
+
+    @classmethod
+    def normalize_traffic_regime(cls, traffic_regime: str) -> str:
+        """Normalize traffic_regime to 'normal' or 'peak'."""
+        key = traffic_regime.strip().lower()
+        if key not in ("normal", "peak"):
+            raise ValueError(
+                f"Invalid traffic_regime {traffic_regime!r}. Expected 'normal' or 'peak'"
+            )
+        return key
+
+    @classmethod
+    def get_preset_durations(cls, signal_mode: str = "split", traffic_regime: str = "normal") -> dict[int, float]:
+        """Return a fresh copy of the green-duration preset for the given mode and regime."""
+        norm_mode = cls.normalize_signal_mode(signal_mode)
+        norm_regime = cls.normalize_traffic_regime(traffic_regime)
+        return dict(cls.PRESET_PHASE_DURATIONS[norm_mode][norm_regime])
+
+    @staticmethod
+    def _coerce_durations(
+        durations: dict[int, float] | Sequence[float],
+        min_green: float,
+    ) -> dict[int, float]:
+        """Convert dict or sequence of green durations into {phase_idx: float} enforcing min_green."""
+        if isinstance(durations, dict):
+            return {int(k): max(min_green, float(v)) for k, v in durations.items()}
+        return {idx: max(min_green, float(val)) for idx, val in enumerate(durations)}
 
     def __init__(
         self,
         action_dim: int = 4,
         obs_dim: int = 40,
-        phase_durations: dict[int, float] | None = None,
+        phase_durations: dict[int, float] | Sequence[float] | None = None,
         default_delta_time: float = 5.0,
+        *,
         signal_mode: str = "split",
         traffic_regime: str = "normal",
+        green_times: dict[int, float] | Sequence[float] | None = None,
+        min_green: float | None = None,
     ) -> None:
         """Initialize Fixed-Time Controller.
 
         Args:
             action_dim: Number of discrete green phase actions.
-            obs_dim: Dimension of observation vector (default 40 for 5x3 network).
-            phase_durations: Optional explicit mapping from phase index to green duration (s).
+            obs_dim: Dimension of observation vector (default 40 for 5x3 SumoIntersectionEnv).
+            phase_durations: Mapping or sequence of green durations in seconds.
             default_delta_time: Fallback step duration if info['step_time'] is missing.
-            signal_mode: Signal mode ('split'/'split_4phase' or 'symmetric'/'symmetric_4phase').
-            traffic_regime: Traffic demand regime ('normal' or 'peak') when using presets.
+            signal_mode: 'split' / 'split_4phase' or 'symmetric' / 'symmetric_4phase'.
+            traffic_regime: 'normal' or 'peak'.
+            green_times: Backward-compatible alias for phase_durations.
+            min_green: Minimum green hold in seconds (enforced >= 15.0s).
         """
         super().__init__(action_dim=action_dim, obs_dim=obs_dim)
-        self.signal_mode: str = _normalize_signal_mode(signal_mode)
-        self.traffic_regime: str = _normalize_regime(traffic_regime)
-        preset = self.PHASE_DURATION_PRESETS[self.signal_mode][self.traffic_regime]
-        self.phase_durations: dict[int, float] = (
-            dict(phase_durations) if phase_durations is not None else dict(preset)
-        )
-        self.default_delta_time = float(default_delta_time)
+        self.signal_mode: str = self.normalize_signal_mode(signal_mode)
+        self.traffic_regime: str = self.normalize_traffic_regime(traffic_regime)
+
+        resolved_min_green = self.MIN_GREEN_TIME if min_green is None else float(min_green)
+        if resolved_min_green < self.MIN_GREEN_TIME:
+            resolved_min_green = self.MIN_GREEN_TIME
+        self.min_green: float = resolved_min_green
+
+        custom_durations = phase_durations if phase_durations is not None else green_times
+        if custom_durations is not None:
+            self.phase_durations: dict[int, float] = self._coerce_durations(
+                custom_durations, self.min_green
+            )
+        else:
+            self.phase_durations = self.get_preset_durations(
+                self.signal_mode, self.traffic_regime
+            )
+
+        self.default_delta_time: float = float(default_delta_time)
 
         # Internal execution state
         self.current_phase: int = 0
@@ -150,23 +185,17 @@ class FixedTimeController(BaseTrafficController):
             self.time_in_phase += dt
             self.last_step_time = current_step_time
         else:
-            # Fallback when info is missing
             self.time_in_phase += self.default_delta_time
 
-        # Enforce minimum green hold (>= 15.0s) and check phase duration
         target_duration = max(
-            self.MIN_GREEN_TIME,
+            self.min_green,
             self.phase_durations.get(self.current_phase, 30.0),
         )
-        if self.time_in_phase >= self.MIN_GREEN_TIME and self.time_in_phase >= target_duration:
+        if self.time_in_phase >= self.min_green and self.time_in_phase >= target_duration:
             self.current_phase = (self.current_phase + 1) % self.action_dim
             self.time_in_phase = 0.0
 
         return self.current_phase
-
-    def select_action(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
-        """Alias for act() to support callers expecting select_action()."""
-        return self.act(obs, info)
 
     def save(self, filepath: str) -> None:
         """Serialize controller configuration to disk as JSON."""
@@ -177,6 +206,7 @@ class FixedTimeController(BaseTrafficController):
             "obs_dim": self.obs_dim,
             "signal_mode": self.signal_mode,
             "traffic_regime": self.traffic_regime,
+            "min_green": self.min_green,
             "phase_durations": {str(k): v for k, v in self.phase_durations.items()},
             "default_delta_time": self.default_delta_time,
         }
@@ -191,11 +221,18 @@ class FixedTimeController(BaseTrafficController):
             payload = json.load(f)
         self.action_dim = int(payload.get("action_dim", self.action_dim))
         self.obs_dim = int(payload.get("obs_dim", self.obs_dim))
-        self.signal_mode = _normalize_signal_mode(payload.get("signal_mode", self.signal_mode))
-        self.traffic_regime = _normalize_regime(payload.get("traffic_regime", self.traffic_regime))
-        fallback = self.PHASE_DURATION_PRESETS[self.signal_mode][self.traffic_regime]
+        self.signal_mode = self.normalize_signal_mode(payload.get("signal_mode", self.signal_mode))
+        self.traffic_regime = self.normalize_traffic_regime(
+            payload.get("traffic_regime", self.traffic_regime)
+        )
+        loaded_min_green = float(payload.get("min_green", self.min_green))
+        self.min_green = max(self.MIN_GREEN_TIME, loaded_min_green)
+        raw_durations = payload.get(
+            "phase_durations",
+            self.get_preset_durations(self.signal_mode, self.traffic_regime),
+        )
         self.phase_durations = {
-            int(k): float(v) for k, v in payload.get("phase_durations", fallback).items()
+            int(k): max(self.min_green, float(v)) for k, v in raw_durations.items()
         }
         self.default_delta_time = float(payload.get("default_delta_time", self.default_delta_time))
         self.reset()
