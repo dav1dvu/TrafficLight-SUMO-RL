@@ -1,6 +1,6 @@
 """Gymnasium Environment Wrapper for 4-Way Mixed Traffic SUMO Intersection.
-Asymmetric 5x2 geometry with Right Turn On Red (RTOR) and 3-class mixed fleet
-(80% motorcycle, 15% car, 5% bus).
+Asymmetric 5x3 dedicated-lane geometry with Right Turn On Red (RTOR) and 3-class mixed fleet
+(70% motorcycle, 25% car, 5% bus).
 Inherits design principles from LucasAlegre/sumo-rl and AndreaVidali/Deep-QLearning-Agent-for-Traffic-Signal-Control.
 """
 
@@ -76,15 +76,17 @@ def _classify_vtype(vtype: str) -> str:
 
 
 class SumoIntersectionEnv(gym.Env):
-    """Gymnasium environment wrapping an isolated 4-way 5x2 Mixed Traffic SUMO intersection.
+    """Gymnasium environment wrapping an isolated 4-way 5x3 Mixed Traffic SUMO intersection.
 
     Features:
-      - 4-approach 90-degree intersection (N/S 5 lanes, E/W 2 lanes, 400m branches).
-      - Mixed traffic fleet (80% motorcycle, 15% car, 5% bus) with SL2015 sublane model.
-      - 4 Discrete Actions (0: NS_STRAIGHT, 1: NS_LEFT, 2: EAST_ALL, 3: WEST_ALL).
-      - RTOR ('s' state) on right-turn links [0, 5, 9, 14] during red phases.
+      - 4-approach 90-degree intersection (N/S 5 lanes, E/W 3 lanes, 400m branches).
+      - Mixed traffic fleet (70% motorcycle, 25% car, 5% bus) with SL2015 sublane model.
+      - Two 4-action signal modes:
+        * split     (programID="split_4phase"):     0: NORTH_ALL, 1: WEST_ALL, 2: SOUTH_ALL, 3: EAST_ALL
+        * symmetric (programID="symmetric_4phase"): 0: NS_STRAIGHT, 1: NS_LEFT, 2: EW_STRAIGHT, 3: EW_LEFT
+      - RTOR ('s' state) on right-turn links [0, 5, 8, 13] during red phases.
       - Standard 3-second yellow transition and 15-second minimum green time.
-      - 36-dimensional continuous observation vector (14 queues, 14 occupancies, 4 phase, 3 fleet ratios, 1 phase time).
+      - 40-dimensional continuous observation vector (16 queues, 16 occupancies, 4 phase, 3 fleet ratios, 1 phase time).
       - Rich telemetry metrics: waiting times, time_loss, queue_m, PCU queues/outflows, 3-class CO2/fuel.
     """
 
@@ -93,19 +95,24 @@ class SumoIntersectionEnv(gym.Env):
         "render_fps": 10,
     }
 
-    # Signal mapping in intersection.tll.xml (8 phases total)
+    SIGNAL_MODE_PROGRAMS: ClassVar[dict[str, str]] = {
+        "split": "split_4phase",
+        "symmetric": "symmetric_4phase",
+    }
+
+    # Signal mapping in intersection.tll.xml (8 phases total per programID)
     ACTION_TO_GREEN_PHASE: ClassVar[dict[int, int]] = {
-        0: 0,  # NS_STRAIGHT Green
-        1: 2,  # NS_LEFT Green
-        2: 4,  # EAST_ALL Green (Split-Phasing)
-        3: 6,  # WEST_ALL Green (Split-Phasing)
+        0: 0,
+        1: 2,
+        2: 4,
+        3: 6,
     }
 
     ACTION_TO_YELLOW_PHASE: ClassVar[dict[int, int]] = {
-        0: 1,  # NS_STRAIGHT Yellow (3s)
-        1: 3,  # NS_LEFT Yellow (3s)
-        2: 5,  # EAST_ALL Yellow (3s)
-        3: 7,  # WEST_ALL Yellow (3s)
+        0: 1,
+        1: 3,
+        2: 5,
+        3: 7,
     }
 
     GREEN_PHASE_TO_ACTION: ClassVar[dict[int, int]] = {
@@ -116,25 +123,35 @@ class SumoIntersectionEnv(gym.Env):
         v: k for k, v in ACTION_TO_YELLOW_PHASE.items()
     }
 
-    PHASE_NAMES: ClassVar[dict[int, str]] = {
-        0: "NS_STRAIGHT",
-        1: "NS_LEFT",
-        2: "EAST_ALL",
-        3: "WEST_ALL",
+    PHASE_NAMES_BY_MODE: ClassVar[dict[str, dict[int, str]]] = {
+        "split": {
+            0: "NORTH_ALL",
+            1: "WEST_ALL",
+            2: "SOUTH_ALL",
+            3: "EAST_ALL",
+        },
+        "symmetric": {
+            0: "NS_STRAIGHT",
+            1: "NS_LEFT",
+            2: "EW_STRAIGHT",
+            3: "EW_LEFT",
+        },
     }
+
+    PHASE_NAMES: ClassVar[dict[int, str]] = PHASE_NAMES_BY_MODE["split"]
 
     INCOMING_LANES: ClassVar[list[str]] = [
         "N2J0_0", "N2J0_1", "N2J0_2", "N2J0_3", "N2J0_4",
         "S2J0_0", "S2J0_1", "S2J0_2", "S2J0_3", "S2J0_4",
-        "E2J0_0", "E2J0_1",
-        "W2J0_0", "W2J0_1",
+        "E2J0_0", "E2J0_1", "E2J0_2",
+        "W2J0_0", "W2J0_1", "W2J0_2",
     ]
 
     OUTGOING_LANES: ClassVar[list[str]] = [
         "J02N_0", "J02N_1", "J02N_2", "J02N_3", "J02N_4",
         "J02S_0", "J02S_1", "J02S_2", "J02S_3", "J02S_4",
-        "J02E_0", "J02E_1",
-        "J02W_0", "J02W_1",
+        "J02E_0", "J02E_1", "J02E_2",
+        "J02W_0", "J02W_1", "J02W_2",
     ]
 
     INCOMING_LANE_SET: ClassVar[frozenset[str]] = frozenset(INCOMING_LANES)
@@ -156,10 +173,19 @@ class SumoIntersectionEnv(gym.Env):
         seed: int | None = 42,
         gui_delay: float | None = None,
         semi_mdp_gamma: float = 0.98,
+        signal_mode: str = "split",
     ):
         super().__init__()
         if not 0.0 < semi_mdp_gamma <= 1.0:
             raise ValueError(f"semi_mdp_gamma must be in (0, 1], got {semi_mdp_gamma}")
+        if signal_mode not in self.SIGNAL_MODE_PROGRAMS:
+            raise ValueError(
+                f"signal_mode must be one of {list(self.SIGNAL_MODE_PROGRAMS)}, got {signal_mode!r}"
+            )
+
+        self.signal_mode = signal_mode
+        self.program_id = self.SIGNAL_MODE_PROGRAMS[signal_mode]
+        self.PHASE_NAMES = dict(self.PHASE_NAMES_BY_MODE[signal_mode])
 
         self.project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.net_file = os.path.normpath(os.path.join(self.project_dir, net_file))
@@ -195,13 +221,13 @@ class SumoIntersectionEnv(gym.Env):
         # 4 Discrete Actions: 0: NS_STRAIGHT, 1: NS_LEFT, 2: EAST_ALL, 3: WEST_ALL
         self.action_space = spaces.Discrete(4)
 
-        # Observation Space (Box of shape 36, bounded in [0, 1]):
-        # - 14 normalized queue counts on incoming lanes (queue / 60.0)
-        # - 14 lane occupancy / densities on incoming lanes (occupancy / 100.0)
+        # Observation Space (Box of shape 40, bounded in [0, 1]):
+        # - 16 normalized queue counts on incoming lanes (queue / 60.0)
+        # - 16 lane occupancy / densities on incoming lanes (occupancy / 100.0)
         # - 4 one-hot encoded vector of current active green phase
         # - 3 fleet ratios [moto_ratio, car_ratio, bus_ratio]
         # - 1 normalized time in current green phase (time / 60.0)
-        obs_dim = len(self.INCOMING_LANES) * 2 + 4 + 3 + 1  # 36 features
+        obs_dim = len(self.INCOMING_LANES) * 2 + 4 + 3 + 1  # 40 features
         self.observation_space = spaces.Box(
             low=0.0, high=1.0, shape=(obs_dim,), dtype=np.float32
         )
@@ -362,6 +388,7 @@ class SumoIntersectionEnv(gym.Env):
         for lane in self.INCOMING_LANES:
             self.traci_conn.lane.subscribe(lane, _LANE_SUB_VARS)
 
+        self.traci_conn.trafficlight.setProgram(self.tls_id, self.program_id)
         self.traci_conn.trafficlight.setPhase(
             self.tls_id, self.ACTION_TO_GREEN_PHASE[self.current_action]
         )
@@ -763,7 +790,7 @@ class SumoIntersectionEnv(gym.Env):
         return obs, reward, terminated, truncated, info
 
     def _compute_observation(self) -> np.ndarray:
-        """Construct normalized 36-dim observation vector."""
+        """Construct normalized 40-dim observation vector."""
         lane_subs = self._last_lane_subs
         queues: list[float] = []
         densities: list[float] = []
@@ -819,7 +846,7 @@ class SumoIntersectionEnv(gym.Env):
             car_ratio = float(car_count / total_veh)
             bus_ratio = float(bus_count / total_veh)
         else:
-            moto_ratio, car_ratio, bus_ratio = 0.80, 0.15, 0.05
+            moto_ratio, car_ratio, bus_ratio = 0.70, 0.25, 0.05
 
         # 35: Normalized time in current green phase (capped at 60s)
         phase_time_norm = min(float(self.current_phase_time) / 60.0, 1.0)
@@ -1035,6 +1062,8 @@ class SumoIntersectionEnv(gym.Env):
             "current_action": self.current_action,
             "sumo_phase": sumo_phase,
             "current_phase_name": self.PHASE_NAMES[self.current_action],
+            "signal_mode": self.signal_mode,
+            "program_id": self.program_id,
             "phase_switch_count": self.phase_switch_count,
             "total_yellow_time_s": round(self.total_yellow_time_s, 2),
             "step_yellow_time_s": round(step_yellow_time_s, 2),

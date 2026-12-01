@@ -1,10 +1,11 @@
-"""Interactive 1-Click Graphical Simulation Runner (SUMO-GUI) for 5x2 RTOR Intersection.
+"""Interactive 1-Click Graphical Simulation Runner (SUMO-GUI) for 5x3 RTOR Intersection.
 
 Launches SUMO-GUI with real-time controller interaction:
   - 4 Algorithms: Fixed-Time, Max-Pressure, Tabular Q-Learning, Deep Q-Network (DQN)
-  - 4 Scenarios: normal, peak, asym, dynamic_wave (3,600s, 3-class fleet 80/15/5)
-  - Automatic loading of pretrained 36D weights (dqn_trained.pt, q_learning_trained.npz)
-  - Live console telemetry logging per decision cycle (Moto / Car / Bus & Split-Phasing)
+  - 2 Signal Modes: split (NORTH_ALL/WEST_ALL/SOUTH_ALL/EAST_ALL), symmetric (NS_STRAIGHT/NS_LEFT/EW_STRAIGHT/EW_LEFT)
+  - 4 Scenarios: normal, peak, asym, dynamic_wave (3,600s, 3-class fleet 70/25/5)
+  - Automatic loading of pretrained 40D weights (dqn_trained.pt, q_learning_trained.npz)
+  - Live console telemetry logging per decision cycle (Moto / Car / Bus & Signal Mode)
   - Clean exit and TraCI socket release on window close or Ctrl+C
 """
 
@@ -26,11 +27,19 @@ from controllers.max_pressure import MaxPressureController
 from controllers.q_learning import QLearningController
 from env.sumo_env import SumoIntersectionEnv
 
-PHASE_DISPLAY_NAMES: dict[int, str] = {
-    0: "Pha 0: Bac-Nam Di thang (NS_STRAIGHT)",
-    1: "Pha 1: Bac-Nam Re trai (NS_LEFT)",
-    2: "Pha 2: Nhanh Dong Toan phan (EAST_ALL)",
-    3: "Pha 3: Nhanh Tay Toan phan (WEST_ALL)",
+PHASE_DISPLAY_NAMES_BY_MODE: dict[str, dict[int, str]] = {
+    "split": {
+        0: "Pha 0: Nhanh Bac Toan phan (NORTH_ALL)",
+        1: "Pha 1: Nhanh Tay Toan phan (WEST_ALL)",
+        2: "Pha 2: Nhanh Nam Toan phan (SOUTH_ALL)",
+        3: "Pha 3: Nhanh Dong Toan phan (EAST_ALL)",
+    },
+    "symmetric": {
+        0: "Pha 0: Bac-Nam Di thang (NS_STRAIGHT)",
+        1: "Pha 1: Bac-Nam Re trai (NS_LEFT)",
+        2: "Pha 2: Dong-Tay Di thang (EW_STRAIGHT)",
+        3: "Pha 3: Dong-Tay Re trai (EW_LEFT)",
+    },
 }
 
 ALGO_PRETTY_NAMES: dict[str, str] = {
@@ -44,7 +53,7 @@ ALGO_PRETTY_NAMES: dict[str, str] = {
 def parse_arguments() -> argparse.Namespace:
     """Parse command line arguments for the GUI simulation runner."""
     parser = argparse.ArgumentParser(
-        description="Khoi chay mo phong nga tu 5x2 RTOR truc quan tren SUMO-GUI kem bo dieu khien.",
+        description="Khoi chay mo phong nga tu 5x3 RTOR truc quan tren SUMO-GUI kem bo dieu khien.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
@@ -54,6 +63,14 @@ def parse_arguments() -> argparse.Namespace:
         default="dqn",
         choices=["fixed_time", "max_pressure", "q_learning", "dqn"],
         help="Thuat toan dieu khien: fixed_time, max_pressure, q_learning, dqn",
+    )
+    parser.add_argument(
+        "-m",
+        "--signal-mode",
+        type=str,
+        default="split",
+        choices=["split", "symmetric"],
+        help="Che do dieu khien den tin hieu: split (split_4phase) hoac symmetric (symmetric_4phase)",
     )
     parser.add_argument(
         "-s",
@@ -82,15 +99,25 @@ def parse_arguments() -> argparse.Namespace:
         default=42,
         help="Hat giong ngau nhien (random seed)",
     )
+    parser.add_argument(
+        "--headless",
+        action="store_true",
+        help="Chay khong giao dien (sumo) de kiem tra nhanh",
+    )
     return parser.parse_args()
 
 
-def load_controller(algo_key: str, seed: int):
-    """Instantiate and configure the requested traffic signal controller (36D, min_green=15s)."""
+def load_controller(algo_key: str, seed: int, signal_mode: str = "split"):
+    """Instantiate and configure the requested traffic signal controller (40D, min_green=15s)."""
     models_dir = os.path.join(PROJECT_ROOT, "models", "saved_models")
 
     if algo_key == "fixed_time":
-        return FixedTimeController(default_delta_time=5.0)
+        phase_durations = (
+            {0: 25.0, 1: 20.0, 2: 25.0, 3: 20.0}
+            if signal_mode == "split"
+            else {0: 30.0, 1: 15.0, 2: 20.0, 3: 20.0}
+        )
+        return FixedTimeController(obs_dim=40, phase_durations=phase_durations, default_delta_time=5.0)
     if algo_key == "max_pressure":
         return MaxPressureController(
             min_green=15.0,
@@ -101,7 +128,7 @@ def load_controller(algo_key: str, seed: int):
         )
     if algo_key == "q_learning":
         weights_path = os.path.join(models_dir, "q_learning_trained.npz")
-        ctrl = QLearningController(training=False, seed=seed)
+        ctrl = QLearningController(obs_dim=40, training=False, seed=seed)
         if os.path.isfile(weights_path):
             ctrl.load(weights_path)
             ctrl.training = False
@@ -111,11 +138,11 @@ def load_controller(algo_key: str, seed: int):
         return ctrl
     if algo_key == "dqn":
         weights_path = os.path.join(models_dir, "dqn_trained.pt")
-        ctrl = DQNController(obs_dim=36, training=False, seed=seed)
+        ctrl = DQNController(obs_dim=40, training=False, seed=seed)
         if os.path.isfile(weights_path):
             ctrl.load(weights_path)
             ctrl.training = False
-            print(f"  [OK] Da nap trong so mang DQN (36D) tu: {weights_path}")
+            print(f"  [OK] Da nap trong so mang DQN (40D) tu: {weights_path}")
         else:
             print(f"  [CANH BAO] Khong tim thay {weights_path}, su dung mo hinh chua huan luyen.")
         return ctrl
@@ -127,32 +154,36 @@ def main() -> None:
     args = parse_arguments()
     algo_key = args.algorithm.lower().replace("-", "_")
     scenario_key = args.scenario.lower()
+    signal_mode = args.signal_mode.lower()
     algo_name = ALGO_PRETTY_NAMES.get(algo_key, algo_key.upper())
+    phase_display_names = PHASE_DISPLAY_NAMES_BY_MODE[signal_mode]
 
     print("=" * 90)
-    print("SUMO-GUI 5x2 RTOR MIXED TRAFFIC SIMULATION RUNNER")
+    print("SUMO-GUI 5x3 RTOR MIXED TRAFFIC SIMULATION RUNNER")
     print("=" * 90)
     print(f"  Thuat toan lua chon : {algo_name}")
+    print(f"  Che do den tin hieu : {signal_mode} ({SumoIntersectionEnv.SIGNAL_MODE_PROGRAMS[signal_mode]})")
     print(f"  Kich ban luu luong  : scenario_{scenario_key}.rou.xml")
     print(f"  Do tre dien hoat    : {args.delay} ms/buoc")
     print(f"  Gioi han so buoc    : {args.steps} buoc (~{args.steps * 5}s mo phong)")
     print(f"  Random Seed         : {args.seed}")
     print("=" * 90)
 
-    controller = load_controller(algo_key, args.seed)
+    controller = load_controller(algo_key, args.seed, signal_mode=signal_mode)
 
     env = SumoIntersectionEnv(
         net_file="net/intersection.net.xml",
         route_file=f"scenarios/scenario_{scenario_key}.rou.xml",
         add_file="net/mixed_vehicles.add.xml",
-        use_gui=True,
+        use_gui=not args.headless,
         sim_max_time=args.steps * 5,
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
         lateral_resolution=0.8,
         seed=args.seed,
-        gui_delay=float(args.delay),
+        gui_delay=None if args.headless else float(args.delay),
+        signal_mode=signal_mode,
     )
 
     print("\n[SUMO-GUI] Dang khoi dong giao dien do hoa...")
@@ -176,10 +207,10 @@ def main() -> None:
                 car_pct = round(cars / total_veh * 100)
                 bus_pct = max(0, 100 - moto_pct - car_pct)
             else:
-                moto_pct, car_pct, bus_pct = 80, 15, 5
+                moto_pct, car_pct, bus_pct = 70, 25, 5
 
             current_action = info.get("current_action", action)
-            phase_name = PHASE_DISPLAY_NAMES.get(current_action, f"Pha {current_action}")
+            phase_name = phase_display_names.get(current_action, f"Pha {current_action}")
             waiting_time = info.get("total_waiting_time", 0.0)
             queue_m = info.get("total_queue_m", 0.0)
 
