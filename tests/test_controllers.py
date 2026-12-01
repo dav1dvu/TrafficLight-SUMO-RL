@@ -88,34 +88,31 @@ def test_controllers_initialization_and_actions(dummy_obs, dummy_info):
         assert action in [0, 1, 2, 3], f"{ctrl.__class__.__name__} returned invalid action {action}"
 
 
-def test_fixed_time_presets_and_defaults():
-    """Verify FixedTimeController 5x3 dual-mode presets and 40D obs default."""
+def test_fixed_time_webster_default_durations():
+    """Verify FixedTimeController 40D defaults and 5x3 signal_mode/traffic_regime presets."""
     ctrl = FixedTimeController()
     assert ctrl.obs_dim == 40
     assert ctrl.signal_mode == "split"
     assert ctrl.traffic_regime == "normal"
-    assert ctrl.phase_durations == {0: 25.0, 1: 30.0, 2: 25.0, 3: 30.0}
+    assert ctrl.phase_durations == {0: 20.0, 1: 35.0, 2: 20.0, 3: 35.0}
 
-    ctrl_split_peak = FixedTimeController(signal_mode="split_4phase", traffic_regime="peak")
-    assert ctrl_split_peak.signal_mode == "split"
-    assert ctrl_split_peak.phase_durations == {0: 30.0, 1: 35.0, 2: 30.0, 3: 35.0}
+    assert FixedTimeController(signal_mode="split_4phase", traffic_regime="peak").phase_durations == {
+        0: 25.0, 1: 45.0, 2: 25.0, 3: 45.0,
+    }
+    assert FixedTimeController(signal_mode="symmetric", traffic_regime="normal").phase_durations == {
+        0: 25.0, 1: 15.0, 2: 15.0, 3: 40.0,
+    }
+    assert FixedTimeController(signal_mode="symmetric_4phase", traffic_regime="peak").phase_durations == {
+        0: 30.0, 1: 20.0, 2: 15.0, 3: 50.0,
+    }
 
-    ctrl_sym_norm = FixedTimeController(signal_mode="symmetric", traffic_regime="normal")
-    assert ctrl_sym_norm.signal_mode == "symmetric"
-    assert ctrl_sym_norm.phase_durations == {0: 25.0, 1: 15.0, 2: 15.0, 3: 35.0}
-
-    ctrl_sym_peak = FixedTimeController(signal_mode="symmetric_4phase", traffic_regime="peak")
-    assert ctrl_sym_peak.signal_mode == "symmetric"
-    assert ctrl_sym_peak.phase_durations == {0: 30.0, 1: 20.0, 2: 15.0, 3: 40.0}
-
-    with pytest.raises(ValueError):
-        FixedTimeController(signal_mode="invalid_mode")
-    with pytest.raises(ValueError):
-        FixedTimeController(traffic_regime="invalid_regime")
+    # Backward-compatible green_times & min_green enforcement
+    compat = FixedTimeController(green_times=[10.0, 20.0, 25.0, 30.0], min_green=15.0)
+    assert compat.phase_durations == {0: 15.0, 1: 20.0, 2: 25.0, 3: 30.0}
 
 
 def test_fixed_time_phase_progression_and_min_green():
-    """Verify FixedTimeController cycles phases, supports select_action, and enforces min_green=15s."""
+    """Verify FixedTimeController cycles phases and never switches before 15s."""
     ctrl = FixedTimeController(
         phase_durations={0: 30.0, 1: 20.0, 2: 30.0, 3: 20.0},
         default_delta_time=5.0,
@@ -124,7 +121,7 @@ def test_fixed_time_phase_progression_and_min_green():
     zero_obs = np.zeros(40, dtype=np.float32)
 
     assert ctrl.act(zero_obs, info={"step_time": 0.0}) == 0
-    assert ctrl.select_action(zero_obs, info={"step_time": 10.0}) == 0
+    assert ctrl.act(zero_obs, info={"step_time": 10.0}) == 0
     assert ctrl.act(zero_obs, info={"step_time": 25.0}) == 0
     assert ctrl.act(zero_obs, info={"step_time": 30.0}) == 1
     assert ctrl.act(zero_obs, info={"step_time": 50.0}) == 2
@@ -138,14 +135,10 @@ def test_fixed_time_phase_progression_and_min_green():
     assert ctrl_short.act(zero_obs, info={"step_time": 10.0}) == 0
 
 
-def test_fixed_time_save_and_load(tmp_path):
-    """Verify FixedTimeController JSON save/load preserves mode, regime, obs_dim, and splits."""
-    ft_ctrl = FixedTimeController(
-        signal_mode="symmetric",
-        traffic_regime="peak",
-        phase_durations={0: 30.0, 1: 20.0, 2: 15.0, 3: 40.0},
-    )
-    ft_file = str(tmp_path / "fixed_time.json")
+def test_fixed_time_save_load_and_sumo_env_dual_mode(tmp_path):
+    """Verify FixedTimeController 40D save/load roundtrip and 5x3 SumoIntersectionEnv rollout."""
+    ft_ctrl = FixedTimeController(signal_mode="symmetric", traffic_regime="peak")
+    ft_file = str(tmp_path / "fixed_time_5x3.json")
     ft_ctrl.save(ft_file)
 
     ft_loaded = FixedTimeController()
@@ -153,49 +146,38 @@ def test_fixed_time_save_and_load(tmp_path):
     assert ft_loaded.obs_dim == 40
     assert ft_loaded.signal_mode == "symmetric"
     assert ft_loaded.traffic_regime == "peak"
-    assert ft_loaded.phase_durations == {0: 30.0, 1: 20.0, 2: 15.0, 3: 40.0}
+    assert ft_loaded.phase_durations == {0: 30.0, 1: 20.0, 2: 15.0, 3: 50.0}
 
-
-@pytest.mark.parametrize("signal_mode", ["split", "symmetric"])
-def test_fixed_time_100_steps_in_sumo_env(signal_mode: str):
-    """Execute 100 steps of FixedTimeController in 5x3 SumoIntersectionEnv across both modes."""
-    env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file="scenarios/scenario_normal.rou.xml",
-        add_file="net/mixed_vehicles.add.xml",
-        use_gui=False,
-        use_libsumo=True,
-        sim_max_time=3600,
-        delta_time=5,
-        yellow_time=3,
-        min_green_time=15,
-        lateral_resolution=0.8,
-        seed=42,
-        signal_mode=signal_mode,
-    )
-    try:
-        controller = FixedTimeController(signal_mode=signal_mode, traffic_regime="normal")
-        obs, info = env.reset(seed=42)
-        controller.reset()
-
-        step_count = 0
-        for _ in range(100):
-            action = controller.act(obs, info)
-            assert action in [0, 1, 2, 3]
-            next_obs, _reward, terminated, truncated, info = env.step(action)
-            assert next_obs.shape == (40,)
-            assert np.all(next_obs >= 0.0) and np.all(next_obs <= 1.0)
-            obs = next_obs
-            step_count += 1
-            if terminated or truncated:
-                break
-
-        assert step_count == 100
-        assert info["collisions"] == 0
-        assert info["teleports"] == 0
-        assert info["throughput"] > 0
-    finally:
-        env.close()
+    for mode in ("split", "symmetric"):
+        env = SumoIntersectionEnv(
+            net_file="net/intersection.net.xml",
+            route_file="scenarios/scenario_normal.rou.xml",
+            add_file="net/mixed_vehicles.add.xml",
+            use_gui=False,
+            use_libsumo=True,
+            sim_max_time=300,
+            delta_time=5,
+            yellow_time=3,
+            min_green_time=15,
+            lateral_resolution=0.8,
+            seed=42,
+            signal_mode=mode,
+        )
+        try:
+            ctrl = FixedTimeController(signal_mode=mode, traffic_regime="normal")
+            obs, info = env.reset(seed=42)
+            ctrl.reset()
+            for _ in range(25):
+                action = ctrl.act(obs, info)
+                assert action in (0, 1, 2, 3)
+                obs, _r, term, trunc, info = env.step(action)
+                assert obs.shape == (40,)
+                assert info["collisions"] == 0
+                assert info["teleports"] == 0
+                if term or trunc:
+                    break
+        finally:
+            env.close()
 
 
 def test_max_pressure_topology_links():

@@ -21,7 +21,8 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any, ClassVar, Sequence
+from collections.abc import Sequence
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -139,9 +140,7 @@ class FixedTimeController(BaseTrafficController):
         self.traffic_regime: str = self.normalize_traffic_regime(traffic_regime)
 
         resolved_min_green = self.MIN_GREEN_TIME if min_green is None else float(min_green)
-        if resolved_min_green < self.MIN_GREEN_TIME:
-            resolved_min_green = self.MIN_GREEN_TIME
-        self.min_green: float = resolved_min_green
+        self.min_green: float = max(resolved_min_green, self.MIN_GREEN_TIME)
 
         custom_durations = phase_durations if phase_durations is not None else green_times
         if custom_durations is not None:

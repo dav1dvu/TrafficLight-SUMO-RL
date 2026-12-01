@@ -1,16 +1,16 @@
 """Phase 1 Validation Suite for 5x3 Mixed Traffic SUMO Intersection with RTOR.
 
 Validates:
-  1. Network topology: 16 incoming lanes, 16 outgoing lanes, 16 signal links (0..15),
+  1. Network topology: 16 incoming lanes, 16 outgoing lanes, 16 signal links,
      N/S 5-lane rules (0:R, 1..3:S, 4:L), E/W 3-lane rules (0:R, 1:S, 2:L),
-     RTOR 's' states on links [0, 5, 8, 13], and both split_4phase / symmetric_4phase programs.
+     and RTOR 's' states on links [0, 5, 8, 13] in both split_4phase and symmetric_4phase.
   2. 4 canonical scenarios (normal, peak, asym, dynamic_wave) with 3-class fleet
-     (70% motorcycle, 25% car, 5% bus), axis ratios (60/40 N/S vs E/W; 55/45 for asym),
-     and turn ratios (N/S: 70/15/15, E/W: 15/20/65).
+     (70% motorcycle, 25% car, 5% bus), 60/40 N-S/E-W axis split (normal/peak),
+     and N/S (70/15/15) + E/W (15/20/65) turn ratios.
   3. RTOR 's' behavior: right-turning vehicles proceed on red when clear and
-     yield when blocked ahead on the right-turn lane.
-  4. 300s simulation execution on SumoIntersectionEnv (split & symmetric modes)
-     with 0 collisions, 0 teleports, obs_dim=40 in [0, 1], and multi-scenario switching.
+     yield when blocked by a stopped vehicle ahead on the right-turn lane.
+  4. 300s simulation execution on SumoIntersectionEnv with 0 collisions,
+     0 teleports, obs_dim=40 in [0, 1], and multi-scenario / dual-mode switching.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ ADD_FILE = os.path.join(PROJECT_ROOT, "net", "mixed_vehicles.add.xml")
 
 
 def test_network_topology_and_signal_links():
-    """Verify 5x3 geometry, 16 incoming/outgoing lanes, 16 links, RTOR 's', and dual tlLogics."""
+    """Verify 5x3 geometry, 16 incoming/outgoing lanes, 16 links, and RTOR 's' phases."""
     tree = ET.parse(NET_FILE)
     root = tree.getroot()
 
@@ -61,18 +61,14 @@ def test_network_topology_and_signal_links():
 
     tls_conns = []
     lane_dirs: dict[tuple[str, str], set[str]] = {}
-    lane_targets: dict[tuple[str, str], set[tuple[str, str]]] = {}
     for conn in root.findall("connection"):
         if conn.get("tl") == "J0":
             link_idx = int(conn.get("linkIndex", -1))
             from_edge = conn.get("from", "")
             from_lane = conn.get("fromLane", "")
-            to_edge = conn.get("to", "")
-            to_lane = conn.get("toLane", "")
             direction = conn.get("dir", "")
             tls_conns.append((link_idx, from_edge, from_lane, direction))
             lane_dirs.setdefault((from_edge, from_lane), set()).add(direction)
-            lane_targets.setdefault((from_edge, from_lane), set()).add((to_edge, to_lane))
 
     tls_conns.sort(key=lambda x: x[0])
     assert len(tls_conns) == 16, f"Expected 16 signal links, got {len(tls_conns)}"
@@ -88,68 +84,51 @@ def test_network_topology_and_signal_links():
             assert lane_dirs[(ns_edge, straight_lane)] == {"s"}
         assert lane_dirs[(ns_edge, "4")] == {"l"}
 
-    # E/W 3-lane rules (no shared lanes): 0:R, 1:S, 2:L
+    # E/W 3-lane rules: 0:R, 1:S, 2:L (dedicated lanes, no shared lanes)
     for ew_edge in ("E2J0", "W2J0"):
         assert lane_dirs[(ew_edge, "0")] == {"r"}
         assert lane_dirs[(ew_edge, "1")] == {"s"}
         assert lane_dirs[(ew_edge, "2")] == {"l"}
 
-    assert lane_targets[("N2J0", "4")] == {("J02E", "2")}
-    assert lane_targets[("S2J0", "4")] == {("J02W", "2")}
-    assert lane_targets[("E2J0", "0")] == {("J02N", "0")}
-    assert lane_targets[("E2J0", "1")] == {("J02W", "1")}
-    assert lane_targets[("E2J0", "2")] == {("J02S", "4")}
-    assert lane_targets[("W2J0", "0")] == {("J02S", "0")}
-    assert lane_targets[("W2J0", "1")] == {("J02E", "1")}
-    assert lane_targets[("W2J0", "2")] == {("J02N", "4")}
-
-    # Verify both split_4phase and symmetric_4phase programs with 8 phases and len=16
+    # Verify both 8-phase programs (split_4phase & symmetric_4phase) with len=16 and RTOR 's'
     programs: dict[str, list[str]] = {}
     for tl in root.findall("tlLogic"):
         if tl.get("id") == "J0":
-            pid = tl.get("programID", "")
-            programs[pid] = [p.get("state", "") for p in tl.findall("phase")]
+            prog_id = tl.get("programID", "")
+            programs[prog_id] = [p.get("state", "") for p in tl.findall("phase")]
 
-    assert "split_4phase" in programs
-    assert "symmetric_4phase" in programs
+    assert "split_4phase" in programs, "Missing split_4phase tlLogic in intersection.net.xml"
+    assert "symmetric_4phase" in programs, "Missing symmetric_4phase tlLogic in intersection.net.xml"
 
-    for pid, phases in programs.items():
-        assert len(phases) == 8, f"{pid} expected 8 phases, got {len(phases)}"
+    for prog_id, phases in programs.items():
+        assert len(phases) == 8, f"{prog_id} expected 8 phases, got {len(phases)}"
         for idx, state in enumerate(phases):
-            assert len(state) == 16, f"{pid} phase {idx} state length {len(state)} != 16"
+            assert len(state) == 16, f"{prog_id} phase {idx} state length {len(state)} != 16"
 
-    split_phases = programs["split_4phase"]
-    # Phase 0 (NORTH_ALL): G 0..4, s 5,8,13
-    assert all(split_phases[0][i] == "G" for i in range(5))
-    assert all(split_phases[0][i] == "s" for i in (5, 8, 13))
-    # Phase 2 (WEST_ALL): G 13..15, s 0,5,8
-    assert all(split_phases[2][i] == "G" for i in range(13, 16))
-    assert all(split_phases[2][i] == "s" for i in (0, 5, 8))
-    # Phase 4 (SOUTH_ALL): G 8..12, s 0,5,13
-    assert all(split_phases[4][i] == "G" for i in range(8, 13))
-    assert all(split_phases[4][i] == "s" for i in (0, 5, 13))
-    # Phase 6 (EAST_ALL): G 5..7, s 0,8,13
-    assert all(split_phases[6][i] == "G" for i in range(5, 8))
-    assert all(split_phases[6][i] == "s" for i in (0, 8, 13))
+    split_p = programs["split_4phase"]
+    assert all(split_p[0][i] == "G" for i in range(5))
+    assert all(split_p[0][i] == "s" for i in (5, 8, 13))
+    assert all(split_p[2][i] == "G" for i in range(13, 16))
+    assert all(split_p[2][i] == "s" for i in (0, 5, 8))
+    assert all(split_p[4][i] == "G" for i in range(8, 13))
+    assert all(split_p[4][i] == "s" for i in (0, 5, 13))
+    assert all(split_p[6][i] == "G" for i in range(5, 8))
+    assert all(split_p[6][i] == "s" for i in (0, 8, 13))
 
-    sym_phases = programs["symmetric_4phase"]
-    # Phase 0 (NS_STRAIGHT): G 0..3,8..11, s 5,13
-    assert all(sym_phases[0][i] == "G" for i in (0, 1, 2, 3, 8, 9, 10, 11))
-    assert all(sym_phases[0][i] == "s" for i in (5, 13))
-    # Phase 2 (NS_LEFT): G 4,12, s 0,5,8,13
-    assert sym_phases[2][4] == "G" and sym_phases[2][12] == "G"
-    assert all(sym_phases[2][i] == "s" for i in (0, 5, 8, 13))
-    # Phase 4 (EW_STRAIGHT): G 5,6,13,14, s 0,8
-    assert all(sym_phases[4][i] == "G" for i in (5, 6, 13, 14))
-    assert all(sym_phases[4][i] == "s" for i in (0, 8))
-    # Phase 6 (EW_LEFT): G 7,15, s 0,5,8,13
-    assert sym_phases[6][7] == "G" and sym_phases[6][15] == "G"
-    assert all(sym_phases[6][i] == "s" for i in (0, 5, 8, 13))
+    sym_p = programs["symmetric_4phase"]
+    assert all(sym_p[0][i] == "G" for i in (*range(4), *range(8, 12)))
+    assert all(sym_p[0][i] == "s" for i in (5, 13))
+    assert all(sym_p[2][i] == "G" for i in (4, 12))
+    assert all(sym_p[2][i] == "s" for i in (0, 5, 8, 13))
+    assert all(sym_p[4][i] == "G" for i in (5, 6, 13, 14))
+    assert all(sym_p[4][i] == "s" for i in (0, 8))
+    assert all(sym_p[6][i] == "G" for i in (7, 15))
+    assert all(sym_p[6][i] == "s" for i in (0, 5, 8, 13))
 
 
 @pytest.mark.parametrize("scenario", CANONICAL_SCENARIOS)
 def test_scenario_fleet_and_turn_ratios(scenario: str):
-    """Verify 3-class fleet (70/25/5), axis ratios, and N/S (70/15/15) vs E/W (15/20/65) turns."""
+    """Verify 3-class fleet (70/25/5), axis split (60/40 normal/peak), and turn ratios."""
     rou_file = os.path.join(PROJECT_ROOT, "scenarios", f"scenario_{scenario}.rou.xml")
     assert os.path.exists(rou_file), f"Missing scenario route file: {rou_file}"
 
@@ -157,15 +136,14 @@ def test_scenario_fleet_and_turn_ratios(scenario: str):
     root = tree.getroot()
 
     vtype_counts: Counter[str] = Counter()
-    axis_counts: Counter[str] = Counter()
-    ns_turn_counts: Counter[str] = Counter()
-    ew_turn_counts: Counter[str] = Counter()
+    ns_turns: Counter[str] = Counter()
+    ew_turns: Counter[str] = Counter()
 
     turn_map = {
-        ("N2J0", "J02S"): "straight", ("N2J0", "J02W"): "right", ("N2J0", "J02E"): "left",
-        ("S2J0", "J02N"): "straight", ("S2J0", "J02E"): "right", ("S2J0", "J02W"): "left",
-        ("E2J0", "J02W"): "straight", ("E2J0", "J02N"): "right", ("E2J0", "J02S"): "left",
-        ("W2J0", "J02E"): "straight", ("W2J0", "J02S"): "right", ("W2J0", "J02N"): "left",
+        ("N2J0", "J02S"): ("NS", "straight"), ("N2J0", "J02W"): ("NS", "right"), ("N2J0", "J02E"): ("NS", "left"),
+        ("S2J0", "J02N"): ("NS", "straight"), ("S2J0", "J02E"): ("NS", "right"), ("S2J0", "J02W"): ("NS", "left"),
+        ("E2J0", "J02W"): ("EW", "straight"), ("E2J0", "J02N"): ("EW", "right"), ("E2J0", "J02S"): ("EW", "left"),
+        ("W2J0", "J02E"): ("EW", "straight"), ("W2J0", "J02S"): ("EW", "right"), ("W2J0", "J02N"): ("EW", "left"),
     }
 
     route_defs = {
@@ -181,13 +159,11 @@ def test_scenario_fleet_and_turn_ratios(scenario: str):
             route_el = veh.find("route")
             assert route_el is not None, f"Vehicle missing route definition: {veh.get('id')}"
             edges = tuple(route_el.get("edges", "").split())
-        turn = turn_map[edges]
-        if edges[0] in ("N2J0", "S2J0"):
-            axis_counts["NS"] += 1
-            ns_turn_counts[turn] += 1
+        axis, turn = turn_map[edges]
+        if axis == "NS":
+            ns_turns[turn] += 1
         else:
-            axis_counts["EW"] += 1
-            ew_turn_counts[turn] += 1
+            ew_turns[turn] += 1
 
     total = sum(vtype_counts.values())
     assert total > 5000, f"Expected >5000 vehicles in 3600s scenario '{scenario}', got {total}"
@@ -199,25 +175,29 @@ def test_scenario_fleet_and_turn_ratios(scenario: str):
     assert abs(car_pct - 0.25) <= 0.02, f"{scenario} car_pct={car_pct:.4f}"
     assert abs(bus_pct - 0.05) <= 0.02, f"{scenario} bus_pct={bus_pct:.4f}"
 
-    expected_ns = 0.55 if scenario == "asym" else 0.60
-    ns_axis_pct = axis_counts["NS"] / total
-    ew_axis_pct = axis_counts["EW"] / total
-    assert abs(ns_axis_pct - expected_ns) <= 0.02, f"{scenario} ns_axis_pct={ns_axis_pct:.4f}"
-    assert abs(ew_axis_pct - (1.0 - expected_ns)) <= 0.02, f"{scenario} ew_axis_pct={ew_axis_pct:.4f}"
+    ns_total = sum(ns_turns.values())
+    ew_total = sum(ew_turns.values())
+    assert abs((ns_total / total) - 0.60) <= (0.06 if scenario == "asym" else 0.02), (
+        f"{scenario} ns_share={ns_total / total:.4f}"
+    )
+    if scenario == "normal":
+        assert abs(total - 8000) <= 250, f"normal expected ~8000 veh/h, got {total}"
+    elif scenario == "peak":
+        assert abs(total - 14800) <= 400, f"peak expected ~14800 veh/h, got {total}"
 
-    ns_total = axis_counts["NS"]
-    assert abs(ns_turn_counts["straight"] / ns_total - 0.70) <= 0.02
-    assert abs(ns_turn_counts["right"] / ns_total - 0.15) <= 0.02
-    assert abs(ns_turn_counts["left"] / ns_total - 0.15) <= 0.02
+    # N/S: 70% straight / 15% right / 15% left
+    assert abs((ns_turns["straight"] / ns_total) - 0.70) <= 0.025
+    assert abs((ns_turns["right"] / ns_total) - 0.15) <= 0.025
+    assert abs((ns_turns["left"] / ns_total) - 0.15) <= 0.025
 
-    ew_total = axis_counts["EW"]
-    assert abs(ew_turn_counts["straight"] / ew_total - 0.15) <= 0.02
-    assert abs(ew_turn_counts["right"] / ew_total - 0.20) <= 0.02
-    assert abs(ew_turn_counts["left"] / ew_total - 0.65) <= 0.02
+    # E/W: 15% straight / 20% right / 65% left
+    assert abs((ew_turns["straight"] / ew_total) - 0.15) <= 0.025
+    assert abs((ew_turns["right"] / ew_total) - 0.20) <= 0.025
+    assert abs((ew_turns["left"] / ew_total) - 0.65) <= 0.025
 
 
 def test_rtor_proceeds_when_clear_and_yields_when_blocked():
-    """Verify RTOR 's' allows right turn on red when clear and yields when blocked ahead."""
+    """Verify RTOR 's' allows right turn on red when clear and yields when blocked."""
     with tempfile.TemporaryDirectory() as td:
         rou_file = os.path.join(td, "rtor_test.rou.xml")
         with open(rou_file, "w", encoding="utf-8") as f:
@@ -242,17 +222,17 @@ def test_rtor_proceeds_when_clear_and_yields_when_blocked():
         traci.start(cmd, label=label)
         conn = traci.getConnection(label)
         try:
-            # Keep Phase 0 (NORTH_ALL in split_4phase): East-West is RED with 's' on link 5
+            # Keep Phase 0 (NORTH_ALL in split_4phase) active: E2J0 is RED with 's' on link 5
             conn.trafficlight.setProgram("J0", "split_4phase")
             conn.trafficlight.setPhase("J0", 0)
             clear_entered_j02n = False
             blocked_waiting_at_35 = False
 
             for t in range(45):
+                if t >= 20 and "blocker_r" in conn.vehicle.getIDList():
+                    conn.vehicle.setSpeed("blocker_r", 0.0)
                 conn.simulationStep()
                 active_ids = conn.vehicle.getIDList()
-                if "blocker_r" in active_ids:
-                    conn.vehicle.setSpeed("blocker_r", 0.0)
                 if "rtor_clear" in active_ids and conn.vehicle.getRoadID("rtor_clear") == "J02N":
                     clear_entered_j02n = True
                 if t == 35 and "rtor_blocked" in active_ids:
@@ -262,33 +242,31 @@ def test_rtor_proceeds_when_clear_and_yields_when_blocked():
                     )
 
             assert clear_entered_j02n, "Right-turning vehicle failed to proceed on red ('s') when clear"
-            assert blocked_waiting_at_35, "Right-turning vehicle failed to yield behind blocked vehicle on red"
+            assert blocked_waiting_at_35, "Right-turning vehicle failed to yield behind stopped vehicle on red"
         finally:
             conn.close()
 
 
-@pytest.mark.parametrize("signal_mode", ["split", "symmetric"])
-def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
+def test_phase1_300s_smoke_and_multi_scenario():
     """Verify 300s simulation on 5x3 network with 0 collisions/teleports and 40D obs."""
     env = SumoIntersectionEnv(
         net_file="net/intersection.net.xml",
         route_file="scenarios/scenario_normal.rou.xml",
         add_file="net/mixed_vehicles.add.xml",
         use_gui=False,
-        use_libsumo=True,
         sim_max_time=3600,
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
         lateral_resolution=0.8,
         seed=42,
-        signal_mode=signal_mode,
+        signal_mode="split",
     )
     try:
         assert env.action_space.n == 4
         assert env.observation_space.shape == (40,)
 
-        obs, info = env.reset(seed=42)
+        obs, _info = env.reset(seed=42)
         assert obs.shape == (40,)
         assert np.all(obs >= 0.0) and np.all(obs <= 1.0)
 

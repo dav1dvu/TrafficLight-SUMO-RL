@@ -15,25 +15,25 @@ from __future__ import annotations
 import os
 import random
 import xml.etree.ElementTree as ET
-from typing import Callable, Dict, List, Optional, Tuple
+from collections.abc import Callable
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-SCENARIO_SEED_OFFSETS: Dict[str, int] = {
+SCENARIO_SEED_OFFSETS: dict[str, int] = {
     "normal": 0,
     "peak": 1,
     "asym": 2,
     "dynamic_wave": 3,
 }
 
-SCENARIO_RATES: Dict[str, Dict[str, float]] = {
+SCENARIO_RATES: dict[str, dict[str, float]] = {
     "normal": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},
     "peak": {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0},
     "asym": {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0},
     "dynamic_wave": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},
 }
 
-DYNAMIC_WAVE_SEGMENTS: List[Tuple[float, float, Dict[str, float]]] = [
+DYNAMIC_WAVE_SEGMENTS: list[tuple[float, float, dict[str, float]]] = [
     (0.0, 900.0, {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0}),
     (900.0, 1800.0, {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0}),
     (1800.0, 2700.0, {"N": 3300.0, "S": 3300.0, "E": 2700.0, "W": 2700.0}),
@@ -49,7 +49,7 @@ def dynamic_wave_rate_fn(t: float, direction: str, base: float = 0.0) -> float:
     return base
 
 
-ROUTES: Dict[str, Dict[str, str]] = {
+ROUTES: dict[str, dict[str, str]] = {
     "N": {
         "straight": "route_N_S",
         "right": "route_N_W",
@@ -124,18 +124,18 @@ def sample_vtype(rng: random.Random) -> str:
 
 
 def generate_scenario_vehicles(
-    rates_by_direction: Dict[str, float],
+    rates_by_direction: dict[str, float],
     duration: float = 3600.0,
     seed: int = 42,
-    time_varying_fn: Optional[Callable[[float, str, float], float]] = None,
-) -> List[Dict]:
+    time_varying_fn: Callable[[float, str, float], float] | None = None,
+) -> list[dict]:
     """Generate vehicles using a Poisson arrival process with dt >= 0.1s headway.
 
     When time_varying_fn is provided, sampling is bounded per 900s segment so
     inter-arrival jumps never overshoot segment boundaries.
     """
     rng = random.Random(seed)
-    vehicles: List[Dict] = []
+    vehicles: list[dict] = []
     veh_counter = 0
 
     if time_varying_fn is not None:
@@ -175,7 +175,7 @@ def generate_scenario_vehicles(
     return vehicles
 
 
-def write_rou_file(filepath: str, vehicles: List[Dict]) -> None:
+def write_rou_file(filepath: str, vehicles: list[dict]) -> None:
     """Write vehicles to a SUMO .rou.xml file."""
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
@@ -184,16 +184,13 @@ def write_rou_file(filepath: str, vehicles: List[Dict]) -> None:
         f.write(ROUTE_DEFINITIONS)
         f.write("\n")
 
-        for v in vehicles:
-            f.write(
-                f'    <vehicle id="{v["id"]}" type="{v["type"]}" route="{v["route"]}" '
-                f'depart="{v["depart"]:.2f}" departLane="best" departSpeed="max" departPos="base"/>\n'
-            )
+        f.writelines(f'    <vehicle id="{v["id"]}" type="{v["type"]}" route="{v["route"]}" '
+                f'depart="{v["depart"]:.2f}" departLane="best" departSpeed="max" departPos="base"/>\n' for v in vehicles)
 
         f.write("</routes>\n")
 
 
-def summarize_vehicles(scenario_name: str, vehicles: List[Dict]) -> None:
+def summarize_vehicles(scenario_name: str, vehicles: list[dict]) -> None:
     """Print statistical breakdown of generated vehicles."""
     total = len(vehicles)
     if total == 0:
@@ -236,7 +233,7 @@ def summarize_vehicles(scenario_name: str, vehicles: List[Dict]) -> None:
 def ensure_scenario_route_file(
     scenario: str,
     seed: int = 42,
-    base_dir: Optional[str] = None,
+    base_dir: str | None = None,
     duration: float = 3600.0,
 ) -> str:
     """Return canonical route file for seed=42 or deterministic seed variant for seed!=42."""
@@ -275,7 +272,7 @@ def ensure_scenario_route_file(
     return variant_path
 
 
-def count_scenario_demand(route_file: str, sim_max_time: float = 3600.0) -> Tuple[int, float]:
+def count_scenario_demand(route_file: str, sim_max_time: float = 3600.0) -> tuple[int, float]:
     """Count vehicles scheduled to depart within [0, sim_max_time) and return (count, veh/h)."""
     root = ET.parse(route_file).getroot()
     veh_count = sum(
@@ -285,7 +282,7 @@ def count_scenario_demand(route_file: str, sim_max_time: float = 3600.0) -> Tupl
     return veh_count, demand_vph
 
 
-def generate_all_scenarios(base_dir: Optional[str] = None, seed: int = 42) -> None:
+def generate_all_scenarios(base_dir: str | None = None, seed: int = 42) -> None:
     """Generate all 4 canonical seed=42 scenarios for 3,600s benchmarking."""
     out_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
 

@@ -224,7 +224,7 @@ def build_network() -> None:
         "--rectangular-lane-cut=true",
     ]
     print(f"Building SUMO network with command: {' '.join(cmd)}")
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         print("netconvert failed:", result.stderr, file=sys.stderr)
         sys.exit(1)

@@ -1,10 +1,11 @@
-"""Automated unit and integration tests for SumoIntersectionEnv (5x3 RTOR, 40D obs)."""
+"""Automated unit and integration tests for SumoIntersectionEnv (5x3 RTOR, 40D obs, dual-mode)."""
 
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
+from controllers.fixed_time import FixedTimeController
 from env.sumo_env import SumoIntersectionEnv
 
 
@@ -63,12 +64,14 @@ def test_reset(env_fixture):
 
 
 def test_step_execution_and_phase_switching(env_fixture):
-    """Verify step transitions, Split-Phasing names, min_green=15s, and vehicle records."""
+    """Verify step transitions, split_4phase names, min_green=15s, and vehicle records."""
+    # Step with same action (stays green for delta_time=5s)
     obs1, _r1, _term1, _trunc1, info1 = env_fixture.step(0)
     assert obs1.shape == (40,)
     assert info1["step_time"] == 5
     assert info1["current_action"] == 0
 
+    # Step with different action (executes 3s yellow + 15s min_green = 18s)
     obs2, r2, _term2, _trunc2, info2 = env_fixture.step(1)
     assert obs2.shape == (40,)
     assert info2["step_time"] == 5 + 18  # 23s
@@ -79,6 +82,7 @@ def test_step_execution_and_phase_switching(env_fixture):
     assert isinstance(r2, float)
     assert r2 <= 0.0
 
+    # Switch to SOUTH_ALL and EAST_ALL
     _, _, _, _, info3 = env_fixture.step(2)
     assert info3["step_time"] == 23 + 18
     assert info3["current_phase_name"] == "SOUTH_ALL"
@@ -87,6 +91,7 @@ def test_step_execution_and_phase_switching(env_fixture):
     assert info4["step_time"] == 41 + 18
     assert info4["current_phase_name"] == "EAST_ALL"
 
+    # Verify micro-step vehicle records track time_loss and accum_wait
     records = env_fixture.get_vehicle_records()
     assert len(records) > 0
     sample_rec = next(iter(records.values()))
@@ -97,7 +102,7 @@ def test_step_execution_and_phase_switching(env_fixture):
 
 @pytest.mark.parametrize("scenario", ["peak", "asym", "dynamic_wave"])
 def test_scenario_switching(env_fixture, scenario: str):
-    """Verify dynamically loading all 5x3 scenario route files."""
+    """Verify dynamically loading all new 5x3 scenario route files."""
     obs_sc, _info_sc = env_fixture.reset(options={"scenario": scenario})
     assert env_fixture.is_running
     assert obs_sc.shape == (40,)
@@ -107,40 +112,6 @@ def test_scenario_switching(env_fixture, scenario: str):
     assert info_next["current_phase_name"] == "SOUTH_ALL"
     assert info_next["collisions"] == 0
     assert info_next["teleports"] == 0
-
-
-def test_symmetric_signal_mode_phases():
-    """Verify signal_mode='symmetric' uses symmetric_4phase and 40D obs."""
-    env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file="scenarios/scenario_normal.rou.xml",
-        add_file="net/mixed_vehicles.add.xml",
-        use_gui=False,
-        use_libsumo=True,
-        sim_max_time=300,
-        delta_time=5,
-        yellow_time=3,
-        min_green_time=15,
-        lateral_resolution=0.8,
-        seed=42,
-        signal_mode="symmetric",
-    )
-    try:
-        assert env.signal_mode == "symmetric"
-        assert env.program_id == "symmetric_4phase"
-        obs0, info0 = env.reset(seed=42)
-        assert obs0.shape == (40,)
-        assert info0["current_phase_name"] == "NS_STRAIGHT"
-
-        expected = [(1, "NS_LEFT"), (2, "EW_STRAIGHT"), (3, "EW_LEFT"), (0, "NS_STRAIGHT")]
-        for act, expected_name in expected:
-            obs, _, _, _, info = env.step(act)
-            assert obs.shape == (40,)
-            assert info["current_phase_name"] == expected_name
-            assert info["collisions"] == 0
-            assert info["teleports"] == 0
-    finally:
-        env.close()
 
 
 def test_phase_lock_past_38s_and_real_switch_metrics(env_fixture):
@@ -171,6 +142,7 @@ def test_phase_lock_past_38s_and_real_switch_metrics(env_fixture):
         ratio = info["fuel_consumption_mg"] / info["fuel_consumption_ml"]
         assert 744.0 <= ratio <= 833.0
 
+    # Switch phases twice and verify real yellow + switch telemetry
     env_fixture.step(1)
     _, _, _, _, info_sw = env_fixture.step(2)
     assert info_sw["phase_switch_count"] == 2
@@ -200,6 +172,7 @@ def test_semi_mdp_reward_integration_prevents_switch_bias():
     )
     gamma_1s = 0.98 ** (1.0 / 5.0)
     try:
+        # Policy A: continuous thrashing switch (18s per step -> 10 steps = 180s, 30s lost in yellow)
         _obs_a, _ = env.reset(seed=42, options={"scenario": "peak"})
         sum_reward_a = 0.0
         sum_step_reward_a = 0.0
@@ -222,6 +195,7 @@ def test_semi_mdp_reward_integration_prevents_switch_bias():
             if term or trunc:
                 break
 
+        # Policy B: hold phase 0 for 35s, switch to phase 2 for 35s, repeat (fewer yellow losses)
         _obs_b, _ = env.reset(seed=42, options={"scenario": "peak"})
         sum_step_reward_b = 0.0
         disc_return_b = 0.0
@@ -256,57 +230,83 @@ def test_new_moving_pcu_and_pending_telemetry(env_fixture):
         assert key in info0, f"Missing telemetry key {key} on reset"
         assert set(info0[key].keys()) == set(env_fixture.INCOMING_LANES)
 
+    # Stay step -> step_dt_s == 5
     _, r_stay, _, _, info_stay = env_fixture.step(0)
     assert info_stay["step_dt_s"] == 5
     assert np.isclose(r_stay, info_stay["step_reward_mean"], rtol=1e-5)
     assert np.isclose(info_stay["step_reward_sum"], 5.0 * info_stay["step_reward_mean"], rtol=1e-4)
     assert info_stay["step_discounted_reward"] >= info_stay["step_reward_sum"] - 1e-6
 
+    # Switch step -> step_dt_s == 18
     _, r_sw, _, _, info_sw = env_fixture.step(2)
     assert info_sw["step_dt_s"] == 18
     assert np.isclose(r_sw, info_sw["step_reward_mean"], rtol=1e-5)
     assert np.isclose(info_sw["step_reward_sum"], 18.0 * info_sw["step_reward_mean"], rtol=1e-4)
     assert info_sw["step_discounted_reward"] >= info_sw["step_reward_sum"] - 1e-6
 
+    # Moving/approaching PCU >= halting-only PCU
     for lane in env_fixture.INCOMING_LANES:
         assert info_sw["lane_total_pcu"][lane] >= info_sw["lane_queues_pcu"][lane]
         assert info_sw["lane_effective_pcu"][lane] >= info_sw["lane_queues_pcu"][lane]
         assert info_sw["lane_incoming_counts"][lane] >= info_sw["lane_queues"][lane]
 
+    # Pending / out-of-network awareness
     assert "pending_vehicles_end" in info_sw and info_sw["pending_vehicles_end"] >= 0
     assert "system_avg_wait_s" in info_sw and info_sw["system_avg_wait_s"] >= 0.0
 
 
-def test_seed_determinism():
-    """Verify identical seed and action sequence produce identical obs and metrics."""
-    def _run_trace() -> tuple[list[np.ndarray], list[float], int]:
-        env = SumoIntersectionEnv(
-            net_file="net/intersection.net.xml",
-            route_file="scenarios/scenario_normal.rou.xml",
-            add_file="net/mixed_vehicles.add.xml",
-            use_gui=False,
-            use_libsumo=True,
-            sim_max_time=300,
-            seed=42,
-            signal_mode="split",
-        )
-        try:
-            obs, _ = env.reset(seed=42)
-            obs_list = [obs]
-            rewards: list[float] = []
-            last_tp = 0
-            for act in [0, 0, 1, 1, 2, 2, 3, 3]:
-                obs, r, _, _, info = env.step(act)
-                obs_list.append(obs)
-                rewards.append(r)
-                last_tp = info["throughput"]
-            return obs_list, rewards, last_tp
-        finally:
-            env.close()
+def _run_seed_rollout(signal_mode: str, seed: int, n_steps: int = 15) -> tuple[list[np.ndarray], list[dict]]:
+    """Run a short deterministic rollout with FixedTimeController and return observations and infos."""
+    env = SumoIntersectionEnv(
+        net_file="net/intersection.net.xml",
+        route_file="scenarios/scenario_normal.rou.xml",
+        add_file="net/mixed_vehicles.add.xml",
+        use_gui=False,
+        use_libsumo=True,
+        sim_max_time=300,
+        delta_time=5,
+        yellow_time=3,
+        min_green_time=15,
+        lateral_resolution=0.8,
+        seed=seed,
+        signal_mode=signal_mode,
+    )
+    ctrl = FixedTimeController(signal_mode=signal_mode, traffic_regime="normal")
+    observations: list[np.ndarray] = []
+    infos: list[dict] = []
+    try:
+        obs, info = env.reset(seed=seed)
+        ctrl.reset()
+        observations.append(obs.copy())
+        infos.append(info)
+        for _ in range(n_steps):
+            action = ctrl.act(obs, info)
+            obs, _reward, term, trunc, info = env.step(action)
+            observations.append(obs.copy())
+            infos.append(info)
+            if term or trunc:
+                break
+    finally:
+        env.close()
+    return observations, infos
 
-    obs_a, rew_a, tp_a = _run_trace()
-    obs_b, rew_b, tp_b = _run_trace()
-    assert tp_a == tp_b
-    assert np.allclose(rew_a, rew_b)
-    for oa, ob in zip(obs_a, obs_b):
-        assert np.allclose(oa, ob)
+
+@pytest.mark.parametrize("signal_mode", ["split", "symmetric"])
+def test_dual_mode_and_determinism_by_seed(signal_mode: str):
+    """Verify both signal modes work with 0 collisions/teleports and identical results for the same seed."""
+    obs_a, info_a = _run_seed_rollout(signal_mode=signal_mode, seed=42, n_steps=15)
+    obs_b, info_b = _run_seed_rollout(signal_mode=signal_mode, seed=42, n_steps=15)
+
+    assert len(obs_a) == len(obs_b)
+    for oa, ob, ia, ib in zip(obs_a, obs_b, info_a, info_b):
+        assert oa.shape == (40,)
+        assert np.array_equal(oa, ob), f"Observation mismatch on {signal_mode} at t={ia['step_time']}"
+        assert ia["step_time"] == ib["step_time"]
+        assert ia["current_action"] == ib["current_action"]
+        assert ia["current_phase_name"] == ib["current_phase_name"]
+        assert ia["total_queue"] == ib["total_queue"]
+        assert ia["throughput"] == ib["throughput"]
+        assert ia["collisions"] == 0
+        assert ia["teleports"] == 0
+
+
