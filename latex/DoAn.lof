@@ -1,0 +1,17 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces So sánh thời gian chờ trung bình và độ trễ Time Loss qua 4 kịch bản (95\% CI)}}{19}{figure.caption.8}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces So sánh độ dài hàng đợi trung bình theo số xe, chiều dài mét và PCU}}{20}{figure.caption.9}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces So sánh thời gian chờ cực đại (Max) và phân vị thứ 95 (P95) giữa 4 thuật toán}}{21}{figure.caption.10}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces So sánh thông lượng giải tỏa và lượng khí thải CO$_2$ phân rã 3 nhóm xe}}{21}{figure.caption.11}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Chuỗi thời gian 3.600s tại S2 Peak và S4 Dynamic Wave qua 4 khung 15 phút}}{22}{figure.caption.12}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Đường cong quá trình học (Reward và Waiting Time) giữa Q-Learning và DQN}}{23}{figure.caption.13}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces So sánh thời gian suy luận (Mean, P95, Max ms/quyết định) giữa các thuật toán}}{23}{figure.caption.14}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Biểu đồ Radar đa mục tiêu và đánh đổi chuyển pha giữa 4 thuật toán}}{24}{figure.caption.15}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsfinish 

@@ -1,0 +1,84 @@
+\ttl@change@i {\@ne }{chapter}{0.0cm}{\bfseries \vspace {0.3cm}}{{\bfseries {\scshape } CHƯƠNG \thecontentslabel .\ }}{}{\titlerule *[0.3pc]{.}\contentspage }\relax 
+\ttl@change@v {chapter}{}{}{}\relax 
+\ttl@change@i {\@ne }{section}{0.0cm}{\vspace {0.3cm}}{\thecontentslabel \ }{}{\titlerule *[0.3pc]{.}\contentspage }\relax 
+\ttl@change@v {section}{}{}{}\relax 
+\ttl@change@i {\@ne }{subsection}{1.0cm}{\vspace {0.3cm}}{\thecontentslabel \ }{}{\titlerule *[0.3pc]{.}\contentspage }\relax 
+\ttl@change@v {subsection}{}{}{}\relax 
+\contentsline {chapter}{\numberline {1}GIỚI THIỆU ĐỀ TÀI}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Đặt vấn đề}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Đặc thù dòng giao thông hỗn hợp tại Việt Nam}{1}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Tính cấp thiết của điều khiển thích nghi và học tăng cường}{2}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Mục tiêu và phạm vi nghiên cứu}{2}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Bố cục đồ án}{3}{section.1.5}%
+\contentsline {chapter}{\numberline {2}KHẢO SÁT NGHIÊN CỨU LIÊN QUAN}{5}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Các phương pháp điều khiển đèn tín hiệu giao thông kinh điển}{5}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}Điều khiển chu kỳ cố định và công thức Webster}{5}{subsection.2.1.1}%
+\contentsline {subsection}{\numberline {2.1.2}Điều khiển thích nghi và thuật toán Max-Pressure}{5}{subsection.2.1.2}%
+\contentsline {section}{\numberline {2.2}Tổng quan các nghiên cứu ứng dụng Học tăng cường trong điều khiển giao thông}{6}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Học tăng cường dạng bảng (Tabular Q-Learning)}{6}{subsection.2.2.1}%
+\contentsline {subsection}{\numberline {2.2.2}Học tăng cường sâu (Deep Reinforcement Learning - DQN)}{7}{subsection.2.2.2}%
+\contentsline {section}{\numberline {2.3}Các nền tảng mô phỏng và bộ benchmark chuẩn quốc tế}{8}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Phân tích khoảng trống nghiên cứu (Research Gap)}{8}{section.2.4}%
+\contentsline {chapter}{\numberline {3}CÔNG NGHỆ VÀ MÔ HÌNH HÓA HỆ THỐNG}{10}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Nền tảng mô phỏng vi mô SUMO, TraCI và libsumo}{10}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Mô hình phân làn phụ vi mô (Sublane Model SL2015)}{10}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Mô hình hình học nút giao 5x2, RTOR và cấu hình tín hiệu đèn}{12}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Hình học nút giao bất đối xứng 5x2}{12}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}Đặc tả 18 liên kết tín hiệu đèn (Signal Links)}{12}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}Cấu hình 8 pha Split-Phasing Đông - Tây và cơ chế RTOR \texttt {'s'}}{12}{subsection.3.3.3}%
+\contentsline {section}{\numberline {3.4}Cơ sở toán học của 4 thuật toán điều khiển}{14}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}Thuật toán 1: Chu kỳ cố định (Fixed-Time Baseline)}{14}{subsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.4.2}Thuật toán 2: Điều khiển thích nghi áp lực hàng đợi (Max-Pressure)}{14}{subsection.3.4.2}%
+\contentsline {subsection}{\numberline {3.4.3}Thuật toán 3: Học tăng cường dạng bảng Semi-MDP (Tabular Q-Learning)}{14}{subsection.3.4.3}%
+\contentsline {subsection}{\numberline {3.4.4}Thuật toán 4: Học tăng cường sâu (Deep Q-Network - DQN)}{15}{subsection.3.4.4}%
+\contentsline {section}{\numberline {3.5}Kiến trúc tích hợp môi trường Gymnasium}{15}{section.3.5}%
+\contentsline {chapter}{\numberline {4}THIẾT KẾ THỰC NGHIỆM VÀ ĐÁNH GIÁ KẾT QUẢ}{17}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Thiết kế kịch bản thực nghiệm}{17}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Đặc tả hồ sơ ngã tư 5x2 và cơ cấu dòng xe}{17}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}4 kịch bản lưu lượng 3.600 giây}{17}{subsection.4.1.2}%
+\contentsline {subsection}{\numberline {4.1.3}Ma trận thực nghiệm 80 lượt mô phỏng}{18}{subsection.4.1.3}%
+\contentsline {section}{\numberline {4.2}Kết quả tổng thể và bảng số liệu đối chứng}{18}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Phân tích chuyên sâu qua bộ 8 biểu đồ trực quan hóa}{19}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Thời gian chờ trung bình và độ trễ hành trình thực tế}{19}{subsection.4.3.1}%
+\contentsline {subsection}{\numberline {4.3.2}Độ dài hàng đợi theo số lượng xe, chiều dài mét và PCU}{20}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Thời gian chờ cực đại (Max) và phân vị thứ 95 (P95)}{20}{subsection.4.3.3}%
+\contentsline {subsection}{\numberline {4.3.4}Thông lượng giải tỏa và phát thải $\text {CO}_2$ phân rã 3 nhóm xe}{21}{subsection.4.3.4}%
+\contentsline {subsection}{\numberline {4.3.5}Diễn biến chuỗi thời gian 3.600 giây tại S2 Peak và S4 Dynamic Wave}{22}{subsection.4.3.5}%
+\contentsline {subsection}{\numberline {4.3.6}Đánh giá quá trình học Q-Learning và DQN}{22}{subsection.4.3.6}%
+\contentsline {subsection}{\numberline {4.3.7}Thời gian suy luận (Inference Time) giữa Q-Learning và DQN}{23}{subsection.4.3.7}%
+\contentsline {subsection}{\numberline {4.3.8}Đánh đổi đa mục tiêu trên biểu đồ Radar và chuyển pha}{24}{subsection.4.3.8}%
+\contentsline {section}{\numberline {4.4}Kiểm định ý nghĩa thống kê và bàn luận kỹ thuật}{24}{section.4.4}%
+\contentsline {subsection}{\numberline {4.4.1}Kết quả One-Way ANOVA và Paired Student's t-test}{24}{subsection.4.4.1}%
+\contentsline {subsection}{\numberline {4.4.2}Tác động của cấu hình 5x2, RTOR và độ trễ 1 Hz}{25}{subsection.4.4.2}%
+\contentsline {chapter}{\numberline {5}CÁC GIẢI PHÁP VÀ ĐÓNG GÓP NỔI BẬT}{26}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Chuẩn hóa mô hình ngã tư 5x2 tích hợp RTOR và đội xe 3 nhóm trên SUMO}{26}{section.5.1}%
+\contentsline {subsection}{\numberline {5.1.1}Hạn chế của các mô hình mô phỏng truyền thống}{26}{subsection.5.1.1}%
+\contentsline {subsection}{\numberline {5.1.2}Giải pháp mô hình hóa vi mô đề xuất}{26}{subsection.5.1.2}%
+\contentsline {subsection}{\numberline {5.1.3}Kết quả đạt được}{26}{subsection.5.1.3}%
+\contentsline {section}{\numberline {5.2}Hàm áp lực PCU 3 nhóm xe và không gian quan sát 36 chiều}{27}{section.5.2}%
+\contentsline {subsection}{\numberline {5.2.1}Vấn đề bất đối xứng diện tích chiếm dụng}{27}{subsection.5.2.1}%
+\contentsline {subsection}{\numberline {5.2.2}Giải pháp thiết kế trọng số PCU và vector trạng thái 36 chiều}{27}{subsection.5.2.2}%
+\contentsline {subsection}{\numberline {5.2.3}Kết quả đạt được}{27}{subsection.5.2.3}%
+\contentsline {section}{\numberline {5.3}Bộ benchmark 80 lượt mô phỏng 3.600 giây với 8 nhóm chỉ số}{27}{section.5.3}%
+\contentsline {subsection}{\numberline {5.3.1}Thực trạng thiếu chuẩn đối chứng trong các nghiên cứu trước}{27}{subsection.5.3.1}%
+\contentsline {subsection}{\numberline {5.3.2}Quy trình thực nghiệm chuẩn hóa}{28}{subsection.5.3.2}%
+\contentsline {subsection}{\numberline {5.3.3}Kết quả đạt được}{28}{subsection.5.3.3}%
+\contentsline {section}{\numberline {5.4}Phân tích tác động của RTOR, xe buýt và đánh đổi suy luận RL}{28}{section.5.4}%
+\contentsline {subsection}{\numberline {5.4.1}Ảnh hưởng của cơ chế RTOR và xe buýt 5\%}{28}{subsection.5.4.1}%
+\contentsline {subsection}{\numberline {5.4.2}Đánh đổi tốc độ suy luận giữa Q-Learning và DQN}{28}{subsection.5.4.2}%
+\contentsline {chapter}{\numberline {6}KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}{29}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Kết luận}{29}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Những hạn chế còn tồn tại}{30}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Hướng nghiên cứu và phát triển tiếp theo}{30}{section.6.3}%
+\contentsline {chapter}{TÀI LIỆU THAM KHẢO}{31}{chapter*.16}%
+\contentsline {chapter}{PHỤ LỤC}{34}{section*.17}%
+\ttl@change@i {\@ne }{chapter}{0.0cm}{\bfseries \vspace {0.3cm}}{{\bfseries {\scshape } \thecontentslabel .\ }}{}{\titlerule *[0.3pc]{.}\contentspage }\relax 
+\ttl@change@v {chapter}{}{}{}\relax 
+\contentsline {chapter}{\numberline {A}CẤU HÌNH MẠNG LƯỚI VÀ THAM SỐ MÔ PHỎNG SUMO}{34}{appendix.1.A}%
+\contentsline {section}{\numberline {A.1}Cấu hình hình học ngã tư bất đối xứng (\texttt {intersection.net.xml})}{34}{section.1.A.1}%
+\contentsline {section}{\numberline {A.2}Định nghĩa chủng loại phương tiện (\texttt {mixed\_vehicles.add.xml})}{34}{section.1.A.2}%
+\contentsline {section}{\numberline {A.3}Cấu hình điều khiển đèn tín hiệu (\texttt {intersection.tll.xml})}{34}{section.1.A.3}%
+\contentsline {chapter}{\numberline {B}CHI TIẾT KẾT QUẢ KIỂM ĐỊNH THỐNG KÊ ANOVA VÀ T-TEST}{36}{appendix.1.B}%
+\contentsline {section}{\numberline {B.1}Bảng tổng hợp kiểm định ANOVA một yếu tố qua 5 kịch bản}{36}{section.1.B.1}%
+\contentsline {section}{\numberline {B.2}Bảng tổng hợp kiểm định Paired Student's t-test so với Fixed-Time Baseline}{36}{section.1.B.2}%
+\contentsfinish 
