@@ -27,7 +27,18 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS_DIR = os.path.join(PROJECT_ROOT, "results")
 
 SCENARIOS = ["normal", "peak"]
+SIGNAL_MODES = ["split_4phase", "symmetric_4phase"]
 ALGOS = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+
+SIGNAL_MODE_DISPLAY = {
+    "split_4phase": "Split 4-Phase",
+    "symmetric_4phase": "Symmetric 4-Phase",
+}
+
+SIGNAL_MODE_SHORT = {
+    "split_4phase": "Split",
+    "symmetric_4phase": "Symm",
+}
 
 SCENARIO_DISPLAY = {
     "normal": "S1 Normal (8,000 veh/h)",
@@ -120,115 +131,142 @@ def _paired_ttest_pair(
     }
 
 
+def _resolve_signal_modes(df: pd.DataFrame) -> list[str]:
+    """Return ordered list of signal modes present in DataFrame without mixing modes."""
+    if "signal_mode" not in df.columns:
+        return ["default"]
+    present = set(df["signal_mode"].astype(str))
+    ordered = [m for m in SIGNAL_MODES if m in present]
+    extras = sorted(m for m in present if m not in SIGNAL_MODES)
+    return ordered + extras
+
+
+def _filter_mode(df: pd.DataFrame, mode: str) -> pd.DataFrame:
+    """Filter DataFrame to a single signal mode."""
+    if "signal_mode" not in df.columns or mode == "default":
+        return df
+    return df[df["signal_mode"] == mode]
+
+
 def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
-    """Execute ANOVA, Paired Student t-tests, and 95% Confidence Intervals."""
+    """Execute ANOVA, Paired Student t-tests, and 95% CIs per (signal_mode, scenario)."""
+    active_modes = _resolve_signal_modes(raw_df)
     test_results: dict[str, Any] = {
-        "anova_by_scenario": {},
+        "signal_modes": active_modes,
+        "anova_by_mode_scenario": {},
         "paired_ttest_vs_fixed_time": {},
         "paired_ttest_dqn_vs_q_learning": {},
         "confidence_intervals_95": {},
     }
 
-    # 1. One-way ANOVA per scenario across 4 algorithms
-    for sc in SCENARIOS:
-        sc_df = raw_df[raw_df["scenario"] == sc]
-        test_results["anova_by_scenario"][sc] = {}
-
-        for m in METRICS_TO_TEST:
-            if m not in sc_df.columns:
-                continue
-            groups = [sc_df[sc_df["algorithm"] == a][m].values for a in ALGOS]
-            if any(len(g) == 0 for g in groups):
-                continue
-            is_deterministic = all(float(np.std(g)) < 1e-9 for g in groups)
-            if is_deterministic:
-                test_results["anova_by_scenario"][sc][m] = {
-                    "f_stat": None,
-                    "p_value": None,
-                    "p_value_scientific": "N/A (0 var)",
-                    "significant_005": False,
-                    "significant_001": False,
-                    "is_deterministic": True,
-                }
-                continue
-
-            f_stat, p_val = stats.f_oneway(*groups)
-            test_results["anova_by_scenario"][sc][m] = {
-                "f_stat": round(float(f_stat), 4),
-                "p_value": float(p_val),
-                "p_value_scientific": f"{p_val:.4e}",
-                "significant_005": bool(p_val < 0.05),
-                "significant_001": bool(p_val < 0.001),
-                "is_deterministic": False,
-            }
-
-    # 2. Paired Student t-test vs Fixed-Time baseline
-    for sc in SCENARIOS:
-        sc_df = raw_df[raw_df["scenario"] == sc]
-        ft_data = sc_df[sc_df["algorithm"] == "Fixed-Time"].sort_values("seed")
-        test_results["paired_ttest_vs_fixed_time"][sc] = {}
-
-        for competitor in ["Max-Pressure", "Q-Learning", "DQN"]:
-            comp_data = sc_df[sc_df["algorithm"] == competitor].sort_values("seed")
-            test_results["paired_ttest_vs_fixed_time"][sc][competitor] = {}
-
-            for m in METRICS_TO_TEST:
-                if m not in ft_data.columns or m not in comp_data.columns:
-                    continue
-                test_results["paired_ttest_vs_fixed_time"][sc][competitor][m] = _paired_ttest_pair(
-                    comp_data[m].values,
-                    ft_data[m].values,
-                    higher_is_better=(m in HIGHER_IS_BETTER),
-                )
-
-    # 3. Paired Student t-test: DQN vs Q-Learning (latency & waiting time metrics)
     rl_compare_metrics = [
         "inference_time_mean_ms",
         "system_avg_wait_s",
         "in_network_avg_wait_s",
         "avg_waiting_time_s",
     ]
-    for sc in SCENARIOS:
-        sc_df = raw_df[raw_df["scenario"] == sc]
-        ql_data = sc_df[sc_df["algorithm"] == "Q-Learning"].sort_values("seed")
-        dqn_data = sc_df[sc_df["algorithm"] == "DQN"].sort_values("seed")
-        test_results["paired_ttest_dqn_vs_q_learning"][sc] = {}
 
-        for m in rl_compare_metrics:
-            if m not in ql_data.columns or m not in dqn_data.columns:
-                continue
-            test_results["paired_ttest_dqn_vs_q_learning"][sc][m] = _paired_ttest_pair(
-                dqn_data[m].values,
-                ql_data[m].values,
-                higher_is_better=False,
-            )
+    for mode in active_modes:
+        mode_df = _filter_mode(raw_df, mode)
+        test_results["anova_by_mode_scenario"][mode] = {}
+        test_results["paired_ttest_vs_fixed_time"][mode] = {}
+        test_results["paired_ttest_dqn_vs_q_learning"][mode] = {}
+        test_results["confidence_intervals_95"][mode] = {}
 
-    # 4. 95% Confidence Intervals
-    for sc in SCENARIOS:
-        test_results["confidence_intervals_95"][sc] = {}
-        sc_df = raw_df[raw_df["scenario"] == sc]
-        for algo in ALGOS:
-            test_results["confidence_intervals_95"][sc][algo] = {}
-            sub = sc_df[sc_df["algorithm"] == algo]
+        # 1. One-way ANOVA per (signal_mode, scenario) across 4 algorithms
+        for sc in SCENARIOS:
+            sc_df = mode_df[mode_df["scenario"] == sc]
+            test_results["anova_by_mode_scenario"][mode][sc] = {}
+
             for m in METRICS_TO_TEST:
-                if m not in sub.columns or sub.empty:
+                if m not in sc_df.columns:
                     continue
-                vals = sub[m].values
-                n = len(vals)
-                mean = float(np.mean(vals))
-                std = float(np.std(vals, ddof=1)) if n > 1 else 0.0
-                se = std / math.sqrt(n) if n > 1 else 0.0
-                t_crit = float(stats.t.ppf(0.975, df=n - 1)) if n > 1 else 1.96
-                ci_margin = t_crit * se
-                test_results["confidence_intervals_95"][sc][algo][m] = {
-                    "mean": round(mean, 4),
-                    "std": round(std, 4),
-                    "se": round(se, 4),
-                    "ci_margin": round(ci_margin, 4),
-                    "ci_95_lower": round(mean - ci_margin, 4),
-                    "ci_95_upper": round(mean + ci_margin, 4),
-                    "ci_display": f"[{mean - ci_margin:.4f}, {mean + ci_margin:.4f}]",
+                groups = [sc_df[sc_df["algorithm"] == a][m].values for a in ALGOS]
+                if any(len(g) == 0 for g in groups):
+                    continue
+                is_deterministic = all(float(np.std(g)) < 1e-9 for g in groups)
+                if is_deterministic:
+                    test_results["anova_by_mode_scenario"][mode][sc][m] = {
+                        "f_stat": None,
+                        "p_value": None,
+                        "p_value_scientific": "N/A (0 var)",
+                        "significant_005": False,
+                        "significant_001": False,
+                        "is_deterministic": True,
+                    }
+                    continue
+
+                f_stat, p_val = stats.f_oneway(*groups)
+                test_results["anova_by_mode_scenario"][mode][sc][m] = {
+                    "f_stat": round(float(f_stat), 4),
+                    "p_value": float(p_val),
+                    "p_value_scientific": f"{p_val:.4e}",
+                    "significant_005": bool(p_val < 0.05),
+                    "significant_001": bool(p_val < 0.001),
+                    "is_deterministic": False,
                 }
+
+        # 2. Paired Student t-test vs Fixed-Time baseline (within same signal_mode & scenario)
+        for sc in SCENARIOS:
+            sc_df = mode_df[mode_df["scenario"] == sc]
+            ft_data = sc_df[sc_df["algorithm"] == "Fixed-Time"].sort_values("seed")
+            test_results["paired_ttest_vs_fixed_time"][mode][sc] = {}
+
+            for competitor in ["Max-Pressure", "Q-Learning", "DQN"]:
+                comp_data = sc_df[sc_df["algorithm"] == competitor].sort_values("seed")
+                test_results["paired_ttest_vs_fixed_time"][mode][sc][competitor] = {}
+
+                for m in METRICS_TO_TEST:
+                    if m not in ft_data.columns or m not in comp_data.columns:
+                        continue
+                    test_results["paired_ttest_vs_fixed_time"][mode][sc][competitor][m] = _paired_ttest_pair(
+                        comp_data[m].values,
+                        ft_data[m].values,
+                        higher_is_better=(m in HIGHER_IS_BETTER),
+                    )
+
+        # 3. Paired Student t-test: DQN vs Q-Learning (latency & waiting time metrics)
+        for sc in SCENARIOS:
+            sc_df = mode_df[mode_df["scenario"] == sc]
+            ql_data = sc_df[sc_df["algorithm"] == "Q-Learning"].sort_values("seed")
+            dqn_data = sc_df[sc_df["algorithm"] == "DQN"].sort_values("seed")
+            test_results["paired_ttest_dqn_vs_q_learning"][mode][sc] = {}
+
+            for m in rl_compare_metrics:
+                if m not in ql_data.columns or m not in dqn_data.columns:
+                    continue
+                test_results["paired_ttest_dqn_vs_q_learning"][mode][sc][m] = _paired_ttest_pair(
+                    dqn_data[m].values,
+                    ql_data[m].values,
+                    higher_is_better=False,
+                )
+
+        # 4. 95% Confidence Intervals
+        for sc in SCENARIOS:
+            test_results["confidence_intervals_95"][mode][sc] = {}
+            sc_df = mode_df[mode_df["scenario"] == sc]
+            for algo in ALGOS:
+                test_results["confidence_intervals_95"][mode][sc][algo] = {}
+                sub = sc_df[sc_df["algorithm"] == algo]
+                for m in METRICS_TO_TEST:
+                    if m not in sub.columns or sub.empty:
+                        continue
+                    vals = sub[m].values
+                    n = len(vals)
+                    mean = float(np.mean(vals))
+                    std = float(np.std(vals, ddof=1)) if n > 1 else 0.0
+                    se = std / math.sqrt(n) if n > 1 else 0.0
+                    t_crit = float(stats.t.ppf(0.975, df=n - 1)) if n > 1 else 1.96
+                    ci_margin = t_crit * se
+                    test_results["confidence_intervals_95"][mode][sc][algo][m] = {
+                        "mean": round(mean, 4),
+                        "std": round(std, 4),
+                        "se": round(se, 4),
+                        "ci_margin": round(ci_margin, 4),
+                        "ci_95_lower": round(mean - ci_margin, 4),
+                        "ci_95_upper": round(mean + ci_margin, 4),
+                        "ci_display": f"[{mean - ci_margin:.4f}, {mean + ci_margin:.4f}]",
+                    }
 
     return test_results
 
@@ -262,25 +300,28 @@ def _summarize_anova_footnotes(test_results: dict[str, Any]) -> dict[str, Any]:
     det_count = 0
     non_001_notes: list[str] = []
 
-    for sc, sc_lbl in SCENARIO_SHORT.items():
-        anova_sc = test_results.get("anova_by_scenario", {}).get(sc, {})
-        for m, m_lbl in metric_short.items():
-            if m not in anova_sc:
-                continue
-            res = anova_sc[m]
-            total_all += 1
-            if res.get("is_deterministic", False):
-                det_count += 1
-                continue
-            stochastic_total += 1
-            if res.get("significant_001", False):
-                sig_001 += 1
-            if res.get("significant_005", False):
-                sig_005 += 1
-            if not res.get("significant_001", False):
-                f_val = res.get("f_stat", 0.0)
-                p_val = res.get("p_value", 1.0)
-                non_001_notes.append(f"{sc_lbl} {m_lbl} ($F={f_val:.2f}, p={p_val:.4f}$)")
+    anova_root = test_results.get("anova_by_mode_scenario", {})
+    for mode, mode_anova in anova_root.items():
+        mode_lbl = SIGNAL_MODE_SHORT.get(mode, mode)
+        for sc, sc_lbl in SCENARIO_SHORT.items():
+            anova_sc = mode_anova.get(sc, {})
+            for m, m_lbl in metric_short.items():
+                if m not in anova_sc:
+                    continue
+                res = anova_sc[m]
+                total_all += 1
+                if res.get("is_deterministic", False):
+                    det_count += 1
+                    continue
+                stochastic_total += 1
+                if res.get("significant_001", False):
+                    sig_001 += 1
+                if res.get("significant_005", False):
+                    sig_005 += 1
+                if not res.get("significant_001", False):
+                    f_val = res.get("f_stat", 0.0)
+                    p_val = res.get("p_value", 1.0)
+                    non_001_notes.append(f"{mode_lbl} {sc_lbl} {m_lbl} ($F={f_val:.2f}, p={p_val:.4f}$)")
 
     return {
         "total_all": total_all,
@@ -297,7 +338,7 @@ def generate_markdown_summary_table(
     test_results: dict[str, Any],
     raw_df: pd.DataFrame | None = None,
 ) -> str:
-    """Produce comprehensive Markdown summary table with cell-level bolding."""
+    """Produce comprehensive Markdown summary table grouped by (signal_mode, scenario) with cell-level bolding."""
     anova_meta = _summarize_anova_footnotes(test_results)
     exc_text = (
         "; cac ngoai le: " + ", ".join(anova_meta["non_001_notes"])
@@ -316,82 +357,89 @@ def generate_markdown_summary_table(
         c_max = float(raw_df["completion_rate_pct"].max())
         comp_range_txt = f"{c_min:.1f}% - {c_max:.1f}%"
 
+    total_runs = len(raw_df) if raw_df is not None else 80
+
     lines: list[str] = [
-        "# BANG TONG HOP KET QUA THUC NGHIEM 5x3 RTOR MIXED TRAFFIC (40 LUOT MO PHONG)",
+        f"# BANG TONG HOP KET QUA THUC NGHIEM 5x3 RTOR MIXED TRAFFIC ({total_runs} LUOT MO PHONG)",
         "",
         "> **Ghi chu & Footnotes**:",
-        "> - Ma tran thuc nghiem: $4 \\text{ thuat toan} \\times 2 \\text{ kich ban} \\times 5 \\text{ seeds } (42, 101, 202, 303, 404) = 40$ luot mo phong SUMO ($3,600\\text{s/luot}$, nut giao $5\\times 3$ nhanh $400\\text{m}$, RTOR `'s'`, `min_green=15s`, doi xe $70\\%$ xe may / $25\\%$ o to / $5\\%$ xe buyt).",
-        "> - **Quy tac in dam (Cell-level Bolding)**: In dam gia tri tot nhat theo tung o cua moi kich ban.",
+        f"> - Ma tran thuc nghiem: $4 \\text{{ thuat toan}} \\times 2 \\text{{ che do pha}} \\times 2 \\text{{ kich ban}} \\times 5 \\text{{ seeds }} (42, 101, 202, 303, 404) = {total_runs}$ luot mo phong SUMO ($3,600\\text{{s/luot}}$, nut giao $5\\times 3$ nhanh $400\\text{{m}}$, RTOR `'s'`, `min_green=15s`, doi xe $70\\%$ xe may / $25\\%$ o to / $5\\%$ xe buyt).",
+        "> - **Quy tac in dam (Cell-level Bolding)**: In dam gia tri tot nhat theo tung o cua moi `(signal_mode, scenario)`.",
         f"> - **ANOVA tong hop**: Tren toan bo {anova_meta['stochastic_total']} phep kiem dinh ANOVA bien ngau nhien{det_clause}, **{anova_meta['sig_001']}/{anova_meta['stochastic_total']}** dat $p < 0.001$ va **{anova_meta['sig_005']}/{anova_meta['stochastic_total']}** dat $p < 0.05${exc_text}.",
         f"> - **Ty le hoan thanh chuyen (3,600s)**: Dat **{comp_range_txt}** so voi tong nhu cau sinh cua tung seed.",
         "",
-        "| Kich Ban | Thuat Toan | Sys Wait (s) | In-Net Wait (s) | Wait Time (s) | Pending End | Depart Delay (s) | P95 Wait (s) | Max Wait (s) | Delay (s) | Mean Q (veh) | Mean Q (m) | Throughput (veh/h) | CO2 (kg) | CO2 (mg/veh) | Inf Time (ms) | Fairness (s) | Eff Green |",
-        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Signal Mode | Kich Ban | Thuat Toan | Sys Wait (s) | In-Net Wait (s) | Wait Time (s) | Pending End | Depart Delay (s) | P95 Wait (s) | Max Wait (s) | Delay (s) | Mean Q (veh) | Mean Q (m) | Throughput (veh/h) | CO2 (kg) | CO2 (mg/veh) | Inf Time (ms) | Fairness (s) | Eff Green |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
-    for sc_key, sc_display in SCENARIO_DISPLAY.items():
-        sub = summary_df[summary_df["scenario"] == sc_key]
-        if sub.empty:
-            continue
+    active_modes = _resolve_signal_modes(summary_df)
+    for mode in active_modes:
+        mode_sub = _filter_mode(summary_df, mode)
+        mode_display = SIGNAL_MODE_DISPLAY.get(mode, mode)
+        for sc_key, sc_display in SCENARIO_DISPLAY.items():
+            sub = mode_sub[mode_sub["scenario"] == sc_key]
+            if sub.empty:
+                continue
 
-        best_sys_wait = sub["system_avg_wait_s_mean"].min()
-        best_in_net = sub["in_network_avg_wait_s_mean"].min()
-        best_wait = sub["avg_waiting_time_s_mean"].min()
-        best_pending = sub["pending_vehicles_end_mean"].min()
-        best_depart_delay = sub["mean_depart_delay_s_mean"].min()
-        best_p95 = sub["p95_waiting_time_s_mean"].min()
-        best_max = sub["max_waiting_time_s_mean"].min()
-        best_delay = sub["avg_delay_s_mean"].min()
-        best_mq_v = sub["mean_queue_veh_mean"].min()
-        best_mq_m = sub["mean_queue_m_mean"].min()
-        best_thru = sub["throughput_veh_h_mean"].max()
-        best_co2_kg = sub["total_co2_kg_mean"].min()
-        best_co2_mg = sub["avg_co2_mg_per_veh_mean"].min()
-        best_inf = sub["inference_time_mean_ms_mean"].min()
-        best_fair = sub["fairness_index_s_mean"].min()
-        non_deg = (
-            sub[sub["phase_switch_count_mean"] > 0]
-            if "phase_switch_count_mean" in sub.columns
-            else sub
-        )
-        best_eg = non_deg["effective_green_ratio_mean"].max() if not non_deg.empty else None
-
-        for _, row in sub.iterrows():
-            algo = row["algorithm"]
-            is_best_eg = (
-                best_eg is not None
-                and float(row.get("phase_switch_count_mean", 1.0)) > 0.0
-                and bool(np.isclose(row["effective_green_ratio_mean"], best_eg))
+            best_sys_wait = sub["system_avg_wait_s_mean"].min()
+            best_in_net = sub["in_network_avg_wait_s_mean"].min()
+            best_wait = sub["avg_waiting_time_s_mean"].min()
+            best_pending = sub["pending_vehicles_end_mean"].min()
+            best_depart_delay = sub["mean_depart_delay_s_mean"].min()
+            best_p95 = sub["p95_waiting_time_s_mean"].min()
+            best_max = sub["max_waiting_time_s_mean"].min()
+            best_delay = sub["avg_delay_s_mean"].min()
+            best_mq_v = sub["mean_queue_veh_mean"].min()
+            best_mq_m = sub["mean_queue_m_mean"].min()
+            best_thru = sub["throughput_veh_h_mean"].max()
+            best_co2_kg = sub["total_co2_kg_mean"].min()
+            best_co2_mg = sub["avg_co2_mg_per_veh_mean"].min()
+            best_inf = sub["inference_time_mean_ms_mean"].min()
+            best_fair = sub["fairness_index_s_mean"].min()
+            non_deg = (
+                sub[sub["phase_switch_count_mean"] > 0]
+                if "phase_switch_count_mean" in sub.columns
+                else sub
             )
+            best_eg = non_deg["effective_green_ratio_mean"].max() if not non_deg.empty else None
 
-            def fmt(val_mean: float, val_std: float, is_best: bool, precision: int = 1) -> str:
-                txt = f"{val_mean:.{precision}f} +/- {val_std:.{precision}f}"
-                return f"**{txt}**" if is_best else txt
+            for _, row in sub.iterrows():
+                algo = row["algorithm"]
+                is_best_eg = (
+                    best_eg is not None
+                    and float(row.get("phase_switch_count_mean", 1.0)) > 0.0
+                    and bool(np.isclose(row["effective_green_ratio_mean"], best_eg))
+                )
 
-            lines.append(
-                "| "
-                + " | ".join([
-                    sc_display,
-                    algo,
-                    fmt(row["system_avg_wait_s_mean"], row["system_avg_wait_s_std"], np.isclose(row["system_avg_wait_s_mean"], best_sys_wait)),
-                    fmt(row["in_network_avg_wait_s_mean"], row["in_network_avg_wait_s_std"], np.isclose(row["in_network_avg_wait_s_mean"], best_in_net)),
-                    fmt(row["avg_waiting_time_s_mean"], row["avg_waiting_time_s_std"], np.isclose(row["avg_waiting_time_s_mean"], best_wait)),
-                    fmt(row["pending_vehicles_end_mean"], row["pending_vehicles_end_std"], np.isclose(row["pending_vehicles_end_mean"], best_pending), precision=0),
-                    fmt(row["mean_depart_delay_s_mean"], row["mean_depart_delay_s_std"], np.isclose(row["mean_depart_delay_s_mean"], best_depart_delay)),
-                    fmt(row["p95_waiting_time_s_mean"], row["p95_waiting_time_s_std"], np.isclose(row["p95_waiting_time_s_mean"], best_p95)),
-                    fmt(row["max_waiting_time_s_mean"], row["max_waiting_time_s_std"], np.isclose(row["max_waiting_time_s_mean"], best_max)),
-                    fmt(row["avg_delay_s_mean"], row["avg_delay_s_std"], np.isclose(row["avg_delay_s_mean"], best_delay)),
-                    fmt(row["mean_queue_veh_mean"], row["mean_queue_veh_std"], np.isclose(row["mean_queue_veh_mean"], best_mq_v)),
-                    fmt(row["mean_queue_m_mean"], row["mean_queue_m_std"], np.isclose(row["mean_queue_m_mean"], best_mq_m)),
-                    fmt(row["throughput_veh_h_mean"], row["throughput_veh_h_std"], np.isclose(row["throughput_veh_h_mean"], best_thru)),
-                    fmt(row["total_co2_kg_mean"], row["total_co2_kg_std"], np.isclose(row["total_co2_kg_mean"], best_co2_kg), precision=1),
-                    fmt(row["avg_co2_mg_per_veh_mean"], row["avg_co2_mg_per_veh_std"], np.isclose(row["avg_co2_mg_per_veh_mean"], best_co2_mg), precision=0),
-                    fmt(row["inference_time_mean_ms_mean"], row["inference_time_mean_ms_std"], np.isclose(row["inference_time_mean_ms_mean"], best_inf), precision=4),
-                    fmt(row["fairness_index_s_mean"], row["fairness_index_s_std"], np.isclose(row["fairness_index_s_mean"], best_fair)),
-                    fmt(row["effective_green_ratio_mean"], row["effective_green_ratio_std"], is_best_eg, precision=3),
-                ])
-                + " |"
-            )
+                def fmt(val_mean: float, val_std: float, is_best: bool, precision: int = 1) -> str:
+                    txt = f"{val_mean:.{precision}f} +/- {val_std:.{precision}f}"
+                    return f"**{txt}**" if is_best else txt
+
+                lines.append(
+                    "| "
+                    + " | ".join([
+                        mode_display,
+                        sc_display,
+                        algo,
+                        fmt(row["system_avg_wait_s_mean"], row["system_avg_wait_s_std"], np.isclose(row["system_avg_wait_s_mean"], best_sys_wait)),
+                        fmt(row["in_network_avg_wait_s_mean"], row["in_network_avg_wait_s_std"], np.isclose(row["in_network_avg_wait_s_mean"], best_in_net)),
+                        fmt(row["avg_waiting_time_s_mean"], row["avg_waiting_time_s_std"], np.isclose(row["avg_waiting_time_s_mean"], best_wait)),
+                        fmt(row["pending_vehicles_end_mean"], row["pending_vehicles_end_std"], np.isclose(row["pending_vehicles_end_mean"], best_pending), precision=0),
+                        fmt(row["mean_depart_delay_s_mean"], row["mean_depart_delay_s_std"], np.isclose(row["mean_depart_delay_s_mean"], best_depart_delay)),
+                        fmt(row["p95_waiting_time_s_mean"], row["p95_waiting_time_s_std"], np.isclose(row["p95_waiting_time_s_mean"], best_p95)),
+                        fmt(row["max_waiting_time_s_mean"], row["max_waiting_time_s_std"], np.isclose(row["max_waiting_time_s_mean"], best_max)),
+                        fmt(row["avg_delay_s_mean"], row["avg_delay_s_std"], np.isclose(row["avg_delay_s_mean"], best_delay)),
+                        fmt(row["mean_queue_veh_mean"], row["mean_queue_veh_std"], np.isclose(row["mean_queue_veh_mean"], best_mq_v)),
+                        fmt(row["mean_queue_m_mean"], row["mean_queue_m_std"], np.isclose(row["mean_queue_m_mean"], best_mq_m)),
+                        fmt(row["throughput_veh_h_mean"], row["throughput_veh_h_std"], np.isclose(row["throughput_veh_h_mean"], best_thru)),
+                        fmt(row["total_co2_kg_mean"], row["total_co2_kg_std"], np.isclose(row["total_co2_kg_mean"], best_co2_kg), precision=1),
+                        fmt(row["avg_co2_mg_per_veh_mean"], row["avg_co2_mg_per_veh_std"], np.isclose(row["avg_co2_mg_per_veh_mean"], best_co2_mg), precision=0),
+                        fmt(row["inference_time_mean_ms_mean"], row["inference_time_mean_ms_std"], np.isclose(row["inference_time_mean_ms_mean"], best_inf), precision=4),
+                        fmt(row["fairness_index_s_mean"], row["fairness_index_s_std"], np.isclose(row["fairness_index_s_mean"], best_fair)),
+                        fmt(row["effective_green_ratio_mean"], row["effective_green_ratio_std"], is_best_eg, precision=3),
+                    ])
+                    + " |"
+                )
 
     return "\n".join(lines)
 
@@ -418,17 +466,17 @@ def generate_latex_table(
 
     latex: list[str] = [
         r"% =============================================================================",
-        r"% BANG TONG HOP SO LIEU DOI CHUNG 4 THUAT TOAN TREN 2 KICH BAN 5x3 RTOR (3,600s)",
+        r"% BANG TONG HOP SO LIEU DOI CHUNG 4 THUAT TOAN TREN 2 CHE DO PHA x 2 KICH BAN (3,600s)",
         r"% =============================================================================",
         r"\begin{table*}[tbp]",
         r"\centering",
         r"\small",
-        r"\caption{Bang tong hop so sanh hieu nang 4 thuat toan qua 40 luot mo phong SUMO 5x3 RTOR (Trung binh $\pm$ Do lech chuan qua 5 random seeds)}",
+        r"\caption{Bang tong hop so sanh hieu nang 4 thuat toan qua 80 luot mo phong SUMO 5x3 RTOR (2 che do pha $\times$ 2 kich ban $\times$ 5 random seeds, Trung binh $\pm$ Do lech chuan)}",
         r"\label{tab:benchmark_summary}",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{llccccccccccccccc}",
+        r"\begin{tabular}{lllccccccccccccccc}",
         r"\toprule",
-        r"\textbf{Kich ban}$^{\dagger}$ & \textbf{Thuat toan} & \textbf{Sys Wait (s)} & \textbf{In-Net Wait (s)} & \textbf{Wait (s)} & \textbf{Pending} & \textbf{Depart Delay (s)} & \textbf{P95 Wait (s)} & \textbf{Max Wait (s)} & \textbf{Delay (s)} & \textbf{Mean Q (veh)} & \textbf{Mean Q (m)} & \textbf{Throughput (veh/h)} & \textbf{CO$_2$ (kg)} & \textbf{CO$_2$ (mg/xe)} & \textbf{Inf (ms)} & \textbf{Eff Green} \\",
+        r"\textbf{Che do pha} & \textbf{Kich ban}$^{\dagger}$ & \textbf{Thuat toan} & \textbf{Sys Wait (s)} & \textbf{In-Net Wait (s)} & \textbf{Wait (s)} & \textbf{Pending} & \textbf{Depart Delay (s)} & \textbf{P95 Wait (s)} & \textbf{Max Wait (s)} & \textbf{Delay (s)} & \textbf{Mean Q (veh)} & \textbf{Mean Q (m)} & \textbf{Throughput (veh/h)} & \textbf{CO$_2$ (kg)} & \textbf{CO$_2$ (mg/xe)} & \textbf{Inf (ms)} & \textbf{Eff Green} \\",
         r"\midrule",
     ]
 
@@ -436,9 +484,17 @@ def generate_latex_table(
         "normal": "S1 (Normal)",
         "peak": "S2 (Peak)",
     }
+    mode_tex = {
+        "split_4phase": "Split",
+        "symmetric_4phase": "Symmetric",
+    }
 
-    for sc_idx, sc in enumerate(SCENARIOS):
-        sub = summary_df[summary_df["scenario"] == sc]
+    active_modes = _resolve_signal_modes(summary_df)
+    blocks = [(m, sc) for m in active_modes for sc in SCENARIOS]
+
+    for block_idx, (mode, sc) in enumerate(blocks):
+        mode_sub = _filter_mode(summary_df, mode)
+        sub = mode_sub[mode_sub["scenario"] == sc]
         if sub.empty:
             continue
 
@@ -466,6 +522,7 @@ def generate_latex_table(
         first_in_block = True
         for _, row in sub.iterrows():
             algo = row["algorithm"]
+            m_col = mode_tex.get(mode, mode) if first_in_block else ""
             sc_col = sc_tex[sc] if first_in_block else ""
             first_in_block = False
             is_best_eg = (
@@ -474,11 +531,12 @@ def generate_latex_table(
                 and bool(np.isclose(row["effective_green_ratio_mean"], best_eg))
             )
 
-            def fmt_tex(m: float, s: float, is_b: bool, precision: int = 1) -> str:
-                val = f"{m:.{precision}f} $\\pm$ {s:.{precision}f}"
+            def fmt_tex(m_val: float, s_val: float, is_b: bool, precision: int = 1) -> str:
+                val = f"{m_val:.{precision}f} $\\pm$ {s_val:.{precision}f}"
                 return f"\\textbf{{{val}}}" if is_b else val
 
             row_cells = [
+                m_col,
                 sc_col,
                 algo,
                 fmt_tex(row["system_avg_wait_s_mean"], row["system_avg_wait_s_std"], np.isclose(row["system_avg_wait_s_mean"], best_sys_wait)),
@@ -499,12 +557,12 @@ def generate_latex_table(
             ]
             latex.append(" & ".join(row_cells) + r" \\")
 
-        if sc_idx < len(SCENARIOS) - 1:
-            latex.append(r"\cmidrule{1-17}")
+        if block_idx < len(blocks) - 1:
+            latex.append(r"\cmidrule{1-18}")
 
     latex.extend([
         r"\bottomrule",
-        rf"\multicolumn{{17}}{{l}}{{\footnotesize $^{{\dagger}}$ {footnote_anova}}} \\",
+        rf"\multicolumn{{18}}{{l}}{{\footnotesize $^{{\dagger}}$ {footnote_anova}}} \\",
         r"\end{tabular}%",
         r"}",
         r"\end{table*}",
@@ -516,11 +574,12 @@ def generate_latex_table(
 def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
     """Produce detailed Markdown report on ANOVA, Paired t-tests (vs FT and DQN vs QL), and 95% CI."""
     anova_meta = _summarize_anova_footnotes(test_results)
+    active_modes = test_results.get("signal_modes", SIGNAL_MODES)
 
     lines = [
         "# BAO CAO KIEM DINH Y NGHIA THONG KE (5x3 RTOR STATISTICAL REPORT)",
         "",
-        "> **Tieu chuan kiem dinh**: Paired Student's t-test (ghep cap 5 random seeds [42, 101, 202, 303, 404]), One-Way ANOVA qua 4 thuat toan, va 95% Confidence Intervals ($df=4$).",
+        "> **Tieu chuan kiem dinh**: Paired Student's t-test (ghep cap 5 random seeds [42, 101, 202, 303, 404] trong cung `signal_mode` va `scenario`), One-Way ANOVA qua 4 thuat toan, va 95% Confidence Intervals ($df=4$).",
         "",
         "---",
         "",
@@ -528,8 +587,8 @@ def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
         "",
         f"> **Tong hop**: Tren {anova_meta['stochastic_total']} phep kiem dinh bien ngau nhien ({anova_meta['total_all']} tong so, bo qua {anova_meta['det_count']} phep thu bien hang so), **{anova_meta['sig_001']}/{anova_meta['stochastic_total']}** dat $p < 0.001$ va **{anova_meta['sig_005']}/{anova_meta['stochastic_total']}** dat $p < 0.05$.",
         "",
-        "| Kich Ban | Chi So (Metric) | F-Statistic | P-Value | Y Nghia ($p < 0.001$) |",
-        "| :--- | :--- | :---: | :---: | :---: |",
+        "| Signal Mode | Kich Ban | Chi So (Metric) | F-Statistic | P-Value | Y Nghia ($p < 0.001$) |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: |",
     ]
 
     metrics_labels = {
@@ -553,31 +612,33 @@ def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
         "effective_green_ratio": "Effective Green Ratio",
     }
 
-    for sc in SCENARIOS:
-        sc_name = SCENARIO_DISPLAY[sc]
-        anova_sc = test_results.get("anova_by_scenario", {}).get(sc, {})
-        for m, m_lbl in metrics_labels.items():
-            if m not in anova_sc:
-                continue
-            res = anova_sc[m]
-            if res.get("is_deterministic", False) or res.get("f_stat") is None:
-                lines.append(f"| {sc_name} | {m_lbl} | N/A (0 var) | N/A | Deterministic (0 var) |")
-                continue
-            f_stat = float(res["f_stat"])
-            p_val_sci = res["p_value_scientific"]
-            sig_lbl = "**PASSED (p < 0.001)**" if res["significant_001"] else ("p < 0.05" if res["significant_005"] else "p >= 0.05")
-            lines.append(f"| {sc_name} | {m_lbl} | {f_stat:.2f} | {p_val_sci} | {sig_lbl} |")
+    for mode in active_modes:
+        mode_lbl = SIGNAL_MODE_DISPLAY.get(mode, mode)
+        for sc in SCENARIOS:
+            sc_name = SCENARIO_DISPLAY[sc]
+            anova_sc = test_results.get("anova_by_mode_scenario", {}).get(mode, {}).get(sc, {})
+            for m, m_lbl in metrics_labels.items():
+                if m not in anova_sc:
+                    continue
+                res = anova_sc[m]
+                if res.get("is_deterministic", False) or res.get("f_stat") is None:
+                    lines.append(f"| {mode_lbl} | {sc_name} | {m_lbl} | N/A (0 var) | N/A | Deterministic (0 var) |")
+                    continue
+                f_stat = float(res["f_stat"])
+                p_val_sci = res["p_value_scientific"]
+                sig_lbl = "**PASSED (p < 0.001)**" if res["significant_001"] else ("p < 0.05" if res["significant_005"] else "p >= 0.05")
+                lines.append(f"| {mode_lbl} | {sc_name} | {m_lbl} | {f_stat:.2f} | {p_val_sci} | {sig_lbl} |")
 
-    def _format_paired_row(sc_name: str, m_lbl: str, r: dict[str, Any], pct_key: str = "improvement_pct") -> str:
+    def _format_paired_row(mode_lbl: str, sc_name: str, m_lbl: str, r: dict[str, Any], pct_key: str = "improvement_pct") -> str:
         pct = float(r.get(pct_key, 0.0))
         if r.get("is_deterministic", False) or r.get("t_stat") is None:
             sig_txt = "No diff (const)" if abs(pct) < 1e-6 else "Deterministic diff"
-            return f"| {sc_name} | {m_lbl} | {pct:+.1f}% | N/A (const) | N/A | N/A | {sig_txt} |"
+            return f"| {mode_lbl} | {sc_name} | {m_lbl} | {pct:+.1f}% | N/A (const) | N/A | N/A | {sig_txt} |"
         t_s = float(r["t_stat"])
         p_sci = r["p_value_scientific"]
         d = float(r["cohens_d"])
         sig = "**Significant (p < 0.05)**" if r["significant_005"] else "Not significant"
-        return f"| {sc_name} | {m_lbl} | {pct:+.1f}% | {t_s:.2f} | {p_sci} | {d:.2f} | {sig} |"
+        return f"| {mode_lbl} | {sc_name} | {m_lbl} | {pct:+.1f}% | {t_s:.2f} | {p_sci} | {d:.2f} | {sig} |"
 
     lines.extend([
         "",
@@ -591,15 +652,17 @@ def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
         lines.extend([
             f"### {comp} vs Fixed-Time",
             "",
-            "| Kich Ban | Chi So | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |",
-            "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+            "| Signal Mode | Kich Ban | Chi So | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |",
+            "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
         ])
-        for sc in SCENARIOS:
-            sc_name = SCENARIO_DISPLAY[sc]
-            comp_res = test_results.get("paired_ttest_vs_fixed_time", {}).get(sc, {}).get(comp, {})
-            for m, m_lbl in metrics_labels.items():
-                if m in comp_res:
-                    lines.append(_format_paired_row(sc_name, m_lbl, comp_res[m]))
+        for mode in active_modes:
+            mode_lbl = SIGNAL_MODE_DISPLAY.get(mode, mode)
+            for sc in SCENARIOS:
+                sc_name = SCENARIO_DISPLAY[sc]
+                comp_res = test_results.get("paired_ttest_vs_fixed_time", {}).get(mode, {}).get(sc, {}).get(comp, {})
+                for m, m_lbl in metrics_labels.items():
+                    if m in comp_res:
+                        lines.append(_format_paired_row(mode_lbl, sc_name, m_lbl, comp_res[m]))
         lines.append("")
 
     lines.extend([
@@ -607,16 +670,18 @@ def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
         "",
         "## 3. Paired Student's t-test: DQN vs Q-Learning (RL Comparison)",
         "",
-        "| Kich Ban | Chi So | DQN vs QL Delta (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |",
-        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+        "| Signal Mode | Kich Ban | Chi So | DQN vs QL Delta (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
     ])
 
-    for sc in SCENARIOS:
-        sc_name = SCENARIO_DISPLAY[sc]
-        dqn_ql = test_results.get("paired_ttest_dqn_vs_q_learning", {}).get(sc, {})
-        for m in ["inference_time_mean_ms", "system_avg_wait_s", "in_network_avg_wait_s", "avg_waiting_time_s"]:
-            if m in dqn_ql:
-                lines.append(_format_paired_row(sc_name, metrics_labels[m], dqn_ql[m], pct_key="delta_pct"))
+    for mode in active_modes:
+        mode_lbl = SIGNAL_MODE_DISPLAY.get(mode, mode)
+        for sc in SCENARIOS:
+            sc_name = SCENARIO_DISPLAY[sc]
+            dqn_ql = test_results.get("paired_ttest_dqn_vs_q_learning", {}).get(mode, {}).get(sc, {})
+            for m in ["inference_time_mean_ms", "system_avg_wait_s", "in_network_avg_wait_s", "avg_waiting_time_s"]:
+                if m in dqn_ql:
+                    lines.append(_format_paired_row(mode_lbl, sc_name, metrics_labels[m], dqn_ql[m], pct_key="delta_pct"))
 
     return "\n".join(lines)
 
