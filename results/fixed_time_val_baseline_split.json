@@ -1,0 +1,80 @@
+{
+  "signal_mode": "split",
+  "sim_max_time": 3600,
+  "scenarios": [
+    "normal",
+    "peak"
+  ],
+  "validation_seeds": [
+    9001,
+    9002
+  ],
+  "mean_system_avg_wait_s": 367.08,
+  "mean_throughput_veh_h": 8504.25,
+  "runs": [
+    {
+      "scenario": "normal",
+      "seed": 9001,
+      "system_avg_wait_s": 205.63,
+      "throughput": 6949,
+      "throughput_veh_h": 6949.0,
+      "phase_switch_count": 94,
+      "active_phases": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "collisions": 0,
+      "teleports": 0
+    },
+    {
+      "scenario": "normal",
+      "seed": 9002,
+      "system_avg_wait_s": 193.6,
+      "throughput": 6942,
+      "throughput_veh_h": 6942.0,
+      "phase_switch_count": 94,
+      "active_phases": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "collisions": 0,
+      "teleports": 0
+    },
+    {
+      "scenario": "peak",
+      "seed": 9001,
+      "system_avg_wait_s": 530.03,
+      "throughput": 10069,
+      "throughput_veh_h": 10069.0,
+      "phase_switch_count": 83,
+      "active_phases": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "collisions": 0,
+      "teleports": 0
+    },
+    {
+      "scenario": "peak",
+      "seed": 9002,
+      "system_avg_wait_s": 539.06,
+      "throughput": 10057,
+      "throughput_veh_h": 10057.0,
+      "phase_switch_count": 83,
+      "active_phases": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "collisions": 0,
+      "teleports": 0
+    }
+  ]
+}
