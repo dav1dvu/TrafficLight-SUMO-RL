@@ -1,101 +1,12 @@
-# Internal team communications & agent directives
-.messages/
-.agents/
-
-# Byte-compiled / optimized / DLL files
+# Python bytecode cache
 **/__pycache__/
 *.py[cod]
 **/*.py[cod]
 *$py.class
 
-# C extensions
-*.so
-
-# Distribution / packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-share/python-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-
-# Virtual Environments (Explicitly protect project package env/)
-.venv/
-venv/
-env.bak/
-venv.bak/
-!env/
-!env/**
-env/**/__pycache__/
-env/**/*.py[cod]
-
-# Testing & Coverage
+# Testing, linting & tool caches
 .pytest_cache/
-.coverage
-.coverage.*
-htmlcov/
-.tox/
-.nox/
-nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
-
-# IDEs & Editors
-.idea/
-.vscode/
-*.sublime-project
-*.sublime-workspace
-*.swp
-*~
-
-# Operating System Files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-desktop.ini
-
-# LaTeX Auxiliary & Build Artifacts (Keep source .tex, .bib, and final DoAn.pdf)
-*.aux
-*.bbl
-*.blg
-*.bcf
-*.run.xml
-*.synctex.gz
-*.synctex(busy)
-*.toc
-*.lot
-*.lof
-*.out
-*.fls
-*.fdb_latexmk
-*.nav
-*.snm
-*.vrb
-*.upa
-*.upb
-*.log
-latex/Bia.pdf
-
-# SUMO temporary runtime logs / dumps
-*.dump.xml
-*.tripinfo.xml
-*.summary.xml
-sumo_trace.xml
-traci.log
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.cache/
