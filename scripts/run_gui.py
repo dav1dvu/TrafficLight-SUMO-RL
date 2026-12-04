@@ -110,40 +110,57 @@ def parse_arguments() -> argparse.Namespace:
 def load_controller(algo_key: str, seed: int, signal_mode: str, scenario_key: str = "normal"):
     """Instantiate and configure the requested traffic signal controller (40D, min_green=15s)."""
     models_dir = os.path.join(PROJECT_ROOT, "models", "saved_models")
+    canonical_mode = SumoIntersectionEnv.SIGNAL_MODE_ALIASES[signal_mode]
 
     if algo_key == "fixed_time":
         traffic_regime = "peak" if scenario_key == "peak" else "normal"
         return FixedTimeController(
             obs_dim=40,
             default_delta_time=5.0,
-            signal_mode=signal_mode,
+            signal_mode=canonical_mode,
             traffic_regime=traffic_regime,
         )
     if algo_key == "max_pressure":
         return MaxPressureController(
+            obs_dim=40,
             min_green=15.0,
             motorcycle_pcu=0.25,
             car_pcu=1.0,
             bus_pcu=2.0,
             default_delta_time=5.0,
+            signal_mode=canonical_mode,
         )
     if algo_key == "q_learning":
-        weights_path = os.path.join(models_dir, "q_learning_trained.npz")
-        ctrl = QLearningController(training=False, seed=seed)
+        mode_path = os.path.join(models_dir, f"q_learning_{canonical_mode}.npz")
+        fallback_path = os.path.join(models_dir, "q_learning_trained.npz")
+        weights_path = mode_path if (os.path.isfile(mode_path) or canonical_mode != "split") else fallback_path
+        ctrl = QLearningController(
+            obs_dim=40,
+            signal_mode=canonical_mode,
+            training=False,
+            seed=seed,
+        )
         if os.path.isfile(weights_path):
             ctrl.load(weights_path)
             ctrl.training = False
-            print(f"  [OK] Da nap bang Q-table tu: {weights_path}")
+            print(f"  [OK] Da nap bang Q-table (40D, {canonical_mode}) tu: {weights_path}")
         else:
             print(f"  [CANH BAO] Khong tim thay {weights_path}, su dung Q-table ngau nhien.")
         return ctrl
     if algo_key == "dqn":
-        weights_path = os.path.join(models_dir, "dqn_trained.pt")
-        ctrl = DQNController(obs_dim=40, training=False, seed=seed)
+        mode_path = os.path.join(models_dir, f"dqn_{canonical_mode}.pt")
+        fallback_path = os.path.join(models_dir, "dqn_trained.pt")
+        weights_path = mode_path if (os.path.isfile(mode_path) or canonical_mode != "split") else fallback_path
+        ctrl = DQNController(
+            obs_dim=40,
+            signal_mode=canonical_mode,
+            training=False,
+            seed=seed,
+        )
         if os.path.isfile(weights_path):
             ctrl.load(weights_path)
             ctrl.training = False
-            print(f"  [OK] Da nap trong so mang DQN (40D) tu: {weights_path}")
+            print(f"  [OK] Da nap trong so mang DQN (40D, {canonical_mode}) tu: {weights_path}")
         else:
             print(f"  [CANH BAO] Khong tim thay {weights_path}, su dung mo hinh chua huan luyen.")
         return ctrl

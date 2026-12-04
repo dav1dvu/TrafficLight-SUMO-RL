@@ -1,15 +1,14 @@
 """Batch Benchmarking Runner for SUMO 5x3 (20-lane, obs_dim=40) Mixed Traffic Intersection.
 
 Supports two execution modes:
-  1. Dedicated Fixed-Time 5x3 benchmark (`--fixed-time-5x3`):
+  1. Full 4-algorithm 5x3 matrix (`run_benchmark_matrix()`):
+     - 4 Algorithms: Fixed-Time, Max-Pressure, Q-Learning, DQN
      - 2 Signal Modes: split_4phase, symmetric_4phase
      - 2 Scenarios: normal (8,000 veh/h), peak (14,800 veh/h)
      - 5 Independent Random Seeds: [42, 101, 202, 303, 404]
-     => 2 x 2 x 5 = 20 simulations (each 3,600 seconds).
-  2. Full 4-algorithm matrix (`run_benchmark_matrix()`):
-     - Currently BLOCKED until Max-Pressure, Q-Learning, and DQN are migrated from
-       36D (5x2) to 40D (5x3). Calling `run_benchmark_matrix()` without migration
-       fails fast with a clear RuntimeError instead of crashing workers on obs_dim=40.
+     => 4 x 2 x 2 x 5 = 80 simulations (each 3,600 seconds, obs_dim=40).
+  2. Dedicated Fixed-Time 5x3 benchmark (`--fixed-time-5x3`):
+     - 2 Signal Modes x 2 Scenarios x 5 Seeds = 20 simulations (3,600s/run).
 
 Measures 8 Core Quantitative Metric Groups:
   1. Waiting Time (avg_waiting_time_s, in_network_avg_wait_s, system_avg_wait_s, wait_n/s/e/w_s)
@@ -21,10 +20,10 @@ Measures 8 Core Quantitative Metric Groups:
   7. RL Inference Latency (inference_time_mean_ms, inference_time_p95_ms, inference_time_max_ms)
   8. Fairness, Signal Stability & Safety (fairness_index_s, phase_switch_count, effective_green_ratio, collisions, teleports)
 
-Outputs (`--fixed-time-5x3`):
-  - results/fixed_time_5x3_raw.csv: All 20 individual runs
-  - results/fixed_time_5x3_summary.csv: Grouped mean and std deviations
-  - results/fixed_time_5x3_summary.md: Formatted Markdown comparison report
+Outputs (80-run matrix):
+  - results/raw_benchmark_metrics.csv: All 80 individual runs (with signal_mode)
+  - results/benchmark_summary.csv: Grouped mean and std deviations (16 rows)
+  - results/peak_dynamics.csv: Step-level S2 Peak dynamics (seed=42, both signal modes)
 """
 
 from __future__ import annotations
@@ -84,6 +83,7 @@ SIGNAL_MODE_TO_PROGRAM = {
 
 RAW_FIELDNAMES = [
     "algorithm",
+    "signal_mode",
     "scenario",
     "seed",
     "avg_waiting_time_s",
@@ -127,11 +127,13 @@ RAW_FIELDNAMES = [
     "teleports",
 ]
 
-FIXED_TIME_5X3_RAW_FIELDNAMES = [
-    "algorithm",
-    "signal_mode",
-    *RAW_FIELDNAMES[1:],
-]
+FIXED_TIME_5X3_RAW_FIELDNAMES = list(RAW_FIELDNAMES)
+
+
+def _canonical_short_mode(signal_mode: str) -> str:
+    """Normalize signal mode alias to short controller ID ('split' or 'symmetric')."""
+    program = _normalize_signal_mode_program(signal_mode)
+    return "symmetric" if program == "symmetric_4phase" else "split"
 
 
 def _normalize_signal_mode_program(signal_mode: str) -> str:
@@ -151,15 +153,18 @@ def create_controller(
     traffic_regime: str = "normal",
     obs_dim: int | None = None,
 ) -> Any:
-    """Instantiate and load the requested controller with frozen evaluation weights."""
+    """Instantiate and load the requested 40D controller with frozen evaluation weights."""
+    resolved_obs_dim = 40 if obs_dim is None else obs_dim
+    short_mode = _canonical_short_mode(signal_mode)
+    models_dir = os.path.join(PROJECT_ROOT, "models", "saved_models")
+
     if algo_name == "Fixed-Time":
         return FixedTimeController(
-            obs_dim=40 if obs_dim is None else obs_dim,
+            obs_dim=resolved_obs_dim,
             default_delta_time=5.0,
             signal_mode=signal_mode,
             traffic_regime=traffic_regime,
         )
-    resolved_obs_dim = 36 if obs_dim is None else obs_dim
     if algo_name == "Max-Pressure":
         return MaxPressureController(
             obs_dim=resolved_obs_dim,
@@ -168,10 +173,18 @@ def create_controller(
             car_pcu=1.0,
             bus_pcu=2.0,
             default_delta_time=5.0,
+            signal_mode=short_mode,
         )
     if algo_name == "Q-Learning":
-        model_path = os.path.join(PROJECT_ROOT, "models", "saved_models", "q_learning_trained.npz")
-        ctrl = QLearningController(obs_dim=resolved_obs_dim, training=False, seed=seed)
+        mode_path = os.path.join(models_dir, f"q_learning_{short_mode}.npz")
+        fallback_path = os.path.join(models_dir, "q_learning_trained.npz")
+        model_path = mode_path if (os.path.exists(mode_path) or short_mode != "split") else fallback_path
+        ctrl = QLearningController(
+            obs_dim=resolved_obs_dim,
+            signal_mode=short_mode,
+            training=False,
+            seed=seed,
+        )
         if os.path.exists(model_path):
             ctrl.load(model_path)
             ctrl.training = False
@@ -179,8 +192,15 @@ def create_controller(
             logger.warning(f"Q-Learning model not found at {model_path}. Using uninitialized table.")
         return ctrl
     if algo_name == "DQN":
-        model_path = os.path.join(PROJECT_ROOT, "models", "saved_models", "dqn_trained.pt")
-        ctrl = DQNController(obs_dim=resolved_obs_dim, training=False, seed=seed)
+        mode_path = os.path.join(models_dir, f"dqn_{short_mode}.pt")
+        fallback_path = os.path.join(models_dir, "dqn_trained.pt")
+        model_path = mode_path if (os.path.exists(mode_path) or short_mode != "split") else fallback_path
+        ctrl = DQNController(
+            obs_dim=resolved_obs_dim,
+            signal_mode=short_mode,
+            training=False,
+            seed=seed,
+        )
         if os.path.exists(model_path):
             ctrl.load(model_path)
             ctrl.training = False
@@ -315,6 +335,7 @@ def run_single_simulation(
             if record_step_dynamics:
                 dynamics_records.append({
                     "step_time": sim_time,
+                    "signal_mode": env.program_id,
                     "algorithm": algorithm,
                     "scenario": scenario,
                     "seed": seed,
@@ -465,23 +486,27 @@ def _worker_run(
     )
 
 
+def _default_workers() -> int:
+    """Return bounded worker count min(cpu_count, 6) for parallel libsumo runs."""
+    return min(os.cpu_count() or 4, 6)
+
+
 def run_benchmark_matrix(
     sim_max_time: int = 3600,
     output_raw_file: str = "results/raw_benchmark_metrics.csv",
     output_summary_file: str = "results/benchmark_summary.csv",
     output_peak_dynamics_file: str = "results/peak_dynamics.csv",
-    max_workers: int = 6,
-    use_libsumo: bool = False,
+    max_workers: int | None = None,
+    use_libsumo: bool = True,
 ) -> None:
-    """Run full 4 x 2 x 5 = 40 simulations matrix.
-
-    Currently guarded because Max-Pressure, Q-Learning, and DQN expect 36D (5x2)
-    observations whereas the active 5x3 environment produces 40D observations.
-    """
-    raise RuntimeError(
-        "run_benchmark_matrix() is blocked: Max-Pressure, Q-Learning, and DQN are "
-        "still 36D and have not been migrated to the 5x3 (obs_dim=40) environment. "
-        "Run with '--fixed-time-5x3' (or call run_fixed_time_5x3_benchmark()) instead."
+    """Run full 4 algorithms x 2 signal modes x 2 scenarios x 5 seeds = 80 simulations matrix."""
+    _execute_benchmark_matrix(
+        sim_max_time=sim_max_time,
+        output_raw_file=output_raw_file,
+        output_summary_file=output_summary_file,
+        output_peak_dynamics_file=output_peak_dynamics_file,
+        max_workers=max_workers,
+        use_libsumo=use_libsumo,
     )
 
 
@@ -490,11 +515,12 @@ def _execute_benchmark_matrix(
     output_raw_file: str = "results/raw_benchmark_metrics.csv",
     output_summary_file: str = "results/benchmark_summary.csv",
     output_peak_dynamics_file: str = "results/peak_dynamics.csv",
-    max_workers: int = 6,
-    use_libsumo: bool = False,
+    max_workers: int | None = None,
+    use_libsumo: bool = True,
 ) -> None:
-    """Execute the 4 x 2 x 5 = 40 simulations matrix once all 4 controllers support 40D."""
+    """Execute the 4 x 2 x 2 x 5 = 80 simulations matrix on the 40D 5x3 environment."""
     os.makedirs("results", exist_ok=True)
+    resolved_workers = _default_workers() if max_workers is None else max_workers
 
     # Pre-generate all canonical & multi-seed route files sequentially so workers never collide on XML writes
     for sc in SCENARIOS:
@@ -502,31 +528,36 @@ def _execute_benchmark_matrix(
             ensure_scenario_route_file(sc, s)
 
     tasks: list[tuple[str, str, int, int, bool, bool, str]] = []
-    for algo in ALGORITHMS:
-        for sc in SCENARIOS:
-            for s in SEEDS:
-                record_dyn = sc == "peak" and s == 42
-                tasks.append((algo, sc, s, sim_max_time, record_dyn, use_libsumo, "split_4phase"))
+    for mode in SIGNAL_MODES_5X3:
+        for algo in ALGORITHMS:
+            for sc in SCENARIOS:
+                for s in SEEDS:
+                    record_dyn = sc == "peak" and s == 42
+                    tasks.append((algo, sc, s, sim_max_time, record_dyn, use_libsumo, mode))
 
     total_runs = len(tasks)
     t_global_start = time.time()
 
     logger.info("=" * 70)
-    logger.info(f"STARTING BATCH BENCHMARK MATRIX: {total_runs} SIMULATIONS (workers={max_workers})")
-    logger.info(f"Algorithms: {ALGORITHMS}")
-    logger.info(f"Scenarios:  {SCENARIOS}")
-    logger.info(f"Seeds:      {SEEDS}")
-    logger.info(f"Sim Time:   {sim_max_time}s per run")
+    logger.info(
+        f"STARTING BATCH BENCHMARK MATRIX: {total_runs} SIMULATIONS "
+        f"(workers={resolved_workers}, libsumo={use_libsumo})"
+    )
+    logger.info(f"Algorithms:   {ALGORITHMS}")
+    logger.info(f"Signal Modes: {SIGNAL_MODES_5X3}")
+    logger.info(f"Scenarios:    {SCENARIOS}")
+    logger.info(f"Seeds:        {SEEDS}")
+    logger.info(f"Sim Time:     {sim_max_time}s per run")
     logger.info("=" * 70)
 
     raw_results: list[dict[str, Any]] = []
     all_peak_dynamics: list[dict[str, Any]] = []
 
     completed_count = 0
-    with ProcessPoolExecutor(max_workers=max_workers) as executor:
+    with ProcessPoolExecutor(max_workers=resolved_workers) as executor:
         future_to_task = {executor.submit(_worker_run, t): t for t in tasks}
         for future in as_completed(future_to_task):
-            algo, sc, s, _, _, _, _ = future_to_task[future]
+            algo, sc, s, _, _, _, mode = future_to_task[future]
             metrics, dynamics = future.result()
             completed_count += 1
             raw_results.append(metrics)
@@ -535,21 +566,23 @@ def _execute_benchmark_matrix(
                 all_peak_dynamics.extend(dynamics)
 
             logger.info(
-                f"[{completed_count:02d}/{total_runs}] {algo:12s} | {sc:12s} | seed={s:3d} | "
+                f"[{completed_count:02d}/{total_runs}] {mode:16s} | {algo:12s} | {sc:6s} | seed={s:3d} | "
                 f"Wait={metrics['avg_waiting_time_s']:5.1f}s | Delay={metrics['avg_delay_s']:5.1f}s | "
                 f"Q={metrics['mean_queue_veh']:5.1f} ({metrics['mean_queue_m']:5.1f}m) | "
                 f"Thru={metrics['throughput_veh_h']:6.1f} | Inf={metrics['inference_time_mean_ms']:.4f}ms | "
                 f"Col={metrics['collisions']} Tel={metrics['teleports']}"
             )
 
-    # Sort raw_results deterministically by ALGORITHMS, SCENARIOS, SEEDS
+    # Sort raw_results deterministically by SIGNAL_MODES_5X3, SCENARIOS, ALGORITHMS, SEEDS
+    mode_order = {m: i for i, m in enumerate(SIGNAL_MODES_5X3)}
     algo_order = {a: i for i, a in enumerate(ALGORITHMS)}
     scenario_order = {s: i for i, s in enumerate(SCENARIOS)}
     seed_order = {s: i for i, s in enumerate(SEEDS)}
     raw_results.sort(
         key=lambda r: (
-            algo_order[r["algorithm"]],
+            mode_order[r["signal_mode"]],
             scenario_order[r["scenario"]],
+            algo_order[r["algorithm"]],
             seed_order[r["seed"]],
         )
     )
@@ -566,17 +599,20 @@ def _execute_benchmark_matrix(
 
     if all_peak_dynamics:
         dyn_peak_df = pd.DataFrame(all_peak_dynamics)
+        dyn_peak_df["mode_rank"] = dyn_peak_df["signal_mode"].map(mode_order)
         dyn_peak_df["algo_rank"] = dyn_peak_df["algorithm"].map(algo_order)
-        dyn_peak_df = dyn_peak_df.sort_values(["algo_rank", "step_time"]).drop(columns=["algo_rank"])
+        dyn_peak_df = dyn_peak_df.sort_values(["mode_rank", "algo_rank", "step_time"]).drop(
+            columns=["mode_rank", "algo_rank"]
+        )
         dyn_peak_df.to_csv(output_peak_dynamics_file, index=False)
         logger.info(f"Saved {len(dyn_peak_df)} peak dynamics records to {output_peak_dynamics_file}")
 
     raw_df = pd.DataFrame(raw_results)
     summary_df = _aggregate_summary_df(
         raw_df=raw_df,
-        group_cols=["scenario", "algorithm"],
+        group_cols=["signal_mode", "scenario", "algorithm"],
         metric_cols=SUMMARY_METRIC_COLS,
-        sort_orders={"scenario": scenario_order, "algorithm": algo_order},
+        sort_orders={"signal_mode": mode_order, "scenario": scenario_order, "algorithm": algo_order},
     )
     summary_df.to_csv(output_summary_file, index=False)
     logger.info(f"Saved aggregated benchmark summary to {output_summary_file}")
@@ -833,9 +869,14 @@ def _parse_signal_modes(raw_modes: str | None) -> list[str] | None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run SUMO traffic signal benchmark.")
     parser.add_argument("--sim-max-time", type=int, default=3600, help="Simulation duration in seconds.")
-    parser.add_argument("--workers", type=int, default=6, help="Number of parallel worker processes.")
-    parser.add_argument("--use-libsumo", action="store_true", help="Use libsumo in each worker process.")
-    parser.add_argument("--no-libsumo", action="store_true", help="Disable libsumo in --fixed-time-5x3 mode.")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=_default_workers(),
+        help="Number of parallel worker processes.",
+    )
+    parser.add_argument("--use-libsumo", action="store_true", help="Use libsumo in each worker process (default).")
+    parser.add_argument("--no-libsumo", action="store_true", help="Disable libsumo in worker processes.")
     parser.add_argument(
         "--fixed-time-5x3",
         action="store_true",
@@ -849,19 +890,21 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    use_libsumo = not args.no_libsumo
+
     if args.fixed_time_5x3:
         run_fixed_time_5x3_benchmark(
             sim_max_time=args.sim_max_time,
             signal_modes=_parse_signal_modes(args.signal_modes),
             max_workers=args.workers,
-            use_libsumo=not args.no_libsumo,
+            use_libsumo=use_libsumo,
         )
         return
 
     run_benchmark_matrix(
         sim_max_time=args.sim_max_time,
         max_workers=args.workers,
-        use_libsumo=args.use_libsumo,
+        use_libsumo=use_libsumo,
     )
 
 
