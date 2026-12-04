@@ -239,33 +239,29 @@ class TestNewBenchmarkMetrics:
 
 class TestBenchmarkDataIntegrity:
     @pytest.fixture
-    def benchmark_df(self) -> pd.DataFrame | None:
-        """Load results/raw_benchmark_metrics.csv for legacy 5x2 (80 runs) or 5x3 (40 runs)."""
+    def benchmark_df(self) -> pd.DataFrame:
+        """Load 80-row 5x3 results/raw_benchmark_metrics.csv (4 algos x 2 modes x 2 scenarios x 5 seeds)."""
         path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
-        if not os.path.exists(path):
-            return None
+        assert os.path.exists(path), f"Missing {path}"
         df = pd.read_csv(path)
-        if "scenario" not in df.columns:
-            return None
-        scenarios = set(df["scenario"].astype(str))
-        if len(df) == 80 and scenarios == {"normal", "peak", "asym", "dynamic_wave"}:
-            return df
-        if len(df) == 40 and scenarios == {"normal", "peak"}:
-            return df
-        return None
+        return df
 
     def test_csv_structure_and_invariants(self, benchmark_df):
-        """Verify 4-algorithm benchmark CSV (80-run 5x2 legacy or 40-run 5x3) invariants."""
-        if benchmark_df is None:
-            pytest.skip("4-algorithm raw_benchmark_metrics.csv (80-run 5x2 or 40-run 5x3) not available.")
-
-        assert len(benchmark_df) in (40, 80), f"Expected 40 (5x3) or 80 (5x2) runs, got {len(benchmark_df)}"
+        """Verify 80-row 5x3 4-algorithm benchmark CSV invariants."""
+        assert len(benchmark_df) == 80, f"Expected 80 rows (4 algos x 2 modes x 2 scenarios x 5 seeds), got {len(benchmark_df)}"
         assert not benchmark_df.isna().any().any(), "Found NaN values in raw_benchmark_metrics.csv!"
         assert (benchmark_df["collisions"] == 0).all(), "Found non-zero collisions in benchmark!"
         assert (benchmark_df["teleports"] == 0).all(), "Found non-zero teleports in benchmark!"
         assert (benchmark_df["throughput_veh_h"] >= 0).all(), "Throughput must be non-negative"
+        assert set(benchmark_df["scenario"].astype(str)) == {"normal", "peak"}
+        assert set(benchmark_df["signal_mode"].astype(str)) == {"split_4phase", "symmetric_4phase"}
+        assert set(benchmark_df["algorithm"].astype(str)) == {"Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"}
 
         required_cols = [
+            "algorithm",
+            "signal_mode",
+            "scenario",
+            "seed",
             "avg_waiting_time_s",
             "in_network_avg_wait_s",
             "avg_delay_s",
@@ -305,12 +301,15 @@ class TestMultiSeedAndStatsConsistency:
         assert c101 > 7000 and c202 > 7000
 
     def test_phase3_outputs_and_figures_consistency(self):
-        """Regression: verify 80-run metrics, 16-row summary, 60/60 ANOVA, and 8 clean figures."""
+        """Regression: verify 80-run metrics, 16-row summary, training_log, statistical_tests, and 8 clean figures."""
+        import json
+
         raw_path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
-        if not os.path.exists(raw_path):
-            pytest.skip("raw_benchmark_metrics.csv not found.")
+        assert os.path.exists(raw_path), "raw_benchmark_metrics.csv not found."
         df_raw = pd.read_csv(raw_path)
         assert len(df_raw) == 80
+        assert set(df_raw["signal_mode"].astype(str)) == {"split_4phase", "symmetric_4phase"}
+        assert set(df_raw["scenario"].astype(str)) == {"normal", "peak"}
         assert (df_raw["phase_switch_count"] > 0).all()
         assert ((df_raw["effective_green_ratio"] > 0.5) & (df_raw["effective_green_ratio"] < 1.0)).all()
         assert (df_raw["pending_vehicles_end"] >= 0).all()
@@ -319,18 +318,33 @@ class TestMultiSeedAndStatsConsistency:
 
         summary_csv = pd.read_csv(os.path.join(PROJECT_ROOT, "results", "benchmark_summary.csv"))
         assert len(summary_csv) == 16
+        assert "signal_mode" in summary_csv.columns
+
+        train_log_path = os.path.join(PROJECT_ROOT, "results", "training_log.csv")
+        assert os.path.exists(train_log_path), "results/training_log.csv not found."
+        df_train = pd.read_csv(train_log_path)
+        assert len(df_train) > 0, "training_log.csv is empty"
+
+        stats_path = os.path.join(PROJECT_ROOT, "results", "statistical_tests.json")
+        assert os.path.exists(stats_path), "results/statistical_tests.json not found."
+        with open(stats_path, "r", encoding="utf-8") as f:
+            stats_data = json.load(f)
+        assert isinstance(stats_data, dict) and len(stats_data) > 0
 
         fig_dir = os.path.join(PROJECT_ROOT, "results", "figures")
         pngs = sorted(f for f in os.listdir(fig_dir) if f.endswith(".png"))
-        assert len(pngs) == 8
+        assert len(pngs) == 8, f"Expected 8 figures, found {len(pngs)}: {pngs}"
         for idx in range(1, 9):
             assert any(f.startswith(f"fig{idx}_") for f in pngs), f"Missing fig{idx}_*.png"
+        assert "fig5_peak_dynamics.png" in pngs, "Missing fig5_peak_dynamics.png"
+        assert "fig5_dynamic_wave_and_peak_dynamics.png" not in pngs, (
+            "Legacy fig5_dynamic_wave_and_peak_dynamics.png must not exist"
+        )
 
     def test_system_wait_and_non_degeneracy_invariants(self):
         """Red-phase: verify system_avg_wait_s, in_network_avg_wait_s, pending_vehicles_end, and non-degeneracy."""
         raw_path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
-        if not os.path.exists(raw_path):
-            pytest.skip("raw_benchmark_metrics.csv not found.")
+        assert os.path.exists(raw_path), "raw_benchmark_metrics.csv not found."
         df_raw = pd.read_csv(raw_path)
         for col in ("system_avg_wait_s", "in_network_avg_wait_s", "pending_vehicles_end"):
             assert col in df_raw.columns, f"Missing required column: {col}"
@@ -351,13 +365,6 @@ class TestMultiSeedAndStatsConsistency:
 
 
 class TestFixedTime5x3BenchmarkOutputs:
-    def test_run_benchmark_matrix_raises_runtime_error_before_40d_migration(self):
-        """Verify run_benchmark_matrix() fails fast with RuntimeError when called without 40D migration."""
-        from experiments.run_benchmark import run_benchmark_matrix
-
-        with pytest.raises(RuntimeError, match="obs_dim=40"):
-            run_benchmark_matrix()
-
     def test_fixed_time_5x3_benchmark_files_integrity(self):
         """Verify results/fixed_time_5x3_{raw.csv,summary.csv,summary.md} structure and invariants."""
         raw_path = os.path.join(PROJECT_ROOT, "results", "fixed_time_5x3_raw.csv")
