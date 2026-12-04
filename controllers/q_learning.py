@@ -1,12 +1,14 @@
-"""Tabular Q-Learning Traffic Signal Controller for Mixed Traffic.
+"""Tabular Q-Learning Traffic Signal Controller for Mixed Traffic (5x3, 40D).
 
-Implements Compact Relative Phase-Aligned Semi-MDP Tabular Q-Learning for 5x2 RTOR:
-  - 4 current active green phases (curr_ph in 0..3: NS_STRAIGHT, NS_LEFT, EAST_ALL, WEST_ALL)
+Implements Compact Relative Phase-Aligned Semi-MDP Tabular Q-Learning:
+  - Supports dual signal modes ('split' / 'split_4phase' and 'symmetric' / 'symmetric_4phase')
+  - 4 current active green phases (curr_ph in 0..3)
   - 4 highest-demand green phases (max_ph in 0..3)
-  - 3 demand levels for current active phase (<= 4.0, <= 12.0, > 12.0 PCU)
-  - 3 demand gap levels max_other - curr_demand (<= 2.0, <= 6.0, > 6.0 PCU)
-  => 4 * 4 * 3 * 3 = 144 compact Markov-aligned discrete states.
-  - Q-table & visit_counts size: (144, 4).
+  - 3 demand levels per-lane for current active phase (<= 4.0, <= 12.0, > 12.0 PCU)
+  - 3 demand gap levels max_other - curr_demand (<= 3.0, <= 10.0, > 10.0 PCU)
+  - 3 current green duration levels from obs[39] (short <= 20s, medium <= 40s, long > 40s)
+  => 4 * 4 * 3 * 3 * 3 = 432 compact Markov-aligned discrete states.
+  - Q-table & visit_counts size: (432, 4).
   - Semi-MDP Bellman update with variable transition duration (dt=5s stay, dt=18s switch):
       gamma_eff = gamma ** (dt / dt_stay)
       Q(s, a) <- Q(s, a) + alpha_eff * [r + gamma_eff * max_{a' visited} Q(s', a') - Q(s, a)]
@@ -27,16 +29,16 @@ from controllers.base_controller import BaseTrafficController
 class QLearningController(BaseTrafficController):
     """Compact Relative Phase-Aligned Semi-MDP Tabular Q-Learning Controller."""
 
-    NUM_STATES = 144
+    NUM_STATES = 432
     NUM_PHASES = 4
     NUM_CURR_BINS = 3
     NUM_GAP_BINS = 3
-    PHASE_LANE_COUNTS = (6, 2, 2, 2)
+    NUM_DUR_BINS = 3
 
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 36,
+        obs_dim: int = 40,
         learning_rate: float = 0.15,
         min_learning_rate: float = 0.02,
         lr_decay_rate: float = 0.002,
@@ -52,12 +54,14 @@ class QLearningController(BaseTrafficController):
         motorcycle_pcu: float = 0.25,
         car_pcu: float = 1.0,
         bus_pcu: float = 2.0,
+        signal_mode: str = "split",
+        reward_scale: float = 1.0,
     ) -> None:
         """Initialize Compact Semi-MDP Tabular Q-Learning Controller.
 
         Args:
             action_dim: Number of actions (4 green phases).
-            obs_dim: Observation vector dimension (36).
+            obs_dim: Observation vector dimension (40).
             learning_rate: Initial learning rate alpha in Bellman update.
             min_learning_rate: Minimum decaying learning rate floor.
             lr_decay_rate: Decay factor per visit count on (s, a).
@@ -67,13 +71,18 @@ class QLearningController(BaseTrafficController):
             epsilon_decay: Multiplicative decay factor per update step.
             dt_stay: Simulation duration (seconds) when maintaining active phase.
             dt_switch: Simulation duration (seconds) when switching phase (yellow + min_green).
+            max_red_time: Maximum red duration (seconds) before forcing a starved phase.
             training: Whether controller is in training (exploratory) mode.
             seed: Optional random seed for reproducible exploration.
             motorcycle_pcu: Passenger Car Unit weight for motorcycles (default 0.25).
             car_pcu: Passenger Car Unit weight for passenger cars (default 1.0).
             bus_pcu: Passenger Car Unit weight for buses (default 2.0).
+            signal_mode: 'split' / 'split_4phase' or 'symmetric' / 'symmetric_4phase'.
         """
         super().__init__(action_dim=action_dim, obs_dim=obs_dim)
+        self.signal_mode: str = self.normalize_signal_mode(signal_mode)
+        self.phase_lane_counts: tuple[int, int, int, int] = self.PHASE_LANE_COUNTS_BY_MODE[self.signal_mode]
+
         self.alpha = float(learning_rate)
         self.min_alpha = float(min_learning_rate)
         self.lr_decay_rate = float(lr_decay_rate)
@@ -88,6 +97,7 @@ class QLearningController(BaseTrafficController):
         self.motorcycle_pcu = float(motorcycle_pcu)
         self.car_pcu = float(car_pcu)
         self.bus_pcu = float(bus_pcu)
+        self.reward_scale = float(reward_scale)
 
         self.rng = np.random.default_rng(seed)
         self.q_table = np.zeros((self.NUM_STATES, self.action_dim), dtype=np.float32)
@@ -112,34 +122,9 @@ class QLearningController(BaseTrafficController):
         self, obs: np.ndarray, info: dict[str, Any] | None = None
     ) -> float:
         """Compute average PCU factor based on 3-class fleet (moto=0.25, car=1.0, bus=2.0)."""
-        if info is not None:
-            q_tot = info.get("total_queue", 0)
-            q_pcu = info.get("total_queue_pcu", 0.0)
-            if q_tot > 0 and q_pcu > 0:
-                return float(q_pcu) / float(q_tot)
-
-            active_moto = info.get("active_motorcycles", 0)
-            active_cars = info.get("active_cars", 0)
-            active_buses = info.get("active_buses", 0)
-            total = active_moto + active_cars + active_buses
-            if total > 0:
-                p_moto = float(active_moto) / float(total)
-                p_car = float(active_cars) / float(total)
-                p_bus = float(active_buses) / float(total)
-                return p_moto * self.motorcycle_pcu + p_car * self.car_pcu + p_bus * self.bus_pcu
-
-        if len(obs) >= 35:
-            p_moto = float(np.clip(obs[32], 0.0, 1.0))
-            p_car = float(np.clip(obs[33], 0.0, 1.0))
-            p_bus = float(np.clip(obs[34], 0.0, 1.0))
-            ratio_sum = p_moto + p_car + p_bus
-            if ratio_sum > 1e-6:
-                p_moto /= ratio_sum
-                p_car /= ratio_sum
-                p_bus /= ratio_sum
-                return p_moto * self.motorcycle_pcu + p_car * self.car_pcu + p_bus * self.bus_pcu
-
-        return 0.80 * self.motorcycle_pcu + 0.15 * self.car_pcu + 0.05 * self.bus_pcu
+        return self._compute_pcu_from_obs_or_info(
+            obs, info, self.motorcycle_pcu, self.car_pcu, self.bus_pcu
+        )
 
     def _get_current_phase(
         self, obs: np.ndarray, info: dict[str, Any] | None = None
@@ -147,18 +132,10 @@ class QLearningController(BaseTrafficController):
         """Extract current active green phase index in [0, 3]."""
         if info is not None and "current_action" in info:
             return int(info["current_action"]) % self.action_dim
-        if len(obs) >= 32:
-            p0, p1, p2, p3 = float(obs[28]), float(obs[29]), float(obs[30]), float(obs[31])
-            if p0 + p1 + p2 + p3 > 0.0:
-                best_p = 0
-                best_v = p0
-                if p1 > best_v:
-                    best_p, best_v = 1, p1
-                if p2 > best_v:
-                    best_p, best_v = 2, p2
-                if p3 > best_v:
-                    best_p = 3
-                return best_p
+        if len(obs) >= 36:
+            phase_vec = obs[32:36]
+            if float(np.sum(phase_vec)) > 0.0:
+                return int(np.argmax(phase_vec)) % self.action_dim
         if self.last_action is not None:
             return int(self.last_action) % self.action_dim
         return 0
@@ -166,68 +143,50 @@ class QLearningController(BaseTrafficController):
     def _get_phase_demands(
         self, obs: np.ndarray, info: dict[str, Any] | None = None
     ) -> list[float]:
-        """Extract PCU-weighted queues for each of the 4 green phases (excluding RTOR N2J0_0/S2J0_0)."""
-        pcu_dict = None
-        if info is not None:
-            if info.get("lane_effective_pcu"):
-                pcu_dict = info["lane_effective_pcu"]
-            elif info.get("lane_queues_pcu"):
-                pcu_dict = info["lane_queues_pcu"]
-
-        if pcu_dict is not None:
-            q0 = float(
-                pcu_dict.get("N2J0_1", 0.0) + pcu_dict.get("N2J0_2", 0.0) + pcu_dict.get("N2J0_3", 0.0)
-                + pcu_dict.get("S2J0_1", 0.0) + pcu_dict.get("S2J0_2", 0.0) + pcu_dict.get("S2J0_3", 0.0)
-            )
-            q1 = float(pcu_dict.get("N2J0_4", 0.0) + pcu_dict.get("S2J0_4", 0.0))
-            q2 = float(pcu_dict.get("E2J0_0", 0.0) + pcu_dict.get("E2J0_1", 0.0))
-            q3 = float(pcu_dict.get("W2J0_0", 0.0) + pcu_dict.get("W2J0_1", 0.0))
-            return [q0, q1, q2, q3]
-
-        pcu_weight = self._compute_pcu_weight(obs, info)
-
-        if info is not None and "lane_queues" in info and info["lane_queues"]:
-            lq = info["lane_queues"]
-            q0 = float(
-                lq.get("N2J0_1", 0) + lq.get("N2J0_2", 0) + lq.get("N2J0_3", 0)
-                + lq.get("S2J0_1", 0) + lq.get("S2J0_2", 0) + lq.get("S2J0_3", 0)
-            ) * pcu_weight
-            q1 = float(lq.get("N2J0_4", 0) + lq.get("S2J0_4", 0)) * pcu_weight
-            q2 = float(lq.get("E2J0_0", 0) + lq.get("E2J0_1", 0)) * pcu_weight
-            q3 = float(lq.get("W2J0_0", 0) + lq.get("W2J0_1", 0)) * pcu_weight
-        else:
-            scale = 60.0 * pcu_weight
-            q0 = float(obs[1] + obs[2] + obs[3] + obs[6] + obs[7] + obs[8]) * scale
-            q1 = float(obs[4] + obs[9]) * scale
-            q2 = float(obs[10] + obs[11]) * scale
-            q3 = float(obs[12] + obs[13]) * scale
-
-        return [q0, q1, q2, q3]
+        """Extract PCU-weighted queues for each of the 4 green phases (excluding RTOR _0 lanes)."""
+        return self.extract_phase_demands(
+            obs,
+            info,
+            self.signal_mode,
+            use_pcu=True,
+            motorcycle_pcu=self.motorcycle_pcu,
+            car_pcu=self.car_pcu,
+            bus_pcu=self.bus_pcu,
+        )
 
     @staticmethod
     def _bin_curr_demand(demand_per_lane: float) -> int:
-        """Discretize per-lane current phase PCU demand into 3 levels (<=2.0, <=6.0, >6.0)."""
-        if demand_per_lane <= 2.0:
+        """Discretize per-lane current phase PCU demand into 3 levels (<=4.0, <=12.0, >12.0)."""
+        if demand_per_lane <= 4.0:
             return 0
-        if demand_per_lane <= 6.0:
+        if demand_per_lane <= 12.0:
             return 1
         return 2
 
     @staticmethod
     def _bin_gap(gap: float) -> int:
-        """Discretize demand gap (max_other - curr_demand) into 3 levels (<=2.0, <=6.0, >6.0)."""
-        if gap <= 2.0:
+        """Discretize demand gap (max_other - curr_demand) into 3 levels (<=3.0, <=10.0, >10.0)."""
+        if gap <= 3.0:
             return 0
-        if gap <= 6.0:
+        if gap <= 10.0:
+            return 1
+        return 2
+
+    @staticmethod
+    def _bin_dur(dur_norm: float) -> int:
+        """Discretize normalized current green duration obs[39] (t/60s) into 3 levels (short/medium/long)."""
+        if dur_norm <= (1.0 / 3.0):
+            return 0
+        if dur_norm <= (2.0 / 3.0):
             return 1
         return 2
 
     @staticmethod
     def _is_onehot_phase(obs: np.ndarray) -> bool:
-        """Return True if obs[28:32] represents an exact one-hot phase vector."""
-        if len(obs) < 32:
+        """Return True if obs[32:36] represents an exact one-hot phase vector."""
+        if len(obs) < 36:
             return False
-        phase_vec = obs[28:32]
+        phase_vec = obs[32:36]
         return bool(
             np.isclose(float(np.sum(phase_vec)), 1.0, atol=1e-4)
             and np.isclose(float(np.max(phase_vec)), 1.0, atol=1e-4)
@@ -239,37 +198,36 @@ class QLearningController(BaseTrafficController):
         """Fast O(1) discretization returning (state_idx, curr_ph, demands)."""
         curr_ph = self._get_current_phase(obs, info)
         demands = self._get_phase_demands(obs, info)
+        per_lane = [demands[i] / float(self.phase_lane_counts[i]) for i in range(4)]
 
-        max_demand = demands[0]
+        max_demand = per_lane[0]
         max_ph = 0
         for idx in range(1, 4):
-            if demands[idx] > max_demand:
-                max_demand = demands[idx]
+            if per_lane[idx] > max_demand:
+                max_demand = per_lane[idx]
                 max_ph = idx
         if max_demand <= 1e-6:
             max_ph = curr_ph
 
-        curr_demand = demands[curr_ph]
-        max_other = -1.0
+        curr_demand_per_lane = per_lane[curr_ph]
+        max_other_per_lane = -1.0
         for idx in range(4):
-            if idx != curr_ph and demands[idx] > max_other:
-                max_other = demands[idx]
+            if idx != curr_ph and per_lane[idx] > max_other_per_lane:
+                max_other_per_lane = per_lane[idx]
 
-        curr_demand_per_lane = curr_demand / float(self.PHASE_LANE_COUNTS[curr_ph])
         curr_bin = self._bin_curr_demand(curr_demand_per_lane)
-        gap_bin = self._bin_gap(max_other - curr_demand)
+        gap_bin = self._bin_gap(max_other_per_lane - curr_demand_per_lane)
+        dur_norm = float(np.clip(obs[39], 0.0, 1.0)) if len(obs) >= 40 else 0.0
+        dur_bin = self._bin_dur(dur_norm)
 
-        state_idx = ((curr_ph * 4 + max_ph) * 3 + curr_bin) * 3 + gap_bin
-        if state_idx < 0:
-            state_idx = 0
-        elif state_idx >= self.NUM_STATES:
-            state_idx = self.NUM_STATES - 1
+        state_idx = (((curr_ph * 4 + max_ph) * 3 + curr_bin) * 3 + gap_bin) * 3 + dur_bin
+        state_idx = max(0, min(self.NUM_STATES - 1, state_idx))
         return state_idx, curr_ph, demands
 
     def discretize_state(
         self, obs: np.ndarray, info: dict[str, Any] | None = None
     ) -> int:
-        """Discretize observation into compact phase-aligned state index in [0, 143]."""
+        """Discretize observation into compact phase-aligned state index in [0, 431]."""
         state_idx, _, _ = self._discretize_with_context(obs, info)
         return state_idx
 
@@ -296,7 +254,6 @@ class QLearningController(BaseTrafficController):
         state_idx, current_phase, phase_demands = self._discretize_with_context(obs, info)
         self._update_starvation_timers(current_phase, info)
 
-        # Max-red starvation guard: serve any waiting phase exceeding max_red_time
         starved_phase = -1
         worst_red = self.max_red_time
         for p in range(self.action_dim):
@@ -353,27 +310,25 @@ class QLearningController(BaseTrafficController):
             s_next = self.discretize_state(next_obs, next_info)
             return s, prev_phase, s_next
 
-        # Legacy 5-arg or 6-arg call: prefer cached pre-step state/phase from act()
         if self.last_state is not None and self.last_phase is not None:
             s = self.last_state
             prev_phase = self.last_phase
             if info is not None and self._is_onehot_phase(next_obs):
                 info_matches_next = (
                     "current_action" in info
-                    and int(info["current_action"]) % self.action_dim == int(np.argmax(next_obs[28:32]))
+                    and int(info["current_action"]) % self.action_dim == int(np.argmax(next_obs[32:36]))
                 )
                 s_next = self.discretize_state(next_obs, info if info_matches_next else None)
             else:
                 s_next = self.discretize_state(next_obs, None)
             return s, prev_phase, s_next
 
-        # Direct update() call without prior act()
         prev_phase = self._get_current_phase(obs, info)
         s = self.discretize_state(obs, info)
         if info is not None and self._is_onehot_phase(obs) and self._is_onehot_phase(next_obs):
             info_matches_next = (
                 "current_action" in info
-                and int(info["current_action"]) % self.action_dim == int(np.argmax(next_obs[28:32]))
+                and int(info["current_action"]) % self.action_dim == int(np.argmax(next_obs[32:36]))
             )
             s_next = self.discretize_state(next_obs, info if info_matches_next else None)
         else:
@@ -407,9 +362,9 @@ class QLearningController(BaseTrafficController):
         gamma_eff = float(self.gamma ** (dt / self.dt_stay))
 
         if step_info is not None and "step_discounted_reward" in step_info:
-            effective_reward = float(step_info["step_discounted_reward"])
+            effective_reward = float(step_info["step_discounted_reward"]) * self.reward_scale
         else:
-            effective_reward = float(reward)
+            effective_reward = float(reward) * self.reward_scale
 
         current_q = float(self.q_table[s, action_idx])
         if done:
@@ -425,7 +380,6 @@ class QLearningController(BaseTrafficController):
         td_error = target - current_q
         self.q_table[s, action_idx] = current_q + alpha_eff * td_error
 
-        # Clear transient pre-step cache after consuming transition
         self.last_state = None
         self.last_phase = None
 
@@ -445,13 +399,14 @@ class QLearningController(BaseTrafficController):
         }
 
     def save(self, filepath: str) -> None:
-        """Save Q-table, visit counts, and hyperparameter state to compressed .npz archive."""
+        """Save Q-table, visit counts, signal_mode, and hyperparameters to compressed .npz."""
         os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
         base_path = filepath if not filepath.endswith(".npz") else filepath[:-4]
         np.savez_compressed(
             base_path,
             q_table=self.q_table,
             visit_counts=self.visit_counts,
+            signal_mode=np.array([self.signal_mode]),
             alpha=np.array([self.alpha], dtype=np.float32),
             min_alpha=np.array([self.min_alpha], dtype=np.float32),
             lr_decay_rate=np.array([self.lr_decay_rate], dtype=np.float32),
@@ -467,21 +422,25 @@ class QLearningController(BaseTrafficController):
             motorcycle_pcu=np.array([self.motorcycle_pcu], dtype=np.float32),
             car_pcu=np.array([self.car_pcu], dtype=np.float32),
             bus_pcu=np.array([self.bus_pcu], dtype=np.float32),
+            reward_scale=np.array([self.reward_scale], dtype=np.float32),
         )
 
     def load(self, filepath: str) -> None:
-        """Load Q-table, visit counts, and hyperparameters from .npz archive."""
+        """Load Q-table, visit counts, signal_mode, and hyperparameters from .npz archive."""
         target_file = filepath if filepath.endswith(".npz") else f"{filepath}.npz"
         if not os.path.exists(target_file):
             raise FileNotFoundError(f"Checkpoint not found at: {target_file}")
 
-        with np.load(target_file) as data:
+        with np.load(target_file, allow_pickle=False) as data:
             self.q_table = np.array(data["q_table"], dtype=np.float32)
             if "visit_counts" in data:
                 self.visit_counts = np.array(data["visit_counts"], dtype=np.int32)
             else:
                 self.visit_counts = (self.q_table != 0).astype(np.int32)
 
+            if "signal_mode" in data:
+                self.signal_mode = self.normalize_signal_mode(str(data["signal_mode"][0]))
+                self.phase_lane_counts = self.PHASE_LANE_COUNTS_BY_MODE[self.signal_mode]
             if "alpha" in data:
                 self.alpha = float(data["alpha"][0])
             if "min_alpha" in data:
@@ -512,5 +471,7 @@ class QLearningController(BaseTrafficController):
                 self.car_pcu = float(data["car_pcu"][0])
             if "bus_pcu" in data:
                 self.bus_pcu = float(data["bus_pcu"][0])
+            if "reward_scale" in data:
+                self.reward_scale = float(data["reward_scale"][0])
 
         self.reset()

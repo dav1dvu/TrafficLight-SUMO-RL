@@ -1,13 +1,14 @@
-"""Deep Q-Network (DQN) Traffic Signal Controller for Mixed Traffic.
+"""Deep Q-Network (DQN) Traffic Signal Controller for Mixed Traffic (5x3, 40D).
 
-Implements Deep Q-Learning using PyTorch 2.x for traffic signal control:
-  - Observation space: 36-dimensional continuous vector.
-  - Multi-Layer Perceptron (MLP) architecture:
-      Linear(36, 128) -> ReLU -> Linear(128, 64) -> ReLU -> Linear(64, 4)
-  - Experience Replay Buffer (capacity: 20,000 transitions).
-  - Target Network for stabilization (periodic hard update C=500 or soft update tau=0.005).
-  - Smooth L1 Loss (Huber Loss) & Adam Optimizer (lr=1e-3).
-  - Epsilon-greedy exploration decaying from 1.0 down to 0.05.
+Implements Dueling Double-DQN Semi-MDP using PyTorch 2.x for traffic signal control:
+  - Observation space: 40-dimensional continuous vector.
+  - Dueling Multi-Layer Perceptron (MLP) architecture:
+      Linear(40, 128) -> LayerNorm(128) -> ReLU -> Linear(128, 64) -> ReLU
+      -> Value(64, 1) + Advantage(64, 4) - mean(Advantage)
+  - Vectorized Experience Replay Buffer with preallocated NumPy arrays.
+  - Target Network for stabilization (soft update tau=0.005 or periodic hard update).
+  - Smooth L1 Loss (Huber Loss) & Adam Optimizer.
+  - Supports dual signal modes ('split' / 'split_4phase' and 'symmetric' / 'symmetric_4phase').
 
 Reference: AndreaVidali/Deep-QLearning-Agent-for-Traffic-Signal-Control.
 """
@@ -16,7 +17,6 @@ from __future__ import annotations
 
 import os
 import random
-from collections import deque
 from typing import Any
 
 import numpy as np
@@ -29,7 +29,7 @@ from controllers.base_controller import BaseTrafficController
 class QNetwork(nn.Module):
     """Dueling Multi-Layer Perceptron for Deep Q-Learning."""
 
-    def __init__(self, obs_dim: int = 36, action_dim: int = 4) -> None:
+    def __init__(self, obs_dim: int = 40, action_dim: int = 4) -> None:
         """Initialize Dueling Q-Network layers: V(s) + A(s, a) - mean(A(s, .))."""
         super().__init__()
         self.feature = nn.Sequential(
@@ -51,12 +51,21 @@ class QNetwork(nn.Module):
 
 
 class ReplayBuffer:
-    """Cyclic Experience Replay Buffer with Semi-MDP discount factors."""
+    """Vectorized Cyclic Experience Replay Buffer with preallocated NumPy arrays."""
 
-    def __init__(self, capacity: int = 20000) -> None:
-        """Initialize replay buffer with fixed capacity."""
-        self.capacity = capacity
-        self.buffer: deque[tuple[np.ndarray, int, float, np.ndarray, bool, float]] = deque(maxlen=capacity)
+    def __init__(self, capacity: int = 20000, obs_dim: int = 40, seed: int | None = None) -> None:
+        """Initialize preallocated replay buffer arrays."""
+        self.capacity = int(capacity)
+        self.obs_dim = int(obs_dim)
+        self.obs = np.zeros((self.capacity, self.obs_dim), dtype=np.float32)
+        self.next_obs = np.zeros((self.capacity, self.obs_dim), dtype=np.float32)
+        self.actions = np.zeros((self.capacity,), dtype=np.int64)
+        self.rewards = np.zeros((self.capacity,), dtype=np.float32)
+        self.dones = np.zeros((self.capacity,), dtype=np.float32)
+        self.gammas = np.zeros((self.capacity,), dtype=np.float32)
+        self._ptr: int = 0
+        self._size: int = 0
+        self._rng = np.random.default_rng(seed)
 
     def push(
         self,
@@ -67,34 +76,33 @@ class ReplayBuffer:
         done: bool,
         gamma_eff: float = 0.95,
     ) -> None:
-        """Store a transition in the buffer."""
-        self.buffer.append((
-            np.array(obs, dtype=np.float32, copy=True),
-            int(action),
-            float(reward),
-            np.array(next_obs, dtype=np.float32, copy=True),
-            bool(done),
-            float(gamma_eff),
-        ))
+        """Store a single transition into preallocated NumPy ring buffers."""
+        idx = self._ptr
+        self.obs[idx] = np.asarray(obs, dtype=np.float32)
+        self.actions[idx] = int(action)
+        self.rewards[idx] = float(reward)
+        self.next_obs[idx] = np.asarray(next_obs, dtype=np.float32)
+        self.dones[idx] = 1.0 if done else 0.0
+        self.gammas[idx] = float(gamma_eff)
+        self._ptr = (idx + 1) % self.capacity
+        if self._size < self.capacity:
+            self._size += 1
 
     def sample(
         self, batch_size: int, device: torch.device
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Sample a batch of transitions uniformly at random."""
-        batch = random.sample(self.buffer, batch_size)
-        obs_b, act_b, rew_b, next_obs_b, done_b, gamma_b = zip(*batch)
-
-        obs_t = torch.as_tensor(np.array(obs_b), dtype=torch.float32, device=device)
-        act_t = torch.as_tensor(np.array(act_b), dtype=torch.int64, device=device)
-        rew_t = torch.as_tensor(np.array(rew_b), dtype=torch.float32, device=device)
-        next_obs_t = torch.as_tensor(np.array(next_obs_b), dtype=torch.float32, device=device)
-        done_t = torch.as_tensor(np.array(done_b), dtype=torch.float32, device=device)
-        gamma_t = torch.as_tensor(np.array(gamma_b), dtype=torch.float32, device=device)
-
+        """Sample a batch of transitions uniformly at random using vectorized NumPy indexing."""
+        indices = self._rng.integers(0, self._size, size=batch_size)
+        obs_t = torch.as_tensor(self.obs[indices], dtype=torch.float32, device=device)
+        act_t = torch.as_tensor(self.actions[indices], dtype=torch.int64, device=device)
+        rew_t = torch.as_tensor(self.rewards[indices], dtype=torch.float32, device=device)
+        next_obs_t = torch.as_tensor(self.next_obs[indices], dtype=torch.float32, device=device)
+        done_t = torch.as_tensor(self.dones[indices], dtype=torch.float32, device=device)
+        gamma_t = torch.as_tensor(self.gammas[indices], dtype=torch.float32, device=device)
         return obs_t, act_t, rew_t, next_obs_t, done_t, gamma_t
 
     def __len__(self) -> int:
-        return len(self.buffer)
+        return self._size
 
 
 class DQNController(BaseTrafficController):
@@ -103,7 +111,7 @@ class DQNController(BaseTrafficController):
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 36,
+        obs_dim: int = 40,
         lr: float = 3e-4,
         gamma: float = 0.95,
         buffer_capacity: int = 20000,
@@ -123,27 +131,36 @@ class DQNController(BaseTrafficController):
         training: bool = True,
         device: str | None = None,
         seed: int | None = None,
+        signal_mode: str = "split",
     ) -> None:
         """Initialize DQN Controller.
 
         Args:
             action_dim: Number of discrete green phases (4).
-            obs_dim: Dimension of continuous observation vector (36).
+            obs_dim: Dimension of continuous observation vector (40).
             lr: Learning rate for Adam optimizer.
             gamma: Discount factor for Bellman target.
-            buffer_capacity: Maximum capacity of replay buffer (20,000).
-            batch_size: Mini-batch size for SGD updates (64).
-            target_update_freq: Steps C between target network hard updates (500).
+            buffer_capacity: Maximum capacity of replay buffer.
+            batch_size: Mini-batch size for SGD updates.
+            replay_start_size: Minimum buffer size before gradient updates begin.
+            target_update_freq: Steps C between target network hard updates.
+            grad_clip_norm: Maximum gradient norm for clipping.
             tau: Target network soft-update interpolation parameter.
-            use_soft_update: Whether to use Polyak averaging soft update instead of hard update.
+            use_soft_update: Whether to use Polyak averaging soft update.
+            reward_scale: Multiplicative scaling applied to Semi-MDP rewards.
+            dt_stay: Duration (seconds) when staying in current green phase.
+            dt_switch: Duration (seconds) when switching phase (yellow + min_green).
+            max_red_time: Maximum red duration (seconds) before forcing a starved phase.
             epsilon: Initial exploration rate.
             epsilon_min: Minimum exploration floor.
             epsilon_decay: Exploration decay multiplier.
             training: Whether agent is in training mode.
             device: Computing device ('cpu', 'cuda', or None for auto-detect).
             seed: Random seed for reproducibility.
+            signal_mode: 'split' / 'split_4phase' or 'symmetric' / 'symmetric_4phase'.
         """
         super().__init__(action_dim=action_dim, obs_dim=obs_dim)
+        self.signal_mode: str = self.normalize_signal_mode(signal_mode)
 
         if seed is not None:
             torch.manual_seed(seed)
@@ -172,27 +189,22 @@ class DQNController(BaseTrafficController):
         self.epsilon_decay = float(epsilon_decay)
         self.training = bool(training)
 
-        # Neural Networks
         self.policy_net = QNetwork(obs_dim=self.obs_dim, action_dim=self.action_dim).to(self.device)
         self.target_net = QNetwork(obs_dim=self.obs_dim, action_dim=self.action_dim).to(self.device)
         self.target_net.load_state_dict(self.policy_net.state_dict())
         self.target_net.eval()
 
-        # Optimizer & Loss Function
         self.optimizer = optim.Adam(self.policy_net.parameters(), lr=self.lr)
-        self.loss_fn = nn.SmoothL1Loss(beta=1.0)  # Huber loss
+        self.loss_fn = nn.SmoothL1Loss(beta=1.0)
 
-        # Replay Buffer
-        self.buffer = ReplayBuffer(capacity=buffer_capacity)
+        self.buffer = ReplayBuffer(capacity=buffer_capacity, obs_dim=self.obs_dim, seed=seed)
 
-        # Step counter & anti-starvation timers
         self.total_steps: int = 0
         self.time_since_served: list[float] = [0.0] * self.action_dim
         self.last_step_time: float = 0.0
 
     def reset(self) -> None:
         """Reset transient episode variables."""
-        # Networks and buffer are preserved across episodes
         self.time_since_served = [0.0] * self.action_dim
         self.last_step_time = 0.0
 
@@ -221,29 +233,16 @@ class DQNController(BaseTrafficController):
     def _get_phase_demands(
         self, obs: np.ndarray, info: dict[str, Any] | None
     ) -> list[float]:
-        """Extract per-phase demand for anti-starvation guard (excluding RTOR N2J0_0/S2J0_0)."""
-        pcu_dict = None
-        if info is not None:
-            if info.get("lane_effective_pcu"):
-                pcu_dict = info["lane_effective_pcu"]
-            elif info.get("lane_queues_pcu"):
-                pcu_dict = info["lane_queues_pcu"]
-        if pcu_dict is not None:
-            q0 = float(
-                pcu_dict.get("N2J0_1", 0.0) + pcu_dict.get("N2J0_2", 0.0) + pcu_dict.get("N2J0_3", 0.0)
-                + pcu_dict.get("S2J0_1", 0.0) + pcu_dict.get("S2J0_2", 0.0) + pcu_dict.get("S2J0_3", 0.0)
-            )
-            q1 = float(pcu_dict.get("N2J0_4", 0.0) + pcu_dict.get("S2J0_4", 0.0))
-            q2 = float(pcu_dict.get("E2J0_0", 0.0) + pcu_dict.get("E2J0_1", 0.0))
-            q3 = float(pcu_dict.get("W2J0_0", 0.0) + pcu_dict.get("W2J0_1", 0.0))
-            return [q0, q1, q2, q3]
-        if len(obs) >= 14:
-            q0 = float(obs[1] + obs[2] + obs[3] + obs[6] + obs[7] + obs[8])
-            q1 = float(obs[4] + obs[9])
-            q2 = float(obs[10] + obs[11])
-            q3 = float(obs[12] + obs[13])
-            return [q0, q1, q2, q3]
-        return [0.0] * self.action_dim
+        """Extract per-phase demand for anti-starvation guard (excluding RTOR _0 lanes)."""
+        return self.extract_phase_demands(obs, info, self.signal_mode, use_pcu=True)
+
+    def _infer_prev_phase(self, obs: np.ndarray, info: dict[str, Any] | None) -> int:
+        """Infer pre-step active green phase from obs[32:36] or info."""
+        if len(obs) >= 36 and float(np.sum(obs[32:36])) > 0.5:
+            return int(np.argmax(obs[32:36])) % self.action_dim
+        if info is not None and "current_action" in info:
+            return int(info["current_action"]) % self.action_dim
+        return 0
 
     def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
         """Select action via max_red_time anti-starvation guard and epsilon-greedy policy."""
@@ -280,14 +279,6 @@ class DQNController(BaseTrafficController):
 
         return action
 
-    def _infer_prev_phase(self, obs: np.ndarray, info: dict[str, Any] | None) -> int:
-        """Infer pre-step active green phase from obs[28:32] or info."""
-        if len(obs) >= 32 and float(np.sum(obs[28:32])) > 0.5:
-            return int(np.argmax(obs[28:32])) % self.action_dim
-        if info is not None and "current_action" in info:
-            return int(info["current_action"]) % self.action_dim
-        return 0
-
     def update(
         self,
         obs: np.ndarray,
@@ -313,45 +304,36 @@ class DQNController(BaseTrafficController):
             effective_reward = float(reward)
 
         scaled_reward = float(effective_reward * self.reward_scale)
-
-        # 1. Push scaled Semi-MDP transition to replay buffer (no hard clipping)
         self.buffer.push(obs, action, scaled_reward, next_obs, done, gamma_eff)
 
         return self.optimize_step()
 
     def optimize_step(self) -> dict[str, Any] | None:
         """Perform one Double-DQN Semi-MDP SGD step from the replay buffer."""
-        # 2. Check if enough experiences are accumulated for sampling
         if len(self.buffer) < self.replay_start_size:
             return None
 
-        # 3. Sample mini-batch
         states, actions, rewards, next_states, dones, gammas = self.buffer.sample(
             self.batch_size, self.device
         )
 
-        # 4. Compute predicted Q(s, a)
         self.policy_net.train()
         q_current = self.policy_net(states).gather(1, actions.unsqueeze(1)).squeeze(1)
 
-        # 5. Compute Double-DQN Semi-MDP target Q-values
         with torch.no_grad():
             next_actions = self.policy_net(next_states).argmax(dim=1, keepdim=True)
             next_q_max = self.target_net(next_states).gather(1, next_actions).squeeze(1)
             q_target = rewards + (1.0 - dones) * gammas * next_q_max
 
-        # 6. Compute Huber Loss and backpropagate
         loss = self.loss_fn(q_current, q_target)
 
-        self.optimizer.zero_grad()
+        self.optimizer.zero_grad(set_to_none=True)
         loss.backward()
-        # Gradient clipping to stabilize training
         nn.utils.clip_grad_norm_(self.policy_net.parameters(), max_norm=self.grad_clip_norm)
         self.optimizer.step()
 
         self.total_steps += 1
 
-        # 7. Update target network
         if self.use_soft_update:
             with torch.no_grad():
                 for param, target_param in zip(self.policy_net.parameters(), self.target_net.parameters()):
@@ -359,7 +341,6 @@ class DQNController(BaseTrafficController):
         elif self.target_update_freq is not None and self.target_update_freq > 0 and self.total_steps % self.target_update_freq == 0:
             self.update_target_network()
 
-        # 8. Epsilon decay
         if self.training and self.epsilon > self.epsilon_min:
             self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
 
@@ -370,12 +351,13 @@ class DQNController(BaseTrafficController):
         }
 
     def save(self, filepath: str) -> None:
-        """Save network state and hyperparameters to checkpoint file."""
+        """Save network state, signal_mode, and hyperparameters to checkpoint file."""
         os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
         checkpoint = {
             "policy_net_state_dict": self.policy_net.state_dict(),
             "target_net_state_dict": self.target_net.state_dict(),
             "optimizer_state_dict": self.optimizer.state_dict(),
+            "signal_mode": self.signal_mode,
             "epsilon": self.epsilon,
             "total_steps": self.total_steps,
             "lr": self.lr,
@@ -402,6 +384,8 @@ class DQNController(BaseTrafficController):
                 f"Checkpoint dimensions (obs_dim={ckpt_obs_dim}, action_dim={ckpt_action_dim}) "
                 f"do not match controller (obs_dim={self.obs_dim}, action_dim={self.action_dim})."
             )
+        if "signal_mode" in checkpoint:
+            self.signal_mode = self.normalize_signal_mode(str(checkpoint["signal_mode"]))
         self.policy_net.load_state_dict(checkpoint["policy_net_state_dict"])
         self.target_net.load_state_dict(checkpoint["target_net_state_dict"])
         self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
