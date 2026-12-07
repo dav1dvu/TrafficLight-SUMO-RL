@@ -498,8 +498,12 @@ def run_benchmark_matrix(
     output_peak_dynamics_file: str = "results/peak_dynamics.csv",
     max_workers: int | None = None,
     use_libsumo: bool = True,
+    algorithms: list[str] | None = None,
+    signal_modes: list[str] | None = None,
+    scenarios: list[str] | None = None,
+    seeds: list[int] | None = None,
 ) -> None:
-    """Run full 4 algorithms x 2 signal modes x 2 scenarios x 5 seeds = 80 simulations matrix."""
+    """Run benchmark matrix (all 4 algorithms x 2 signal modes x 2 scenarios x 5 seeds by default)."""
     _execute_benchmark_matrix(
         sim_max_time=sim_max_time,
         output_raw_file=output_raw_file,
@@ -507,6 +511,10 @@ def run_benchmark_matrix(
         output_peak_dynamics_file=output_peak_dynamics_file,
         max_workers=max_workers,
         use_libsumo=use_libsumo,
+        algorithms=algorithms,
+        signal_modes=signal_modes,
+        scenarios=scenarios,
+        seeds=seeds,
     )
 
 
@@ -517,21 +525,29 @@ def _execute_benchmark_matrix(
     output_peak_dynamics_file: str = "results/peak_dynamics.csv",
     max_workers: int | None = None,
     use_libsumo: bool = True,
+    algorithms: list[str] | None = None,
+    signal_modes: list[str] | None = None,
+    scenarios: list[str] | None = None,
+    seeds: list[int] | None = None,
 ) -> None:
-    """Execute the 4 x 2 x 2 x 5 = 80 simulations matrix on the 40D 5x3 environment."""
+    """Execute the configured benchmark matrix on the 40D 5x3 environment."""
     os.makedirs("results", exist_ok=True)
     resolved_workers = _default_workers() if max_workers is None else max_workers
+    resolved_algorithms = list(algorithms or ALGORITHMS)
+    resolved_modes = [_normalize_signal_mode_program(m) for m in (signal_modes or SIGNAL_MODES_5X3)]
+    resolved_scenarios = list(scenarios or SCENARIOS)
+    resolved_seeds = list(seeds or SEEDS)
 
     # Pre-generate all canonical & multi-seed route files sequentially so workers never collide on XML writes
-    for sc in SCENARIOS:
-        for s in SEEDS:
+    for sc in resolved_scenarios:
+        for s in resolved_seeds:
             ensure_scenario_route_file(sc, s)
 
     tasks: list[tuple[str, str, int, int, bool, bool, str]] = []
-    for mode in SIGNAL_MODES_5X3:
-        for algo in ALGORITHMS:
-            for sc in SCENARIOS:
-                for s in SEEDS:
+    for mode in resolved_modes:
+        for algo in resolved_algorithms:
+            for sc in resolved_scenarios:
+                for s in resolved_seeds:
                     record_dyn = sc == "peak" and s == 42
                     tasks.append((algo, sc, s, sim_max_time, record_dyn, use_libsumo, mode))
 
@@ -543,11 +559,12 @@ def _execute_benchmark_matrix(
         f"STARTING BATCH BENCHMARK MATRIX: {total_runs} SIMULATIONS "
         f"(workers={resolved_workers}, libsumo={use_libsumo})"
     )
-    logger.info(f"Algorithms:   {ALGORITHMS}")
-    logger.info(f"Signal Modes: {SIGNAL_MODES_5X3}")
-    logger.info(f"Scenarios:    {SCENARIOS}")
-    logger.info(f"Seeds:        {SEEDS}")
+    logger.info(f"Algorithms:   {resolved_algorithms}")
+    logger.info(f"Signal Modes: {resolved_modes}")
+    logger.info(f"Scenarios:    {resolved_scenarios}")
+    logger.info(f"Seeds:        {resolved_seeds}")
     logger.info(f"Sim Time:     {sim_max_time}s per run")
+    logger.info(f"Outputs:      raw={output_raw_file}, summary={output_summary_file}")
     logger.info("=" * 70)
 
     raw_results: list[dict[str, Any]] = []
@@ -573,11 +590,11 @@ def _execute_benchmark_matrix(
                 f"Col={metrics['collisions']} Tel={metrics['teleports']}"
             )
 
-    # Sort raw_results deterministically by SIGNAL_MODES_5X3, SCENARIOS, ALGORITHMS, SEEDS
-    mode_order = {m: i for i, m in enumerate(SIGNAL_MODES_5X3)}
-    algo_order = {a: i for i, a in enumerate(ALGORITHMS)}
-    scenario_order = {s: i for i, s in enumerate(SCENARIOS)}
-    seed_order = {s: i for i, s in enumerate(SEEDS)}
+    # Sort raw_results deterministically by resolved modes, scenarios, algorithms, seeds
+    mode_order = {m: i for i, m in enumerate(resolved_modes)}
+    algo_order = {a: i for i, a in enumerate(resolved_algorithms)}
+    scenario_order = {s: i for i, s in enumerate(resolved_scenarios)}
+    seed_order = {s: i for i, s in enumerate(resolved_seeds)}
     raw_results.sort(
         key=lambda r: (
             mode_order[r["signal_mode"]],
@@ -591,6 +608,7 @@ def _execute_benchmark_matrix(
         writer = csv.DictWriter(f, fieldnames=RAW_FIELDNAMES, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(raw_results)
+    logger.info(f"Saved {len(raw_results)} raw benchmark runs to {output_raw_file}")
 
     total_benchmark_time = time.time() - t_global_start
     logger.info("=" * 70)
@@ -866,7 +884,89 @@ def _parse_signal_modes(raw_modes: str | None) -> list[str] | None:
     return [_normalize_signal_mode_program(p) for p in parts]
 
 
+def _parse_algorithms(raw_algorithms: str | None) -> list[str] | None:
+    """Parse comma-separated algorithm names into canonical ALGORITHMS entries."""
+    if not raw_algorithms:
+        return None
+    canonical_lookup = {
+        algo.lower().replace("-", "").replace("_", "").replace(" ", ""): algo
+        for algo in ALGORITHMS
+    }
+    resolved: list[str] = []
+    for part in raw_algorithms.split(","):
+        token = part.strip()
+        if not token:
+            continue
+        key = token.lower().replace("-", "").replace("_", "").replace(" ", "")
+        if key not in canonical_lookup:
+            raise ValueError(
+                f"Unsupported algorithm '{token}'. Valid options: {', '.join(ALGORITHMS)}"
+            )
+        algo = canonical_lookup[key]
+        if algo not in resolved:
+            resolved.append(algo)
+    return resolved or None
+
+
+def _parse_scenarios(raw_scenarios: str | None) -> list[str] | None:
+    """Parse comma-separated scenario names and validate against SCENARIOS."""
+    if not raw_scenarios:
+        return None
+    resolved: list[str] = []
+    for part in raw_scenarios.split(","):
+        sc = part.strip().lower()
+        if not sc:
+            continue
+        if sc not in SCENARIOS:
+            raise ValueError(
+                f"Unsupported scenario '{part.strip()}'. Valid options: {', '.join(SCENARIOS)}"
+            )
+        if sc not in resolved:
+            resolved.append(sc)
+    return resolved or None
+
+
+def _parse_seeds(raw_seeds: str | None) -> list[int] | None:
+    """Parse comma-separated integer seeds."""
+    if not raw_seeds:
+        return None
+    resolved: list[int] = []
+    for part in raw_seeds.split(","):
+        token = part.strip()
+        if not token:
+            continue
+        seed = int(token)
+        if seed not in resolved:
+            resolved.append(seed)
+    return resolved or None
+
+
+def _resolve_matrix_output_paths(
+    algorithms: list[str] | None,
+    output_tag: str | None,
+) -> tuple[str, str, str]:
+    """Resolve output CSV paths, auto-tagging subset runs to avoid overwriting full matrix files."""
+    tag = (output_tag or "").strip()
+    if not tag and algorithms is not None and set(algorithms) != set(ALGORITHMS):
+        tag = "_".join(a.lower().replace("-", "_") for a in algorithms)
+    if tag:
+        safe_tag = tag.replace(" ", "_").replace("-", "_")
+        return (
+            f"results/raw_benchmark_metrics_{safe_tag}.csv",
+            f"results/benchmark_summary_{safe_tag}.csv",
+            f"results/peak_dynamics_{safe_tag}.csv",
+        )
+    return (
+        "results/raw_benchmark_metrics.csv",
+        "results/benchmark_summary.csv",
+        "results/peak_dynamics.csv",
+    )
+
+
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
+
     parser = argparse.ArgumentParser(description="Run SUMO traffic signal benchmark.")
     parser.add_argument("--sim-max-time", type=int, default=3600, help="Simulation duration in seconds.")
     parser.add_argument(
@@ -883,28 +983,69 @@ def main() -> None:
         help="Run dedicated 20-simulation Fixed-Time 5x3 benchmark (split_4phase vs symmetric_4phase on normal & peak).",
     )
     parser.add_argument(
+        "--algorithms",
+        type=str,
+        default=None,
+        help="Comma-separated algorithms to run (default: all: Fixed-Time,Max-Pressure,Q-Learning,DQN).",
+    )
+    parser.add_argument(
         "--signal-modes",
         type=str,
         default=None,
-        help="Comma-separated signal modes for --fixed-time-5x3 (default: split_4phase,symmetric_4phase).",
+        help="Comma-separated signal modes (default: split_4phase,symmetric_4phase).",
+    )
+    parser.add_argument(
+        "--scenarios",
+        type=str,
+        default=None,
+        help="Comma-separated scenarios to run (default: normal,peak).",
+    )
+    parser.add_argument(
+        "--seeds",
+        type=str,
+        default=None,
+        help="Comma-separated random seeds (default: 42,101,202,303,404).",
+    )
+    parser.add_argument(
+        "--output-tag",
+        type=str,
+        default=None,
+        help="Optional suffix for output CSV filenames (auto-set when running a subset of --algorithms).",
     )
     args = parser.parse_args()
 
     use_libsumo = not args.no_libsumo
+    parsed_algorithms = _parse_algorithms(args.algorithms)
+    parsed_modes = _parse_signal_modes(args.signal_modes)
+    parsed_scenarios = _parse_scenarios(args.scenarios)
+    parsed_seeds = _parse_seeds(args.seeds)
 
     if args.fixed_time_5x3:
         run_fixed_time_5x3_benchmark(
             sim_max_time=args.sim_max_time,
-            signal_modes=_parse_signal_modes(args.signal_modes),
+            signal_modes=parsed_modes,
+            scenarios=parsed_scenarios,
+            seeds=parsed_seeds,
             max_workers=args.workers,
             use_libsumo=use_libsumo,
         )
         return
 
+    raw_path, summary_path, peak_dyn_path = _resolve_matrix_output_paths(
+        algorithms=parsed_algorithms,
+        output_tag=args.output_tag,
+    )
     run_benchmark_matrix(
         sim_max_time=args.sim_max_time,
+        output_raw_file=raw_path,
+        output_summary_file=summary_path,
+        output_peak_dynamics_file=peak_dyn_path,
         max_workers=args.workers,
         use_libsumo=use_libsumo,
+        algorithms=parsed_algorithms,
+        signal_modes=parsed_modes,
+        scenarios=parsed_scenarios,
+        seeds=parsed_seeds,
     )
 
 
