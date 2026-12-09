@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock
+
 import numpy as np
 import pytest
+import traci.constants as tc
 
 from controllers.fixed_time import FixedTimeController
 from env.sumo_env import SumoIntersectionEnv
@@ -350,5 +353,169 @@ def test_symmetric_signal_mode_phases():
         assert observed == expected_phases
     finally:
         env.close()
+
+
+def test_micro_reward_excludes_rtor_lanes():
+    """Verify micro_reward and _compute_reward ignore stopped vehicles on RTOR (_0) lanes."""
+    rtor_lanes = {"N2J0_0", "S2J0_0", "E2J0_0", "W2J0_0"}
+    assert SumoIntersectionEnv.RTOR_LANE_SET == rtor_lanes
+    assert len(SumoIntersectionEnv.CONTROLLED_INCOMING_LANES) == 12
+    assert rtor_lanes.isdisjoint(SumoIntersectionEnv.CONTROLLED_INCOMING_LANE_SET)
+
+    env = SumoIntersectionEnv(use_gui=False, use_libsumo=False, seed=42)
+    mock_conn = MagicMock()
+    mock_conn.trafficlight.getPhase.return_value = 0  # green phase (not yellow)
+    mock_conn.simulation.getDepartedIDList.return_value = []
+    mock_conn.simulation.getArrivedIDList.return_value = []
+    mock_conn.lane.getAllSubscriptionResults.return_value = {
+        lane: {tc.VAR_WAITING_TIME: 0.0, tc.LAST_STEP_VEHICLE_NUMBER: 0}
+        for lane in env.INCOMING_LANES
+    }
+    env.traci_conn = mock_conn
+
+    # Case 1: Halted vehicles ONLY on RTOR (_0) lanes -> micro_reward must be 0.0
+    mock_conn.vehicle.getAllSubscriptionResults.return_value = {
+        "veh_rtor_n": {
+            tc.VAR_TYPE: "vType_car",
+            tc.VAR_CO2EMISSION: 100.0,
+            tc.VAR_FUELCONSUMPTION: 50.0,
+            tc.VAR_ACCUMULATED_WAITING_TIME: 3.0,
+            tc.VAR_TIMELOSS: 3.0,
+            tc.VAR_SPEED: 0.0,
+            tc.VAR_LANE_ID: "N2J0_0",
+        },
+        "veh_rtor_e": {
+            tc.VAR_TYPE: "vType_bus",
+            tc.VAR_CO2EMISSION: 200.0,
+            tc.VAR_FUELCONSUMPTION: 100.0,
+            tc.VAR_ACCUMULATED_WAITING_TIME: 4.0,
+            tc.VAR_TIMELOSS: 4.0,
+            tc.VAR_SPEED: 0.0,
+            tc.VAR_LANE_ID: "E2J0_0",
+        },
+    }
+    res_rtor_only = env._execute_micro_step()
+    assert np.isclose(res_rtor_only[-1], 0.0, atol=1e-9)
+
+    # Case 2: 1 halted car on controlled lane N2J0_1 + 1 halted bus on RTOR N2J0_0 -> only N2J0_1 counted (-1.1)
+    mock_conn.vehicle.getAllSubscriptionResults.return_value = {
+        "veh_ctrl_n": {
+            tc.VAR_TYPE: "vType_car",
+            tc.VAR_CO2EMISSION: 100.0,
+            tc.VAR_FUELCONSUMPTION: 50.0,
+            tc.VAR_ACCUMULATED_WAITING_TIME: 5.0,
+            tc.VAR_TIMELOSS: 5.0,
+            tc.VAR_SPEED: 0.0,
+            tc.VAR_LANE_ID: "N2J0_1",
+        },
+        "veh_rtor_n": {
+            tc.VAR_TYPE: "vType_bus",
+            tc.VAR_CO2EMISSION: 200.0,
+            tc.VAR_FUELCONSUMPTION: 100.0,
+            tc.VAR_ACCUMULATED_WAITING_TIME: 5.0,
+            tc.VAR_TIMELOSS: 5.0,
+            tc.VAR_SPEED: 0.0,
+            tc.VAR_LANE_ID: "N2J0_0",
+        },
+    }
+    res_mixed = env._execute_micro_step()
+    assert np.isclose(res_mixed[-1], -(1.0 + 0.1), atol=1e-9)
+
+    # Fallback _compute_reward() must also ignore RTOR _0 lanes
+    mock_conn.lane.getLastStepHaltingNumber.side_effect = (
+        lambda lane: 5 if lane in rtor_lanes else 0
+    )
+    mock_conn.lane.getWaitingTime.side_effect = (
+        lambda lane: 20.0 if lane in rtor_lanes else 0.0
+    )
+    assert np.isclose(env._compute_reward(), 0.0, atol=1e-9)
+
+
+def test_fast_train_mode_matches_full_mode():
+    """Verify fast_train_mode=True produces identical RL observations, rewards, and terminal stats."""
+    kwargs = {
+        "net_file": "net/intersection.net.xml",
+        "route_file": "scenarios/scenario_peak.rou.xml",
+        "add_file": "net/mixed_vehicles.add.xml",
+        "use_gui": False,
+        "use_libsumo": True,
+        "sim_max_time": 120,
+        "delta_time": 5,
+        "yellow_time": 3,
+        "min_green_time": 15,
+        "lateral_resolution": 0.8,
+        "seed": 42,
+        "signal_mode": "split",
+    }
+    actions = [0, 1, 1, 2, 3, 0, 0, 2, 1, 3, 0, 0]
+
+    def _run(fast_mode: bool):
+        env = SumoIntersectionEnv(**kwargs, fast_train_mode=fast_mode)
+        trace = []
+        try:
+            obs, info = env.reset(seed=42)
+            trace.append((obs.copy(), 0.0, False, False, info))
+            idx = 0
+            while True:
+                act = actions[idx % len(actions)]
+                idx += 1
+                obs, reward, term, trunc, info = env.step(act)
+                trace.append((obs.copy(), reward, term, trunc, info))
+                if term or trunc:
+                    break
+        finally:
+            env.close()
+        return trace
+
+    full_trace = _run(False)
+    fast_trace = _run(True)
+    assert len(full_trace) == len(fast_trace)
+    for (o1, r1, term1, trunc1, i1), (o2, r2, term2, trunc2, i2) in zip(full_trace, fast_trace):
+        assert np.array_equal(o1, o2)
+        assert np.isclose(r1, r2, atol=1e-9)
+        assert term1 == term2 and trunc1 == trunc2
+        assert i1["lane_effective_pcu"] == i2["lane_effective_pcu"]
+        assert i1["lane_queues_pcu"] == i2["lane_queues_pcu"]
+        assert i1["lane_queues"] == i2["lane_queues"]
+        assert i1["total_waiting_time"] == i2["total_waiting_time"]
+        if term1 or trunc1:
+            assert i1["system_avg_wait_s"] == i2["system_avg_wait_s"]
+            assert i1["throughput"] == i2["throughput"]
+            assert i1["phase_switch_count"] == i2["phase_switch_count"]
+            assert i1["collisions"] == i2["collisions"]
+            assert i1["teleports"] == i2["teleports"]
+
+
+def test_time_limit_sets_truncated_not_terminated():
+    """Verify reaching sim_max_time emits terminated=False, truncated=True for value bootstrapping."""
+    env = SumoIntersectionEnv(
+        net_file="net/intersection.net.xml",
+        route_file="scenarios/scenario_normal.rou.xml",
+        add_file="net/mixed_vehicles.add.xml",
+        use_gui=False,
+        use_libsumo=True,
+        sim_max_time=15,
+        delta_time=5,
+        yellow_time=3,
+        min_green_time=15,
+        lateral_resolution=0.8,
+        seed=42,
+        fast_train_mode=True,
+    )
+    try:
+        env.reset(seed=42)
+        for _ in range(10):
+            _obs, _reward, terminated, truncated, info = env.step(0)
+            if terminated or truncated:
+                break
+        assert terminated is False
+        assert truncated is True
+        assert "system_avg_wait_s" in info
+        assert info["system_avg_wait_s"] >= 0.0
+    finally:
+        env.close()
+
+
+
 
 

@@ -7,7 +7,7 @@ Verifies:
      yellow-time subtraction, and info=None / missing step_time fallback.
   3. MaxPressureController 16-lane 5x3 topology (split & symmetric, excluding 4 RTOR _0 lanes),
      Advanced-MP (green=effective_pcu, red=queues_pcu), border-sink outflow, min_green=15s, and yellow subtraction.
-  4. Tabular Q-Learning 40D 432-state discretization (with dur_bin from obs[39]), bus_pcu=2.0, visit_counts masking, and Semi-MDP gamma_eff.
+  4. Tabular Q-Learning 40D 864-state discretization (with dur_bin from obs[39] and load_bin), bus_pcu=2.0, visit_counts masking, candidate restriction, and Semi-MDP gamma_eff.
   5. DQNController 40D input, vectorized ReplayBuffer ring/sample, gradient step, and checkpoint save/load.
   6. Two-branch EarlyStoppingMonitor (EARLY_STOP_BAD and EARLY_STOP_CONVERGED, overall + per-regime) in train_agents.py.
   7. 100-step simulation execution on 5x3 SumoIntersectionEnv for all 4 controllers (split & symmetric).
@@ -25,7 +25,14 @@ from controllers.fixed_time import FixedTimeController
 from controllers.max_pressure import MaxPressureController
 from controllers.q_learning import QLearningController
 from env.sumo_env import SumoIntersectionEnv
-from experiments.train_agents import EarlyStoppingMonitor, _compute_eff_reward
+from experiments.train_agents import (
+    EarlyStoppingMonitor,
+    _bellman_update_q_table,
+    _compute_eff_reward,
+    _compute_q_learning_reward,
+    _is_fatal_early_stop,
+    measure_fixed_time_baseline,
+)
 
 
 @pytest.fixture
@@ -306,39 +313,53 @@ def test_max_pressure_logic_and_min_green_15s(dummy_obs):
 
 
 def test_q_learning_discretization_and_update(dummy_obs, dummy_info):
-    """Verify QLearningController 40D 432-state discretization (split & symmetric), dur_bin, and Bellman update."""
+    """Verify QLearningController 40D 864-state discretization (split & symmetric), dur_bin, load_bin, and Bellman update."""
     ctrl = QLearningController(learning_rate=0.2, discount_factor=0.98, epsilon=0.5, seed=42, signal_mode="split")
     ctrl.reset()
 
     assert ctrl.obs_dim == 40
     assert ctrl.bus_pcu == 2.0
-    assert ctrl.NUM_STATES == 432
+    assert ctrl.NUM_STATES == 864
 
     state_idx = ctrl.discretize_state(dummy_obs, dummy_info)
-    assert 0 <= state_idx < 432, f"State index {state_idx} out of range [0, 431]"
+    assert 0 <= state_idx < 864, f"State index {state_idx} out of range [0, 863]"
 
-    # Low boundary: phase 0, zero queues, short green (obs[39]=0.0 -> dur_bin=0) -> state 0
+    # Low boundary: phase 0, zero queues, short green (obs[39]=0.0 -> dur_bin=0), normal load -> state 0
     obs_low = np.zeros(40, dtype=np.float32)
     obs_low[32] = 1.0  # curr_ph = 0
     obs_low[36:39] = [0.70, 0.25, 0.05]
     assert ctrl.discretize_state(obs_low) == 0
 
-    # High boundary: phase 3 (WEST_ALL), massive NORTH_ALL demand, high WEST_ALL demand, 100% buses (pcu=2.0)
+    # High boundary: phase 3 (WEST_ALL), massive NORTH_ALL demand, high WEST_ALL demand, 100% buses (pcu=2.0) -> load_bin=1
     obs_high = np.zeros(40, dtype=np.float32)
     obs_high[35] = 1.0  # curr_ph = 3 (WEST_ALL)
-    obs_high[1:5] = 1.0  # massive N2J0_1..4 demand -> max_ph = 0
+    obs_high[1:5] = 1.0  # massive N2J0_1..4 demand -> max_ph = 0 (total > 145 PCU -> load_bin=1)
     obs_high[14:16] = 0.8  # massive W2J0_1..2 demand -> curr_bin = 2
     obs_high[38] = 1.0  # 100% buses (pcu=2.0)
-    assert ctrl.discretize_state(obs_high) == 348  # (116 * 3) + dur_bin=0
+    assert ctrl.discretize_state(obs_high) == 697  # ((116 * 3 + 0) * 2) + load_bin=1
     obs_high[39] = 0.5  # medium green (dur_bin=1)
-    assert ctrl.discretize_state(obs_high) == 349
+    assert ctrl.discretize_state(obs_high) == 699
     obs_high[39] = 0.9  # long green (dur_bin=2)
-    assert ctrl.discretize_state(obs_high) == 350
+    assert ctrl.discretize_state(obs_high) == 701
+
+    # Verify load_bin separates normal vs peak congestion even with identical phase/curr/gap/dur
+    obs_norm_load = np.zeros(40, dtype=np.float32)
+    obs_norm_load[32] = 1.0
+    obs_norm_load[37] = 1.0  # cars (pcu=1.0)
+    info_norm_load = {
+        "current_action": 0,
+        "lane_queues_pcu": {"N2J0_1": 24.0, "N2J0_2": 24.0, "N2J0_3": 24.0, "N2J0_4": 24.0, "E2J0_1": 10.0},
+    }  # total = 106.0 <= 145.0 -> load_bin = 0
+    info_peak_load = {
+        "current_action": 0,
+        "lane_queues_pcu": {"N2J0_1": 30.0, "N2J0_2": 30.0, "N2J0_3": 30.0, "N2J0_4": 30.0, "E2J0_1": 60.0},
+    }  # total = 180.0 > 145.0 -> load_bin = 1
+    assert ctrl.discretize_state(obs_norm_load, info_norm_load) != ctrl.discretize_state(obs_norm_load, info_peak_load)
 
     # Symmetric mode discretization check
     ctrl_sym = QLearningController(signal_mode="symmetric", seed=42)
     assert ctrl_sym.phase_lane_counts == (6, 2, 2, 2)
-    assert 0 <= ctrl_sym.discretize_state(dummy_obs, dummy_info) < 432
+    assert 0 <= ctrl_sym.discretize_state(dummy_obs, dummy_info) < 864
 
     next_obs = dummy_obs * 0.8
     next_obs[32:36] = dummy_obs[32:36]
@@ -356,8 +377,8 @@ def test_q_learning_discretization_and_update(dummy_obs, dummy_info):
     assert "new_q" in res
     assert "alpha_eff" in res
     assert "gamma_eff" in res
-    assert ctrl.q_table.shape == (432, 4)
-    assert ctrl.visit_counts.shape == (432, 4)
+    assert ctrl.q_table.shape == (864, 4)
+    assert ctrl.visit_counts.shape == (864, 4)
     assert ctrl.visit_counts[state_idx, 0] == 1
     assert ctrl.q_table[state_idx, 0] != 0.0
 
@@ -648,13 +669,21 @@ def test_early_stopping_monitor_two_branches():
     dec_tol_2, reason_tol_2 = mon_tol.step(4, 0.10, _tol_metrics(61.5, 474.0))
     assert dec_tol_2 == "EARLY_STOP_BAD" and "normal-regime tolerance band" in reason_tol_2
 
+    # Safe plateau with valid best checkpoint is non-fatal; NaN/safety/missing best is fatal
+    safe_val = {"zero_starvation": True, "collisions": 0, "teleports": 0, "has_nan": False}
+    assert not _is_fatal_early_stop(last_val=safe_val, best_val=safe_val, has_nan=False)
+    assert _is_fatal_early_stop(last_val=safe_val, best_val=safe_val, has_nan=True)
+    assert _is_fatal_early_stop(last_val={**safe_val, "collisions": 1}, best_val=safe_val, has_nan=False)
+    assert _is_fatal_early_stop(last_val=safe_val, best_val=None, has_nan=False)
+    assert _is_fatal_early_stop(last_val=safe_val, best_val={**safe_val, "zero_starvation": False}, has_nan=False)
+
 
 def test_compute_eff_reward_non_positive_and_semi_mdp_scaling():
-    """Verify _compute_eff_reward <= 0 everywhere and scales proportionally between dt=5s (stay) and dt=18s (switch)."""
+    """Verify _compute_eff_reward rewards queue reduction, penalizes switches, and ignores backlog."""
     zero_info = {"total_queue_pcu": 0.0, "total_queue": 0, "step_yellow_time_s": 0.0}
     assert _compute_eff_reward(zero_info, zero_info, action=0, prev_phase=0) == 0.0
 
-    # Even when queue drops sharply or pending_backlog/total_waiting_time differ, reward stays <= 0.0
+    # Clearing queue yields positive reward, independent of pending_backlog/total_waiting_time
     info_drop_prev = {"total_queue_pcu": 30.0, "total_queue": 40, "total_waiting_time": 100.0, "pending_backlog": 500}
     info_drop_next = {
         "total_queue_pcu": 0.0,
@@ -665,23 +694,110 @@ def test_compute_eff_reward_non_positive_and_semi_mdp_scaling():
         "step_dt_s": 5.0,
     }
     r_drop = _compute_eff_reward(info_drop_prev, info_drop_next, action=0, prev_phase=0)
-    assert r_drop < 0.0
+    assert r_drop > 0.0
 
     # Independent of pending_backlog and cumulative total_waiting_time
     info_no_extra_prev = {"total_queue_pcu": 20.0, "total_queue": 20}
-    info_no_extra_next = {"total_queue_pcu": 20.0, "total_queue": 20, "step_yellow_time_s": 0.0, "step_dt_s": 5.0}
+    info_no_extra_next = {"total_queue_pcu": 25.0, "total_queue": 25, "step_yellow_time_s": 0.0, "step_dt_s": 5.0}
     info_extra_prev = {**info_no_extra_prev, "total_waiting_time": 9999.0, "pending_backlog": 9999}
     info_extra_next = {**info_no_extra_next, "total_waiting_time": 12345.0, "pending_backlog": 10}
     r_stay = _compute_eff_reward(info_no_extra_prev, info_no_extra_next, action=0, prev_phase=0)
     r_stay_extra = _compute_eff_reward(info_extra_prev, info_extra_next, action=0, prev_phase=0)
     assert np.isclose(r_stay, r_stay_extra, atol=1e-9)
-    assert r_stay < 0.0
+    assert r_stay < 0.0  # Queue grew -> negative
 
-    # Switch (dt=18s + yellow) must be strictly more negative than stay (dt=5s)
-    info_switch_next = {"total_queue_pcu": 20.0, "total_queue": 20, "step_yellow_time_s": 3.0, "step_dt_s": 18.0}
+    # Switch (dt=18s + yellow) pays clearance penalty on equal queue delta
+    info_switch_next = {"total_queue_pcu": 25.0, "total_queue": 25, "step_yellow_time_s": 3.0, "step_dt_s": 18.0}
     r_switch = _compute_eff_reward(info_no_extra_prev, info_switch_next, action=1, prev_phase=0)
     assert r_switch < r_stay < 0.0
-    assert r_switch / r_stay > 3.0  # ~3.56x due to 18s vs 5s discounted integral + yellow + switch penalty
+
+
+def test_compute_q_learning_reward_pending_and_holding():
+    """Verify Q-Learning Semi-MDP reward penalizes pending_vehicles_end growth and dt holding cost."""
+    prev_info = {"total_queue_pcu": 40.0, "total_queue": 40, "pending_vehicles_end": 10}
+    next_stay_clear = {
+        "total_queue_pcu": 40.0,
+        "total_queue": 40,
+        "pending_vehicles_end": 10,
+        "step_yellow_time_s": 0.0,
+        "step_dt_s": 5.0,
+    }
+    next_stay_backlog = {
+        **next_stay_clear,
+        "pending_vehicles_end": 30,
+    }
+    r_clean = _compute_q_learning_reward(prev_info, next_stay_clear, action=0, prev_phase=0, dt=5.0)
+    r_backlog = _compute_q_learning_reward(prev_info, next_stay_backlog, action=0, prev_phase=0, dt=5.0)
+    assert r_backlog < r_clean < 0.0
+
+    # Equal queue snapshot: 18s switch pays holding over 18s + yellow + switch penalty vs 5s stay
+    next_switch_same = {
+        **next_stay_clear,
+        "step_yellow_time_s": 3.0,
+        "step_dt_s": 18.0,
+    }
+    r_switch = _compute_q_learning_reward(prev_info, next_switch_same, action=1, prev_phase=0, dt=18.0)
+    assert r_switch < r_clean < 0.0
+
+
+def test_q_learning_restricts_actions_to_stay_or_target_phase():
+    """Verify QLearningController never switches to empty/non-max phases during training or eval."""
+    obs = np.zeros(40, dtype=np.float32)
+    obs[32] = 1.0  # current phase = 0
+    obs[37] = 1.0
+    info = {
+        "current_action": 0,
+        "lane_queues_pcu": {"N2J0_1": 2.0, "E2J0_1": 20.0, "E2J0_2": 20.0, "S2J0_1": 0.0, "W2J0_1": 0.0},
+    }  # max_ph = 1
+
+    ctrl_train = QLearningController(epsilon=1.0, training=True, seed=42, signal_mode="split")
+    sampled = {ctrl_train.act(obs, info) for _ in range(40)}
+    assert sampled.issubset({0, 1}), f"Training sampled invalid non-max actions: {sampled}"
+
+    ctrl_eval = QLearningController(training=False, seed=42, signal_mode="split")
+    s = ctrl_eval.discretize_state(obs, info)
+    ctrl_eval.q_table[s, 2] = 999.0  # Poisoned non-target action
+    ctrl_eval.visit_counts[s, 2] = 50
+    ctrl_eval.q_table[s, 0] = -1.0
+    ctrl_eval.visit_counts[s, 0] = 5
+    ctrl_eval.q_table[s, 1] = -0.5
+    ctrl_eval.visit_counts[s, 1] = 5
+    assert ctrl_eval.act(obs, info) == 1
+
+
+def test_compute_eff_reward_excludes_rtor_lanes():
+    """Verify _compute_eff_reward ignores halting queues on RTOR (_0) lanes when lane dicts exist."""
+    rtor_only_info = {
+        "total_queue_pcu": 15.0,
+        "total_queue": 12,
+        "lane_queues_pcu": {"N2J0_0": 5.0, "S2J0_0": 5.0, "E2J0_0": 3.0, "W2J0_0": 2.0, "N2J0_1": 0.0},
+        "lane_queues": {"N2J0_0": 4, "S2J0_0": 4, "E2J0_0": 2, "W2J0_0": 2, "N2J0_1": 0},
+        "step_yellow_time_s": 0.0,
+        "step_dt_s": 5.0,
+    }
+    assert _compute_eff_reward(rtor_only_info, rtor_only_info, action=0, prev_phase=0) == 0.0
+
+    mixed_info = {
+        "total_queue_pcu": 17.0,
+        "total_queue": 14,
+        "lane_queues_pcu": {"N2J0_0": 15.0, "N2J0_1": 2.0},
+        "lane_queues": {"N2J0_0": 12, "N2J0_1": 2},
+        "step_yellow_time_s": 0.0,
+        "step_dt_s": 5.0,
+    }
+    ctrl_only_info = {
+        "total_queue_pcu": 2.0,
+        "total_queue": 2,
+        "lane_queues_pcu": {"N2J0_0": 0.0, "N2J0_1": 2.0},
+        "lane_queues": {"N2J0_0": 0, "N2J0_1": 2},
+        "step_yellow_time_s": 0.0,
+        "step_dt_s": 5.0,
+    }
+    assert np.isclose(
+        _compute_eff_reward(mixed_info, mixed_info, action=0, prev_phase=0),
+        _compute_eff_reward(ctrl_only_info, ctrl_only_info, action=0, prev_phase=0),
+        atol=1e-9,
+    )
 
 
 # -----------------------------------------------------------------------------
@@ -975,3 +1091,61 @@ def test_q_learning_excludes_rtor_and_resolves_6lane_vs_2lane_demand():
     s2_med = ctrl_sym.discretize_state(obs_p2, {"current_action": 2, "lane_queues_pcu": {"E2J0_1": 3.0, "W2J0_1": 3.0}})
     s2_over = ctrl_sym.discretize_state(obs_p2, {"current_action": 2, "lane_queues_pcu": {"E2J0_1": 12.0, "W2J0_1": 12.0}})
     assert s2_med != s2_over
+
+
+def test_bellman_multi_sweep_propagates_and_preserves_visits():
+    """Verify multi-sweep Bellman replay propagates 2-hop value and respects update_visits=False."""
+    ctrl = QLearningController(learning_rate=0.5, min_learning_rate=0.1, lr_decay_rate=0.0, discount_factor=0.90)
+    transitions = [
+        (0, 1, -1.0, 2, False, 0.90),
+        (2, 0, -2.0, 3, False, 0.90),
+        (3, 0, -4.0, 3, False, 0.90),
+    ]
+    _bellman_update_q_table(ctrl, transitions, update_visits=True)
+    assert ctrl.visit_counts[0, 1] == 1
+    assert ctrl.visit_counts[2, 0] == 1
+    assert ctrl.visit_counts[3, 0] == 1
+    q0_after_one = float(ctrl.q_table[0, 1])
+
+    for _ in range(180):
+        _bellman_update_q_table(ctrl, transitions, update_visits=False, alpha_cap=0.5)
+
+    assert ctrl.visit_counts[0, 1] == 1  # Unchanged during replay sweeps
+    # Fixed point: Q(3,0) = -40, Q(2,0) = -2 + 0.9*(-40) = -38, Q(0,1) = -1 + 0.9*(-38) = -35.2
+    assert float(ctrl.q_table[0, 1]) < q0_after_one
+    assert np.isclose(float(ctrl.q_table[0, 1]), -35.2, atol=1.5)
+
+
+def test_measure_fixed_time_baseline_slices_superset_cache(tmp_path):
+    """Verify single-scenario baseline slices from cached normal+peak baseline without rewriting it."""
+    import json
+
+    cache_file = tmp_path / "fixed_time_val_baseline_split.json"
+    superset_payload = {
+        "signal_mode": "split",
+        "sim_max_time": 3600,
+        "scenarios": ["normal", "peak"],
+        "validation_seeds": [9001, 9002],
+        "mean_system_avg_wait_s": 367.0,
+        "mean_throughput_veh_h": 8500.0,
+        "runs": [
+            {"scenario": "normal", "seed": 9001, "system_avg_wait_s": 200.0, "throughput_veh_h": 7000.0},
+            {"scenario": "normal", "seed": 9002, "system_avg_wait_s": 190.0, "throughput_veh_h": 6900.0},
+            {"scenario": "peak", "seed": 9001, "system_avg_wait_s": 530.0, "throughput_veh_h": 10050.0},
+            {"scenario": "peak", "seed": 9002, "system_avg_wait_s": 548.0, "throughput_veh_h": 10050.0},
+        ],
+    }
+    cache_file.write_text(json.dumps(superset_payload), encoding="utf-8")
+
+    res = measure_fixed_time_baseline(
+        signal_mode="split",
+        scenarios=["normal"],
+        sim_max_time=3600,
+        baseline_cache_path=str(cache_file),
+    )
+    assert res["scenarios"] == ["normal"]
+    assert np.isclose(res["mean_system_avg_wait_s"], 195.0)
+    assert np.isclose(res["mean_throughput_veh_h"], 6950.0)
+    assert list(res["by_regime"].keys()) == ["normal"]
+    assert len(json.loads(cache_file.read_text(encoding="utf-8"))["runs"]) == 4
+

@@ -38,6 +38,7 @@ import shutil
 import sys
 import tempfile
 import time
+from collections import deque
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -69,11 +70,18 @@ logging.basicConfig(
 )
 logger = logging.getLogger("TrainAgents")
 
+DEFAULT_WORKERS: int = 4
+
+
+def _default_worker_count() -> int:
+    """Return fixed default worker count (4) for parallel rollout collectors."""
+    return DEFAULT_WORKERS
+
+
 TEST_SEEDS: frozenset[int] = frozenset({42, 101, 202, 303, 404})
 VALIDATION_SEEDS: tuple[int, ...] = (9001, 9002)
 DEFAULT_SCENARIOS: list[str] = ["normal", "peak"]
 DEFAULT_SIGNAL_MODES: list[str] = ["split", "symmetric"]
-DEFAULT_WORKERS: int = min(os.cpu_count() or 4, 6)
 DEFAULT_ROUTE_CACHE_DIR: str = os.path.join(tempfile.gettempdir(), "sumo_5x3_train_cache")
 
 TRAINING_LOG_FIELDNAMES: list[str] = [
@@ -448,6 +456,7 @@ def _rollout_fixed_time_worker(task: dict[str, Any]) -> dict[str, Any]:
         use_libsumo=use_libsumo,
         seed=seed,
         signal_mode=signal_mode,
+        fast_train_mode=True,
     )
     ctrl = FixedTimeController(
         action_dim=4,
@@ -508,28 +517,56 @@ def measure_fixed_time_baseline(
 ) -> dict[str, Any]:
     """Measure or load cached FixedTimeController baseline on VALIDATION_SEEDS."""
     norm_mode = BaseTrafficController.normalize_signal_mode(signal_mode)
+    default_cache_path = os.path.join(
+        PROJECT_ROOT, "results", f"fixed_time_val_baseline_{norm_mode}.json"
+    )
     if baseline_cache_path is None:
-        baseline_cache_path = os.path.join(
-            PROJECT_ROOT, "results", f"fixed_time_val_baseline_{norm_mode}.json"
-        )
+        if list(scenarios) == DEFAULT_SCENARIOS:
+            baseline_cache_path = default_cache_path
+        else:
+            scen_tag = "_".join(scenarios)
+            baseline_cache_path = os.path.join(
+                PROJECT_ROOT, "results", f"fixed_time_val_baseline_{norm_mode}_{scen_tag}.json"
+            )
 
-    if os.path.exists(baseline_cache_path):
+    candidate_paths = [baseline_cache_path]
+    if default_cache_path not in candidate_paths:
+        candidate_paths.append(default_cache_path)
+
+    for cand_path in candidate_paths:
+        if not os.path.exists(cand_path):
+            continue
         try:
-            with open(baseline_cache_path, "r", encoding="utf-8") as f:
+            with open(cand_path, "r", encoding="utf-8") as f:
                 cached = json.load(f)
             if (
                 cached.get("signal_mode") == norm_mode
                 and int(cached.get("sim_max_time", 0)) == int(sim_max_time)
-                and list(cached.get("scenarios", [])) == list(scenarios)
+                and set(scenarios).issubset(set(cached.get("scenarios", [])))
                 and list(cached.get("validation_seeds", [])) == list(VALIDATION_SEEDS)
+                and cached.get("runs")
             ):
-                if "by_regime" not in cached and cached.get("runs"):
-                    cached["by_regime"] = _compute_baseline_by_regime(cached["runs"])
-                logger.info(
-                    f"[Baseline] Loaded cached FixedTime ({norm_mode}) val baseline: "
-                    f"wait={cached['mean_system_avg_wait_s']:.2f}s, thru={cached['mean_throughput_veh_h']:.1f} veh/h"
-                )
-                return cached
+                filtered_runs = [
+                    r for r in cached["runs"] if str(r.get("scenario")) in set(scenarios)
+                ]
+                if filtered_runs:
+                    mean_wait = float(np.mean([r["system_avg_wait_s"] for r in filtered_runs]))
+                    mean_thru = float(np.mean([r["throughput_veh_h"] for r in filtered_runs]))
+                    payload = {
+                        "signal_mode": norm_mode,
+                        "sim_max_time": int(sim_max_time),
+                        "scenarios": list(scenarios),
+                        "validation_seeds": list(VALIDATION_SEEDS),
+                        "mean_system_avg_wait_s": mean_wait,
+                        "mean_throughput_veh_h": mean_thru,
+                        "by_regime": _compute_baseline_by_regime(filtered_runs),
+                        "runs": filtered_runs,
+                    }
+                    logger.info(
+                        f"[Baseline] Loaded cached FixedTime ({norm_mode}, {scenarios}) val baseline: "
+                        f"wait={mean_wait:.2f}s, thru={mean_thru:.1f} veh/h"
+                    )
+                    return payload
         except (OSError, json.JSONDecodeError, KeyError, ValueError):
             pass
 
@@ -572,45 +609,108 @@ def measure_fixed_time_baseline(
     return payload
 
 
+def _controlled_queue_penalty(info: dict[str, Any]) -> float:
+    """Return halting queue penalty on signal-controlled lanes (excluding RTOR _0 lanes)."""
+    lane_pcu = info.get("lane_queues_pcu")
+    lane_veh = info.get("lane_queues")
+    q_pcu = (
+        sum(
+            float(v)
+            for k, v in lane_pcu.items()
+            if k not in SumoIntersectionEnv.RTOR_LANE_SET
+        )
+        if isinstance(lane_pcu, dict) and lane_pcu
+        else float(info.get("total_queue_pcu", 0.0))
+    )
+    q_veh = (
+        sum(
+            float(v)
+            for k, v in lane_veh.items()
+            if k not in SumoIntersectionEnv.RTOR_LANE_SET
+        )
+        if isinstance(lane_veh, dict) and lane_veh
+        else float(info.get("total_queue", 0.0))
+    )
+    return max(0.0, q_pcu + 0.1 * q_veh)
+
+
 def _compute_eff_reward(
     info: dict[str, Any],
     next_info: dict[str, Any],
     action: int,
     prev_phase: int,
-    switch_penalty: float = 5.0,
-    reward_scale: float = 0.01,
+    switch_penalty: float = 8.0,
+    reward_scale: float = 0.05,
     dt: float | None = None,
-    gamma: float = 0.98,
+    gamma: float = 0.90,
 ) -> float:
-    """Compute Little's Law Semi-MDP intersection reward (no pending_backlog, no wait_delta).
+    """Compute telescoping queue-delta reward on signal-controlled lanes (excluding RTOR _0).
 
-    Integrates observable local queue rate (total_queue_pcu + 0.1 * total_queue,
-    averaged start-to-end of step) over exact Semi-MDP duration `dt` using 1s
-    discounting `gamma_1s = gamma ** (1.0 / 5.0)`, plus yellow & switch clearance
-    penalties. Strictly non-positive (`<= 0.0`) so switch (18s) pays queue +
-    yellow cost proportionally to `dt` vs stay (5s).
+    Rewards net queue reduction (`prev_q - next_q`) minus yellow and switch clearance
+    penalties. Zero-centered telescoping differences avoid large negative background
+    offsets, value aliasing across regimes, and dt-duration asymmetry between stay
+    (5s) and switch (18s).
     """
-    prev_q = max(0.0, float(info.get("total_queue_pcu", 0.0)) + 0.1 * float(info.get("total_queue", 0.0)))
-    next_q = max(0.0, float(next_info.get("total_queue_pcu", 0.0)) + 0.1 * float(next_info.get("total_queue", 0.0)))
-    avg_q = 0.5 * (prev_q + next_q)
+    del dt, gamma  # Kept for signature compatibility with callers/tests.
+    prev_q = _controlled_queue_penalty(info)
+    next_q = _controlled_queue_penalty(next_info)
 
     is_switch = int(action) != int(prev_phase)
-    eff_dt = max(
-        1.0,
-        float(dt if dt is not None else next_info.get("step_dt_s", 18.0 if is_switch else 5.0)),
-    )
-    gamma_1s = float(gamma) ** (1.0 / 5.0)
-    if 0.0 < gamma_1s < 1.0:
-        disc_integral = (1.0 - (gamma_1s ** eff_dt)) / (1.0 - gamma_1s)
-    else:
-        disc_integral = eff_dt
-
     yellow_s = max(0.0, float(next_info.get("step_yellow_time_s", 0.0)))
     switch_pen = max(0.0, float(switch_penalty)) if is_switch else 0.0
     yellow_pen = 0.5 * yellow_s
 
-    raw_reward = -(avg_q * disc_integral + yellow_pen + switch_pen)
-    return float(min(0.0, raw_reward * reward_scale))
+    raw_reward = (prev_q - next_q) - yellow_pen - switch_pen
+    return float(raw_reward * reward_scale)
+
+
+def _compute_q_learning_reward(
+    info: dict[str, Any],
+    next_info: dict[str, Any],
+    action: int,
+    prev_phase: int,
+    switch_penalty: float = 6.0,
+    reward_scale: float = 0.05,
+    dt: float = 5.0,
+    gamma: float = 0.92,
+    dt_stay: float = 5.0,
+    pending_weight: float = 0.25,
+    holding_weight: float = 0.015,
+) -> float:
+    """Compute backlog-aware Semi-MDP reward for Tabular Q-Learning.
+
+    Combines:
+      - Net reduction in controlled halting queue + pending external backlog,
+        preventing agents from hiding congestion outside the network.
+      - Semi-MDP discounted Little's Law holding penalty: integrates the queue
+        cost using `(1 - gamma_eff) / (1 - gamma) * dt_stay` so 18s switch and
+        multiple 5s stay steps share identical baseline valuation on steady queues.
+    """
+    prev_ctrl_q = _controlled_queue_penalty(info)
+    next_ctrl_q = _controlled_queue_penalty(next_info)
+    prev_pending = max(0.0, float(info.get("pending_vehicles_end", 0.0)))
+    next_pending = max(0.0, float(next_info.get("pending_vehicles_end", 0.0)))
+
+    prev_total = prev_ctrl_q + max(0.0, float(pending_weight)) * prev_pending
+    next_total = next_ctrl_q + max(0.0, float(pending_weight)) * next_pending
+    avg_ctrl_q = 0.5 * (prev_ctrl_q + next_ctrl_q)
+
+    is_switch = int(action) != int(prev_phase)
+    yellow_s = max(0.0, float(next_info.get("step_yellow_time_s", 0.0)))
+    switch_pen = max(0.0, float(switch_penalty)) if is_switch else 0.0
+    yellow_pen = 0.5 * yellow_s
+
+    dt_pos = max(1.0, float(dt))
+    dt_base = max(1.0, float(dt_stay))
+    if 0.0 < float(gamma) < 1.0:
+        gamma_eff = float(gamma) ** (dt_pos / dt_base)
+        holding_dur = ((1.0 - gamma_eff) / (1.0 - float(gamma))) * dt_base
+    else:
+        holding_dur = dt_pos
+    holding_pen = max(0.0, float(holding_weight)) * holding_dur * avg_ctrl_q
+
+    raw_reward = (prev_total - next_total) - holding_pen - yellow_pen - switch_pen
+    return float(raw_reward * reward_scale)
 
 
 class BalancedReplayBuffer:
@@ -674,110 +774,146 @@ class BalancedReplayBuffer:
         return min(len(b) for b in self.buffers.values()) * len(self.buffers)
 
 
-def _rollout_q_worker(task: dict[str, Any]) -> dict[str, Any]:
-    """Execute one Q-Learning episode in an isolated SUMO/libsumo process."""
-    t_start = time.time()
-    scenario = str(task["scenario"])
-    seed = int(task["seed"])
-    sim_max_time = int(task["sim_max_time"])
-    use_libsumo = bool(task["use_libsumo"])
-    training = bool(task["training"])
-    signal_mode = str(task["signal_mode"])
-    route_file = str(task["route_file"])
+def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Execute one or more Q-Learning episodes in an isolated process, reusing SumoIntersectionEnv."""
+    if not tasks:
+        return []
 
+    first = tasks[0]
     env = SumoIntersectionEnv(
-        route_file=route_file,
-        sim_max_time=sim_max_time,
+        route_file=str(first["route_file"]),
+        sim_max_time=int(first["sim_max_time"]),
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
-        use_libsumo=use_libsumo,
-        seed=seed,
-        signal_mode=signal_mode,
+        use_libsumo=bool(first["use_libsumo"]),
+        seed=int(first["seed"]),
+        signal_mode=str(first["signal_mode"]),
+        fast_train_mode=bool(first.get("fast_train_mode", True)),
     )
-    agent = QLearningController(
-        action_dim=4,
-        obs_dim=40,
-        discount_factor=float(task["gamma"]),
-        epsilon=float(task["epsilon"]) if training else 0.0,
-        dt_stay=5.0,
-        dt_switch=18.0,
-        max_red_time=float(task["max_red_time"]),
-        training=training,
-        seed=seed,
-        signal_mode=signal_mode,
-    )
-    agent.q_table = np.array(task["q_table"], dtype=np.float32, copy=True)
-    agent.visit_counts = np.array(task["visit_counts"], dtype=np.int32, copy=True)
-
-    transitions: list[tuple[int, int, float, int, bool, float]] = []
-    ep_reward = 0.0
-    ep_waiting_times: list[float] = []
-    ep_infer_ms: list[float] = []
-    active_phases: set[int] = set()
-    has_nan = False
-
+    batch_results: list[dict[str, Any]] = []
     try:
-        obs, info = env.reset(seed=seed)
-        agent.reset()
-        done = False
-        while not done:
-            if not np.all(np.isfinite(obs)):
-                has_nan = True
-            t_act0 = time.perf_counter_ns()
-            action = agent.act(obs, info)
-            t_act1 = time.perf_counter_ns()
-            ep_infer_ms.append((t_act1 - t_act0) / 1e6)
-            active_phases.add(int(action))
+        for task in tasks:
+            t_start = time.time()
+            scenario = str(task["scenario"])
+            seed = int(task["seed"])
+            sim_max_time = int(task["sim_max_time"])
+            training = bool(task["training"])
+            signal_mode = str(task["signal_mode"])
+            route_file = str(task["route_file"])
 
-            next_obs, reward, terminated, truncated, next_info = env.step(action)
-            done = terminated or truncated
-            if not math.isfinite(float(reward)):
-                has_nan = True
+            agent = QLearningController(
+                action_dim=4,
+                obs_dim=40,
+                discount_factor=float(task["gamma"]),
+                epsilon=float(task["epsilon"]) if training else 0.0,
+                dt_stay=5.0,
+                dt_switch=18.0,
+                max_red_time=float(task["max_red_time"]),
+                training=training,
+                seed=seed,
+                signal_mode=signal_mode,
+            )
+            agent.q_table = np.array(task["q_table"], dtype=np.float32, copy=True)
+            agent.visit_counts = np.array(task["visit_counts"], dtype=np.int32, copy=True)
 
-            if training:
-                s, prev_phase, s_next = agent._resolve_transition_states(obs, next_obs, info, next_info)
-                dt = float(next_info.get("step_dt_s", 5.0 if action == prev_phase else 18.0))
-                gamma_eff = float(agent.gamma ** (dt / agent.dt_stay))
-                eff_reward = _compute_eff_reward(
-                    info=info,
-                    next_info=next_info,
-                    action=int(action),
-                    prev_phase=int(prev_phase),
-                    switch_penalty=float(task.get("switch_penalty", 5.0)),
-                    reward_scale=float(task.get("reward_scale", 0.01)),
-                    dt=dt,
-                    gamma=agent.gamma,
-                )
-                transitions.append((s, int(action), eff_reward, s_next, done, gamma_eff))
+            transitions: list[tuple[int, int, float, int, bool, float]] = []
+            ep_reward = 0.0
+            ep_waiting_times: list[float] = []
+            ep_infer_ms: list[float] = []
+            active_phases: set[int] = set()
+            has_nan = False
 
-            ep_reward += float(reward)
-            ep_waiting_times.append(float(next_info.get("total_waiting_time", 0.0)))
-            obs = next_obs
-            info = next_info
+            env.sim_max_time = sim_max_time
+            obs, info = env.reset(seed=seed, options={"scenario": route_file})
+            agent.reset()
+            done = False
+            while not done:
+                if not np.all(np.isfinite(obs)):
+                    has_nan = True
+                t_act0 = time.perf_counter_ns()
+                action = agent.act(obs, info)
+                t_act1 = time.perf_counter_ns()
+                ep_infer_ms.append((t_act1 - t_act0) / 1e6)
+                active_phases.add(int(action))
+
+                next_obs, reward, terminated, truncated, next_info = env.step(action)
+                done = terminated or truncated
+                if not math.isfinite(float(reward)):
+                    has_nan = True
+
+                if training:
+                    s, prev_phase, s_next = agent._resolve_transition_states(obs, next_obs, info, next_info)
+                    dt = float(next_info.get("step_dt_s", 5.0 if action == prev_phase else 18.0))
+                    # True Semi-MDP time-scaled discount prevents 18s switch from pulling
+                    # future rewards forward artificially relative to 5s stay steps.
+                    gamma_eff = float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
+                    eff_reward = _compute_q_learning_reward(
+                        info=info,
+                        next_info=next_info,
+                        action=int(action),
+                        prev_phase=int(prev_phase),
+                        switch_penalty=float(task.get("switch_penalty", 6.0)),
+                        reward_scale=float(task.get("reward_scale", 0.05)),
+                        dt=dt,
+                        gamma=agent.gamma,
+                        dt_stay=agent.dt_stay,
+                    )
+                    transitions.append((s, int(action), eff_reward, s_next, bool(terminated), gamma_eff))
+
+                ep_reward += float(reward)
+                ep_waiting_times.append(float(next_info.get("total_waiting_time", 0.0)))
+                obs = next_obs
+                info = next_info
+
+            elapsed = time.time() - t_start
+            throughput = int(info.get("throughput", 0))
+            throughput_veh_h = float(throughput) * (3600.0 / max(float(sim_max_time), 1.0))
+            batch_results.append({
+                "scenario": scenario,
+                "seed": seed,
+                "cumulative_reward": ep_reward,
+                "system_avg_wait_s": float(info.get("system_avg_wait_s", 0.0)),
+                "mean_step_total_waiting_s": float(np.mean(ep_waiting_times)) if ep_waiting_times else 0.0,
+                "throughput": throughput,
+                "throughput_veh_h": throughput_veh_h,
+                "phase_switch_count": int(info.get("phase_switch_count", 0)),
+                "active_phases": sorted(active_phases),
+                "collisions": int(info.get("collisions", 0)),
+                "teleports": int(info.get("teleports", 0)),
+                "has_nan": has_nan,
+                "duration_sec": elapsed,
+                "mean_inference_ms": float(np.mean(ep_infer_ms)) if ep_infer_ms else 0.0,
+                "transitions": transitions,
+            })
     finally:
         env.close()
+    return batch_results
 
-    elapsed = time.time() - t_start
-    throughput = int(info.get("throughput", 0))
-    throughput_veh_h = float(throughput) * (3600.0 / max(float(sim_max_time), 1.0))
-    return {
-        "scenario": scenario,
-        "seed": seed,
-        "cumulative_reward": ep_reward,
-        "system_avg_wait_s": float(info.get("system_avg_wait_s", 0.0)),
-        "mean_step_total_waiting_s": float(np.mean(ep_waiting_times)) if ep_waiting_times else 0.0,
-        "throughput": throughput,
-        "throughput_veh_h": throughput_veh_h,
-        "phase_switch_count": int(info.get("phase_switch_count", 0)),
-        "active_phases": sorted(active_phases),
-        "collisions": int(info.get("collisions", 0)),
-        "teleports": int(info.get("teleports", 0)),
-        "has_nan": has_nan,
-        "duration_sec": elapsed,
-        "mean_inference_ms": float(np.mean(ep_infer_ms)) if ep_infer_ms else 0.0,
-        "transitions": transitions,
-    }
+
+def _rollout_q_worker(task: dict[str, Any]) -> dict[str, Any]:
+    """Execute one Q-Learning episode in an isolated SUMO/libsumo process."""
+    return _rollout_q_batch_worker([task])[0]
+
+
+def _pack_q_worker_batches(tasks: list[dict[str, Any]], workers: int) -> list[list[dict[str, Any]]]:
+    """Pack fast `normal` episodes into batches alongside single `peak` episodes to prevent worker idle time."""
+    if workers < 3 or len(tasks) <= 1:
+        return [[t] for t in tasks]
+
+    peak_tasks = [t for t in tasks if t["scenario"] == "peak"]
+    normal_tasks = [t for t in tasks if t["scenario"] != "peak"]
+    if not peak_tasks or not normal_tasks:
+        return [[t] for t in tasks]
+
+    # Submit heavy peak tasks first so they occupy dedicated cores immediately,
+    # while normal episodes run sequentially (up to 3 per batch) on remaining worker(s).
+    normal_slots = max(1, min(workers - len(peak_tasks), (len(normal_tasks) + 2) // 3))
+    normal_batches: list[list[dict[str, Any]]] = [[] for _ in range(normal_slots)]
+    for idx, t in enumerate(normal_tasks):
+        normal_batches[idx % normal_slots].append(t)
+
+    return [[t] for t in peak_tasks] + [b for b in normal_batches if b]
 
 
 def _rollout_dqn_worker(task: dict[str, Any]) -> dict[str, Any]:
@@ -851,13 +987,13 @@ def _rollout_dqn_worker(task: dict[str, Any]) -> dict[str, Any]:
             if training:
                 prev_act = int(info.get("current_action", 0))
                 dt = float(next_info.get("step_dt_s", 5.0 if action == prev_act else 18.0))
-                gamma_eff = float(agent.gamma ** (dt / agent.dt_stay))
+                gamma_eff = float(agent.gamma)
                 scaled_reward = _compute_eff_reward(
                     info=info,
                     next_info=next_info,
                     action=int(action),
                     prev_phase=prev_act,
-                    switch_penalty=float(task.get("switch_penalty", 5.0)),
+                    switch_penalty=float(task.get("switch_penalty", 8.0)),
                     reward_scale=reward_scale,
                     dt=dt,
                     gamma=agent.gamma,
@@ -867,7 +1003,7 @@ def _rollout_dqn_worker(task: dict[str, Any]) -> dict[str, Any]:
                     int(action),
                     scaled_reward,
                     np.array(next_obs, dtype=np.float32, copy=True),
-                    bool(done),
+                    bool(terminated),
                     gamma_eff,
                 ))
 
@@ -976,12 +1112,65 @@ def _is_better_checkpoint(
     return cand_score < best_score
 
 
+def _is_fatal_early_stop(
+    last_val: dict[str, Any],
+    best_val: dict[str, Any] | None,
+    has_nan: bool = False,
+) -> bool:
+    """Return True only when EARLY_STOP_BAD reflects NaN, safety violation, or no safe checkpoint."""
+    if has_nan or bool(last_val.get("has_nan", False)):
+        return True
+    if int(last_val.get("collisions", 0)) > 0 or int(last_val.get("teleports", 0)) > 0:
+        return True
+    if best_val is None:
+        return True
+    return not (
+        bool(best_val.get("zero_starvation", False))
+        and int(best_val.get("collisions", 0)) == 0
+        and int(best_val.get("teleports", 0)) == 0
+        and not bool(best_val.get("has_nan", False))
+    )
+
+
 def _next_train_seed(base_seed: int, offset: int) -> int:
     """Pick a deterministic non-test, non-validation training seed."""
     candidate = int(base_seed) + int(offset)
     while candidate in TEST_SEEDS or candidate in VALIDATION_SEEDS:
         candidate += 1000
     return candidate
+
+
+def _bellman_update_q_table(
+    agent: QLearningController,
+    transitions: list[tuple[int, int, float, int, bool, float]],
+    *,
+    update_visits: bool,
+    alpha_cap: float | None = None,
+) -> list[float]:
+    """Apply Bellman backups over a list of (s, a, r, s_next, done, gamma_eff) transitions."""
+    td_errors: list[float] = []
+    q_table = agent.q_table
+    visit_counts = agent.visit_counts
+    for s, action_idx, eff_reward, s_next, done, gamma_eff in transitions:
+        state_visits = int(np.sum(visit_counts[s]))
+        alpha_eff = max(agent.min_alpha, agent.alpha / (1.0 + agent.lr_decay_rate * state_visits))
+        if alpha_cap is not None:
+            alpha_eff = min(alpha_eff, alpha_cap)
+        if update_visits:
+            visit_counts[s, action_idx] = int(visit_counts[s, action_idx]) + 1
+
+        current_q = float(q_table[s, action_idx])
+        if done:
+            target = eff_reward
+        else:
+            next_visited = visit_counts[s_next] > 0
+            next_max_q = float(np.max(q_table[s_next, next_visited])) if np.any(next_visited) else 0.0
+            target = eff_reward + gamma_eff * next_max_q
+
+        td_error = target - current_q
+        q_table[s, action_idx] = current_q + alpha_eff * td_error
+        td_errors.append(abs(td_error))
+    return td_errors
 
 
 def train_q_learning(
@@ -996,13 +1185,15 @@ def train_q_learning(
     log_file: str = "results/training_log.csv",
     q_log_file: str = "results/training_log_q.csv",
     scenarios: list[str] | None = None,
-    patience_bad: int = 6,
+    patience_bad: int = 4,
     patience_good: int = 3,
     min_delta: float = 1.5,
     warmup_cycles: int = 3,
     cache_dir: str = DEFAULT_ROUTE_CACHE_DIR,
+    replay_sweeps: int = 3,
+    replay_capacity: int = 10000,
 ) -> list[dict[str, Any]]:
-    """Train Compact Semi-MDP Tabular Q-Learning with 2-branch early stopping."""
+    """Train Compact Semi-MDP Tabular Q-Learning with multi-sweep replay and 2-branch early stopping."""
     norm_mode = BaseTrafficController.normalize_signal_mode(signal_mode)
     if output_model_path is None:
         output_model_path = f"models/saved_models/q_learning_{norm_mode}.npz"
@@ -1010,7 +1201,19 @@ def train_q_learning(
         compat_model_path = "models/saved_models/q_learning_trained.npz"
 
     scenario_list = list(scenarios) if scenarios is not None else list(DEFAULT_SCENARIOS)
-    episodes_per_cycle = max(len(scenario_list), min(workers, len(scenario_list) * 3))
+    if (
+        len(scenario_list) == 2
+        and set(scenario_list) == {"normal", "peak"}
+        and workers >= 3
+    ):
+        # Balance 1 peak (~3.5-4m) against ~3 sequential normals (~1m each) across workers
+        n_normal_workers = 1 if workers <= 4 else 2
+        n_pairs = min(workers - n_normal_workers, n_normal_workers * 3)
+        episodes_per_cycle = n_pairs * 2
+        balanced_scenarios = ["normal", "peak"] * n_pairs
+    else:
+        episodes_per_cycle = max(len(scenario_list), min(workers, 6))
+        balanced_scenarios = [scenario_list[idx % len(scenario_list)] for idx in range(episodes_per_cycle)]
     max_cycles = (max_episodes + episodes_per_cycle - 1) // episodes_per_cycle if max_episodes > 0 else 10_000
 
     baseline = measure_fixed_time_baseline(
@@ -1034,32 +1237,39 @@ def train_q_learning(
 
     logger.info("=" * 68)
     logger.info(
-        f"Starting Q-Learning ({norm_mode}) | max_episodes={max_episodes or 'UNLIMITED'} | "
-        f"workers={workers} | sim_time={sim_max_time}s | baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
+        f"Starting Q-Learning ({norm_mode}) | scenarios={scenario_list} | "
+        f"max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | "
+        f"sim_time={sim_max_time}s | baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
     )
     logger.info("=" * 68)
 
     agent = QLearningController(
         action_dim=4,
         obs_dim=40,
-        learning_rate=0.25,
-        min_learning_rate=0.03,
-        lr_decay_rate=0.0005,
-        discount_factor=0.98,
+        learning_rate=0.20,
+        min_learning_rate=0.005,
+        lr_decay_rate=0.002,
+        discount_factor=0.92,
         epsilon=1.0,
         epsilon_min=0.05,
-        epsilon_decay=0.9999,
+        epsilon_decay=0.85,
         dt_stay=5.0,
         dt_switch=18.0,
         max_red_time=120.0,
         training=True,
         seed=seed,
         signal_mode=norm_mode,
-        reward_scale=0.01,
+        reward_scale=0.05,
     )
 
     os.makedirs(os.path.dirname(os.path.abspath(output_model_path)), exist_ok=True)
     history: list[dict[str, Any]] = []
+    per_scen_cap = max(1000, int(replay_capacity) // max(1, len(scenario_list)))
+    replay_by_scen: dict[str, deque[tuple[int, int, float, int, bool, float]]] = {
+        scen: deque(maxlen=per_scen_cap) for scen in scenario_list
+    }
+    cycle_eps_decay = 0.85
+    sweep_rng = np.random.default_rng(seed)
     best_val: dict[str, Any] | None = None
     last_val: dict[str, Any] = {"zero_starvation": False, "mean_wait": 0.0, "mean_thru": 0.0, "collisions": 0, "teleports": 0, "has_nan": False}
     ep_counter = 0
@@ -1068,9 +1278,14 @@ def train_q_learning(
 
     with ProcessPoolExecutor(max_workers=max(1, workers)) as executor:
         for cycle in range(1, max_cycles + 1):
+            cycle_count = (
+                min(episodes_per_cycle, max_episodes - ep_counter)
+                if max_episodes > 0
+                else episodes_per_cycle
+            )
             tasks = []
-            for idx in range(episodes_per_cycle):
-                scen = scenario_list[idx % len(scenario_list)]
+            for idx in range(cycle_count):
+                scen = balanced_scenarios[idx % len(balanced_scenarios)]
                 seed_offset += 1
                 tr_seed = _next_train_seed(seed, seed_offset)
                 route_file = get_cached_route_file(scen, tr_seed, cache_dir=cache_dir, duration=float(sim_max_time))
@@ -1088,33 +1303,50 @@ def train_q_learning(
                     "max_red_time": agent.max_red_time,
                     "reward_scale": agent.reward_scale,
                     "training": True,
+                    "fast_train_mode": True,
                 })
 
-            results = list(executor.map(_rollout_q_worker, tasks))
+            batches = _pack_q_worker_batches(tasks, workers)
+            raw_results = [r for batch in executor.map(_rollout_q_batch_worker, batches) for r in batch]
+            by_seed = {int(r["seed"]): r for r in raw_results}
+            results = [by_seed[int(t["seed"])] for t in tasks]
             rollout_nan = any(bool(r.get("has_nan", False)) for r in results)
 
-            cycle_td_errors: list[float] = []
+            new_transitions = [t for res in results for t in res["transitions"]]
+            cycle_td_errors = _bellman_update_q_table(
+                agent, new_transitions, update_visits=True
+            )
+            total_updates += len(new_transitions)
             for res in results:
-                for s, action_idx, eff_reward, s_next, done, gamma_eff in res["transitions"]:
-                    prev_visits = int(agent.visit_counts[s, action_idx])
-                    state_visits = int(np.sum(agent.visit_counts[s]))
-                    alpha_eff = max(agent.min_alpha, agent.alpha / (1.0 + agent.lr_decay_rate * state_visits))
-                    agent.visit_counts[s, action_idx] = prev_visits + 1
+                scen_key = str(res["scenario"])
+                if scen_key in replay_by_scen:
+                    replay_by_scen[scen_key].extend(res["transitions"])
 
-                    current_q = float(agent.q_table[s, action_idx])
-                    if done:
-                        target = eff_reward
-                    else:
-                        next_visited = agent.visit_counts[s_next] > 0
-                        next_max_q = float(np.max(agent.q_table[s_next, next_visited])) if np.any(next_visited) else 0.0
-                        target = eff_reward + gamma_eff * next_max_q
+            if cycle > 1 and agent.epsilon > agent.epsilon_min:
+                agent.epsilon = max(agent.epsilon_min, agent.epsilon * cycle_eps_decay)
 
-                    td_error = target - current_q
-                    agent.q_table[s, action_idx] = current_q + alpha_eff * td_error
-                    cycle_td_errors.append(abs(td_error))
-                    total_updates += 1
-                    if cycle > 1 and agent.epsilon > agent.epsilon_min:
-                        agent.epsilon = max(agent.epsilon_min, agent.epsilon * agent.epsilon_decay)
+            # Balanced multi-sweep Bellman replay equalizes normal vs peak sample counts
+            # while decaying alpha smoothly toward min_learning_rate.
+            active_buffers = [buf for buf in replay_by_scen.values() if buf]
+            if replay_sweeps > 0 and active_buffers:
+                per_buf_n = min(len(buf) for buf in active_buffers)
+                for _ in range(replay_sweeps):
+                    balanced_batch: list[tuple[int, int, float, int, bool, float]] = []
+                    for buf in active_buffers:
+                        buf_arr = list(buf)
+                        if len(buf_arr) > per_buf_n:
+                            idx_sel = sweep_rng.choice(len(buf_arr), size=per_buf_n, replace=False)
+                            balanced_batch.extend(buf_arr[int(i)] for i in idx_sel)
+                        else:
+                            balanced_batch.extend(buf_arr)
+                    perm = sweep_rng.permutation(len(balanced_batch))
+                    shuffled = [balanced_batch[int(i)] for i in perm]
+                    sweep_alpha_cap = max(0.02, min(0.08, 0.08 * float(agent.epsilon)))
+                    sweep_td = _bellman_update_q_table(
+                        agent, shuffled, update_visits=False, alpha_cap=sweep_alpha_cap
+                    )
+                    total_updates += len(shuffled)
+                    cycle_td_errors = sweep_td
 
             visited_states = int(np.sum(np.any(agent.visit_counts > 0, axis=1)))
             coverage_pct = float(visited_states / agent.NUM_STATES * 100.0)
@@ -1124,7 +1356,8 @@ def train_q_learning(
             stop_decision = "CONTINUE"
             stop_reason = ""
 
-            if cycle % 2 == 0 or cycle == max_cycles or q_has_nan:
+            is_last_cycle = cycle == max_cycles or (max_episodes > 0 and ep_counter + len(results) >= max_episodes)
+            if cycle % 2 == 0 or is_last_cycle or q_has_nan:
                 val_tasks = [
                     {
                         "scenario": scen,
@@ -1139,11 +1372,13 @@ def train_q_learning(
                         "gamma": agent.gamma,
                         "max_red_time": agent.max_red_time,
                         "training": False,
+                        "fast_train_mode": True,
                     }
                     for scen in scenario_list
                     for val_seed in VALIDATION_SEEDS
                 ]
-                val_results = list(executor.map(_rollout_q_worker, val_tasks))
+                val_batches = _pack_q_worker_batches(val_tasks, workers)
+                val_results = [r for batch in executor.map(_rollout_q_batch_worker, val_batches) for r in batch]
                 last_val = _score_validation(val_results)
                 if _is_better_checkpoint(last_val, best_val, regime_baselines=baseline.get("by_regime")):
                     best_val = last_val
@@ -1192,20 +1427,27 @@ def train_q_learning(
             )
 
             if stop_decision == "EARLY_STOP_BAD":
-                _write_agent_log(history, q_log_file)
-                update_training_log(history, log_file=log_file)
-                _log_protocol_message(
-                    topic=f"early_stop_bad_q_learning_{norm_mode}",
-                    status="BLOCKED",
-                    priority="URGENT",
-                    title=f"EARLY_STOP_BAD: Q-Learning ({norm_mode})",
-                    context=f"Q-Learning training for `{norm_mode}` triggered Branch 1 early stopping at cycle {cycle} (episode {ep_counter}).",
-                    content=stop_reason,
-                    artifacts=[q_log_file, log_file],
-                    evidence=f"Last validation: {last_val} vs FixedTime baseline: {baseline['mean_system_avg_wait_s']:.2f}s",
-                    next_steps="Investigate reward scaling, hyperparameters, or phase mapping before retrying.",
+                if _is_fatal_early_stop(last_val=last_val, best_val=best_val, has_nan=q_has_nan):
+                    _write_agent_log(history, q_log_file)
+                    update_training_log(history, log_file=log_file)
+                    _log_protocol_message(
+                        topic=f"early_stop_bad_q_learning_{norm_mode}",
+                        status="BLOCKED",
+                        priority="URGENT",
+                        title=f"EARLY_STOP_BAD: Q-Learning ({norm_mode})",
+                        context=f"Q-Learning training for `{norm_mode}` triggered fatal Branch 1 early stopping at cycle {cycle} (episode {ep_counter}).",
+                        content=stop_reason,
+                        artifacts=[q_log_file, log_file],
+                        evidence=f"Last validation: {last_val} vs FixedTime baseline: {baseline['mean_system_avg_wait_s']:.2f}s",
+                        next_steps="Investigate safety violation, NaN/Inf divergence, or phase starvation before retrying.",
+                    )
+                    raise RuntimeError(f"EARLY_STOP_BAD (Q-Learning/{norm_mode}): {stop_reason}")
+                logger.warning(
+                    f"[EARLY_STOP_PLATEAU] Q-Learning ({norm_mode}) plateaued safely at Cycle {cycle} "
+                    f"(keeping best checkpoint wait={best_val['mean_wait']:.2f}s, thru={best_val['mean_thru']:.0f} veh/h): "
+                    f"{stop_reason}"
                 )
-                raise RuntimeError(f"EARLY_STOP_BAD (Q-Learning/{norm_mode}): {stop_reason}")
+                break
 
             if stop_decision == "EARLY_STOP_CONVERGED":
                 logger.info(stop_reason)
@@ -1254,7 +1496,7 @@ def train_dqn(
         compat_model_path = "models/saved_models/dqn_trained.pt"
 
     scenario_list = list(scenarios) if scenarios is not None else list(DEFAULT_SCENARIOS)
-    episodes_per_cycle = max(len(scenario_list), min(workers, len(scenario_list) * 3))
+    episodes_per_cycle = max(len(scenario_list), min(workers, 6))
     max_cycles = (max_episodes + episodes_per_cycle - 1) // episodes_per_cycle if max_episodes > 0 else 10_000
     cycle_eps_decay = 0.78  # Delayed decay after warmup: 1.0 -> ~0.14 by cycle 10
 
@@ -1288,7 +1530,7 @@ def train_dqn(
         obs_dim=40,
         action_dim=4,
         lr=2e-4,
-        gamma=0.98,
+        gamma=0.90,
         buffer_capacity=60000,
         batch_size=batch_size,
         replay_start_size=replay_start_size,
@@ -1296,7 +1538,7 @@ def train_dqn(
         grad_clip_norm=1.0,
         tau=0.005,
         use_soft_update=True,
-        reward_scale=0.01,
+        reward_scale=0.05,
         dt_stay=5.0,
         dt_switch=18.0,
         max_red_time=120.0,
@@ -1544,7 +1786,25 @@ def main() -> None:
         default="results/training_log.csv",
         help="Path to combined training log CSV (default: results/training_log.csv).",
     )
+    parser.add_argument(
+        "--patience-bad",
+        type=int,
+        default=None,
+        help="Consecutive failed validations before EARLY_STOP_BAD (default: 4 for Q-Learning, 6 for DQN).",
+    )
+    parser.add_argument(
+        "--scenarios",
+        nargs="+",
+        choices=["normal", "peak"],
+        default=None,
+        help="Scenario(s) to train and validate on (default: normal peak).",
+    )
     args = parser.parse_args()
+    if args.patience_bad is not None and args.patience_bad < 1:
+        parser.error("--patience-bad must be >= 1")
+    selected_scenarios = (
+        list(dict.fromkeys(args.scenarios)) if args.scenarios is not None else None
+    )
 
     os.makedirs("results", exist_ok=True)
     os.makedirs("models/saved_models", exist_ok=True)
@@ -1565,6 +1825,8 @@ def main() -> None:
                     compat_model_path="models/saved_models/q_learning_trained.npz" if mode == "split" else None,
                     log_file=args.log_file,
                     q_log_file=f"results/training_log_q_{mode}.csv",
+                    scenarios=selected_scenarios,
+                    patience_bad=args.patience_bad if args.patience_bad is not None else 4,
                 )
 
             if args.agent in ("dqn", "all"):
@@ -1580,6 +1842,8 @@ def main() -> None:
                     compat_model_path="models/saved_models/dqn_trained.pt" if mode == "split" else None,
                     log_file=args.log_file,
                     dqn_log_file=f"results/training_log_dqn_{mode}.csv",
+                    scenarios=selected_scenarios,
+                    patience_bad=args.patience_bad if args.patience_bad is not None else 6,
                 )
     except RuntimeError as exc:
         logger.error(f"Training aborted by EARLY_STOP_BAD: {exc}")

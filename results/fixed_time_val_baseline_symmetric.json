@@ -11,6 +11,16 @@
   ],
   "mean_system_avg_wait_s": 246.69,
   "mean_throughput_veh_h": 9128.75,
+  "by_regime": {
+    "normal": {
+      "mean_wait": 54.285,
+      "mean_thru": 7652.5
+    },
+    "peak": {
+      "mean_wait": 439.095,
+      "mean_thru": 10605.0
+    }
+  },
   "runs": [
     {
       "scenario": "normal",

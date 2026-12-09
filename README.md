@@ -39,10 +39,12 @@ Hệ thống hiện tại vận hành trên cấu hình mạng lưới **5x3 (`o
 2. **Xây dựng đúng 2 kịch bản lưu lượng 3.600 giây (60% BN / 40% ĐT)**:
    - **S1 (`normal`)**: 8.000 xe/giờ.
    - **S2 (`peak`)**: 14.800 xe/giờ (185% giờ bình thường).
-3. **Trạng thái chuyển đổi các thuật toán điều khiển (`min_green = 15s`, `yellow = 3s`)**:
-   - **`FixedTimeController` (Đã chuyển đổi sang 5x3 / 40D)**: Hiệu chỉnh 4 bộ thời lượng cho `split_4phase` và `symmetric_4phase` trên `normal` & `peak`.
-   - **3 thuật toán đối chứng (`MaxPressureController`, `QLearningController`, `DQNController`)**: Hiện vẫn đang ở cấu hình **36D** (được đánh dấu skip có chủ đích trong `pytest` và chặn an toàn ở `run_benchmark_matrix()`), chờ đợt chuyển đổi tiếp theo sang **5x3 / 40D**.
-4. **Đánh giá Benchmark `Fixed-Time 5x3` qua 20 lượt mô phỏng (`2 chế độ pha x 2 kịch bản x 5 seeds`)**:
+3. **Trạng thái các thuật toán điều khiển trên 5x3 / 40D (`min_green = 15s`, `yellow = 3s`)**:
+   - **`FixedTimeController` (Đã chốt benchmark 5x3)**: Hiệu chỉnh 4 bộ thời lượng cho `split_4phase` và `symmetric_4phase` trên `normal` & `peak`.
+   - **`MaxPressureController` (Đã chốt benchmark 5x3)**: Advanced-MP bảo vệ đoàn xe xanh (`lane_effective_pcu`), áp suất biên thoát tự do, loại trừ 4 làn RTOR `_0`.
+   - **`QLearningController` (Đã chốt train & benchmark 5x3)**: Tabular Q-Learning Semi-MDP 864 trạng thái (`load_bin` tách tải `normal`/`peak`, giới hạn tập hành động ứng viên `{stay, target_phase}`, thưởng tích phân Semi-MDP kèm `pending_vehicles_end`).
+   - **`DQNController` (Đã nâng cấp 40D, đang kiểm thử train & benchmark)**: Dueling Double-DQN 40D với `BalancedReplayBuffer`.
+4. **Đánh giá Benchmark 5x3 (`2 chế độ pha x 2 kịch bản x 5 seeds = 20 lượt/thuật toán`)**:
    - Đo đạc thời gian chờ (`avg_waiting_time_s`, `system_avg_wait_s`, `wait_n/s/e/w_s`), độ trễ thực (`avg_delay_s`), hàng đợi (`veh`, `m`, `PCU`), thông lượng (`veh/h`), tỷ lệ hoàn thành (`%`), xe tồn đọng cuối kỳ (`pending_vehicles_end`), công bằng giữa các hướng (`fairness_index_s`), và an toàn (`collisions`, `teleports`).
 
 ---
@@ -64,8 +66,8 @@ flowchart TD
     end
 
     subgraph Controllers["Bộ Điều Khiển (controllers/)"]
-        FT["FixedTimeController (40D - Active)<br/>split (30/40/30/40 | 45/35/45/35) & symmetric (25/20/15/50 | 45/20/15/55)"]
-        RL["Max-Pressure / Q-Learning / DQN<br/>(36D Legacy - Pending 40D Migration)"]
+        FT["FixedTime & Max-Pressure (40D - Benchmarked)"]
+        RL["Q-Learning (40D/864 states - Benchmarked)<br/>DQN (40D Dueling Double-DQN - Next)"]
     end
 
     subgraph Metrics["Đo Đạc & Phân Tích (results/ & analysis/)"]

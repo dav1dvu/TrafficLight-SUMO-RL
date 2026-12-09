@@ -486,9 +486,12 @@ def _worker_run(
     )
 
 
+DEFAULT_WORKERS: int = 4
+
+
 def _default_workers() -> int:
-    """Return bounded worker count min(cpu_count, 6) for parallel libsumo runs."""
-    return min(os.cpu_count() or 4, 6)
+    """Return fixed default worker count (4) for parallel libsumo runs."""
+    return DEFAULT_WORKERS
 
 
 def run_benchmark_matrix(
@@ -791,7 +794,7 @@ def run_fixed_time_5x3_benchmark(
     output_raw_file: str = "results/fixed_time_5x3_raw.csv",
     output_summary_file: str = "results/fixed_time_5x3_summary.csv",
     output_markdown_file: str = "results/fixed_time_5x3_summary.md",
-    max_workers: int = 6,
+    max_workers: int = DEFAULT_WORKERS,
     use_libsumo: bool = True,
 ) -> pd.DataFrame:
     """Run FixedTimeController 5x3 benchmark across signal modes and traffic regimes."""
@@ -973,7 +976,7 @@ def main() -> None:
         "--workers",
         type=int,
         default=_default_workers(),
-        help="Number of parallel worker processes.",
+        help=f"Number of parallel worker processes (default: {_default_workers()}).",
     )
     parser.add_argument("--use-libsumo", action="store_true", help="Use libsumo in each worker process (default).")
     parser.add_argument("--no-libsumo", action="store_true", help="Disable libsumo in worker processes.")

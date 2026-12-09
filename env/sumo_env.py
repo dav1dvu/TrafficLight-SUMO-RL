@@ -39,6 +39,13 @@ _VEHICLE_SUB_VARS: list[int] = [
     tc.VAR_LANE_ID,
 ]
 
+_FAST_TRAIN_VEHICLE_SUB_VARS: list[int] = [
+    tc.VAR_ACCUMULATED_WAITING_TIME,
+    tc.VAR_SPEED,
+    tc.VAR_TYPE,
+    tc.VAR_LANE_ID,
+]
+
 _LANE_SUB_VARS: list[int] = [
     tc.LAST_STEP_VEHICLE_HALTING_NUMBER,
     tc.LAST_STEP_OCCUPANCY,
@@ -161,6 +168,16 @@ class SumoIntersectionEnv(gym.Env):
 
     INCOMING_LANE_SET: ClassVar[frozenset[str]] = frozenset(INCOMING_LANES)
     OUTGOING_LANE_SET: ClassVar[frozenset[str]] = frozenset(OUTGOING_LANES)
+    RTOR_LANES: ClassVar[tuple[str, ...]] = tuple(
+        lane for lane in INCOMING_LANES if lane.endswith("_0")
+    )
+    RTOR_LANE_SET: ClassVar[frozenset[str]] = frozenset(RTOR_LANES)
+    CONTROLLED_INCOMING_LANES: ClassVar[list[str]] = [
+        lane for lane in INCOMING_LANES if not lane.endswith("_0")
+    ]
+    CONTROLLED_INCOMING_LANE_SET: ClassVar[frozenset[str]] = frozenset(
+        CONTROLLED_INCOMING_LANES
+    )
 
     def __init__(
         self,
@@ -179,6 +196,7 @@ class SumoIntersectionEnv(gym.Env):
         gui_delay: float | None = None,
         semi_mdp_gamma: float = 0.98,
         signal_mode: str = "split",
+        fast_train_mode: bool = False,
     ):
         super().__init__()
         if not 0.0 < semi_mdp_gamma <= 1.0:
@@ -209,6 +227,10 @@ class SumoIntersectionEnv(gym.Env):
         self.gui_delay = gui_delay
         self.semi_mdp_gamma = float(semi_mdp_gamma)
         self._gamma_1s: float = self.semi_mdp_gamma ** (1.0 / max(self.delta_time, 1))
+        self.fast_train_mode: bool = bool(fast_train_mode)
+        self._active_veh_sub_vars: list[int] = (
+            _FAST_TRAIN_VEHICLE_SUB_VARS if self.fast_train_mode else _VEHICLE_SUB_VARS
+        )
 
         self._backend: Any = traci
         self._using_libsumo: bool = False
@@ -495,28 +517,36 @@ class SumoIntersectionEnv(gym.Env):
             self.phase_switch_count += 1
         self._last_sumo_phase = sumo_phase
 
+        fast_mode = self.fast_train_mode
         for vid in self.traci_conn.simulation.getDepartedIDList():
-            self.traci_conn.vehicle.subscribe(vid, _VEHICLE_SUB_VARS)
+            self.traci_conn.vehicle.subscribe(vid, self._active_veh_sub_vars)
             self._due_not_departed.pop(vid, None)
             if vid not in self._micro_vehicle_records:
                 scheduled_depart = self._scheduled_depart_times.get(vid, sim_time_now)
-                self._micro_vehicle_records[vid] = {
-                    "scheduled_depart": scheduled_depart,
-                    "depart": sim_time_now,
-                    "depart_delay": max(0.0, sim_time_now - scheduled_depart),
-                    "accum_wait": 0.0,
-                    "time_loss": 0.0,
-                    "last_seen": sim_time_now,
-                    "direction": self._resolve_vehicle_direction(vid),
-                    "arrived": False,
-                }
+                if fast_mode:
+                    self._micro_vehicle_records[vid] = {
+                        "depart_delay": max(0.0, sim_time_now - scheduled_depart),
+                        "accum_wait": 0.0,
+                    }
+                else:
+                    self._micro_vehicle_records[vid] = {
+                        "scheduled_depart": scheduled_depart,
+                        "depart": sim_time_now,
+                        "depart_delay": max(0.0, sim_time_now - scheduled_depart),
+                        "accum_wait": 0.0,
+                        "time_loss": 0.0,
+                        "last_seen": sim_time_now,
+                        "direction": self._resolve_vehicle_direction(vid),
+                        "arrived": False,
+                    }
 
         arrived_ids = self.traci_conn.simulation.getArrivedIDList()
         arrived = len(arrived_ids)
-        for vid in arrived_ids:
-            self._latest_veh_telemetry.pop(vid, None)
-            if vid in self._micro_vehicle_records:
-                self._micro_vehicle_records[vid]["arrived"] = True
+        if not fast_mode:
+            for vid in arrived_ids:
+                self._latest_veh_telemetry.pop(vid, None)
+                if vid in self._micro_vehicle_records:
+                    self._micro_vehicle_records[vid]["arrived"] = True
 
         lane_subs = self.traci_conn.lane.getAllSubscriptionResults()
         self._last_lane_subs = lane_subs
@@ -555,39 +585,49 @@ class SumoIntersectionEnv(gym.Env):
             vtype = vals.get(tc.VAR_TYPE) or self._get_vehicle_vtype(vid)
             self._vehicle_type_cache[vid] = vtype
 
-            co2_val = float(vals.get(tc.VAR_CO2EMISSION, 0.0))
-            fuel_val_mg = float(vals.get(tc.VAR_FUELCONSUMPTION, 0.0))
             accum_wait = float(vals.get(tc.VAR_ACCUMULATED_WAITING_TIME, 0.0))
-            time_loss = float(vals.get(tc.VAR_TIMELOSS, 0.0))
             speed = float(vals.get(tc.VAR_SPEED, 0.0))
             lane_id = str(vals.get(tc.VAR_LANE_ID, ""))
-
-            self._latest_veh_telemetry[vid] = (vtype, co2_val, fuel_val_mg, speed)
             self._due_not_departed.pop(vid, None)
+
+            cls = _classify_vtype(vtype)
+            # Exclude unsignalized RTOR (_0) lanes so reward only penalizes signal-controlled demand
+            if speed < 0.1 and lane_id in self.CONTROLLED_INCOMING_LANE_SET:
+                halting_pcu += _PCU_WEIGHTS[cls]
+                halting_veh += 1
 
             rec = self._micro_vehicle_records.get(vid)
             if rec is None:
                 scheduled_depart = self._scheduled_depart_times.get(vid, sim_time_now)
-                rec = {
-                    "scheduled_depart": scheduled_depart,
-                    "depart": sim_time_now,
-                    "depart_delay": max(0.0, sim_time_now - scheduled_depart),
-                    "accum_wait": 0.0,
-                    "time_loss": 0.0,
-                    "last_seen": sim_time_now,
-                    "direction": self._resolve_vehicle_direction(vid),
-                    "arrived": False,
-                }
+                rec = (
+                    {
+                        "depart_delay": max(0.0, sim_time_now - scheduled_depart),
+                        "accum_wait": 0.0,
+                    }
+                    if fast_mode
+                    else {
+                        "scheduled_depart": scheduled_depart,
+                        "depart": sim_time_now,
+                        "depart_delay": max(0.0, sim_time_now - scheduled_depart),
+                        "accum_wait": 0.0,
+                        "time_loss": 0.0,
+                        "last_seen": sim_time_now,
+                        "direction": self._resolve_vehicle_direction(vid),
+                        "arrived": False,
+                    }
+                )
                 self._micro_vehicle_records[vid] = rec
 
             rec["accum_wait"] = accum_wait
+            if fast_mode:
+                continue
+
+            co2_val = float(vals.get(tc.VAR_CO2EMISSION, 0.0))
+            fuel_val_mg = float(vals.get(tc.VAR_FUELCONSUMPTION, 0.0))
+            time_loss = float(vals.get(tc.VAR_TIMELOSS, 0.0))
+            self._latest_veh_telemetry[vid] = (vtype, co2_val, fuel_val_mg, speed)
             rec["time_loss"] = time_loss
             rec["last_seen"] = sim_time_now
-
-            cls = _classify_vtype(vtype)
-            if speed < 0.1 and lane_id in self.INCOMING_LANE_SET:
-                halting_pcu += _PCU_WEIGHTS[cls]
-                halting_veh += 1
 
             fuel_val_ml = fuel_val_mg / _FUEL_DENSITY_MG_PER_ML[cls]
 
@@ -788,10 +828,9 @@ class SumoIntersectionEnv(gym.Env):
 
         obs = self._compute_observation()
         reward = step_reward_mean
-        info = self._compute_info(step_metrics=step_metrics)
-
-        terminated = self.sim_step >= self.sim_max_time
-        truncated = False
+        terminated = False
+        truncated = self.sim_step >= self.sim_max_time
+        info = self._compute_info(step_metrics=step_metrics, is_terminal=terminated or truncated)
 
         return obs, reward, terminated, truncated, info
 
@@ -869,7 +908,7 @@ class SumoIntersectionEnv(gym.Env):
         """Fallback instantaneous reward snapshot (used only outside micro-step integration)."""
         total_queue = 0.0
         total_wait = 0.0
-        for lane in self.INCOMING_LANES:
+        for lane in self.CONTROLLED_INCOMING_LANES:
             total_queue += float(self.traci_conn.lane.getLastStepHaltingNumber(lane))
             total_wait += float(self.traci_conn.lane.getWaitingTime(lane))
         pending_backlog = float(len(self._due_not_departed))
@@ -881,9 +920,10 @@ class SumoIntersectionEnv(gym.Env):
         return float(reward)
 
     def _compute_info(
-        self, step_metrics: dict[str, Any] | None = None
+        self, step_metrics: dict[str, Any] | None = None, is_terminal: bool = False
     ) -> dict[str, Any]:
         """Extract comprehensive telemetry metrics for benchmarking and control."""
+        fast_mode = self.fast_train_mode
         lane_queues: dict[str, int] = {}
         lane_queues_pcu: dict[str, float] = {lane: 0.0 for lane in self.INCOMING_LANES}
         lane_effective_pcu: dict[str, float] = {lane: 0.0 for lane in self.INCOMING_LANES}
@@ -936,13 +976,14 @@ class SumoIntersectionEnv(gym.Env):
             pcu = _PCU_WEIGHTS[cls]
 
             if lane_id in self.INCOMING_LANE_SET:
-                co2_val = float(vals.get(tc.VAR_CO2EMISSION, 0.0))
-                fuel_val_mg = float(vals.get(tc.VAR_FUELCONSUMPTION, 0.0))
                 speed = float(vals.get(tc.VAR_SPEED, 0.0))
 
-                inst_co2_total += co2_val
-                inst_fuel_total_mg += fuel_val_mg
-                inst_fuel_total_ml += fuel_val_mg / _FUEL_DENSITY_MG_PER_ML[cls]
+                if not fast_mode:
+                    co2_val = float(vals.get(tc.VAR_CO2EMISSION, 0.0))
+                    fuel_val_mg = float(vals.get(tc.VAR_FUELCONSUMPTION, 0.0))
+                    inst_co2_total += co2_val
+                    inst_fuel_total_mg += fuel_val_mg
+                    inst_fuel_total_ml += fuel_val_mg / _FUEL_DENSITY_MG_PER_ML[cls]
 
                 if cls == "motorcycle":
                     active_motorcycles += 1
@@ -956,11 +997,12 @@ class SumoIntersectionEnv(gym.Env):
                 if speed < 0.1:
                     lane_queues_pcu[lane_id] += pcu
                     lane_effective_pcu[lane_id] += pcu
-                    length, min_gap = self._get_vtype_dimensions(vid, vtype)
-                    lane_queue_lengths_m[lane_id] += length + min_gap
+                    if not fast_mode:
+                        length, min_gap = self._get_vtype_dimensions(vid, vtype)
+                        lane_queue_lengths_m[lane_id] += length + min_gap
                 else:
                     lane_effective_pcu[lane_id] += 0.75 * pcu
-            elif lane_id in self.OUTGOING_LANE_SET:
+            elif not fast_mode and lane_id in self.OUTGOING_LANE_SET:
                 outflow_lane_counts[lane_id] += 1
                 outflow_lane_pcu[lane_id] += pcu
 
@@ -970,27 +1012,34 @@ class SumoIntersectionEnv(gym.Env):
             lane_queues_pcu[lane] = round(lane_queues_pcu[lane], 2)
             lane_effective_pcu[lane] = round(lane_effective_pcu[lane], 2)
             lane_total_pcu[lane] = round(lane_total_pcu[lane], 2)
-            lane_queue_lengths_m[lane] = round(lane_queue_lengths_m[lane], 2)
             total_queue_pcu += lane_queues_pcu[lane]
-            total_queue_m += lane_queue_lengths_m[lane]
+            if not fast_mode:
+                lane_queue_lengths_m[lane] = round(lane_queue_lengths_m[lane], 2)
+                total_queue_m += lane_queue_lengths_m[lane]
 
-        for lane in self.OUTGOING_LANES:
-            outflow_lane_pcu[lane] = round(outflow_lane_pcu[lane], 2)
+        if not fast_mode:
+            for lane in self.OUTGOING_LANES:
+                outflow_lane_pcu[lane] = round(outflow_lane_pcu[lane], 2)
 
-        collisions = self.traci_conn.simulation.getCollidingVehiclesNumber()
-        teleports = self.traci_conn.simulation.getStartingTeleportNumber()
+        if not fast_mode or is_terminal:
+            collisions = self.traci_conn.simulation.getCollidingVehiclesNumber()
+            teleports = self.traci_conn.simulation.getStartingTeleportNumber()
+            pending_vehicles = max(
+                0,
+                int(self.traci_conn.simulation.getMinExpectedNumber())
+                - len(self.traci_conn.vehicle.getIDList()),
+            )
+        else:
+            collisions = 0
+            teleports = 0
+            pending_vehicles = 0
+
         sumo_phase = int(self.traci_conn.trafficlight.getPhase(self.tls_id))
-
-        pending_vehicles = max(
-            0,
-            int(self.traci_conn.simulation.getMinExpectedNumber())
-            - len(self.traci_conn.vehicle.getIDList()),
-        )
         pending_vehicles_end = len(self._due_not_departed)
         sim_time_now = float(self.sim_step)
         departed_count = len(self._micro_vehicle_records)
         total_due_count = departed_count + pending_vehicles_end
-        if total_due_count > 0:
+        if total_due_count > 0 and (not fast_mode or is_terminal):
             departed_depart_delay = sum(
                 float(rec.get("depart_delay", 0.0))
                 for rec in self._micro_vehicle_records.values()

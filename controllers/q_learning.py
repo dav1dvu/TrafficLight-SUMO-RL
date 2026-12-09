@@ -4,11 +4,13 @@ Implements Compact Relative Phase-Aligned Semi-MDP Tabular Q-Learning:
   - Supports dual signal modes ('split' / 'split_4phase' and 'symmetric' / 'symmetric_4phase')
   - 4 current active green phases (curr_ph in 0..3)
   - 4 highest-demand green phases (max_ph in 0..3)
-  - 3 demand levels per-lane for current active phase (<= 4.0, <= 12.0, > 12.0 PCU)
-  - 3 demand gap levels max_other - curr_demand (<= 3.0, <= 10.0, > 10.0 PCU)
+  - 3 demand levels per-lane for current active phase (<= 5.0, <= 15.0, > 15.0 PCU)
+  - 3 demand gap levels max_other - curr_demand (<= 2.0, <= 10.0, > 10.0 PCU)
   - 3 current green duration levels from obs[39] (short <= 20s, medium <= 40s, long > 40s)
-  => 4 * 4 * 3 * 3 * 3 = 432 compact Markov-aligned discrete states.
-  - Q-table & visit_counts size: (432, 4).
+  - 2 network congestion load levels (normal <= 145.0 PCU, peak > 145.0 PCU)
+  => 4 * 4 * 3 * 3 * 3 * 2 = 864 compact Markov-aligned discrete states.
+  - Q-table & visit_counts size: (864, 4), with candidate action restriction
+    {curr_ph, target_switch_ph} (preventing non-max-demand phase switching).
   - Semi-MDP Bellman update with variable transition duration (dt=5s stay, dt=18s switch):
       gamma_eff = gamma ** (dt / dt_stay)
       Q(s, a) <- Q(s, a) + alpha_eff * [r + gamma_eff * max_{a' visited} Q(s', a') - Q(s, a)]
@@ -29,11 +31,12 @@ from controllers.base_controller import BaseTrafficController
 class QLearningController(BaseTrafficController):
     """Compact Relative Phase-Aligned Semi-MDP Tabular Q-Learning Controller."""
 
-    NUM_STATES = 432
+    NUM_STATES = 864
     NUM_PHASES = 4
     NUM_CURR_BINS = 3
     NUM_GAP_BINS = 3
     NUM_DUR_BINS = 3
+    NUM_LOAD_BINS = 2
 
     def __init__(
         self,
@@ -141,9 +144,31 @@ class QLearningController(BaseTrafficController):
         return 0
 
     def _get_phase_demands(
-        self, obs: np.ndarray, info: dict[str, Any] | None = None
+        self,
+        obs: np.ndarray,
+        info: dict[str, Any] | None = None,
+        curr_ph: int | None = None,
     ) -> list[float]:
-        """Extract PCU-weighted queues for each of the 4 green phases (excluding RTOR _0 lanes)."""
+        """Extract PCU-weighted queues per green phase (platoon-protected for green, halting for red)."""
+        if (
+            curr_ph is not None
+            and info is not None
+            and info.get("lane_effective_pcu")
+            and info.get("lane_queues_pcu")
+        ):
+            in_lanes_by_phase = self.PHASE_TOPOLOGIES[self.signal_mode]["incoming"]
+            green_dict = info["lane_effective_pcu"]
+            red_dict = info["lane_queues_pcu"]
+            return [
+                float(
+                    sum(
+                        (green_dict if p == curr_ph else red_dict).get(lane, 0.0)
+                        for lane in in_lanes_by_phase[p]
+                    )
+                )
+                for p in range(4)
+            ]
+
         return self.extract_phase_demands(
             obs,
             info,
@@ -156,17 +181,17 @@ class QLearningController(BaseTrafficController):
 
     @staticmethod
     def _bin_curr_demand(demand_per_lane: float) -> int:
-        """Discretize per-lane current phase PCU demand into 3 levels (<=4.0, <=12.0, >12.0)."""
-        if demand_per_lane <= 4.0:
+        """Discretize per-lane current phase PCU demand into 3 levels (<=5.0, <=15.0, >15.0)."""
+        if demand_per_lane <= 5.0:
             return 0
-        if demand_per_lane <= 12.0:
+        if demand_per_lane <= 15.0:
             return 1
         return 2
 
     @staticmethod
     def _bin_gap(gap: float) -> int:
-        """Discretize demand gap (max_other - curr_demand) into 3 levels (<=3.0, <=10.0, >10.0)."""
-        if gap <= 3.0:
+        """Discretize demand gap (max_other - curr_demand) into 3 levels (<=2.0, <=10.0, >10.0)."""
+        if gap <= 2.0:
             return 0
         if gap <= 10.0:
             return 1
@@ -182,6 +207,25 @@ class QLearningController(BaseTrafficController):
         return 2
 
     @staticmethod
+    def _bin_load(total_demand: float) -> int:
+        """Discretize total controlled network PCU load into 2 levels (normal <=145.0, peak >145.0)."""
+        return 0 if total_demand <= 145.0 else 1
+
+    @staticmethod
+    def _resolve_target_phase(curr_ph: int, max_ph: int, per_lane: list[float]) -> int:
+        """Return highest-demand alternative phase to switch to (cycling tie-break)."""
+        if max_ph != curr_ph:
+            return max_ph
+        best_p = (curr_ph + 1) % 4
+        best_val = per_lane[best_p]
+        for offset in (2, 3):
+            p = (curr_ph + offset) % 4
+            if per_lane[p] > best_val + 1e-6:
+                best_val = per_lane[p]
+                best_p = p
+        return best_p
+
+    @staticmethod
     def _is_onehot_phase(obs: np.ndarray) -> bool:
         """Return True if obs[32:36] represents an exact one-hot phase vector."""
         if len(obs) < 36:
@@ -194,19 +238,22 @@ class QLearningController(BaseTrafficController):
 
     def _discretize_with_context(
         self, obs: np.ndarray, info: dict[str, Any] | None = None
-    ) -> tuple[int, int, list[float]]:
-        """Fast O(1) discretization returning (state_idx, curr_ph, demands)."""
+    ) -> tuple[int, int, list[float], int]:
+        """Fast O(1) discretization returning (state_idx, curr_ph, demands, target_ph)."""
         curr_ph = self._get_current_phase(obs, info)
-        demands = self._get_phase_demands(obs, info)
+        demands = self._get_phase_demands(obs, info, curr_ph=curr_ph)
         per_lane = [demands[i] / float(self.phase_lane_counts[i]) for i in range(4)]
+        # Sqrt-lane scaling balances total phase discharge pressure vs single-lane saturation
+        # so 6-lane straight phases are not starved by 2-lane turning phases.
+        balanced_scores = [demands[i] / float(self.phase_lane_counts[i] ** 0.5) for i in range(4)]
 
-        max_demand = per_lane[0]
+        max_score = balanced_scores[0]
         max_ph = 0
         for idx in range(1, 4):
-            if per_lane[idx] > max_demand:
-                max_demand = per_lane[idx]
+            if balanced_scores[idx] > max_score:
+                max_score = balanced_scores[idx]
                 max_ph = idx
-        if max_demand <= 1e-6:
+        if max_score <= 1e-6:
             max_ph = curr_ph
 
         curr_demand_per_lane = per_lane[curr_ph]
@@ -219,16 +266,21 @@ class QLearningController(BaseTrafficController):
         gap_bin = self._bin_gap(max_other_per_lane - curr_demand_per_lane)
         dur_norm = float(np.clip(obs[39], 0.0, 1.0)) if len(obs) >= 40 else 0.0
         dur_bin = self._bin_dur(dur_norm)
+        load_bin = self._bin_load(sum(demands))
+        target_ph = self._resolve_target_phase(curr_ph, max_ph, balanced_scores)
 
-        state_idx = (((curr_ph * 4 + max_ph) * 3 + curr_bin) * 3 + gap_bin) * 3 + dur_bin
+        state_idx = (
+            ((((curr_ph * 4 + max_ph) * 3 + curr_bin) * 3 + gap_bin) * 3 + dur_bin) * 2
+            + load_bin
+        )
         state_idx = max(0, min(self.NUM_STATES - 1, state_idx))
-        return state_idx, curr_ph, demands
+        return state_idx, curr_ph, demands, target_ph
 
     def discretize_state(
         self, obs: np.ndarray, info: dict[str, Any] | None = None
     ) -> int:
-        """Discretize observation into compact phase-aligned state index in [0, 431]."""
-        state_idx, _, _ = self._discretize_with_context(obs, info)
+        """Discretize observation into compact phase-aligned state index in [0, 863]."""
+        state_idx, _, _, _ = self._discretize_with_context(obs, info)
         return state_idx
 
     def _update_starvation_timers(
@@ -250,8 +302,8 @@ class QLearningController(BaseTrafficController):
                 self.time_since_served[p] += dt
 
     def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
-        """O(1) action selection with max-red starvation guard and visit-masked greedy policy."""
-        state_idx, current_phase, phase_demands = self._discretize_with_context(obs, info)
+        """O(1) action selection over {stay, target_switch} with max-red starvation guard."""
+        state_idx, current_phase, phase_demands, target_phase = self._discretize_with_context(obs, info)
         self._update_starvation_timers(current_phase, info)
 
         starved_phase = -1
@@ -261,30 +313,32 @@ class QLearningController(BaseTrafficController):
                 worst_red = self.time_since_served[p]
                 starved_phase = p
 
+        candidates = [current_phase] if target_phase == current_phase else [current_phase, target_phase]
+
         if starved_phase >= 0:
             action = starved_phase
         elif self.training and self.rng.random() < self.epsilon:
-            action = int(self.rng.integers(0, self.action_dim))
+            action = int(candidates[int(self.rng.integers(0, len(candidates)))])
         elif self.training:
             v_row = self.visit_counts[state_idx]
-            unvisited = [a for a in range(self.action_dim) if v_row[a] == 0]
+            unvisited = [a for a in candidates if v_row[a] == 0]
             if unvisited:
                 action = int(unvisited[int(self.rng.integers(0, len(unvisited)))])
             else:
                 q_row = self.q_table[state_idx]
-                max_q = max(float(q_row[a]) for a in range(self.action_dim))
-                best = [a for a in range(self.action_dim) if abs(float(q_row[a]) - max_q) <= 1e-5]
+                max_q = max(float(q_row[a]) for a in candidates)
+                best = [a for a in candidates if abs(float(q_row[a]) - max_q) <= 1e-5]
                 action = current_phase if current_phase in best else int(best[int(self.rng.integers(0, len(best)))])
         else:
             v_row = self.visit_counts[state_idx]
-            visited = [a for a in range(self.action_dim) if v_row[a] > 0]
+            visited = [a for a in candidates if v_row[a] > 0]
             if not visited:
                 max_d = max(phase_demands)
                 curr_d = phase_demands[current_phase]
                 if max_d <= 1e-4 or (max_d - min(phase_demands)) <= 1.0 or curr_d >= max_d - 1.0:
                     action = current_phase
                 else:
-                    action = max(range(self.action_dim), key=lambda a: phase_demands[a])
+                    action = target_phase
             else:
                 q_row = self.q_table[state_idx]
                 max_q = max(float(q_row[a]) for a in visited)
