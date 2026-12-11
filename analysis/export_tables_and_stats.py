@@ -370,6 +370,7 @@ def generate_markdown_summary_table(
     summary_df: pd.DataFrame,
     test_results: dict[str, Any],
     raw_df: pd.DataFrame | None = None,
+    topology: str = "5x3",
 ) -> str:
     """Produce comprehensive Markdown summary table grouped by (signal_mode, scenario) with cell-level bolding."""
     anova_meta = _summarize_anova_footnotes(test_results)
@@ -390,13 +391,21 @@ def generate_markdown_summary_table(
         c_max = float(raw_df["completion_rate_pct"].max())
         comp_range_txt = f"{c_min:.1f}% - {c_max:.1f}%"
 
-    total_runs = len(raw_df) if raw_df is not None else 80
+    active_modes = _resolve_signal_modes(summary_df)
+    n_algos = int(summary_df["algorithm"].nunique()) if "algorithm" in summary_df.columns else 4
+    n_modes = max(1, len(active_modes))
+    n_scens = int(summary_df["scenario"].nunique()) if "scenario" in summary_df.columns else 2
+    total_runs = len(raw_df) if raw_df is not None else n_algos * n_modes * n_scens * 5
+    n_seeds = max(1, total_runs // max(1, n_algos * n_modes * n_scens))
+    topo_label = "3x3 RTOR" if topology == "3x3" else ("5x3 RTOR TRANSFER" if topology == "5x3_transfer" else "5x3 RTOR")
+    topo_math = r"3\times 3" if topology == "3x3" else r"5\times 3"
+    algo_unit = "cau hinh" if n_algos > 4 else "thuat toan"
 
     lines: list[str] = [
-        f"# BANG TONG HOP KET QUA THUC NGHIEM 5x3 RTOR MIXED TRAFFIC ({total_runs} LUOT MO PHONG)",
+        f"# BANG TONG HOP KET QUA THUC NGHIEM {topo_label} MIXED TRAFFIC ({total_runs} LUOT MO PHONG)",
         "",
         "> **Ghi chu & Footnotes**:",
-        f"> - Ma tran thuc nghiem: $4 \\text{{ thuat toan}} \\times 2 \\text{{ che do pha}} \\times 2 \\text{{ kich ban}} \\times 5 \\text{{ seeds }} (42, 101, 202, 303, 404) = {total_runs}$ luot mo phong SUMO ($3,600\\text{{s/luot}}$, nut giao $5\\times 3$ nhanh $400\\text{{m}}$, RTOR `'s'`, `min_green=15s`, doi xe $70\\%$ xe may / $25\\%$ o to / $5\\%$ xe buyt).",
+        f"> - Ma tran thuc nghiem: ${n_algos} \\text{{ {algo_unit}}} \\times {n_modes} \\text{{ che do pha}} \\times {n_scens} \\text{{ kich ban}} \\times {n_seeds} \\text{{ seeds }} (42, 101, 202, 303, 404) = {total_runs}$ luot mo phong SUMO ($3,600\\text{{s/luot}}$, nut giao ${topo_math}$ nhanh $400\\text{{m}}$, RTOR `'s'`, `min_green=15s`, doi xe $70\\%$ xe may / $25\\%$ o to / $5\\%$ xe buyt).",
         "> - **Quy tac in dam (Cell-level Bolding)**: In dam gia tri tot nhat theo tung o cua moi `(signal_mode, scenario)`.",
         f"> - **ANOVA tong hop**: Tren toan bo {anova_meta['stochastic_total']} phep kiem dinh ANOVA bien ngau nhien{det_clause}, **{anova_meta['sig_001']}/{anova_meta['stochastic_total']}** dat $p < 0.001$ va **{anova_meta['sig_005']}/{anova_meta['stochastic_total']}** dat $p < 0.05${exc_text}.",
         f"> - **Ty le hoan thanh chuyen (3,600s)**: Dat **{comp_range_txt}** so voi tong nhu cau sinh cua tung seed.",
@@ -480,9 +489,21 @@ def generate_markdown_summary_table(
 def generate_latex_table(
     summary_df: pd.DataFrame,
     test_results: dict[str, Any] | None = None,
+    topology: str = "5x3",
+    total_runs: int | None = None,
 ) -> str:
-    """Generate publication-ready LaTeX booktabs table for Thesis Chapter 4."""
-    footnote_anova = r"Kiem dinh ANOVA mot yeu to qua 4 thuat toan."
+    """Generate publication-ready LaTeX booktabs table for Thesis Chapters 3 & 4."""
+    active_modes = _resolve_signal_modes(summary_df)
+    n_algos = int(summary_df["algorithm"].nunique()) if "algorithm" in summary_df.columns else 4
+    n_modes = max(1, len(active_modes))
+    n_scens = int(summary_df["scenario"].nunique()) if "scenario" in summary_df.columns else 2
+    runs_count = total_runs if total_runs is not None else n_algos * n_modes * n_scens * 5
+    n_seeds = max(1, runs_count // max(1, n_algos * n_modes * n_scens))
+    topo_label = "3x3 RTOR" if topology == "3x3" else ("5x3 RTOR Transfer" if topology == "5x3_transfer" else "5x3 RTOR")
+    algo_unit = "cau hinh" if n_algos > 4 else "thuat toan"
+    lbl_name = "tab:benchmark_summary_3x3" if topology == "3x3" else ("tab:benchmark_summary_5x3_transfer" if topology == "5x3_transfer" else "tab:benchmark_summary")
+
+    footnote_anova = rf"Kiem dinh ANOVA mot yeu to qua {n_algos} {algo_unit}."
     if test_results:
         anova_meta = _summarize_anova_footnotes(test_results)
         if anova_meta["non_001_notes"]:
@@ -499,13 +520,13 @@ def generate_latex_table(
 
     latex: list[str] = [
         r"% =============================================================================",
-        r"% BANG TONG HOP SO LIEU DOI CHUNG 4 THUAT TOAN TREN 2 CHE DO PHA x 2 KICH BAN (3,600s)",
+        rf"% BANG TONG HOP SO LIEU DOI CHUNG {n_algos} {algo_unit.upper()} TREN {n_modes} CHE DO PHA x {n_scens} KICH BAN (3,600s)",
         r"% =============================================================================",
         r"\begin{table*}[tbp]",
         r"\centering",
         r"\small",
-        r"\caption{Bang tong hop so sanh hieu nang 4 thuat toan qua 80 luot mo phong SUMO 5x3 RTOR (2 che do pha $\times$ 2 kich ban $\times$ 5 random seeds, Trung binh $\pm$ Do lech chuan)}",
-        r"\label{tab:benchmark_summary}",
+        rf"\caption{{Bang tong hop so sanh hieu nang {n_algos} {algo_unit} qua {runs_count} luot mo phong SUMO {topo_label} ({n_modes} che do pha $\times$ {n_scens} kich ban $\times$ {n_seeds} random seeds, Trung binh $\pm$ Do lech chuan)}}",
+        rf"\label{{{lbl_name}}}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lllccccccccccccccc}",
         r"\toprule",
@@ -604,13 +625,14 @@ def generate_latex_table(
     return "\n".join(latex)
 
 
-def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
+def generate_statistical_report_md(test_results: dict[str, Any], topology: str = "5x3") -> str:
     """Produce detailed Markdown report on ANOVA, Paired t-tests (vs FT and DQN vs QL), and 95% CI."""
     anova_meta = _summarize_anova_footnotes(test_results)
     active_modes = test_results.get("signal_modes", SIGNAL_MODES)
+    topo_label = "3x3 RTOR" if topology == "3x3" else ("5x3 RTOR TRANSFER" if topology == "5x3_transfer" else "5x3 RTOR")
 
     lines = [
-        "# BAO CAO KIEM DINH Y NGHIA THONG KE (5x3 RTOR STATISTICAL REPORT)",
+        f"# BAO CAO KIEM DINH Y NGHIA THONG KE ({topo_label} STATISTICAL REPORT)",
         "",
         "> **Tieu chuan kiem dinh**: Paired Student's t-test (ghep cap 5 random seeds [42, 101, 202, 303, 404] trong cung `signal_mode` va `scenario`), One-Way ANOVA qua 4 thuat toan, va 95% Confidence Intervals ($df=4$).",
         "",
@@ -752,19 +774,19 @@ def main() -> None:
         json.dump(test_results, f, indent=2)
     print(f"[Export] Saved statistical test results to {json_path}")
 
-    stat_report = generate_statistical_report_md(test_results)
+    stat_report = generate_statistical_report_md(test_results, topology=args.topology)
     report_path = os.path.join(out_dir, "statistical_test_report.md")
     with open(report_path, "w", encoding="utf-8") as f:
         f.write(stat_report)
     print(f"[Export] Saved statistical report to {report_path}")
 
-    md_content = generate_markdown_summary_table(summary_df, test_results, raw_df=raw_df)
+    md_content = generate_markdown_summary_table(summary_df, test_results, raw_df=raw_df, topology=args.topology)
     md_path = os.path.join(out_dir, "summary_table.md")
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(md_content)
     print(f"[Export] Saved markdown summary to {md_path}")
 
-    tex_content = generate_latex_table(summary_df, test_results)
+    tex_content = generate_latex_table(summary_df, test_results, topology=args.topology, total_runs=len(raw_df))
     tex_path = os.path.join(out_dir, "summary_table.tex")
     with open(tex_path, "w", encoding="utf-8") as f:
         f.write(tex_content)

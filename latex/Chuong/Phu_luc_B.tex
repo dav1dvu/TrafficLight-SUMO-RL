@@ -1,121 +1,120 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-\section{Bảng tổng hợp kiểm định ANOVA một yếu tố qua 5 kịch bản}
-Bảng \ref{tab:anova_appendix} trình bày giá trị thống kê $F$ và mức ý nghĩa $p$-value của kiểm định One-way ANOVA đánh giá sự khác biệt giữa 4 thuật toán trên từng chỉ số đo đạc qua 5 kịch bản lưu lượng trong ma trận 100 lượt mô phỏng.
+\section{Kiểm định One-Way ANOVA trên cấu hình \texttt{3x3} và \texttt{5x3 Transfer}}
+Bảng \ref{tab:anova_appendix} trình bày giá trị thống kê $F$ và mức ý nghĩa $p$-value của kiểm định One-Way ANOVA trên các nhóm chỉ tiêu chính qua hai kịch bản \texttt{S1 Normal} và \texttt{S2 Peak} ($5$ hạt giống ngẫu nhiên: $42, 101, 202, 303, 404$). Tổng hợp trên toàn bộ $18$ biến ngẫu nhiên mỗi kịch bản ($36$ phép thử/cấu hình), có $31/36$ phép thử đạt $p < 0,001$ ($33/36$ đạt $p < 0,05$) trên \texttt{3x3} và $36/36$ phép thử đạt $p < 0,001$ trên \texttt{5x3 Transfer}.
 
 \begin{table}[H]
 \centering
 \small
-\caption{Kết quả kiểm định One-way ANOVA cho 4 thuật toán qua 5 kịch bản}
+\caption{Kết quả kiểm định One-Way ANOVA các chỉ số trọng tâm trên \texttt{3x3} và \texttt{5x3 Transfer}}
 \label{tab:anova_appendix}
-\begin{tabular}{llccc}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
 \toprule
-\textbf{Kịch bản} & \textbf{Chỉ số kỹ thuật} & \textbf{Giá trị $F$} & \textbf{Giá trị $p$} & \textbf{Ý nghĩa ($p < 0,001$)} \\
+\textbf{Cấu hình} & \textbf{Kịch bản} & \textbf{Chỉ số kỹ thuật} & \textbf{Giá trị $F$} & \textbf{Giá trị $p$} & \textbf{Ý nghĩa} \\
 \midrule
-S1 (Low) & Waiting Time (s) & 56,09 & $1,04 \times 10^{-8}$ & Có \\
- & Trip Delay (s) & 44,33 & $5,61 \times 10^{-8}$ & Có \\
- & Mean Queue (xe) & 33,10 & $4,30 \times 10^{-7}$ & Có \\
- & Throughput (xe/h) & 0,51 & $6,84 \times 10^{-1}$ & Không ($p \ge 0,05$) \\
+\multirow{12}{*}{\texttt{3x3}} & \multirow{6}{*}{\texttt{S1 Normal}} & System Avg Wait (s) & 36,09 & $2,37 \times 10^{-7}$ & $p < 0,001$ \\
+ &  & Avg Waiting Time (s) & 31,68 & $5,79 \times 10^{-7}$ & $p < 0,001$ \\
+ &  & Avg Delay / Time Loss (s) & 26,02 & $2,16 \times 10^{-6}$ & $p < 0,001$ \\
+ &  & Mean Queue (veh) & 29,37 & $9,65 \times 10^{-7}$ & $p < 0,001$ \\
+ &  & Throughput (veh/h) & 89,35 & $3,30 \times 10^{-10}$ & $p < 0,001$ \\
+ &  & Total $\text{CO}_2$ (kg) & 17,79 & $2,39 \times 10^{-5}$ & $p < 0,001$ \\
+\cmidrule{2-6}
+ & \multirow{6}{*}{\texttt{S2 Peak}} & System Avg Wait (s) & 43,84 & $6,08 \times 10^{-8}$ & $p < 0,001$ \\
+ &  & Avg Waiting Time (s) & 4,08 & $2,48 \times 10^{-2}$ & $p < 0,05$ \\
+ &  & Avg Delay / Time Loss (s) & 8,07 & $1,68 \times 10^{-3}$ & $p < 0,05$ \\
+ &  & Mean Queue (veh) & 17,33 & $2,79 \times 10^{-5}$ & $p < 0,001$ \\
+ &  & Throughput (veh/h) & 51,29 & $1,98 \times 10^{-8}$ & $p < 0,001$ \\
+ &  & Total $\text{CO}_2$ (kg) & 29,89 & $8,58 \times 10^{-7}$ & $p < 0,001$ \\
 \midrule
-S2 (Med) & Waiting Time (s) & 103,12 & $1,12 \times 10^{-10}$ & Có \\
- & Trip Delay (s) & 123,75 & $2,78 \times 10^{-11}$ & Có \\
- & Mean Queue (xe) & 26,45 & $1,93 \times 10^{-6}$ & Có \\
- & Throughput (xe/h) & 0,04 & $9,90 \times 10^{-1}$ & Không ($p \ge 0,05$) \\
-\midrule
-S3 (Peak) & Waiting Time (s) & 138,83 & $1,15 \times 10^{-11}$ & Có \\
- & Trip Delay (s) & 170,92 & $2,31 \times 10^{-12}$ & Có \\
- & Mean Queue (xe) & 45,81 & $4,45 \times 10^{-8}$ & Có \\
- & Throughput (xe/h) & 0,02 & $9,97 \times 10^{-1}$ & Không ($p \ge 0,05$) \\
-\midrule
-S4 (Asym) & Waiting Time (s) & 233,66 & $2,03 \times 10^{-13}$ & Có \\
- & Trip Delay (s) & 392,95 & $3,43 \times 10^{-15}$ & Có \\
- & Mean Queue (xe) & 56,96 & $9,27 \times 10^{-9}$ & Có \\
- & Throughput (xe/h) & 0,09 & $9,65 \times 10^{-1}$ & Không ($p \ge 0,05$) \\
-\midrule
-S5 (Burst) & Waiting Time (s) & 102,39 & $1,18 \times 10^{-10}$ & Có \\
- & Trip Delay (s) & 152,91 & $5,48 \times 10^{-12}$ & Có \\
- & Mean Queue (xe) & 20,48 & $1,00 \times 10^{-5}$ & Có \\
- & Throughput (xe/h) & 0,03 & $9,94 \times 10^{-1}$ & Không ($p \ge 0,05$) \\
+\multirow{12}{*}{\texttt{5x3 Transfer}} & \multirow{6}{*}{\texttt{S1 Normal}} & System Avg Wait (s) & 62,37 & $5,81 \times 10^{-13}$ & $p < 0,001$ \\
+ &  & Avg Waiting Time (s) & 51,08 & $5,17 \times 10^{-12}$ & $p < 0,001$ \\
+ &  & Avg Delay / Time Loss (s) & 48,07 & $9,98 \times 10^{-12}$ & $p < 0,001$ \\
+ &  & Mean Queue (veh) & 35,07 & $2,82 \times 10^{-10}$ & $p < 0,001$ \\
+ &  & Throughput (veh/h) & 66,37 & $2,92 \times 10^{-13}$ & $p < 0,001$ \\
+ &  & Total $\text{CO}_2$ (kg) & 20,84 & $5,06 \times 10^{-8}$ & $p < 0,001$ \\
+\cmidrule{2-6}
+ & \multirow{6}{*}{\texttt{S2 Peak}} & System Avg Wait (s) & 18,53 & $1,52 \times 10^{-7}$ & $p < 0,001$ \\
+ &  & Avg Waiting Time (s) & 65,08 & $3,62 \times 10^{-13}$ & $p < 0,001$ \\
+ &  & Avg Delay / Time Loss (s) & 46,77 & $1,34 \times 10^{-11}$ & $p < 0,001$ \\
+ &  & Mean Queue (veh) & 69,26 & $1,82 \times 10^{-13}$ & $p < 0,001$ \\
+ &  & Throughput (veh/h) & 21,67 & $3,49 \times 10^{-8}$ & $p < 0,001$ \\
+ &  & Total $\text{CO}_2$ (kg) & 69,83 & $1,66 \times 10^{-13}$ & $p < 0,001$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-\section{Bảng tổng hợp kiểm định Paired Student's t-test so với Fixed-Time Baseline}
-Bảng \ref{tab:ttest_appendix} trình bày chi tiết giá trị thống kê $t$, mức ý nghĩa $p$-value, độ lớn hiệu ứng Cohen's $d$, và mức độ cải thiện (\%) của hai thuật toán học tăng cường (DQN và Semi-MDP Q-Learning) so với bộ điều khiển Fixed-Time qua ghép cặp 5 random seeds độc lập.
+\section{Kiểm định Paired Student's t-test trên \texttt{5x3 Transfer} so với Fixed-Time}
+Bảng \ref{tab:ttest_appendix} tổng hợp kiểm định ghép cặp theo 5 hạt giống của ba cấu hình đại diện trên \texttt{5x3 Transfer} (Max-Pressure, Q-Learning Fine-Tuned và DQN Fine-Tuned) so với mốc Fixed-Time ở kịch bản cao điểm \texttt{S2 Peak} ($14.800$ xe/giờ). Giá trị dương của cột ``Cải thiện'' biểu thị mức tốt hơn so với Fixed-Time (giảm thời gian chờ/độ trễ/hàng đợi/phát thải hoặc tăng thông lượng).
 
 \begin{table}[H]
 \centering
 \small
-\caption{Kiểm định Paired Student's t-test và độ lớn hiệu ứng Cohen's $d$ của DQN so với Fixed-Time}
+\caption{Kiểm định Paired Student's t-test so với Fixed-Time tại \texttt{5x3 / S2 Peak} ($14.800$ xe/giờ)}
 \label{tab:ttest_appendix}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccc}
 \toprule
-\textbf{Kịch bản} & \textbf{Chỉ số kỹ thuật} & \textbf{Giá trị $t$} & \textbf{Giá trị $p$} & \textbf{Cohen's $d$} & \textbf{Cải thiện (\%)} \\
+\textbf{Thuật toán} & \textbf{Chỉ số kỹ thuật} & \textbf{Cải thiện (\%)} & \textbf{Giá trị $t$} & \textbf{Giá trị $p$} & \textbf{Cohen's $d$} \\
 \midrule
-S1 (Low) & Waiting Time (s) & -8,55 & $1,03 \times 10^{-3}$ & -7,47 & +54,9\% \\
- & Trip Delay (s) & -7,96 & $1,35 \times 10^{-3}$ & -6,89 & +46,0\% \\
- & Mean Queue (xe) & -7,34 & $1,83 \times 10^{-3}$ & -6,07 & +43,9\% \\
- & Throughput (xe/h) & 3,81 & 0,0189 & 0,74 & +1,8\% \\
+\multirow{6}{*}{Max-Pressure} & System Avg Wait (s) & +10,3\% & -7,65 & $1,57 \times 10^{-3}$ & -4,08 \\
+ & Avg Waiting Time (s) & +29,6\% & -17,75 & $5,91 \times 10^{-5}$ & -13,46 \\
+ & Avg Delay / Time Loss (s) & +26,8\% & -21,89 & $2,58 \times 10^{-5}$ & -13,38 \\
+ & Mean Queue (veh) & +29,9\% & -17,74 & $5,93 \times 10^{-5}$ & -12,35 \\
+ & Throughput (veh/h) & +4,8\% & 11,11 & $3,74 \times 10^{-4}$ & 5,82 \\
+ & Total $\text{CO}_2$ (kg) & +17,2\% & -22,18 & $2,44 \times 10^{-5}$ & -15,21 \\
 \midrule
-S2 (Med) & Waiting Time (s) & -12,82 & $2,14 \times 10^{-4}$ & -9,68 & +47,2\% \\
- & Trip Delay (s) & -13,63 & $1,68 \times 10^{-4}$ & -10,05 & +43,0\% \\
- & Mean Queue (xe) & -7,64 & $1,58 \times 10^{-3}$ & -5,66 & +33,9\% \\
- & Throughput (xe/h) & 3,06 & 0,0378 & 0,21 & +0,8\% \\
+\multirow{6}{*}{Q-Learning (Fine-Tuned)} & System Avg Wait (s) & +6,7\% & -3,76 & $1,99 \times 10^{-2}$ & -1,80 \\
+ & Avg Waiting Time (s) & +33,4\% & -15,01 & $1,15 \times 10^{-4}$ & -10,87 \\
+ & Avg Delay / Time Loss (s) & +33,7\% & -18,61 & $4,90 \times 10^{-5}$ & -11,53 \\
+ & Mean Queue (veh) & +34,7\% & -14,91 & $1,18 \times 10^{-4}$ & -10,14 \\
+ & Throughput (veh/h) & +4,8\% & 11,89 & $2,87 \times 10^{-4}$ & 4,98 \\
+ & Total $\text{CO}_2$ (kg) & +22,3\% & -17,57 & $6,17 \times 10^{-5}$ & -11,28 \\
 \midrule
-S3 (Peak) & Waiting Time (s) & -19,41 & $4,16 \times 10^{-5}$ & -9,36 & +39,7\% \\
- & Trip Delay (s) & -24,31 & $1,70 \times 10^{-5}$ & -11,02 & +35,9\% \\
- & Mean Queue (xe) & -12,36 & $2,46 \times 10^{-4}$ & -7,39 & +26,7\% \\
- & Throughput (xe/h) & 1,53 & 0,1998 & 0,12 & +0,6\% \\
-\midrule
-S4 (Asym) & Waiting Time (s) & -37,43 & $3,04 \times 10^{-6}$ & -18,65 & +48,7\% \\
- & Trip Delay (s) & -34,87 & $4,03 \times 10^{-6}$ & -22,03 & +43,2\% \\
- & Mean Queue (xe) & -26,21 & $1,26 \times 10^{-5}$ & -7,64 & +33,3\% \\
- & Throughput (xe/h) & 0,14 & 0,8921 & 0,04 & +0,1\% \\
-\midrule
-S5 (Burst) & Waiting Time (s) & -14,45 & $1,33 \times 10^{-4}$ & -10,68 & +46,8\% \\
- & Trip Delay (s) & -21,22 & $2,92 \times 10^{-5}$ & -15,10 & +40,6\% \\
- & Mean Queue (xe) & -13,12 & $1,95 \times 10^{-4}$ & -4,04 & +36,7\% \\
- & Throughput (xe/h) & 11,22 & $3,59 \times 10^{-4}$ & 0,15 & +1,1\% \\
+\multirow{6}{*}{DQN (Fine-Tuned)} & System Avg Wait (s) & +1,9\% & -1,60 & $1,86 \times 10^{-1}$ & -0,76 \\
+ & Avg Waiting Time (s) & +33,0\% & -27,65 & $1,02 \times 10^{-5}$ & -22,61 \\
+ & Avg Delay / Time Loss (s) & +31,4\% & -31,01 & $6,45 \times 10^{-6}$ & -19,82 \\
+ & Mean Queue (veh) & +38,7\% & -28,69 & $8,78 \times 10^{-6}$ & -20,71 \\
+ & Throughput (veh/h) & +0,9\% & 1,31 & $2,61 \times 10^{-1}$ & 0,94 \\
+ & Total $\text{CO}_2$ (kg) & +24,5\% & -40,34 & $2,26 \times 10^{-6}$ & -31,92 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
+
+\section{So sánh trực tiếp Fine-Tuned và Zero-Shot trên \texttt{5x3 Transfer}}
+Bảng \ref{tab:ttest_transfer_appendix} trình bày kiểm định ghép cặp trực tiếp giữa phiên bản tinh chỉnh (Fine-Tuned) và phiên bản chuyển giao thẳng (Zero-Shot) của DQN và Q-Learning trên \texttt{5x3}.
 
 \begin{table}[H]
 \centering
 \small
-\caption{Kiểm định Paired Student's t-test và độ lớn hiệu ứng Cohen's $d$ của Semi-MDP Q-Learning so với Fixed-Time}
-\label{tab:ttest_qlearning_appendix}
-\begin{tabular}{llcccc}
+\caption{Kiểm định Paired Student's t-test giữa Fine-Tuned và Zero-Shot trên \texttt{5x3}}
+\label{tab:ttest_transfer_appendix}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllccc}
 \toprule
-\textbf{Kịch bản} & \textbf{Chỉ số kỹ thuật} & \textbf{Giá trị $t$} & \textbf{Giá trị $p$} & \textbf{Cohen's $d$} & \textbf{Cải thiện (\%)} \\
+\textbf{Thuật toán} & \textbf{Kịch bản} & \textbf{Chỉ số} & \textbf{Chênh lệch (FT vs ZS)} & \textbf{Giá trị $t$} & \textbf{Giá trị $p$} \\
 \midrule
-S1 (Low) & Waiting Time (s) & -5,25 & $6,29 \times 10^{-3}$ & -3,91 & +33,6\% \\
- & Trip Delay (s) & -4,98 & $7,59 \times 10^{-3}$ & -3,46 & +28,8\% \\
- & Mean Queue (xe) & -2,64 & 0,0578 & -1,93 & +16,1\% \\
- & Throughput (xe/h) & 0,34 & 0,7489 & 0,15 & +0,4\% \\
+\multirow{6}{*}{DQN} & \multirow{3}{*}{\texttt{S1 Normal}} & System Avg Wait (s) & -67,6\% (72,89 vs 225,29) & -9,47 & $6,93 \times 10^{-4}$ \\
+ &  & Throughput (veh/h) & +13,6\% (7519,8 vs 6621,8) & 16,82 & $7,33 \times 10^{-5}$ \\
+ &  & Total $\text{CO}_2$ (kg) & -13,4\% (3074,6 vs 3551,9) & -15,15 & $1,11 \times 10^{-4}$ \\
+\cmidrule{2-6}
+ & \multirow{3}{*}{\texttt{S2 Peak}} & System Avg Wait (s) & -7,3\% (457,34 vs 493,62) & -7,04 & $2,14 \times 10^{-3}$ \\
+ &  & Avg Delay (s) & -16,0\% (199,69 vs 237,74) & -4,92 & $7,95 \times 10^{-3}$ \\
+ &  & Total $\text{CO}_2$ (kg) & -9,2\% (6510,9 vs 7169,4) & -4,30 & $1,26 \times 10^{-2}$ \\
 \midrule
-S2 (Med) & Waiting Time (s) & -16,61 & $7,69 \times 10^{-5}$ & -9,09 & +39,0\% \\
- & Trip Delay (s) & -19,54 & $4,04 \times 10^{-5}$ & -7,71 & +34,4\% \\
- & Mean Queue (xe) & -6,49 & $2,91 \times 10^{-3}$ & -3,12 & +21,6\% \\
- & Throughput (xe/h) & 1,38 & 0,2403 & 0,17 & +0,7\% \\
-\midrule
-S3 (Peak) & Waiting Time (s) & -15,20 & $1,09 \times 10^{-4}$ & -7,78 & +36,2\% \\
- & Trip Delay (s) & -18,26 & $5,29 \times 10^{-5}$ & -9,32 & +33,2\% \\
- & Mean Queue (xe) & -8,48 & $1,06 \times 10^{-3}$ & -3,79 & +20,3\% \\
- & Throughput (xe/h) & 0,61 & 0,5734 & 0,07 & +0,4\% \\
-\midrule
-S4 (Asym) & Waiting Time (s) & -16,29 & $8,30 \times 10^{-5}$ & -11,17 & +42,8\% \\
- & Trip Delay (s) & -19,44 & $4,13 \times 10^{-5}$ & -13,84 & +38,1\% \\
- & Mean Queue (xe) & -7,98 & $1,34 \times 10^{-3}$ & -4,89 & +23,8\% \\
- & Throughput (xe/h) & 0,35 & 0,7429 & 0,12 & +0,3\% \\
-\midrule
-S5 (Burst) & Waiting Time (s) & -8,35 & $1,13 \times 10^{-3}$ & -5,96 & +36,8\% \\
- & Trip Delay (s) & -9,45 & $7,00 \times 10^{-4}$ & -7,72 & +32,9\% \\
- & Mean Queue (xe) & -4,80 & $8,63 \times 10^{-3}$ & -2,39 & +24,5\% \\
- & Throughput (xe/h) & 3,72 & 0,0205 & 0,12 & +0,9\% \\
+\multirow{6}{*}{Q-Learning} & \multirow{3}{*}{\texttt{S1 Normal}} & System Avg Wait (s) & +192,7\% (217,58 vs 74,32) & 10,30 & $5,01 \times 10^{-4}$ \\
+ &  & Throughput (veh/h) & -9,1\% (6876,6 vs 7568,4) & -21,06 & $3,01 \times 10^{-5}$ \\
+ &  & Total $\text{CO}_2$ (kg) & +5,8\% (3277,6 vs 3097,3) & 2,92 & $4,33 \times 10^{-2}$ \\
+\cmidrule{2-6}
+ & \multirow{3}{*}{\texttt{S2 Peak}} & Avg Waiting Time (s) & -18,0\% (144,66 vs 176,31) & -4,87 & $8,20 \times 10^{-3}$ \\
+ &  & Avg Delay (s) & -21,2\% (193,04 vs 244,82) & -5,45 & $5,50 \times 10^{-3}$ \\
+ &  & Total $\text{CO}_2$ (kg) & -14,4\% (6703,2 vs 7829,9) & -7,48 & $1,71 \times 10^{-3}$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \end{document}

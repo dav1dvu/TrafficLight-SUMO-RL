@@ -1,0 +1,31 @@
+% =============================================================================
+% BANG TONG HOP SO LIEU DOI CHUNG 6 CAU HINH TREN 1 CHE DO PHA x 2 KICH BAN (3,600s)
+% =============================================================================
+\begin{table*}[tbp]
+\centering
+\small
+\caption{Bang tong hop so sanh hieu nang 6 cau hinh qua 60 luot mo phong SUMO 5x3 RTOR Transfer (1 che do pha $\times$ 2 kich ban $\times$ 5 random seeds, Trung binh $\pm$ Do lech chuan)}
+\label{tab:benchmark_summary_5x3_transfer}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllccccccccccccccc}
+\toprule
+\textbf{Che do pha} & \textbf{Kich ban}$^{\dagger}$ & \textbf{Thuat toan} & \textbf{Sys Wait (s)} & \textbf{In-Net Wait (s)} & \textbf{Wait (s)} & \textbf{Pending} & \textbf{Depart Delay (s)} & \textbf{P95 Wait (s)} & \textbf{Max Wait (s)} & \textbf{Delay (s)} & \textbf{Mean Q (veh)} & \textbf{Mean Q (m)} & \textbf{Throughput (veh/h)} & \textbf{CO$_2$ (kg)} & \textbf{CO$_2$ (mg/xe)} & \textbf{Inf (ms)} & \textbf{Eff Green} \\
+\midrule
+Symmetric & S1 (Normal) & DQN (Fine-Tuned) & 72.9 $\pm$ 5.1 & 18.3 $\pm$ 2.3 & 68.9 $\pm$ 4.8 & 21 $\pm$ 15 & 4.2 $\pm$ 3.3 & 269.4 $\pm$ 23.6 & 623.2 $\pm$ 194.4 & 98.7 $\pm$ 6.4 & 152.2 $\pm$ 10.4 & 605.8 $\pm$ 50.7 & 7519.8 $\pm$ 79.2 & 3074.6 $\pm$ 112.0 & 388054 $\pm$ 16068 & 0.4327 $\pm$ 0.0357 & 0.866 $\pm$ 0.002 \\
+ &  & DQN (Zero-Shot) & 225.3 $\pm$ 38.3 & 32.1 $\pm$ 3.4 & 122.3 $\pm$ 10.8 & 850 $\pm$ 127 & 116.2 $\pm$ 31.1 & 618.5 $\pm$ 106.4 & 1520.8 $\pm$ 257.2 & 154.9 $\pm$ 10.1 & 235.3 $\pm$ 15.9 & 962.4 $\pm$ 79.2 & 6621.8 $\pm$ 166.0 & 3551.9 $\pm$ 97.0 & 501008 $\pm$ 24731 & 0.3866 $\pm$ 0.1238 & 0.862 $\pm$ 0.002 \\
+ &  & Fixed-Time & \textbf{57.8 $\pm$ 3.6} & 19.1 $\pm$ 1.2 & \textbf{56.2 $\pm$ 3.7} & \textbf{6 $\pm$ 11} & \textbf{1.7 $\pm$ 0.2} & \textbf{140.6 $\pm$ 16.3} & \textbf{328.4 $\pm$ 65.4} & \textbf{75.0 $\pm$ 4.0} & \textbf{125.1 $\pm$ 8.8} & \textbf{482.4 $\pm$ 33.6} & \textbf{7660.8 $\pm$ 75.6} & \textbf{2722.8 $\pm$ 60.4} & \textbf{342952 $\pm$ 7888} & \textbf{0.0039 $\pm$ 0.0012} & 0.902 $\pm$ 0.000 \\
+ &  & Max-Pressure & 76.3 $\pm$ 20.9 & 18.7 $\pm$ 1.6 & 68.5 $\pm$ 11.8 & 25 $\pm$ 35 & 8.0 $\pm$ 10.3 & 231.1 $\pm$ 37.7 & 501.4 $\pm$ 143.4 & 95.1 $\pm$ 15.5 & 153.2 $\pm$ 25.3 & 602.9 $\pm$ 115.2 & 7550.0 $\pm$ 150.2 & 3029.4 $\pm$ 241.9 & 382760 $\pm$ 34675 & 0.0355 $\pm$ 0.0035 & 0.880 $\pm$ 0.004 \\
+ &  & Q-Learning (Fine-Tuned) & 217.6 $\pm$ 31.1 & 28.0 $\pm$ 1.4 & 98.4 $\pm$ 3.6 & 722 $\pm$ 78 & 128.1 $\pm$ 29.6 & 422.0 $\pm$ 40.8 & 937.0 $\pm$ 97.9 & 128.1 $\pm$ 4.3 & 200.3 $\pm$ 5.5 & 818.7 $\pm$ 19.5 & 6876.6 $\pm$ 135.2 & 3277.5 $\pm$ 33.7 & 453921 $\pm$ 11937 & 0.0701 $\pm$ 0.0181 & \textbf{0.907 $\pm$ 0.001} \\
+ &  & Q-Learning (Zero-Shot) & 74.3 $\pm$ 6.9 & \textbf{18.3 $\pm$ 1.2} & 71.3 $\pm$ 6.9 & 17 $\pm$ 26 & 3.1 $\pm$ 2.5 & 205.0 $\pm$ 26.3 & 467.8 $\pm$ 82.8 & 100.0 $\pm$ 9.1 & 160.3 $\pm$ 15.4 & 629.4 $\pm$ 67.7 & 7568.4 $\pm$ 75.5 & 3097.3 $\pm$ 155.3 & 390615 $\pm$ 18548 & 0.0624 $\pm$ 0.0165 & 0.878 $\pm$ 0.003 \\
+\cmidrule{1-18}
+Symmetric & S2 (Peak) & DQN (Fine-Tuned) & 457.3 $\pm$ 12.0 & 28.7 $\pm$ 0.2 & 145.4 $\pm$ 4.0 & 3267 $\pm$ 69 & 344.1 $\pm$ 10.5 & 809.3 $\pm$ 37.9 & 1320.4 $\pm$ 40.1 & 199.7 $\pm$ 6.0 & \textbf{438.5 $\pm$ 17.0} & \textbf{1726.4 $\pm$ 65.5} & 10611.4 $\pm$ 112.8 & \textbf{6510.9 $\pm$ 81.0} & 565787 $\pm$ 8750 & 0.4210 $\pm$ 0.0486 & 0.849 $\pm$ 0.001 \\
+ &  & DQN (Zero-Shot) & 493.6 $\pm$ 10.8 & \textbf{21.4 $\pm$ 1.3} & 157.1 $\pm$ 9.2 & 3340 $\pm$ 43 & 372.1 $\pm$ 7.0 & 626.0 $\pm$ 51.5 & 1344.0 $\pm$ 257.5 & 237.7 $\pm$ 18.4 & 489.2 $\pm$ 36.6 & 1948.9 $\pm$ 124.9 & 10357.8 $\pm$ 149.8 & 7169.4 $\pm$ 336.2 & 626866 $\pm$ 26228 & 0.4327 $\pm$ 0.0476 & 0.850 $\pm$ 0.004 \\
+ &  & Fixed-Time & 466.0 $\pm$ 11.0 & 30.5 $\pm$ 0.6 & 217.1 $\pm$ 2.0 & 2954 $\pm$ 73 & \textbf{292.3 $\pm$ 11.5} & 756.0 $\pm$ 10.9 & 1306.2 $\pm$ 62.2 & 291.1 $\pm$ 2.5 & 715.7 $\pm$ 8.4 & 2778.5 $\pm$ 33.2 & 10517.6 $\pm$ 84.9 & 8623.8 $\pm$ 47.0 & 729529 $\pm$ 5230 & \textbf{0.0052 $\pm$ 0.0003} & \textbf{0.919 $\pm$ 0.000} \\
+ &  & Max-Pressure & \textbf{417.8 $\pm$ 12.6} & 24.7 $\pm$ 0.7 & 152.9 $\pm$ 6.4 & \textbf{2741 $\pm$ 77} & 293.2 $\pm$ 10.8 & 578.5 $\pm$ 20.5 & 904.0 $\pm$ 43.4 & 212.9 $\pm$ 7.9 & 501.6 $\pm$ 23.1 & 1975.5 $\pm$ 78.0 & 11018.8 $\pm$ 87.5 & 7139.1 $\pm$ 129.8 & 593243 $\pm$ 10008 & 0.0346 $\pm$ 0.0074 & 0.894 $\pm$ 0.000 \\
+ &  & Q-Learning (Fine-Tuned) & 434.9 $\pm$ 21.8 & 29.0 $\pm$ 1.3 & \textbf{144.7 $\pm$ 9.2} & 2847 $\pm$ 163 & 318.1 $\pm$ 25.5 & 544.1 $\pm$ 22.8 & 1022.2 $\pm$ 90.8 & \textbf{193.0 $\pm$ 11.8} & 467.4 $\pm$ 33.6 & 1845.5 $\pm$ 113.2 & \textbf{11023.4 $\pm$ 115.9} & 6703.2 $\pm$ 236.2 & \textbf{562011 $\pm$ 18828} & 0.0812 $\pm$ 0.0069 & 0.917 $\pm$ 0.003 \\
+ &  & Q-Learning (Zero-Shot) & 438.4 $\pm$ 12.2 & 26.0 $\pm$ 1.2 & 176.3 $\pm$ 11.1 & 2756 $\pm$ 182 & 295.1 $\pm$ 8.0 & \textbf{489.5 $\pm$ 22.7} & \textbf{799.2 $\pm$ 89.5} & 244.8 $\pm$ 16.3 & 586.8 $\pm$ 34.4 & 2320.2 $\pm$ 125.5 & 10772.2 $\pm$ 196.1 & 7829.9 $\pm$ 260.0 & 651780 $\pm$ 28650 & 0.0783 $\pm$ 0.0112 & 0.910 $\pm$ 0.002 \\
+\bottomrule
+\multicolumn{18}{l}{\footnotesize $^{\dagger}$ Toan bo 36/36 kiem dinh ANOVA bien ngau nhien dat $p < 0.001$.} \\
+\end{tabular}%
+}
+\end{table*}

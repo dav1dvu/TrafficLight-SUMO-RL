@@ -1,58 +1,53 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-\section{Chuẩn hóa mô hình ngã tư 5x2 tích hợp RTOR và đội xe 3 nhóm trên SUMO}
+\section{Chuẩn hóa hai mô hình ngã tư 3x3 và 5x3 tích hợp SL2015 và RTOR}
 \label{section:5.1}
 
 \subsection{Hạn chế của các mô hình mô phỏng truyền thống}
-Phần lớn các nghiên cứu quốc tế về điều khiển tín hiệu đèn giao thông sử dụng các bộ benchmark như RESCO \cite{ault2021resco} hay CityFlow đều giả định dòng xe thuần ô tô và di chuyển tuân thủ tuyệt đối làn đường. Trong mô hình phân làn cứng, mỗi phương tiện bám theo tim làn đơn nhất. Khi áp dụng giả định này vào giao thông đô thị Việt Nam, mô phỏng bỏ qua các đặc trưng thực tế:
-\begin{itemize}
-    \item Khả năng len lỏi của xe máy qua khe hở giữa ô tô con và xe buýt khi dòng xe di chuyển chậm.
-    \item Hiện tượng xe máy xếp hàng 3 đến 4 xe dàn hàng ngang trong cùng một làn đường rộng 3,2m khi dừng đèn đỏ.
-    \item Cơ chế rẽ phải khi đèn đỏ (RTOR) giúp giải phóng sớm một phần lưu lượng ngay cả khi pha chính đang đỏ, đặc biệt khi có làn rẽ phải riêng trên đại lộ hoặc làn dùng chung trên đường gom.
-\end{itemize}
+Phần lớn bộ benchmark quốc tế như RESCO \cite{ault2021resco} hoặc \texttt{sumo-rl} \cite{alegre2020sumo} giả định dòng xe gồm 100\% ô tô con bám theo tâm làn đơn nhất. Cách thiết lập này bỏ qua hai đặc trưng phổ biến tại đô thị Việt Nam: xe máy thường xuyên len lỏi qua khe hở giữa ô tô con và xe buýt, đồng thời xếp hai hàng song song trong cùng làn đường khi chờ đèn đỏ. Bên cạnh đó, các nghiên cứu trước thường đánh giá độc lập trên một cấu hình hình học cố định, chưa kiểm chứng tính thích nghi khi chuyển đổi quy mô làn đường.
 
-\subsection{Giải pháp mô hình hóa vi mô đề xuất}
-Đóng góp đầu tiên của đồ án là xây dựng hồ sơ nút giao bất đối xứng 5x2 với chiều dài nhánh 400m, đội xe hỗn hợp 3 nhóm gồm 80\% xe máy (0,25 PCU), 15\% ô tô con (1,0 PCU) và 5\% xe buýt (2,0 PCU), kích hoạt mô hình phân làn phụ SL2015 với tham số \texttt{--lateral-resolution 0.8}. Trục chính Bắc - Nam bố trí phân làn cứng (1 làn rẽ phải riêng, 3 làn đi thẳng, 1 làn rẽ trái bảo vệ), còn trục phụ Đông - Tây gồm 2 làn dùng chung (đi thẳng + rẽ phải và đi thẳng + rẽ trái). Để tránh xung đột khóa chéo trên làn dùng chung của trục Đông - Tây, hệ thống áp dụng Split-Phasing (\texttt{EAST\_ALL} và \texttt{WEST\_ALL}) kết hợp trạng thái RTOR \texttt{'s'} cho cả 4 nhánh rẽ phải.
+\subsection{Giải pháp mô hình hóa hai cấu hình đề xuất}
+Đồ án xây dựng đồng bộ hai mạng lưới nút giao nhánh dài 400m trên SUMO: nút giao chuẩn đối xứng \texttt{3x3} (12 làn vào/ra, 12 liên kết tín hiệu) làm nền tảng huấn luyện gốc, và nút giao bất đối xứng \texttt{5x3} lấy ý tưởng từ nút giao Đại La - Giải Phóng - Trường Chinh tại Hà Nội (16 làn vào/ra, 16 liên kết tín hiệu) mô phỏng đại lộ 5 làn giao cắt đường gom 3 làn có tỷ lệ rẽ trái cao. Đội xe gồm 70\% xe máy ($0,25$ PCU, rộng $0,85$m, \texttt{minGapLat = 0,6}m), 25\% ô tô con ($1,0$ PCU) và 5\% xe buýt ($2,0$ PCU, dài $10,5$m). Tham số \path{--lateral-resolution 0.8} của mô hình SL2015 cho phép 2 xe máy đi song song ($2,30\text{m} \le 3,20\text{m}$) trong khi chặn hình học trường hợp 3 xe song song ($3,75\text{m} > 3,20\text{m}$). Cả hai mạng lưới đều trang bị làn rẽ phải riêng kích hoạt RTOR \texttt{'s'} và hai chương trình đèn 8 pha (\path{split_4phase} và \path{symmetric_4phase}).
 
 \subsection{Kết quả đạt được}
-Mô hình đề xuất tái hiện sát thực tế hành vi len lỏi, nhường đường khi rẽ phải đèn đỏ và tác động cản trở của xe buýt thân dài 10,5m mà không phát sinh bất kỳ va chạm hay kẹt cứng (teleport = 0) nào trong suốt 80 lượt mô phỏng 3.600 giây.
+Mô hình tái hiện sát hành vi len lỏi, nhường đường khi rẽ phải đèn đỏ và độ trễ khởi hành của xe buýt mà không phát sinh bất kỳ va chạm hay dịch chuyển cưỡng bức (\texttt{collisions = 0}, \texttt{teleports = 0}) nào qua toàn bộ 120 lượt benchmark.
 
-\section{Hàm áp lực PCU 3 nhóm xe và không gian quan sát 36 chiều}
+\section{Biểu diễn 32 chiều bất biến cấu trúc và hàm thưởng Semi-MDP}
 \label{section:5.2}
 
-\subsection{Vấn đề bất đối xứng diện tích chiếm dụng}
-Trong thuật toán Max-Pressure cổ điển của Varaiya \cite{varaiya2013max}, áp lực mỗi pha tính bằng tổng số đầu xe trên làn vào trừ làn ra. Nếu giữ nguyên công thức này cho dòng xe hỗn hợp 80\% xe máy, 15\% ô tô và 5\% xe buýt, một làn chứa 10 xe máy sẽ tạo áp lực tương đương một làn chứa 10 xe buýt, dù diện tích chiếm dụng và thời gian giải tỏa khác biệt hoàn toàn.
+\subsection{Vấn đề lệ thuộc hình học làn đường và tồn đọng đầu nhánh}
+Nếu đưa trực tiếp số lượng xe trên từng làn vật lý vào mạng nơ-ron, mô hình học được trên \texttt{3x3} (12 làn vào) sẽ không tương thích với \texttt{5x3} (16 làn vào). Bên cạnh đó, nếu hàm thưởng chỉ trừ số xe dừng chờ bên trong mạng lưới, tác tử có thể trì hoãn giải phóng xe ở nhánh phụ để giữ hàng đợi nội mạng thấp giả tạo khi đầu vào bị nghẽn.
 
-\subsection{Giải pháp thiết kế trọng số PCU và vector trạng thái 36 chiều}
-Đồ án giải quyết sự chênh lệch này qua hai cải tiến đồng bộ:
+\subsection{Giải pháp thống nhất không gian 32 chiều và chuẩn hóa Semi-MDP}
+Đồ án đề xuất hai cơ chế kết hợp:
 \begin{enumerate}
-    \item \textbf{Hàm áp lực PCU 3 nhóm cho Max-Pressure}: Áp lực từng làn sử dụng trực tiếp giá trị quy đổi PCU tích hợp cả xe buýt (\texttt{lane\_queues\_pcu} và \texttt{outflow\_lane\_pcu}) với trọng số 0,25 (xe máy), 1,0 (ô tô) và 2,0 (xe buýt), tuân thủ thời gian xanh tối thiểu 15 giây.
-    \item \textbf{Không gian quan sát 36 chiều và hàm thưởng tích hợp độ trễ}: Vector quan sát mở rộng lên 36 chiều bao quát 14 làn vào (hàng đợi chuẩn hóa và độ chiếm dụng), 4 bit one-hot pha, tỷ lệ 3 nhóm xe và thời gian duy trì pha. Đối với Tabular Q-Learning, ngưỡng rời rạc hóa hàng đợi được hiệu chỉnh lên mức 4 và 12 PCU nhằm tránh bão hòa trạng thái ở lưu lượng 8.000--14.800 xe/giờ.
+    \item \textbf{Vector quan sát 32 chiều theo luồng chuyển động}: Toàn bộ 12 luồng chuyển động trên 4 hướng được gom nhóm theo trung bình mỗi làn, giúp cùng một kiến trúc mạng của DQN ($32 \rightarrow 128 \rightarrow 64 \rightarrow 4$) và bảng của Q-Learning ($864 \times 4$) vận hành trực tiếp trên cả \texttt{3x3} lẫn \texttt{5x3} mà không cần thay đổi cấu trúc đầu vào.
+    \item \textbf{Hàm thưởng Semi-MDP nhận thức tồn đọng và bộ đệm cân bằng}: Hàm thưởng tích hợp thêm đại lượng xe tồn đọng chưa xuất phát ($0,25 \cdot N_{\text{pending}}$), loại trừ 4 làn RTOR tự do \path{_0} và quy đổi chi phí giữ hàng đợi theo thời lượng bước chiết khấu $\gamma = 0,92$ giữa giữ pha 5 giây và chuyển pha 18 giây. Trong huấn luyện DQN, \texttt{BalancedReplayBuffer} tách riêng bộ đệm cho tải bình thường và cao điểm để cân bằng mini-batch.
 \end{enumerate}
 
 \subsection{Kết quả đạt được}
-Sự điều chỉnh ngưỡng PCU giúp các tác tử RL khai thác hiệu quả trạng thái hàng đợi hỗn hợp ở lưu lượng cao: tại kịch bản cao điểm S2 (14.800 xe/giờ), DQN cắt giảm 25,0\% thời gian chờ trung bình (từ 250,8 giây xuống 188,1 giây), đạt thông lượng cao nhất (9.722,2 xe/giờ, +11,1\%) và phát thải $\text{CO}_2$ thấp nhất (627.586 mg/xe); Q-Learning đạt thông lượng 9.553,8 xe/giờ (+9,2\%) và giảm thời gian chờ xuống 206,5 giây.
+Khi chuyển giao từ \texttt{3x3} sang \texttt{5x3}, việc tinh chỉnh DQN giảm $67,6\%$ thời gian chờ hệ thống ở \texttt{S1 Normal} ($225,3$s xuống $72,9$s) và $7,3\%$ ở \texttt{S2 Peak} ($493,6$s xuống $457,3$s) so với đánh giá Zero-Shot, đồng thời cắt giảm $38,7\%$ chiều dài hàng đợi và $24,5\%$ tổng phát thải $\text{CO}_2$ so với Fixed Time ở giờ cao điểm.
 
-\section{Bộ benchmark 80 lượt mô phỏng 3.600 giây với 8 nhóm chỉ số}
+\section{Quy trình đánh giá 2 giai đoạn và kiểm định thống kê}
 \label{section:5.3}
 
-\subsection{Thực trạng thiếu chuẩn đối chứng trong các nghiên cứu trước}
-Nhiều công trình trước đây chỉ chạy mô phỏng ngắn (1.000 giây) hoặc trên một kịch bản đơn lẻ, bỏ qua các chỉ số đuôi phân bố (P95, Max waiting time), tốc độ suy luận thực tế và tác động của xe buýt.
+Thay vì thử nghiệm đơn lẻ trên một chế độ pha hoặc một kích thước nút giao, đồ án thiết lập quy trình chuẩn hóa gồm:
+\begin{enumerate}
+    \item \textbf{Bước sàng lọc pha đèn (20 lượt)}: Dùng kiểm định ghép cặp trên \texttt{3x3} để chọn khách quan chế độ \path{symmetric_4phase} ($371,38$s so với $562,11$s của \path{split_4phase}, $p = 7,23 \times 10^{-5}$).
+    \item \textbf{Đối chứng gốc \texttt{3x3} (40 lượt) và chuyển giao \texttt{5x3} (60 lượt)}: Đo đầy đủ 16 chỉ tiêu vận hành, phân rã $\text{CO}_2$ theo 3 nhóm xe, tốc độ suy luận đến mức nanosecond và thực hiện kiểm định ANOVA, Paired Student's t-test, Cohen's $d$.
+\end{enumerate}
 
-\subsection{Quy trình thực nghiệm chuẩn hóa}
-Đồ án thiết lập giao thức kiểm thử gồm $4 \text{ thuật toán} \times 4 \text{ kịch bản} \times 5 \text{ seeds} = 80 \text{ lượt chạy}$ với thời lượng 3.600 giây/lượt trên kiến trúc \texttt{libsumo}, đo đạc đầy đủ 8 nhóm chỉ số: thời gian chờ trung bình, độ trễ hành trình thực tế (\texttt{timeLoss}), chiều dài hàng đợi theo số xe và theo mét, thông lượng giải tỏa, P95 và Max waiting time, phát thải $\text{CO}_2$ phân rã 3 nhóm xe (tính theo kg và mg/xe), cùng đường cong học và thời gian suy luận (ms/quyết định) giữa Q-Learning và DQN.
+Kết quả kiểm định ANOVA khẳng định sự khác biệt có ý nghĩa thống kê trên 33/36 phép thử tại \texttt{3x3} ($p < 0,05$) và toàn bộ 36/36 phép thử tại \texttt{5x3} ($p < 0,001$).
 
-\subsection{Kết quả đạt được}
-Toàn bộ 80 lượt chạy hoàn thành an toàn với 0 va chạm, 0 teleport và không có dữ liệu khuyết thiếu. Kiểm định ANOVA ghi nhận 53/72 phép thử đạt $p < 0,001$ và 67/72 phép thử đạt $p < 0,05$. Bộ dữ liệu và 8 biểu đồ 300 DPI được đồng bộ tại \texttt{results/} và \texttt{latex/Hinhve/}, sẵn sàng cho việc đối chiếu và tái lập.
-
-\section{Phân tích tác động của RTOR, xe buýt và đánh đổi suy luận RL}
+\section{Đối chiếu đặc tính kỹ thuật giữa Q-Learning, DQN và Max Pressure}
 \label{section:5.4}
 
-\subsection{Ảnh hưởng của cơ chế RTOR và xe buýt 5\%}
-Trên mạng lưới 5x2, cơ chế RTOR \texttt{'s'} giúp 15\% lưu lượng rẽ phải trên trục Bắc - Nam thoát liên tục qua làn 0 mà không phụ thuộc đèn xanh. Tuy nhiên, trên trục Đông - Tây, làn 0 dùng chung cho xe đi thẳng và rẽ phải nên khi xe buýt (dài 10,5m, chiếm 2,0 PCU) dừng chờ đèn đỏ đi thẳng ở đầu làn 0, dòng xe máy và ô tô rẽ phải phía sau bị chặn tạm thời cho đến khi pha xanh mở. Điều này giải thích tại sao các thuật toán cần cân đối thời gian phục vụ nhánh Đông - Tây thay vì giữ pha chính quá dài.
-
-\subsection{Đánh đổi tốc độ suy luận giữa Q-Learning và DQN}
-Kết quả đo thời gian suy luận bằng bộ đếm nanosecond sau bước làm nóng cho thấy cả hai thuật toán RL đều đạt tốc độ trung bình dưới 0,44 ms/quyết định, dư sức đáp ứng chu kỳ ra quyết định 5 giây ngoài thực tế. Bảng tra $O(1)$ của Q-Learning đạt trung bình 0,036--0,041 ms và giữ độ trễ cực đại ổn định dưới 0,20 ms, trong khi phép truyền thẳng mạng nơ-ron của DQN đạt trung bình 0,370--0,433 ms với độ trễ cực đại từ 0,59 ms đến 1,30 ms. Về mặt chính sách điều khiển, cả hai thuật toán RL đều chuyển pha linh hoạt (125,6--164,0 lần/giờ), trong đó DQN vượt trội ở tải cao điểm S2 (9.722,2 xe/giờ) và tối ưu độ trễ hành trình tại S2 và S4, còn Q-Learning cho tốc độ tra cứu nhanh hơn khoảng 10 lần và giảm thiểu xe tồn đọng tại S3.
+Kết quả thực nghiệm trên hai cấu hình làm rõ sự đánh đổi giữa ba thuật toán thích nghi:
+\begin{itemize}
+    \item \textbf{Hiệu năng chuyển giao hai chế độ tải}: DQN kết hợp \texttt{BalancedReplayBuffer} thích nghi đồng đều cả tải bình thường và cao điểm sau tinh chỉnh, tránh được hiện tượng quên thảm họa ở tải bình thường của Q-Learning dạng bảng 864 trạng thái (vốn tăng chờ hệ thống từ $74,3$s lên $217,6$s ở \texttt{S1 Normal}).
+    \item \textbf{Hiệu quả giờ cao điểm bất đối xứng}: Khi chỉ xét riêng tải cao điểm \texttt{S2 Peak} trên \texttt{5x3}, Q-Learning sau tinh chỉnh đạt thông lượng cao nhất ($11.023,4$ xe/giờ) và độ trễ thấp nhất ($193,0$s), Max Pressure đạt chờ hệ thống thấp nhất ($417,8$s) mà không cần huấn luyện trước, còn DQN sau tinh chỉnh giữ hàng đợi ngắn nhất ($438,5$ xe) và tổng phát thải $\text{CO}_2$ thấp nhất ($6.510,9$ kg).
+    \item \textbf{Chi phí suy luận thời gian thực}: Tra bảng Q-Learning ($0,0624$--$0,0812$ ms) và Max Pressure ($0,0259$--$0,0355$ ms) nhanh gấp 5 đến 12 lần so với truyền thẳng mạng nơ-ron DQN ($0,3712$--$0,4327$ ms, cực đại $1,36$ ms), nhưng tất cả đều đáp ứng dư dả chu kỳ ra quyết định 5.000 ms ngoài thực tế.
+\end{itemize}
 
 \end{document}

@@ -1,0 +1,27 @@
+% =============================================================================
+% BANG TONG HOP SO LIEU DOI CHUNG 4 THUAT TOAN TREN 1 CHE DO PHA x 2 KICH BAN (3,600s)
+% =============================================================================
+\begin{table*}[tbp]
+\centering
+\small
+\caption{Bang tong hop so sanh hieu nang 4 thuat toan qua 40 luot mo phong SUMO 3x3 RTOR (1 che do pha $\times$ 2 kich ban $\times$ 5 random seeds, Trung binh $\pm$ Do lech chuan)}
+\label{tab:benchmark_summary_3x3}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllccccccccccccccc}
+\toprule
+\textbf{Che do pha} & \textbf{Kich ban}$^{\dagger}$ & \textbf{Thuat toan} & \textbf{Sys Wait (s)} & \textbf{In-Net Wait (s)} & \textbf{Wait (s)} & \textbf{Pending} & \textbf{Depart Delay (s)} & \textbf{P95 Wait (s)} & \textbf{Max Wait (s)} & \textbf{Delay (s)} & \textbf{Mean Q (veh)} & \textbf{Mean Q (m)} & \textbf{Throughput (veh/h)} & \textbf{CO$_2$ (kg)} & \textbf{CO$_2$ (mg/xe)} & \textbf{Inf (ms)} & \textbf{Eff Green} \\
+\midrule
+Symmetric & S1 (Normal) & DQN & 144.9 $\pm$ 13.7 & 22.3 $\pm$ 0.7 & 140.2 $\pm$ 13.2 & 36 $\pm$ 32 & 5.6 $\pm$ 2.7 & 470.3 $\pm$ 56.2 & 758.0 $\pm$ 96.4 & 201.8 $\pm$ 19.2 & 225.5 $\pm$ 21.2 & 890.2 $\pm$ 77.3 & 5368.0 $\pm$ 45.9 & 3395.5 $\pm$ 178.6 & 572987 $\pm$ 29091 & 0.3712 $\pm$ 0.0203 & 0.865 $\pm$ 0.004 \\
+ &  & Fixed-Time & 131.0 $\pm$ 8.2 & \textbf{18.8 $\pm$ 0.9} & \textbf{120.2 $\pm$ 9.1} & 75 $\pm$ 53 & 12.3 $\pm$ 4.0 & \textbf{296.0 $\pm$ 30.0} & \textbf{590.8 $\pm$ 109.3} & 168.6 $\pm$ 12.3 & \textbf{197.4 $\pm$ 15.5} & 811.5 $\pm$ 64.9 & 5421.0 $\pm$ 22.8 & 3127.8 $\pm$ 144.6 & 531266 $\pm$ 22560 & \textbf{0.0043 $\pm$ 0.0003} & 0.893 $\pm$ 0.000 \\
+ &  & Max-Pressure & \textbf{127.2 $\pm$ 6.3} & 23.9 $\pm$ 0.4 & 125.3 $\pm$ 6.3 & \textbf{0 $\pm$ 1} & \textbf{1.9 $\pm$ 0.5} & 404.5 $\pm$ 29.1 & 655.2 $\pm$ 53.8 & \textbf{168.4 $\pm$ 8.0} & 207.0 $\pm$ 11.5 & \textbf{807.6 $\pm$ 37.7} & \textbf{5497.6 $\pm$ 49.0} & \textbf{3079.9 $\pm$ 91.3} & \textbf{516638 $\pm$ 12444} & 0.0259 $\pm$ 0.0028 & 0.891 $\pm$ 0.003 \\
+ &  & Q-Learning & 292.2 $\pm$ 56.5 & 33.2 $\pm$ 1.7 & 201.4 $\pm$ 24.2 & 620 $\pm$ 107 & 112.0 $\pm$ 39.1 & 541.8 $\pm$ 55.0 & 925.0 $\pm$ 27.8 & 260.8 $\pm$ 29.6 & 304.9 $\pm$ 28.3 & 1248.7 $\pm$ 113.0 & 4720.0 $\pm$ 154.1 & 3759.9 $\pm$ 219.9 & 704901 $\pm$ 55253 & 0.0643 $\pm$ 0.0048 & \textbf{0.919 $\pm$ 0.003} \\
+\cmidrule{1-18}
+Symmetric & S2 (Peak) & DQN & 668.2 $\pm$ 16.0 & \textbf{22.8 $\pm$ 0.5} & 241.0 $\pm$ 2.9 & 3623 $\pm$ 84 & 505.9 $\pm$ 16.9 & 658.6 $\pm$ 76.4 & 894.4 $\pm$ 100.1 & 353.4 $\pm$ 2.7 & \textbf{482.2 $\pm$ 10.3} & \textbf{1882.1 $\pm$ 38.4} & 6537.8 $\pm$ 76.2 & 6196.0 $\pm$ 53.0 & 829027 $\pm$ 3510 & 0.3972 $\pm$ 0.0411 & 0.863 $\pm$ 0.004 \\
+ &  & Fixed-Time & \textbf{611.7 $\pm$ 13.0} & 27.0 $\pm$ 0.2 & \textbf{236.0 $\pm$ 2.2} & \textbf{3157 $\pm$ 122} & \textbf{442.8 $\pm$ 15.0} & 726.0 $\pm$ 11.6 & 928.4 $\pm$ 45.2 & \textbf{328.2 $\pm$ 3.7} & 523.0 $\pm$ 6.1 & 2054.7 $\pm$ 21.6 & \textbf{7010.8 $\pm$ 63.7} & 6462.4 $\pm$ 67.5 & 813834 $\pm$ 5508 & \textbf{0.0045 $\pm$ 0.0004} & 0.916 $\pm$ 0.000 \\
+ &  & Max-Pressure & 628.4 $\pm$ 17.5 & 27.2 $\pm$ 0.4 & 249.7 $\pm$ 3.0 & 3253 $\pm$ 88 & 451.9 $\pm$ 17.9 & 530.5 $\pm$ 24.2 & \textbf{703.2 $\pm$ 41.3} & 341.7 $\pm$ 3.5 & 542.5 $\pm$ 2.6 & 2111.3 $\pm$ 12.3 & 6891.0 $\pm$ 59.2 & 6480.0 $\pm$ 39.8 & 826153 $\pm$ 6120 & 0.0276 $\pm$ 0.0030 & 0.913 $\pm$ 0.001 \\
+ &  & Q-Learning & 709.1 $\pm$ 11.6 & 32.1 $\pm$ 0.9 & 248.1 $\pm$ 13.2 & 3676 $\pm$ 104 & 543.2 $\pm$ 11.6 & \textbf{498.8 $\pm$ 17.2} & 717.4 $\pm$ 51.1 & 335.2 $\pm$ 15.8 & 511.3 $\pm$ 24.2 & 1997.6 $\pm$ 84.2 & 6558.6 $\pm$ 93.1 & \textbf{6033.7 $\pm$ 149.5} & \textbf{813178 $\pm$ 25803} & 0.0645 $\pm$ 0.0044 & \textbf{0.924 $\pm$ 0.002} \\
+\bottomrule
+\multicolumn{18}{l}{\footnotesize $^{\dagger}$ ANOVA bien ngau nhien: 31/36 dat $p < 0.001$ (33/36 dat $p < 0.05$; ngoai le: Symm S1 Fairness ($F=2.00, p=0.1544$), Symm S2 Wait Time ($F=4.08, p=0.0248$), Symm S2 Delay ($F=8.07, p=0.0017$), Symm S2 CO2 (mg/veh) ($F=1.81, p=0.1856$), Symm S2 Fairness ($F=2.11, p=0.1391$)).} \\
+\end{tabular}%
+}
+\end{table*}

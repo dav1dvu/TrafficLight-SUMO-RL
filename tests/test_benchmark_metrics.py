@@ -337,8 +337,8 @@ class TestMultiSeedAndStatsConsistency:
         assert isinstance(stats_data, dict) and len(stats_data) > 0
 
         fig_dir = os.path.join(PROJECT_ROOT, "results", "figures")
-        pngs = sorted(f for f in os.listdir(fig_dir) if f.endswith(".png"))
-        assert len(pngs) == 8, f"Expected 8 figures, found {len(pngs)}: {pngs}"
+        pngs = sorted(f for f in os.listdir(fig_dir) if f.endswith(".png") and not f.startswith("fig_fd_"))
+        assert len(pngs) == 8, f"Expected 8 core figures, found {len(pngs)}: {pngs}"
         for idx in range(1, 9):
             assert any(f.startswith(f"fig{idx}_") for f in pngs), f"Missing fig{idx}_*.png"
         assert "fig5_peak_dynamics.png" in pngs, "Missing fig5_peak_dynamics.png"

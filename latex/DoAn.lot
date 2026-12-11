@@ -1,15 +1,22 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {3.1}{\ignorespaces Đặc tả 18 liên kết tín hiệu đèn (Signal Links) theo chiều kim đồng hồ tại nút giao 5x2}}{13}{table.caption.5}%
-\contentsline {table}{\numberline {3.2}{\ignorespaces Bảng đặc tả 8 pha tín hiệu Split-Phasing và RTOR \texttt {'s'} tại nút giao 5x2}}{13}{table.caption.6}%
+\contentsline {table}{\numberline {3.1}{\ignorespaces Đặc tả 8 pha của hai chế độ tín hiệu trên cấu hình \texttt {3x3} (12 liên kết)}}{10}{table.caption.5}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Đặc tả 8 pha của hai chế độ tín hiệu trên cấu hình \texttt {5x3} (16 liên kết)}}{10}{table.caption.6}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Thời lượng pha xanh (giây) theo cấu hình và tải (Normal / Peak) của Fixed Time}}{11}{table.caption.7}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {4.1}{\ignorespaces Bang tong hop so sanh hieu nang 4 thuat toan qua 80 luot mo phong SUMO 5x2 RTOR (Trung binh $\pm $ Do lech chuan qua 5 random seeds)}}{18}{table.caption.7}%
+\contentsline {table}{\numberline {4.1}{\ignorespaces Kết quả Bước 1 so sánh \texttt {split} và \texttt {symmetric} bằng Fixed Time trên \texttt {3x3} (20 lượt)}}{16}{table.caption.8}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Cấu hình \texttt {3x3}: Thời gian chờ và độ trễ hành trình (40 lượt, TB $\pm $ ĐLC)}}{17}{table.caption.10}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Cấu hình \texttt {3x3}: Đuôi phân bố thời gian chờ và tồn đọng đầu nhánh (TB $\pm $ ĐLC)}}{18}{table.caption.11}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Cấu hình \texttt {3x3}: Hàng đợi, thông lượng (xe/h) và công bằng hướng (TB $\pm $ ĐLC)}}{18}{table.caption.12}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Cấu hình \texttt {3x3}: Tổng phát thải và định mức phát thải $\text {CO}_2$ (TB $\pm $ ĐLC)}}{18}{table.caption.13}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Cấu hình \texttt {3x3}: Thời gian suy luận và tỷ lệ xanh hiệu dụng (TB $\pm $ ĐLC)}}{19}{table.caption.14}%
+\contentsline {table}{\numberline {4.7}{\ignorespaces Cấu hình \texttt {5x3}: Các chỉ số thời gian chờ (60 lượt, TB $\pm $ ĐLC)}}{23}{table.caption.23}%
+\contentsline {table}{\numberline {4.8}{\ignorespaces Cấu hình \texttt {5x3}: Độ trễ hành trình, trễ xuất phát và tồn đọng cuối kỳ (TB $\pm $ ĐLC)}}{23}{table.caption.24}%
+\contentsline {table}{\numberline {4.9}{\ignorespaces Cấu hình \texttt {5x3}: Đuôi phân bố thời gian chờ và công bằng hướng (TB $\pm $ ĐLC)}}{24}{table.caption.25}%
+\contentsline {table}{\numberline {4.10}{\ignorespaces Cấu hình \texttt {5x3}: Chiều dài hàng đợi và thông lượng giải tỏa (TB $\pm $ ĐLC)}}{24}{table.caption.26}%
+\contentsline {table}{\numberline {4.11}{\ignorespaces Cấu hình \texttt {5x3}: Tổng phát thải và định mức phát thải $\text {CO}_2$ (TB $\pm $ ĐLC)}}{25}{table.caption.27}%
+\contentsline {table}{\numberline {4.12}{\ignorespaces Cấu hình \texttt {5x3}: Thời gian suy luận và tỷ lệ xanh hiệu dụng (TB $\pm $ ĐLC)}}{25}{table.caption.28}%
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\addvspace {10\p@ }
-\addvspace {10\p@ }
-\contentsline {table}{\numberline {B.1}{\ignorespaces Kết quả kiểm định One-way ANOVA cho 4 thuật toán qua 5 kịch bản}}{36}{table.caption.18}%
-\contentsline {table}{\numberline {B.2}{\ignorespaces Kiểm định Paired Student's t-test và độ lớn hiệu ứng Cohen's $d$ của DQN so với Fixed-Time}}{37}{table.caption.19}%
-\contentsline {table}{\numberline {B.3}{\ignorespaces Kiểm định Paired Student's t-test và độ lớn hiệu ứng Cohen's $d$ của Semi-MDP Q-Learning so với Fixed-Time}}{38}{table.caption.20}%
 \contentsfinish 

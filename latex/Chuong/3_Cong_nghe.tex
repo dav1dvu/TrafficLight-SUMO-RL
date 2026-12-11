@@ -4,213 +4,201 @@
 \section{Nền tảng mô phỏng vi mô SUMO, TraCI và libsumo}
 \label{section:3.1}
 
-Để thực nghiệm và đánh giá các giải thuật điều khiển tín hiệu giao thông, đồ án sử dụng phần mềm SUMO (Simulation of Urban MObility) phiên bản 1.20+ \cite{lopez2018microscopic}. SUMO là hệ thống mô phỏng vi mô mã nguồn mở, cho phép mô hình hóa từng phương tiện độc lập với các đặc tính vật lý và hành vi lái xe riêng biệt.
+Đồ án sử dụng phần mềm SUMO (Simulation of Urban MObility) phiên bản 1.21+ \cite{lopez2018microscopic} để mô phỏng vi mô từng phương tiện theo bước thời gian $\Delta t = 1,0$ giây. Hệ thống Python kết nối với lõi mô phỏng qua hai giao diện song song: giao thức TCP socket TraCI phục vụ hiển thị trực quan (\texttt{sumo-gui}) và kiểm thử tương tác, cùng thư viện nhúng C++ \texttt{libsumo} (theo chuẩn \texttt{sumo-rl} \cite{alegre2020sumo}) giúp loại bỏ độ trễ truyền thông liên tiến trình khi chạy huấn luyện và benchmark song song nhiều luồng.
 
-Kiến trúc tương tác giữa bộ điều khiển Python và môi trường SUMO hỗ trợ đồng thời hai backend: giao thức TraCI (Traffic Control Interface) qua TCP socket cho chế độ hiển thị đồ họa (\texttt{sumo-gui}) và kiểm thử, cùng thư viện nhúng trực tiếp \texttt{libsumo} (theo chuẩn \texttt{sumo-rl}) để tăng tốc cho 80 lượt chạy hàng loạt 3.600 giây:
+Trong mỗi chu kỳ điều khiển, môi trường \texttt{SumoIntersectionEnv} thực hiện ba bước:
 \begin{enumerate}
-    \item Tại mỗi bước mô phỏng ($\Delta t = 1,0$s), bộ điều khiển truy vấn trạng thái từ SUMO nhằm thu thập số xe dừng chờ, độ chiếm dụng làn, thời gian tổn thất (\texttt{timeLoss}), vận tốc và phát thải theo 3 nhóm phương tiện.
-    \item Thuật toán điều khiển xử lý vector quan sát 36 chiều và xác định pha đèn tiếp theo (bắt buộc giữ pha xanh tối thiểu 15 giây).
-    \item Hệ thống gửi lệnh chuyển pha (\texttt{trafficlight.setPhase}) và tiến bước mô phỏng (\texttt{simulationStep}).
+    \item Truy vấn dữ liệu đăng ký (\textit{subscriptions}) tại tần số 1 Hz trên toàn bộ làn vào và phương tiện đang hoạt động: số xe dừng chờ, độ chiếm dụng làn, vận tốc tức thời, tổn thất thời gian (\texttt{timeLoss}), thời gian chờ tích lũy và phát thải $\text{CO}_2$ theo mô hình HBEFA3.
+    \item Tổng hợp vector quan sát liên tục 32 chiều để bộ điều khiển đưa ra pha đèn tiếp theo $a_t \in \{0, 1, 2, 3\}$.
+    \item Gửi lệnh chuyển pha (\path{trafficlight.setPhase}) kèm ràng buộc thời gian đèn vàng chuyển tiếp $t_{\text{yellow}} = 3$ giây và thời gian xanh tối thiểu $t_{\text{min\_green}} = 15$ giây. Nếu giữ nguyên pha hiện hành, mô phỏng tiến một bước $\Delta t_{\text{stay}} = 5$ giây; nếu chuyển pha, mô phỏng thực thi trọn vẹn $3$ giây vàng cộng $15$ giây xanh tối thiểu ($\Delta t_{\text{switch}} = 18$ giây).
 \end{enumerate}
 
-\section{Mô hình phân làn phụ vi mô (Sublane Model SL2015)}
+\section{Mô hình phân làn phụ vi mô SL2015 và đội xe 3 nhóm}
 \label{section:3.2}
 
-Trong các mô hình vi mô truyền thống, mỗi làn đường được xem như một kênh dẫn đơn nhất, phương tiện chỉ di chuyển dọc theo tim làn và bám đuôi nhau theo mô hình một chiều. Cách tiếp cận này không phản ánh được hiện tượng xe máy len lỏi và xếp hàng song song trong cùng một làn đường tại các đô thị Việt Nam.
-
-Để mô tả chính xác đặc tính dòng xe hỗn hợp, đồ án kích hoạt mô hình phân làn phụ SL2015 do Jakob Erdmann phát triển trong SUMO \cite{erdmann2015sumo} thông qua tham số khởi động:
-\begin{center}
-    \texttt{--lateral-resolution 0.8}
-\end{center}
-
-Về mặt toán học, tham số độ phân giải ngang $\Delta y = 0,8$m chia mỗi làn đường vật lý có chiều rộng $W_{lane} = 3,2$m thành $N_{sub}$ dải làn phụ danh định:
+Để mô phỏng hành vi len lỏi và xếp hàng song song của xe máy trong làn đường rộng $W_{\text{lane}} = 3,2$m, hệ thống kích hoạt mô hình phân làn phụ SL2015 \cite{erdmann2015sumo} qua tham số \path{--lateral-resolution 0.8}, chia mỗi làn đường vật lý thành bốn dải phụ danh định bề rộng $0,8$m. Chuyển động ngang của phương tiện $i$ tuân theo ràng buộc vận tốc ngang cực đại $v_{\text{lat}}^{\max}$ và khoảng hở ngang an toàn giữa hai xe liền kề $i, j$:
 \begin{equation}
-    N_{sub} = \left\lfloor \frac{W_{lane}}{\Delta y} \right\rfloor = \left\lfloor \frac{3,2}{0,8} \right\rfloor = 4 \text{ dải phụ}
+    d_{\text{lat}}(i, j) \ge \frac{w_i + w_j}{2} + \min\left(\text{minGapLat}_i, \text{minGapLat}_j\right)
+    \label{eq:sublane_gap}
 \end{equation}
 
-Trạng thái không gian của phương tiện thứ $i$ tại thời điểm $t$ được xác định đồng thời bởi cặp tọa độ hai chiều $(x_i(t), y_i(t))$, trong đó $x_i(t)$ là tọa độ dọc theo chiều dài làn và $y_i(t)$ là tọa độ lệch ngang so với mép phải làn đường. Động học chuyển dịch ngang tuân theo quy tắc an toàn:
-\begin{equation}
-    \Delta y_i(t) \le v_{lat}^{max} \cdot \Delta t
-\end{equation}
-với điều kiện khoảng cách ngang tức thời $d_{lat}(i, j)$ giữa hai phương tiện $i$ và $j$ liền kề phải thỏa mãn:
-\begin{equation}
-    d_{lat}(i, j) \ge \frac{w_i + w_j}{2} + \min \left( minGapLat_i, minGapLat_j \right)
-\end{equation}
-trong đó $w_i, w_j$ là bề rộng vật lý của thân xe.
-
-Đặc tính động học của đội xe 3 nhóm phương tiện được định nghĩa trong tệp cấu hình \texttt{net/mixed\_vehicles.add.xml}:
+Đội xe hỗn hợp gồm ba nhóm phương tiện định nghĩa trong tệp \path{net/mixed_vehicles.add.xml}:
 \begin{enumerate}
-    \item \textbf{Nhóm xe máy (\texttt{vType\_motorcycle}, 80\% lưu lượng, 0,25 PCU)}:
-    \begin{itemize}
-        \item Kích thước hình học: Dài $1,9$m, rộng $0,8$m (chiếm 1 dải làn phụ).
-        \item Vận hành: Vận tốc tối đa $16,6$ m/s ($60$ km/h), gia tốc lớn nhất $2,5$ m/s$^2$, hãm phanh $4,5$ m/s$^2$, phanh khẩn cấp $6,0$ m/s$^2$.
-        \item Khoảng cách an toàn: \texttt{minGap = 0.5m}, \texttt{minGapLat = 0.2m}.
-        \item Căn chỉnh làn ngang: \texttt{latAlignment = "arbitrary"}, \texttt{lcSublane = 1.0}, \texttt{lcAssertive = 1.0}, mô hình phát thải \texttt{HBEFA3/LDV\_G\_EU4}.
-    \end{itemize}
-    \item \textbf{Nhóm ô tô con (\texttt{vType\_car}, 15\% lưu lượng, 1,0 PCU)}:
-    \begin{itemize}
-        \item Kích thước hình học: Dài $4,5$m, rộng $1,8$m (chiếm 2 đến 3 dải làn phụ).
-        \item Vận hành: Vận tốc tối đa $16,6$ m/s, gia tốc $2,0$ m/s$^2$, hãm phanh $4,0$ m/s$^2$.
-        \item Khoảng cách an toàn: \texttt{minGap = 1.5m}, \texttt{minGapLat = 0.6m}, căn chỉnh \texttt{latAlignment = "center"}, mô hình phát thải \texttt{HBEFA3/PC\_G\_EU4}.
-    \end{itemize}
-    \item \textbf{Nhóm xe buýt (\texttt{vType\_bus}, 5\% lưu lượng, 2,0 PCU)}:
-    \begin{itemize}
-        \item Kích thước hình học: Dài $10,5$m, rộng $2,5$m (\texttt{vClass="bus"}, chiếm 3 đến 4 dải làn phụ).
-        \item Vận hành: Vận tốc tối đa $13,89$ m/s ($50$ km/h), gia tốc $1,2$ m/s$^2$, hãm phanh $3,5$ m/s$^2$.
-        \item Khoảng cách an toàn: \texttt{minGap = 2.0m}, căn chỉnh \texttt{latAlignment = "center"}, mô hình phát thải \texttt{HBEFA3/Bus}.
-    \end{itemize}
+    \item \textbf{Xe máy (\path{vType_motorcycle}, 70\% lưu lượng, 0,25 PCU)}: Dài $1,9$m, rộng $0,85$m, khoảng cách dọc tối thiểu \texttt{minGap = 0,5}m, khoảng cách ngang \texttt{minGapLat = 0,6}m, vận tốc tối đa $16,6$ m/s ($\approx 60$ km/h), gia tốc $2,5$ m/s$^2$, hãm phanh $4,5$ m/s$^2$, \texttt{latAlignment = "nice"}, \texttt{lcSublane = 1,0}, \texttt{lcSpeedGain = 1,5}, hệ số phát thải \path{HBEFA3/LDV_G_EU4}. Với bề rộng $0,85$m và \texttt{minGapLat = 0,6}m, hai xe máy xếp song song chiếm $2 \times 0,85 + 0,60 = 2,30\text{m} \le 3,20\text{m}$ nên len lỏi và dừng thành 2 hàng, còn trường hợp 3 xe song song ($3 \times 0,85 + 2 \times 0,60 = 3,75\text{m} > 3,20\text{m}$) bị loại bỏ về mặt hình học.
+    \item \textbf{Ô tô con (\path{vType_car}, 25\% lưu lượng, 1,0 PCU)}: Dài $4,5$m, rộng $1,8$m, \texttt{minGap = 1,5}m, \texttt{minGapLat = 0,6}m, vận tốc tối đa $16,6$ m/s, gia tốc $2,0$ m/s$^2$, hãm phanh $4,0$ m/s$^2$, căn giữa làn (\texttt{latAlignment = "center"}), hệ số phát thải \path{HBEFA3/PC_G_EU4}.
+    \item \textbf{Xe buýt đô thị (\path{vType_bus}, 5\% lưu lượng, 2,0 PCU)}: Dài $10,5$m, rộng $2,5$m, \texttt{minGap = 2,0}m, vận tốc tối đa $13,89$ m/s ($\approx 50$ km/h), gia tốc $1,2$ m/s$^2$, hãm phanh $3,5$ m/s$^2$, hệ số phát thải \path{HBEFA3/Bus}.
 \end{enumerate}
 
-Hệ số quy đổi PCU trung bình kỳ vọng của toàn dòng xe hỗn hợp là:
+Hệ số quy đổi PCU trung bình kỳ vọng của dòng xe hỗn hợp là:
 \begin{equation}
-    \overline{\text{PCU}} = 0,80 \times 0,25 + 0,15 \times 1,0 + 0,05 \times 2,0 = 0,45 \text{ PCU/xe}
+    \overline{\text{PCU}} = 0,70 \times 0,25 + 0,25 \times 1,0 + 0,05 \times 2,0 = 0,525 \text{ PCU/xe}
+    \label{eq:mean_pcu}
 \end{equation}
 
-\section{Mô hình hình học nút giao 5x2, RTOR và cấu hình tín hiệu đèn}
+\section{Hai cấu hình hình học nút giao 3x3, 5x3 và cơ chế RTOR}
 \label{section:3.3}
 
-\subsection{Hình học nút giao bất đối xứng 5x2}
+Để kiểm chứng bài toán huấn luyện gốc và khả năng chuyển giao chính sách sang thực tế bất đối xứng, đồ án xây dựng hai mạng lưới nút giao 4 hướng vuông góc có nhánh tiếp cận dài $400$m và bề rộng làn $3,2$m:
 
-Nút giao $J0$ được nâng cấp từ cấu hình 4x2 (nhánh 100m) lên cấu hình bất đối xứng 5x2 với chiều dài mỗi nhánh 400m nhằm chứa đủ hàng đợi trong điều kiện lưu lượng cao tới 14.800 xe/giờ:
 \begin{enumerate}
-    \item \textbf{Trục chính Bắc - Nam (\texttt{N2J0}, \texttt{S2J0}, \texttt{J02N}, \texttt{J02S})}: Đại lộ 5 làn vào và 5 làn ra mỗi hướng, bề rộng mỗi làn $3,2$m (tổng mặt cắt $16,0$m mỗi chiều, tương ứng 20 sublane ảo), phân làn cứng theo chuyển động: Làn 0 ngoài cùng bên phải chỉ rẽ phải; Làn 1, 2, 3 ở giữa chỉ đi thẳng; Làn 4 trong cùng bên trái chỉ rẽ trái.
-    \item \textbf{Trục phụ Đông - Tây (\texttt{E2J0}, \texttt{W2J0}, \texttt{J02E}, \texttt{J02W})}: Đường gom 2 làn vào và 2 làn ra mỗi hướng, bề rộng mỗi làn $3,2$m (tổng mặt cắt $6,4$m mỗi chiều, tương ứng 8 sublane ảo): Làn 0 ngoài cùng dùng chung đi thẳng và rẽ phải; Làn 1 bên trong dùng chung đi thẳng và rẽ trái.
-    \item \textbf{Tỷ lệ chuyển hướng đồng nhất}: 70\% đi thẳng, 15\% rẽ phải và 15\% rẽ trái áp dụng cho cả 4 hướng tiếp cận.
+    \item \textbf{Cấu hình gốc đối xứng \texttt{3x3} (\path{net/3x3/intersection_3x3.net.xml})}: Mỗi hướng tiếp cận gồm 3 làn vào và 3 làn ra phân làn chuyên biệt (Làn 0 rẽ phải, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng $12$ làn vào và $12$ làn ra. Hệ thống đèn điều phối $12$ liên kết tín hiệu (\texttt{linkIndex} $0..11$ theo chiều kim đồng hồ B $\rightarrow$ Đ $\rightarrow$ N $\rightarrow$ T), trong đó $4$ liên kết rẽ phải tại vị trí $[0, 3, 6, 9]$ sử dụng cơ chế RTOR \texttt{'s'}.
+    \item \textbf{Cấu hình thực tế bất đối xứng \texttt{5x3} (\path{net/intersection.net.xml})}: Lấy ý tưởng từ nút giao Đại La - Giải Phóng - Trường Chinh tại Hà Nội với sự chênh lệch quy mô mặt cắt giữa trục chính và đường gom nhánh phụ. Trục chính Bắc - Nam có $5$ làn vào và $5$ làn ra mỗi hướng (Làn 0 rẽ phải riêng, Làn 1--3 đi thẳng, Làn 4 rẽ trái bảo vệ); trục phụ Đông - Tây có $3$ làn vào và $3$ làn ra mỗi hướng (Làn 0 rẽ phải riêng, Làn 1 đi thẳng, Làn 2 rẽ trái bảo vệ). Tổng số làn vào là $16$ và làn ra là $16$, tương ứng $16$ liên kết tín hiệu (\texttt{linkIndex} $0..15$) với $4$ liên kết RTOR \texttt{'s'} tại $[0, 5, 8, 13]$.
 \end{enumerate}
 
-Tổng số làn vào nút giao là 14 làn (5 Bắc, 5 Nam, 2 Đông, 2 Tây) và tổng số làn thoát khỏi nút giao là 14 làn.
+Cả hai cấu hình đều định nghĩa hai chương trình đèn 8 pha (\path{split_4phase} và \path{symmetric_4phase}, gồm 4 pha xanh xen kẽ 4 pha vàng 3 giây) như trình bày trong Bảng \ref{tab:signal_modes_3x3} và Bảng \ref{tab:signal_modes_5x3}. Trong các pha đỏ, ký tự \texttt{'s'} cho phép phương tiện rẽ phải tại làn 0 giảm tốc nhường đường rồi thoát liên tục khỏi nút giao khi khoảng trống trên làn nhận bảo đảm an toàn.
 
-\subsection{Đặc tả 18 liên kết tín hiệu đèn (Signal Links)}
-
-Tại nút giao $J0$, hệ thống tín hiệu điều phối 18 liên kết vật lý (\texttt{linkIndex} $0..17$) đánh số theo chiều kim đồng hồ từ nhánh Bắc, trình bày trong Bảng \ref{tab:signal_links_18}. Bốn liên kết rẽ phải gồm index 0 (\texttt{N2J0\_0}), index 5 (\texttt{E2J0\_0}), index 9 (\texttt{S2J0\_0}) và index 14 (\texttt{W2J0\_0}).
-
-\begin{table}[tbp]
+\begin{table}[htbp]
 \centering
-\small
-\caption{Đặc tả 18 liên kết tín hiệu đèn (Signal Links) theo chiều kim đồng hồ tại nút giao 5x2}
-\label{tab:signal_links_18}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{ccccccl}
+\caption{Đặc tả 8 pha của hai chế độ tín hiệu trên cấu hình \texttt{3x3} (12 liên kết)}
+\label{tab:signal_modes_3x3}
+\begin{tabular}{lccl}
 \toprule
-\textbf{Index} & \textbf{Hướng} & \textbf{Nhánh vào} & \textbf{Làn vào} & \textbf{Nhánh thoát} & \textbf{Làn thoát} & \textbf{Chuyển động} \\
+\textbf{Chế độ pha} & \textbf{Action} & \textbf{Tên pha xanh} & \textbf{Chuỗi \texttt{3x3} (12 ký tự)} \\
 \midrule
-0 & Bắc (N) & \texttt{N2J0} & Làn 0 & \texttt{J02W} & Làn 0 & Rẽ phải riêng (RTOR) \\
-1 & Bắc (N) & \texttt{N2J0} & Làn 1 & \texttt{J02S} & Làn 1 & Đi thẳng làn 1 \\
-2 & Bắc (N) & \texttt{N2J0} & Làn 2 & \texttt{J02S} & Làn 2 & Đi thẳng làn 2 \\
-3 & Bắc (N) & \texttt{N2J0} & Làn 3 & \texttt{J02S} & Làn 3 & Đi thẳng làn 3 \\
-4 & Bắc (N) & \texttt{N2J0} & Làn 4 & \texttt{J02E} & Làn 1 & Rẽ trái bảo vệ \\
+\multirow{4}{*}{\texttt{split}} & 0 & \path{NORTH_ALL} & \texttt{GGGsrrsrrsrr} \\
+ & 1 & \path{EAST_ALL} & \texttt{srrGGGsrrsrr} \\
+ & 2 & \path{SOUTH_ALL} & \texttt{srrsrrGGGsrr} \\
+ & 3 & \path{WEST_ALL} & \texttt{srrsrrsrrGGG} \\
 \midrule
-5 & Đông (E) & \texttt{E2J0} & Làn 0 & \texttt{J02N} & Làn 0 & Rẽ phải dùng chung (RTOR) \\
-6 & Đông (E) & \texttt{E2J0} & Làn 0 & \texttt{J02W} & Làn 0 & Đi thẳng làn 0 \\
-7 & Đông (E) & \texttt{E2J0} & Làn 1 & \texttt{J02W} & Làn 1 & Đi thẳng làn 1 \\
-8 & Đông (E) & \texttt{E2J0} & Làn 1 & \texttt{J02S} & Làn 4 & Rẽ trái dùng chung \\
-\midrule
-9 & Nam (S) & \texttt{S2J0} & Làn 0 & \texttt{J02E} & Làn 0 & Rẽ phải riêng (RTOR) \\
-10 & Nam (S) & \texttt{S2J0} & Làn 1 & \texttt{J02N} & Làn 1 & Đi thẳng làn 1 \\
-11 & Nam (S) & \texttt{S2J0} & Làn 2 & \texttt{J02N} & Làn 2 & Đi thẳng làn 2 \\
-12 & Nam (S) & \texttt{S2J0} & Làn 3 & \texttt{J02N} & Làn 3 & Đi thẳng làn 3 \\
-13 & Nam (S) & \texttt{S2J0} & Làn 4 & \texttt{J02W} & Làn 1 & Rẽ trái bảo vệ \\
-\midrule
-14 & Tây (W) & \texttt{W2J0} & Làn 0 & \texttt{J02S} & Làn 0 & Rẽ phải dùng chung (RTOR) \\
-15 & Tây (W) & \texttt{W2J0} & Làn 0 & \texttt{J02E} & Làn 0 & Đi thẳng làn 0 \\
-16 & Tây (W) & \texttt{W2J0} & Làn 1 & \texttt{J02E} & Làn 1 & Đi thẳng làn 1 \\
-17 & Tây (W) & \texttt{W2J0} & Làn 1 & \texttt{J02N} & Làn 4 & Rẽ trái dùng chung \\
+\multirow{4}{*}{\texttt{symmetric}} & 0 & \path{NS_STRAIGHT} & \texttt{GGrsrrGGrsrr} \\
+ & 1 & \path{NS_LEFT} & \texttt{srGsrrsrGsrr} \\
+ & 2 & \path{EW_STRAIGHT} & \texttt{srrGGrsrrGGr} \\
+ & 3 & \path{EW_LEFT} & \texttt{srrsrGsrrsrG} \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
 
-\subsection{Cấu hình 8 pha Split-Phasing Đông - Tây và cơ chế RTOR \texttt{'s'}}
-
-Trên trục Đông - Tây, làn 1 dùng chung cho đi thẳng và rẽ trái. Nếu tách riêng hai pha thẳng và rẽ trái đối diện, xe rẽ trái và xe đi thẳng trên cùng làn 1 sẽ chặn nhau. Để khắc phục, đồ án sử dụng Split-Phasing cho trục Đông - Tây gồm pha \texttt{EAST\_ALL} (Pha SUMO 4) và pha \texttt{WEST\_ALL} (Pha SUMO 6), giữ nguyên 4 hành động điều khiển $\mathcal{A} = \{0, 1, 2, 3\}$.
-
-Đồng thời, cả 4 liên kết rẽ phải $[0, 5, 9, 14]$ sử dụng trạng thái tín hiệu \texttt{'s'} (giảm tốc nhường đường, tương ứng rẽ phải khi đèn đỏ) trong các pha đỏ và \texttt{'G'} trong pha xanh cùng hướng. Khi khoảng trống trên làn đích an toàn và không bị xe đi thẳng phía trước chặn trên làn dùng chung, phương tiện được phép rẽ phải liên tục. Bảng \ref{tab:signal_phases_8} mô tả chi tiết 8 pha tín hiệu (mỗi chuỗi dài 18 ký tự).
-
-\begin{table}[tbp]
+\begin{table}[htbp]
 \centering
-\small
-\caption{Bảng đặc tả 8 pha tín hiệu Split-Phasing và RTOR \texttt{'s'} tại nút giao 5x2}
-\label{tab:signal_phases_8}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{cccll}
+\caption{Đặc tả 8 pha của hai chế độ tín hiệu trên cấu hình \texttt{5x3} (16 liên kết)}
+\label{tab:signal_modes_5x3}
+\begin{tabular}{lccl}
 \toprule
-\textbf{Pha SUMO} & \textbf{Action} & \textbf{Tên pha} & \textbf{Chuỗi 18 ký tự (\texttt{0..4|5..8|9..13|14..17})} & \textbf{Cơ chế RTOR} \\
+\textbf{Chế độ pha} & \textbf{Action} & \textbf{Tên pha xanh} & \textbf{Chuỗi \texttt{5x3} (16 ký tự)} \\
 \midrule
-0 & 0 & \texttt{NS\_STRAIGHT} (Xanh) & \texttt{GGGGrsrrrGGGGrsrrr} & Link 0, 9 xanh \texttt{'G'}; link 5, 14 giữ \texttt{'s'} \\
-1 & - & \texttt{NS\_STRAIGHT} (Vàng 3s) & \texttt{yyyyrsrrryyyyrsrrr} & Chuyển tiếp vàng; link 5, 14 giữ \texttt{'s'} \\
-2 & 1 & \texttt{NS\_LEFT} (Xanh) & \texttt{srrrGsrrrsrrrGsrrr} & Link 4, 13 xanh \texttt{'G'}; cả 4 link RTOR giữ \texttt{'s'} \\
-3 & - & \texttt{NS\_LEFT} (Vàng 3s) & \texttt{srrrysrrrsrrrysrrr} & Chuyển tiếp vàng; cả 4 link RTOR giữ \texttt{'s'} \\
-4 & 2 & \texttt{EAST\_ALL} (Xanh) & \texttt{srrrrGGGGsrrrrsrrr} & Nhánh Đông (5..8) xanh \texttt{'G'}; link 0, 9, 14 giữ \texttt{'s'} \\
-5 & - & \texttt{EAST\_ALL} (Vàng 3s) & \texttt{srrrryyyysrrrrsrrr} & Chuyển tiếp vàng nhánh Đông; link 0, 9, 14 giữ \texttt{'s'} \\
-6 & 3 & \texttt{WEST\_ALL} (Xanh) & \texttt{srrrrsrrrsrrrrGGGG} & Nhánh Tây (14..17) xanh \texttt{'G'}; link 0, 5, 9 giữ \texttt{'s'} \\
-7 & - & \texttt{WEST\_ALL} (Vàng 3s) & \texttt{srrrrsrrrsrrrryyyy} & Chuyển tiếp vàng nhánh Tây; link 0, 5, 9 giữ \texttt{'s'} \\
+\multirow{4}{*}{\texttt{split}} & 0 & \path{NORTH_ALL} & \texttt{GGGGGsrrsrrrrsrr} \\
+ & 1 & \path{EAST_ALL} & \texttt{srrrrGGGsrrrrsrr} \\
+ & 2 & \path{SOUTH_ALL} & \texttt{srrrrsrrGGGGGsrr} \\
+ & 3 & \path{WEST_ALL} & \texttt{srrrrsrrsrrrrGGG} \\
+\midrule
+\multirow{4}{*}{\texttt{symmetric}} & 0 & \path{NS_STRAIGHT} & \texttt{GGGGrsrrGGGGrsrr} \\
+ & 1 & \path{NS_LEFT} & \texttt{srrrGsrrsrrrGsrr} \\
+ & 2 & \path{EW_STRAIGHT} & \texttt{srrrrGGrsrrrrGGr} \\
+ & 3 & \path{EW_LEFT} & \texttt{srrrrsrGsrrrrsrG} \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
+\FloatBarrier
 
-\section{Cơ sở toán học của 4 thuật toán điều khiển}
+\section{Không gian quan sát 32 chiều bất biến cấu trúc và hàm thưởng Semi-MDP}
 \label{section:3.4}
 
-Toàn bộ 4 thuật toán điều khiển đều tuân thủ thời gian xanh tối thiểu bắt buộc $t_{\text{min\_green}} = 15$ giây và thời gian đèn vàng chuyển tiếp $3$ giây trên tất cả 4 pha.
-
-\subsection{Thuật toán 1: Chu kỳ cố định (Fixed-Time Baseline)}
-
-Bộ điều khiển Fixed-Time vận hành theo chu kỳ tuần tự khép kín với thời lượng xanh tính theo công thức Webster cho kịch bản bình thường 8.000 xe/giờ (tỷ lệ trục 70/30) và thỏa mãn $g_m \ge 15$ giây:
-\begin{itemize}
-    \item Pha 0 (\texttt{NS\_STRAIGHT}): $g_0 = 38$ giây.
-    \item Pha 2 (\texttt{NS\_LEFT}): $g_2 = 15$ giây.
-    \item Pha 4 (\texttt{EAST\_ALL}): $g_4 = 20$ giây.
-    \item Pha 6 (\texttt{WEST\_ALL}): $g_6 = 20$ giây.
-\end{itemize}
-Mỗi pha xanh đi kèm 3 giây đèn vàng, tổng chu kỳ là $C = 38 + 3 + 15 + 3 + 20 + 3 + 20 + 3 = 105$ giây.
-
-\subsection{Thuật toán 2: Điều khiển thích nghi áp lực hàng đợi (Max-Pressure)}
-
-Thuật toán Max-Pressure của Varaiya \cite{varaiya2013max} được mở rộng để phản ánh diện tích chiếm dụng thực tế của 3 nhóm phương tiện (xe máy 0,25 PCU, ô tô 1,0 PCU, xe buýt 2,0 PCU). Áp lực $P_m$ của pha $m$ tính trực tiếp từ hàng đợi quy đổi PCU trên tập làn vào $In(m)$ và tập làn thoát $Out(m)$ thuộc 14 làn của nút giao 5x2:
-\begin{equation}
-    P_m = \sum_{l \in In(m)} q_{\text{pcu}}(l) - \sum_{l' \in Out(m)} q_{\text{pcu}}(l')
-    \label{eq:pcu_pressure}
-\end{equation}
-trong đó $q_{\text{pcu}}(l) = 0,25 \cdot n_{\text{moto}}(l) + 1,0 \cdot n_{\text{car}}(l) + 2,0 \cdot n_{\text{bus}}(l)$. Khi pha hiện hành đạt ngưỡng $t_{\text{green}} \ge 15$ giây, bộ điều khiển chọn pha $m^* = \arg\max_{m \in \{0, 1, 2, 3\}} P_m$.
-
-\subsection{Thuật toán 3: Học tăng cường dạng bảng Semi-MDP (Tabular Q-Learning)}
-
-Bài toán điều khiển được mô hình hóa thành Quá trình quyết định bán-Markov (Semi-MDP) với 144 trạng thái rời rạc đồng trục theo pha hiện tại:
-\begin{itemize}
-    \item \textbf{Không gian trạng thái ($\mathcal{S}$)}: Mã hóa tương đối theo pha hiện hành $p_{\text{curr}} \in \{0, 1, 2, 3\}$, pha có áp lực PCU lớn nhất $p_{\max} \in \{0, 1, 2, 3\}$ (tính từ vector quan sát 36 chiều), mức hàng đợi hiện tại $q_{\text{curr}}$ (ngưỡng 3 mức: $\le 4$ PCU, $(4; 12]$ PCU, $> 12$ PCU) và khoảng cách áp lực $\Delta q = \max(0, q_{\max} - q_{\text{curr}})$ (ngưỡng 3 mức: $\le 2$ PCU, $(2; 6]$ PCU, $> 6$ PCU). Các ngưỡng này được hiệu chỉnh cho dải lưu lượng lớn 8.000--14.800 xe/giờ để tránh dồn toàn bộ trạng thái vào mức cao nhất. Tổng số trạng thái: $|\mathcal{S}| = 4 \times 4 \times 3 \times 3 = 144$.
-    \item \textbf{Hàm phần thưởng ($r_t$)}:
-    \begin{equation}
-        r_t = - \left( \sum_{l \in In} q_l + 0,1 \times \frac{\sum_{l \in In} w_l}{|In|} \right)
-        \label{eq:reward_formula}
-    \end{equation}
-    với $|In| = 14$ làn vào, $q_l$ là số xe dừng chờ và $w_l$ là thời gian chờ tích lũy trên làn $l$.
-    \item \textbf{Cập nhật Semi-MDP Bellman}: Do thời gian giữ pha ($\Delta t_{\text{stay}} = 5$s) khác thời gian chuyển pha ($\Delta t_{\text{switch}} = 18$s gồm 3s vàng và 15s xanh tối thiểu), hệ số chiết khấu hiệu dụng tính theo $\gamma_{\text{eff}} = \gamma^{\Delta t / \Delta t_{\text{stay}}}$. Tác tử dùng mặt nạ lượt thăm $N(s, a) > 0$ để tránh bẫy khởi tạo $Q = 0$ thắng giá trị âm, huấn luyện 32 tập (3.600 giây/tập, luân phiên 4 kịch bản) và bao phủ $58/144$ trạng thái ($40,28\%$).
-\end{itemize}
-
-\subsection{Thuật toán 4: Học tăng cường sâu (Deep Q-Network - DQN)}
-
-Thuật toán DQN tiếp nhận vector quan sát liên tục 36 chiều để tránh mất mát thông tin khi rời rạc hóa:
+Nếu mã hóa trực tiếp từng làn vật lý, kích thước vector quan sát sẽ thay đổi khi chuyển từ 12 làn vào (\texttt{3x3}) sang 16 làn vào (\texttt{5x3}). Để bộ điều khiển học từ \texttt{3x3} có thể chuyển giao trực tiếp sang \texttt{5x3}, đồ án thiết kế không gian quan sát thống nhất 32 chiều ở cấp độ luồng chuyển động (\textit{movement-level}). Mười hai luồng chuyển động được sắp xếp cố định theo thứ tự:
+\begin{center}
+    $\mathcal{M} = (\text{N\_R}, \text{N\_S}, \text{N\_L}, \text{S\_R}, \text{S\_S}, \text{S\_L}, \text{E\_R}, \text{E\_S}, \text{E\_L}, \text{W\_R}, \text{W\_S}, \text{W\_L})$
+\end{center}
+Trên mỗi luồng $m \in \mathcal{M}$, giá trị trạng thái được tính bằng trung bình cộng qua nhóm làn vật lý phụ trách luồng đó (ví dụ luồng đi thẳng trục Bắc - Nam lấy trung bình qua 1 làn trên \texttt{3x3} và 3 làn trên \texttt{5x3}):
 \begin{enumerate}
-    \item 14 giá trị biểu thị số xe dừng chờ trên 14 làn vào, chuẩn hóa theo sức chứa làn 400m ($q_l / 60,0$).
-    \item 14 giá trị biểu thị độ chiếm dụng mặt đường (\textit{occupancy} / $100,0$) trên 14 làn vào trong $[0,0; 1,0]$.
-    \item 4 giá trị one-hot biểu diễn pha xanh đang hoạt động.
-    \item 3 giá trị biểu thị tỷ lệ hiện diện của 3 nhóm phương tiện $[p_{\text{moto}}, p_{\text{car}}, p_{\text{bus}}]$.
-    \item 1 giá trị biểu thị thời gian pha xanh hiện tại đã duy trì, chuẩn hóa bằng cách chia cho 60 giây.
+    \item \texttt{obs[0:12]}: Trung bình số xe dừng chờ trên mỗi làn thuộc luồng $m$, chuẩn hóa bằng cách chia cho $60,0$.
+    \item \texttt{obs[12:24]}: Trung bình độ chiếm dụng mặt đường (\textit{occupancy}) trên mỗi làn thuộc luồng $m$, chuẩn hóa bằng cách chia cho $100,0$.
+    \item \texttt{obs[24:28]}: Vector one-hot 4 chiều biểu diễn pha xanh đang hoạt động.
+    \item \texttt{obs[28:31]}: Tỷ lệ thành phần đội xe đang hiện diện trên các làn vào $[p_{\text{moto}}, p_{\text{car}}, p_{\text{bus}}]$.
+    \item \texttt{obs[31]}: Thời gian đã duy trì pha xanh hiện tại, chuẩn hóa về $[0, 1]$ theo công thức $\min(t_{\text{green}} / 120,0;\; 1,0)$.
 \end{enumerate}
 
-Mạng nơ-ron MLP có cấu trúc $\text{Input}(36) \rightarrow \text{Linear}(128) \rightarrow \text{ReLU} \rightarrow \text{Linear}(64) \rightarrow \text{ReLU} \rightarrow \text{Output}(4)$, sử dụng Replay Buffer ($20.000$ mẫu), Target Network (cập nhật mỗi 500 bước), hàm mất mát Smooth L1 Loss và bộ tối ưu Adam ($lr = 10^{-3}$). Trong quá trình suy luận đánh giá, mạng chạy ở chế độ \texttt{torch.inference\_mode()} để loại bỏ chi phí tính gradient. DQN được huấn luyện công bằng trên cùng lịch 20 tập (3.600 giây/tập, luân phiên 4 kịch bản) như Q-Learning.
+Hàm phần thưởng cho cả Q-Learning và DQN sử dụng công thức Semi-MDP nhận thức tồn đọng đầu nhánh. Gọi $Q_{\text{ctrl}} = \sum_{l \notin \text{RTOR}} \left(q_{\text{pcu}}(l) + 0,1 q_{\text{veh}}(l)\right)$ là hàng đợi quy đổi trên các làn chịu điều khiển đèn (loại trừ 4 làn RTOR \path{_0}), và $\tilde{Q}_t = Q_{\text{ctrl}, t} + 0,25 N_{\text{pending}, t}$ là tổng tải có tính số xe đã tới giờ xuất phát nhưng chưa vào được mạng lưới ($N_{\text{pending}}$) để ngăn tác tử trì hoãn mở đèn ở hướng phụ. Với bước thời gian thực tế $\Delta t \in \{5, 18\}$ giây, thời lượng giữ tải hiệu dụng tính theo chiết khấu $\gamma = 0,92$ ($\Delta t_{\text{stay}} = 5$s, $\gamma_{\text{eff}} = \gamma^{\Delta t / \Delta t_{\text{stay}}}$) là $d_{\text{hold}} = \frac{1 - \gamma_{\text{eff}}}{1 - \gamma} \Delta t_{\text{stay}}$, đảm bảo tính nhất quán theo định luật Little giữa hành động giữ pha 5 giây và chuyển pha 18 giây:
+\begin{equation}
+\begin{aligned}
+    r_t = 0,05 \Bigl[ (\tilde{Q}_t - \tilde{Q}_{t+1}) &- 0,015 \cdot d_{\text{hold}} \cdot \frac{Q_{\text{ctrl}, t} + Q_{\text{ctrl}, t+1}}{2} \\
+    &- 0,5 \cdot t_{\text{yellow}} - 6,0 \cdot \mathbb{I}(a_t \ne a_{t-1}) \Bigr]
+\end{aligned}
+\label{eq:semi_mdp_reward}
+\end{equation}
 
-\section{Kiến trúc tích hợp môi trường Gymnasium}
+\section{Cơ sở toán học của 4 thuật toán điều khiển}
 \label{section:3.5}
 
-Lớp \texttt{SumoIntersectionEnv} trong \texttt{env/sumo\_env.py} đóng gói toàn bộ vòng đời SUMO theo chuẩn Gymnasium API của Farama Foundation:
+Toàn bộ bốn thuật toán đều kế thừa lớp cơ sở chuẩn 32 chiều và tuân thủ ràng buộc xanh tối thiểu $15$ giây cùng đèn vàng $3$ giây.
+
+\subsection{Thuật toán Fixed Time}
+
+Fixed Time luân phiên cố định qua 4 pha xanh với bộ thời lượng tính theo công thức Webster, hiệu chỉnh riêng cho từng cấu hình, chế độ pha và khung tải (Bảng \ref{tab:fixed_time_presets}). Các giá trị thời lượng đều thỏa mãn $g_m \ge 15$ giây.
+
+\begin{table}[htbp]
+\centering
+\caption{Thời lượng pha xanh (giây) theo cấu hình và tải (Normal / Peak) của Fixed Time}
+\label{tab:fixed_time_presets}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Cấu hình} & \textbf{Chế độ} & \textbf{Pha 0} & \textbf{Pha 1} & \textbf{Pha 2} & \textbf{Pha 3} \\
+\midrule
+\texttt{3x3} & \texttt{split} & 25 / 35 & 25 / 35 & 25 / 35 & 25 / 35 \\
+\texttt{3x3} & \texttt{symmetric} & 35 / 45 & 15 / 20 & 35 / 45 & 15 / 20 \\
+\texttt{5x3} & \texttt{split} & 30 / 45 & 40 / 35 & 30 / 45 & 40 / 35 \\
+\texttt{5x3} & \texttt{symmetric} & 25 / 45 & 20 / 20 & 15 / 15 & 50 / 55 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+\subsection{Thuật toán Max Pressure}
+
+Thuật toán Max Pressure mở rộng mô hình của Varaiya \cite{varaiya2013max} theo ba điều chỉnh sát thực tế:
 \begin{enumerate}
-    \item Nhận hành động $a \in \{0, 1, 2, 3\}$ từ bộ điều khiển.
-    \item Nếu giữ nguyên pha hiện tại, mô phỏng tiến bước $\Delta t = 5$ giây.
-    \item Nếu đổi pha, mô phỏng chạy 3 giây đèn vàng (\texttt{yellow\_time = 3}), sau đó chuyển sang pha xanh mới và duy trì tối thiểu 15 giây (\texttt{min\_green\_time = 15}).
-    \item Ở từng giây mô phỏng 1 Hz, môi trường cập nhật \texttt{timeLoss}, thời gian chờ tích lũy, độ dài hàng đợi theo số xe, mét và PCU, cùng lượng $\text{CO}_2$ và nhiên liệu tách riêng cho xe máy, ô tô và xe buýt.
-    \item Tính phần thưởng theo Công thức \ref{eq:reward_formula} và trả về \texttt{(obs, reward, terminated, truncated, info)}.
+    \item \textbf{Áp lực bất đối xứng giữa pha xanh và pha đỏ}: Với pha đang xanh, nhu cầu dùng \path{lane_effective_pcu} tính gồm cả xe đang dừng ($v < 0,1$ m/s) lẫn $0,75$ lần PCU của xe đang chạy tới vạch dừng để bảo vệ đoàn xe đang thoát nút giao. Với các pha đang đỏ, nhu cầu chỉ tính xe đã dừng chờ (\path{lane_queues_pcu}).
+    \item \textbf{Biên thoát tự do và loại trừ RTOR}: Vì nút giao đơn lập xả trực tiếp ra biên thoát tự do không bị nghẽn ngược từ nút kế cận, thành phần áp lực nhánh thoát đặt bằng $0$ (\path{border_sink_exit = True}), đồng thời loại trừ các làn rẽ phải tự do \path{_0}.
+    \item \textbf{Ngưỡng trễ chuyển pha và chống bỏ đói}: Chỉ chuyển sang pha $m^*$ khác pha hiện hành $c$ khi $P_{m^*} > P_c + h$ với ngưỡng trễ $h = 4,0$ PCU (sau khi hết $15$ giây xanh tối thiểu). Nếu một pha có nhu cầu bị chờ quá $t_{\max\_\text{red}} = 120$ giây, bộ điều khiển ưu tiên cấp xanh ngay cho pha đó.
+\end{enumerate}
+
+\subsection{Thuật toán Q-Learning}
+
+Q-Learning triển khai mô hình Semi-MDP dạng bảng hoàn toàn bất biến giữa \texttt{3x3} và \texttt{5x3}, mã hóa trạng thái qua 6 thành phần:
+\begin{enumerate}
+    \item Pha xanh hiện hành $p_{\text{curr}} \in \{0, 1, 2, 3\}$ (4 mức).
+    \item Pha có điểm áp lực cân bằng lớn nhất $p_{\max} = \arg\max_p (D_p / \sqrt{n_p}) \in \{0, 1, 2, 3\}$ với $D_p$ là tổng PCU pha $p$ và $n_p$ là số làn thuộc pha $p$ (4 mức).
+    \item Mức nhu cầu trung bình trên mỗi làn của pha hiện hành $D_{p_{\text{curr}}} / n_{p_{\text{curr}}}$: 3 mức ($\le 5,0$; $(5,0; 15,0]$; $> 15,0$ PCU/làn).
+    \item Chênh lệch nhu cầu theo làn $\Delta d = \max_{p \ne p_{\text{curr}}}(D_p/n_p) - D_{p_{\text{curr}}}/n_{p_{\text{curr}}}$: 3 mức ($\le 2,0$; $(2,0; 10,0]$; $> 10,0$ PCU/làn).
+    \item Thời lượng xanh hiện hành đã giữ (từ \texttt{obs[31]}): 3 mức ($\le 20$s; $(20; 40]$s; $> 40$s).
+    \item Mức tải toàn nút giao trên mỗi làn có đèn điều khiển: 2 mức ($\le 12,0$ so với $> 12,0$ PCU/làn) nhằm tách biệt chế độ bình thường và cao điểm.
+\end{enumerate}
+Tổng kích thước bảng $Q$ là $|\mathcal{S}| = 4 \times 4 \times 3 \times 3 \times 3 \times 2 = 864$ trạng thái, kích thước $864 \times 4$. Trong quá trình cập nhật Bellman, tốc độ học giảm dần theo số lượt thăm $\alpha_{\text{eff}} = \max(\alpha_{\min},\; \alpha / (1 + 0,002 N(s)))$ ($\alpha = 0,20$ khi học từ đầu, $\alpha = 0,10$ khi tinh chỉnh, $\alpha_{\min} = 0,005$, $\gamma = 0,92$), kết hợp mặt nạ $N(s', a') > 0$ và 3 lượt lặp lại cân bằng theo kịch bản (\textit{multi-sweep replay}, dung lượng $10.000$ mẫu). Tập hành động ứng viên giới hạn ở giữ pha hiện tại hoặc chuyển sang pha có áp lực cao nhất $p_{\text{target}}$, kèm cơ chế chống bỏ đói $t_{\max\_\text{red}} = 120$ giây.
+
+\subsection{Thuật toán DQN}
+
+DQN xử lý trực tiếp vector liên tục 32 chiều qua kiến trúc tách nhánh giá trị và lợi thế \cite{mnih2015human, vidali2021deep}:
+\begin{equation}
+    \text{Input}(32) \rightarrow \text{Linear}(128) \rightarrow \text{LayerNorm}(128) \rightarrow \text{ReLU} \rightarrow \text{Linear}(64) \rightarrow \text{ReLU}
+\end{equation}
+Tầng đặc trưng tách thành nhánh giá trị trạng thái $V(s; \theta) \in \mathbb{R}$ và nhánh lợi thế hành động $A(s, a; \theta) \in \mathbb{R}^4$:
+\begin{equation}
+    Q(s, a; \theta) = V(s; \theta) + \left( A(s, a; \theta) - \frac{1}{4}\sum_{a'=0}^{3} A(s, a'; \theta) \right)
+    \label{eq:dueling_q}
+\end{equation}
+Mục tiêu cập nhật tách bước chọn hành động bằng mạng chính $\theta$ và bước định giá bằng mạng đích $\theta^-$:
+\begin{equation}
+    y_t = r_t + \gamma_{\text{eff}} (1 - d_t)\, Q\left(s_{t+1}, \arg\max_{a'} Q(s_{t+1}, a'; \theta); \theta^-\right)
+    \label{eq:double_dqn_target}
+\end{equation}
+Hệ thống sử dụng bộ đệm \texttt{BalancedReplayBuffer} dung lượng $30.000$ mẫu tách riêng theo kịch bản để cân bằng mini-batch kích thước $128$, hàm mất mát Smooth L1 Loss ($\beta = 1,0$), cắt ngưỡng gradient $1,0$, bộ tối ưu Adam ($\text{lr} = 2 \times 10^{-4}$ khi học gốc và $5 \times 10^{-5}$ khi tinh chỉnh), cập nhật mềm mạng đích $\tau = 0,005$ và bộ bảo vệ chống bỏ đói $t_{\max\_\text{red}} = 120$ giây. Khi đánh giá và chạy benchmark, mạng chuyển sang \path{torch.inference_mode()}.
+
+\section{Giao thức huấn luyện và chuyển giao từ 3x3 sang 5x3}
+\label{section:3.6}
+
+\subsection{Chống rò rỉ dữ liệu và cơ chế dừng sớm hai nhánh}
+
+Tập hạt giống kiểm định nội bộ (\path{VALIDATION_SEEDS = [9001, 9002]}) và tập hạt giống đánh giá độc lập (\path{TEST_SEEDS = [42, 101, 202, 303, 404]}) được tách rời hoàn toàn khỏi các hạt giống huấn luyện. Sau mỗi 2 chu kỳ huấn luyện (\textit{cycle}), lớp \texttt{EarlyStoppingMonitor} đánh giá mô hình trên bộ validation và đối chiếu với mốc Fixed Time cùng chế độ pha:
+\begin{itemize}
+    \item \textbf{Điều kiện hợp lệ}: Không xuất hiện giá trị \path{NaN/Inf}, $0$ va chạm, $0$ teleport và không bỏ đói pha (\path{zero_starvation = True}: cả 4 pha đều được kích hoạt với tổng số lần chuyển pha nằm trong khoảng $(10; 195)$).
+    \item \textbf{Dừng sớm do bão hòa hoặc vi phạm (\path{EARLY_STOP_BAD})}: Dừng ngay lập tức nếu có lỗi an toàn hoặc \texttt{NaN}. Sau giai đoạn khởi động (\path{warmup_cycles} $= 3$ cho Q-Learning gốc, $6$ cho DQN gốc, $2$ khi tinh chỉnh) và khi $\epsilon \le 0,15$, nếu không vượt được Fixed Time và không giảm thêm tối thiểu $1,5$ giây qua \path{patience_bad} lần kiểm định liên tiếp ($4$ với Q-Learning, $6$ với DQN), quá trình huấn luyện dừng an toàn và giữ lại checkpoint tốt nhất.
+    \item \textbf{Dừng sớm khi hội tụ tốt (\path{EARLY_STOP_CONVERGED})}: Khi tác tử vượt Fixed Time trên cả trung bình lẫn từng kịch bản và thời gian chờ ổn định (giảm $< 1,5$ giây) qua $3$ lần kiểm định liên tiếp.
+\end{itemize}
+
+\subsection{Chuyển giao Zero-Shot và Fine-Tuned từ 3x3 sang 5x3}
+
+Nhờ biểu diễn 32 chiều và bảng $Q$ 864 trạng thái đồng nhất, mô hình đã huấn luyện trên \texttt{3x3} (\path{models/saved_models/3x3/}) được nạp thẳng sang \texttt{5x3} ở hai chế độ:
+\begin{enumerate}
+    \item \textbf{Zero-Shot}: Đóng băng toàn bộ trọng số mạng hoặc bảng $Q$ học từ \texttt{3x3} ($\epsilon = 0$) và chạy đánh giá trực tiếp trên \texttt{5x3}.
+    \item \textbf{Fine-Tuned}: Khởi tạo tác tử trên \texttt{5x3} từ checkpoint \texttt{3x3}, đặt tốc độ học nhỏ hơn ($\alpha = 0,10$ cho Q-Learning, $\text{lr} = 5 \times 10^{-5}$ cho DQN) và độ thăm dò khởi đầu thấp ($\epsilon = 0,30$ cho Q-Learning, $0,35$ cho DQN) để thích nghi nhanh với lưu lượng bất đối xứng 60/40 và tỷ lệ rẽ trái 65\% trên trục Đông - Tây.
 \end{enumerate}
 
 \end{document}

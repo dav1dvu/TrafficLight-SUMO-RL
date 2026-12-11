@@ -32,6 +32,8 @@
 \usepackage{multirow} % Hợp nhất các ô trong bảng.
 \usepackage{subcaption} % Hỗ trợ tạo các hình ảnh/bảng con trong cùng một môi trường figure/table.
 \usepackage{float} % Cung cấp tùy chọn [H] để "ghim" đối tượng (hình, bảng) tại đúng vị trí khai báo.
+\usepackage{placeins} % Chặn ảnh/bảng trôi qua ranh giới mục (\FloatBarrier).
+\raggedbottom % Không kéo giãn khoảng trắng thẳng đứng khi có bảng/ảnh sang trang mới.
 \usepackage{booktabs} % Hỗ trợ kẻ bảng chuyên nghiệp (toprule, midrule, bottomrule, cmidrule).
 \usepackage{longtable} % Hỗ trợ bảng dài nhiều trang.
 \usepackage[font=small,labelfont=bf]{caption} % Tùy chỉnh định dạng của chú thích (caption): 'font=small' cho chữ nhỏ hơn, 'labelfont=bf' in đậm nhãn (ví dụ: "Hình 1.1").
@@ -55,6 +57,8 @@
 \usepackage[utf8]{vietnam}  % Kích hoạt bộ gõ tiếng Việt và các quy tắc soạn thảo tiếng Việt.
 %\usepackage{newtxtext, newtxmath} % Thay thế cho \usepackage{times}, tuy nhiên không nên xài khi download sử dụng offline/local do gói lệnh này dễ không tương thích.
 \usepackage{times} % Sử dụng font chữ Times New Roman cho văn bản.
+\usepackage[scaled=0.88]{zi4} % Font monospace gọn hơn Courier
+\setlength{\emergencystretch}{1.5em} % Nới nhẹ giãn từ tránh tràn lề
 \usepackage{indentfirst} % Thụt đầu dòng ở dòng đầu tiên trong đoạn
 
 % =================== GÓI LỆNH MỤC LỤC & TIÊU ĐỀ ===================
@@ -266,29 +270,28 @@
 	
 	\printbibliography[heading=bibintoc] % Tùy chọn [heading=bibintoc] để thêm mục này vào Mục lục
 	
-	\appendixpage % (*) Lệnh này tạo ra một trang bìa riêng cho phần Phụ lục.
-	\appendices % (*) Lệnh này báo cho LaTeX biết rằng tất cả các \chapter sau đó sẽ được coi là Phụ lục.
-	\addappheadtotoc % (*) Lệnh này thêm một dòng tiêu đề chung cho phần Phụ lục vào Bảng Mục lục, giúp phân tách rõ ràng phần nội dung chính và phần phụ lục.
-	
-	\titleformat{\chapter}[hang]{\centering\bfseries}{ \thechapter.\ }{0pt}{}[]
-	\titlespacing*{\chapter}{0pt}{-20pt}{20pt}
-	
-	\titlecontents{chapter}
-	[0.0cm]             % left margin
-	{\bfseries\vspace{0.3cm}}                  % above code
-	{{\bfseries{\scshape} \thecontentslabel.\ }} % numbered format
-	{}         % unnumbered format
-	{\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
-	
-	% \chapter*{PHỤ LỤC} %Kết luận và hướng phát triển}
-	
-	\chapter{CẤU HÌNH MẠNG LƯỚI VÀ THAM SỐ MÔ PHỎNG SUMO}
-	\subfile{Chuong/Phu_luc_A}
-	
-	\newpage
-	
-	\chapter{CHI TIẾT KẾT QUẢ KIỂM ĐỊNH THỐNG KÊ ANOVA VÀ T-TEST}
-	\subfile{Chuong/Phu_luc_B}
+	% === Ẩn toàn bộ phần PHỤ LỤC theo yêu cầu (giữ nguyên file nguồn) ===
+	% \appendixpage % (*) Lệnh này tạo ra một trang bìa riêng cho phần Phụ lục.
+	% \appendices % (*) Lệnh này báo cho LaTeX biết rằng tất cả các \chapter sau đó sẽ được coi là Phụ lục.
+	% \addappheadtotoc % (*) Lệnh này thêm một dòng tiêu đề chung cho phần Phụ lục vào Bảng Mục lục, giúp phân tách rõ ràng phần nội dung chính và phần phụ lục.
+	%
+	% \titleformat{\chapter}[hang]{\centering\bfseries}{ \thechapter.\ }{0pt}{}[]
+	% \titlespacing*{\chapter}{0pt}{-20pt}{20pt}
+	%
+	% \titlecontents{chapter}
+	% [0.0cm]             % left margin
+	% {\bfseries\vspace{0.3cm}}                  % above code
+	% {{\bfseries{\scshape} \thecontentslabel.\ }} % numbered format
+	% {}         % unnumbered format
+	% {\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
+	%
+	% \chapter{CẤU HÌNH MẠNG LƯỚI VÀ THAM SỐ MÔ PHỎNG SUMO}
+	% \subfile{Chuong/Phu_luc_A}
+	%
+	% \newpage
+	%
+	% \chapter{CHI TIẾT KẾT QUẢ KIỂM ĐỊNH THỐNG KÊ ANOVA VÀ T-TEST}
+	% \subfile{Chuong/Phu_luc_B}
 	
 \end{document}
 

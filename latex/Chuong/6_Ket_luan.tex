@@ -4,40 +4,40 @@
 \section{Kết luận}
 \label{section:6.1}
 
-Đồ án 2 đã hoàn thành các mục tiêu nghiên cứu đề ra về mô hình hóa và đánh giá các thuật toán điều khiển tín hiệu đèn giao thông trong môi trường dòng xe hỗn hợp đặc thù tại Việt Nam:
+Đồ án 2 đã hoàn thành toàn bộ mục tiêu nghiên cứu về mô hình hóa vi mô dòng xe hỗn hợp, thiết kế thuật toán điều khiển thích nghi và đánh giá chuyển giao giữa hai cấu hình nút giao:
 
 \begin{enumerate}
-    \item \textbf{Chuẩn hóa mô hình nút giao 5x2 tích hợp RTOR và đội xe 3 nhóm}: Đồ án đã xây dựng thành công mạng lưới nút giao bất đối xứng 5x2 với nhánh dài 400m trên SUMO, kích hoạt mô hình phân làn phụ SL2015 ở độ phân giải 0,8m cho đội xe gồm 80\% xe máy, 15\% ô tô con và 5\% xe buýt. Hệ thống 18 liên kết tín hiệu và 8 pha Split-Phasing Đông - Tây vận hành cơ chế rẽ phải khi đèn đỏ (\texttt{'s'}) an toàn qua toàn bộ 80 lượt chạy 3.600 giây với 0 va chạm và 0 teleport.
-    \item \textbf{Triển khai và hiệu chỉnh 4 bộ điều khiển với ràng buộc xanh tối thiểu 15 giây}: Các chiến lược Fixed-Time Webster (38/15/20/20s), Max-Pressure PCU 3 nhóm xe, Semi-MDP Tabular Q-Learning (144 trạng thái hiệu chỉnh ngưỡng 4/12 PCU) và Deep Q-Network (vector quan sát 36 chiều) đều được chuẩn hóa qua lớp môi trường Gymnasium \texttt{SumoIntersectionEnv}.
-    \item \textbf{Thực nghiệm quy mô lớn 80 lượt chạy và kiểm định thống kê}: Quá trình đánh giá trên 4 kịch bản (bình thường 8.000 xe/giờ, cao điểm 14.800 xe/giờ, lệch hướng 12.000 xe/giờ, sóng lưu lượng động 4 khung 15 phút) với 5 hạt giống ngẫu nhiên cho thấy những kết quả rõ rệt:
+    \item \textbf{Xây dựng thành công hai mô hình nút giao \texttt{3x3} và \texttt{5x3} tích hợp SL2015 và RTOR}: Hệ thống tái hiện đội xe 3 nhóm (70\% xe máy, 25\% ô tô con, 5\% xe buýt) trên nhánh dài 400m với hành vi xe máy xếp hai hàng song song và cơ chế rẽ phải khi đèn đỏ \texttt{'s'}, trong đó nút giao \texttt{5x3} được lấy ý tưởng từ nút giao Đại La - Giải Phóng - Trường Chinh (Hà Nội). Toàn bộ 120 lượt benchmark hoàn thành với 0 va chạm và 0 teleport.
+    \item \textbf{Chuẩn hóa biểu diễn 32 chiều bất biến cấu trúc và 4 thuật toán điều khiển}: Các thuật toán Fixed Time, Max Pressure, Q-Learning và DQN đều vận hành thống nhất qua \texttt{SumoIntersectionEnv} với ràng buộc xanh tối thiểu 15 giây và vàng 3 giây.
+    \item \textbf{Làm rõ điều kiện phát huy hiệu quả của thuật toán thích nghi và học tăng cường}:
     \begin{itemize}
-        \item Tại kịch bản cao điểm S2 (14.800 xe/giờ), DQN dẫn đầu toàn diện khi giảm 25,0\% thời gian chờ trung bình xuống 188,1 giây (so với 250,8 giây của Fixed-Time), giảm hàng đợi xuống 566,2 xe (1.931,5 m), đạt thông lượng cao nhất 9.722,2 xe/giờ (+11,1\% so với Fixed-Time) và phát thải $\text{CO}_2$ trên mỗi xe thấp nhất (627.586 mg/xe). Q-Learning xếp thứ hai về thông lượng (9.553,8 xe/giờ, +9,2\%).
-        \item Tại kịch bản bình thường S1 (8.000 xe/giờ) và lệch hướng S3 (12.000 xe/giờ, tỷ lệ 55/45), Fixed-Time Webster giữ mức thời gian chờ hoàn thành chuyến thấp nhất (158,9 giây và 183,1 giây) cùng tổng $\text{CO}_2$ thấp nhất, trong khi Max-Pressure đạt chỉ số công bằng hướng tốt nhất (91,6 giây ở S1 và 188,9 giây ở S3).
-        \item Tại kịch bản sóng lưu lượng động S4, Max-Pressure giữ thời gian chờ hoàn thành chuyến thấp nhất (202,1 giây), Q-Learning giữ số xe hàng đợi thấp nhất (470,8 xe), còn DQN đạt độ trễ hành trình thấp nhất (266,9 giây) và phát thải $\text{CO}_2$ thấp nhất (5.241,1 kg).
-        \item Cả hai thuật toán RL đạt tốc độ suy luận trung bình dưới 0,44 ms/quyết định; Q-Learning có độ ổn định đuôi cao hơn (tối đa dưới 0,20 ms) so với mạng nơ-ron DQN (tối đa 0,59--1,30 ms). Kiểm định ANOVA đạt $p < 0,001$ ở 53/72 phép thử và $p < 0,05$ ở 67/72 phép thử.
+        \item Trên nút giao đối xứng \texttt{3x3} (50/50 BN-ĐT), \path{symmetric_4phase} vượt \path{split_4phase} ($p = 7,23 \times 10^{-5}$). Max Pressure dẫn đầu ở tải bình thường ($127,2$s chờ hệ thống; $5.497,6$ xe/giờ), còn Fixed Time giữ ưu thế ở tải cao điểm ($611,7$s; $7.010,8$ xe/giờ) nhờ chu kỳ đối xứng ít tổn thất chuyển pha.
+        \item Khi chuyển giao sang nút giao bất đối xứng \texttt{5x3} ở giờ cao điểm \texttt{S2 Peak} ($14.800$ xe/giờ), cả ba thuật toán thích nghi đều vượt Fixed Time ($466,0$s chờ hệ thống): Max Pressure đạt chờ hệ thống thấp nhất ($417,8$s, $-10,3\%$), Q-Learning sau tinh chỉnh đạt thông lượng cao nhất ($11.023,4$ xe/giờ) và độ trễ thấp nhất ($193,0$s), còn DQN sau tinh chỉnh giữ hàng đợi ngắn nhất ($438,5$ xe; $1.726,4$m) và tổng $\text{CO}_2$ thấp nhất ($6.510,9$ kg).
+        \item Tinh chỉnh DQN từ \texttt{3x3} sang \texttt{5x3} cải thiện đồng thời cả \texttt{S1 Normal} ($-67,6\%$ chờ hệ thống) lẫn \texttt{S2 Peak} ($-7,3\%$) so với Zero-Shot, tránh được hiện tượng quên tải bình thường của bảng Q rời rạc.
     \end{itemize}
 \end{enumerate}
 
 \section{Những hạn chế còn tồn tại}
 \label{section:6.2}
 
-Bên cạnh các kết quả đạt được, nghiên cứu vẫn còn một số giới hạn cần khắc phục trong các giai đoạn tiếp theo:
+Qua quá trình thực nghiệm và đối chiếu số liệu, đề tài vẫn còn bốn hạn chế cần tiếp tục khắc phục:
 
 \begin{enumerate}
-    \item \textbf{Phạm vi nút giao đơn lập}: Mô hình hiện chỉ tối ưu hóa tại một nút giao 5x2 độc lập, chưa xét đến sự phối hợp tín hiệu (làn sóng xanh) giữa các nút giao kế cận trên cùng hành lang.
-    \item \textbf{Đánh đổi giữa thông lượng và thời gian chờ cực đại}: Trong đánh giá 3.600 giây ở tải cao điểm S2, các bộ điều khiển RL tối đa hóa thông lượng nhưng đẩy chỉ số công bằng (\texttt{fairness\_index\_s} khoảng 301,6--324,8 giây) và thời gian chờ cực đại (1.448,6--1.474,2 giây) cao hơn Fixed-Time (1.067,2 giây). Cân bằng đa mục tiêu giữa thông lượng và công bằng nhánh phụ vẫn cần tiếp tục tinh chỉnh hàm thưởng.
-    \item \textbf{Dữ liệu cảm biến lý tưởng}: Vector quan sát 36 chiều hiện lấy trực tiếp từ API SUMO với độ chính xác tuyệt đối, chưa mô phỏng nhiễu đo đạc hoặc độ trễ truyền thông từ camera giao thông thực tế.
+    \item \textbf{Hiện tượng quên tải bình thường ở Q-Learning khi tinh chỉnh}: Do bảng $Q$ chỉ phân biệt 2 mức tải ($> 12$ PCU/làn), việc tinh chỉnh sâu trên các tập cao điểm của \texttt{5x3} làm suy giảm hiệu năng ở tải bình thường \texttt{S1 Normal} ($217,6$s so với $74,3$s khi đánh giá Zero-Shot).
+    \item \textbf{Đánh đổi công bằng giữa hai trục ở giờ cao điểm}: Để tối đa hóa thoát xe trục chính Bắc - Nam trên \texttt{5x3}, bản tinh chỉnh của DQN và Max Pressure đẩy thời gian chờ nhánh Đông - Tây lên cao hơn (chỉ số công bằng $171,7$s và $102,6$s ở \texttt{S2 Peak}, so với $24,1$s của Fixed Time và Q-Learning ở chế độ Zero-Shot).
+    \item \textbf{Phạm vi nút giao đơn lập}: Hệ thống mới tối ưu tại một nút giao độc lập, chưa xét hiệu ứng phối hợp làn sóng xanh và nghẽn ngược giữa nhiều ngã tư kế cận.
+    \item \textbf{Trạng thái đầu vào lý tưởng}: Vector quan sát 32 chiều thu thập chính xác trực tiếp từ SUMO, chưa đưa vào nhiễu đo đếm hay độ trễ truyền tin từ cảm biến camera ngoài thực tế.
 \end{enumerate}
 
 \section{Hướng nghiên cứu và phát triển tiếp theo}
 \label{section:6.3}
 
-Từ các hạn chế trên, hướng phát triển tiếp theo của đề tài gồm:
+Từ các giới hạn trên, hướng phát triển tiếp theo của đề tài gồm:
 
 \begin{enumerate}
-    \item \textbf{Mở rộng sang mạng lưới đa nút giao bằng Học tăng cường đa tác tử (MARL)}: Triển khai các kiến trúc như MAPPO, QMIX hoặc mạng đồ thị kết hợp (CoLight, PressLight) để điều phối đồng bộ hành lang nhiều nút giao.
-    \item \textbf{Tích hợp ưu tiên xe buýt (TSP) và người đi bộ}: Bổ sung tín hiệu ưu tiên cho 5\% xe buýt nhằm giảm trễ cho vận tải công cộng, kèm pha sang đường cho người đi bộ.
-    \item \textbf{Kết nối thị giác máy tính từ camera thực tế}: Xây dựng bộ ước lượng mật độ phương tiện 3 nhóm và tỷ lệ lấp đầy làn trực tiếp từ luồng video giao thông bằng các mô hình nhận diện biên (Edge AI).
+    \item \textbf{Bổ sung phạt công bằng nhánh phụ vào hàm thưởng}: Đưa thành phần chênh lệch thời gian chờ giữa các hướng hoặc ngưỡng phạt theo phân vị đuôi (P95) để hạn chế dồn trễ về nhánh phụ Đông - Tây ở tải cao điểm.
+    \item \textbf{Mở rộng sang mạng lưới đa nút giao bằng Học tăng cường đa tác tử (MARL)}: Kết hợp biểu diễn luồng chuyển động 32 chiều với mạng đồ thị hoặc các thuật toán hợp tác (MAPPO, QMIX, CoLight) để điều phối đồng bộ tuyến hành lang.
+    \item \textbf{Tích hợp ưu tiên xe buýt (TSP) và mô phỏng nhiễu cảm biến}: Bổ sung tín hiệu ưu tiên cho xe buýt vận tải công cộng, pha người đi bộ, đồng thời kiểm thử tính bền vững của DQN dưới nhiễu nhận diện từ mô hình thị giác máy tính.
 \end{enumerate}
 
 \end{document}

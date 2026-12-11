@@ -66,6 +66,7 @@ SCENARIO_LABELS = {
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIGURES_DIR = os.path.join(PROJECT_ROOT, "results", "figures")
 LATEX_IMG_DIR = os.path.join(PROJECT_ROOT, "latex", "Hinhve")
+CURRENT_TOPOLOGY = "5x3"
 
 
 STALE_FIGURES = [
@@ -113,7 +114,7 @@ def setup_plot_style() -> None:
 
 
 def save_and_sync_figure(fig: plt.Figure, filename: str) -> None:
-    """Save figure to results/figures/ and sync to latex/Hinhve/."""
+    """Save figure to results/<topo>/figures/ and sync to latex/Hinhve/."""
     os.makedirs(FIGURES_DIR, exist_ok=True)
     os.makedirs(LATEX_IMG_DIR, exist_ok=True)
 
@@ -122,6 +123,8 @@ def save_and_sync_figure(fig: plt.Figure, filename: str) -> None:
 
     fig.savefig(dest_results, dpi=300, bbox_inches="tight")
     shutil.copyfile(dest_results, dest_latex)
+    if CURRENT_TOPOLOGY in ("3x3", "5x3_transfer"):
+        shutil.copyfile(dest_results, os.path.join(LATEX_IMG_DIR, f"{CURRENT_TOPOLOGY}_{filename}"))
     plt.close(fig)
     print(f"[Visualization] Saved & Synced: {filename}")
 
@@ -682,7 +685,7 @@ def plot_fig8_radar_and_switching_tradeoff(raw_df: pd.DataFrame) -> None:
 
 
 def main() -> None:
-    global FIGURES_DIR
+    global FIGURES_DIR, CURRENT_TOPOLOGY
 
     parser = argparse.ArgumentParser(description="Generate publication-quality figures for 3x3 / 5x3 benchmarks.")
     parser.add_argument(
@@ -692,6 +695,7 @@ def main() -> None:
         help="Result directory to plot (default: 5x3).",
     )
     args = parser.parse_args()
+    CURRENT_TOPOLOGY = args.topology
 
     setup_plot_style()
     base_res = os.path.join(PROJECT_ROOT, "results") if args.topology == "5x3" else os.path.join(PROJECT_ROOT, "results", args.topology)
@@ -702,6 +706,10 @@ def main() -> None:
     raw_path = os.path.join(base_res, "raw_benchmark_metrics.csv")
     peak_path = os.path.join(base_res, "peak_dynamics.csv")
     train_path = os.path.join(base_res, "training_log.csv")
+    if not os.path.exists(train_path) and args.topology == "5x3_transfer":
+        finetune_log = os.path.join(PROJECT_ROOT, "results", "5x3_finetuned", "training_log.csv")
+        if os.path.exists(finetune_log):
+            train_path = finetune_log
 
     raw_df = pd.read_csv(raw_path) if os.path.exists(raw_path) else None
     peak_df = pd.read_csv(peak_path) if os.path.exists(peak_path) else None

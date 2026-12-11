@@ -15,10 +15,10 @@ Khóa: K68 \hspace{5.2cm} Khoa: Toán - Tin\\
 
 \noindent\textbf{3. Các nhiệm vụ nghiên cứu chính}
 \begin{enumerate}[noitemsep,topsep=2pt]
-    \item Khảo sát đặc thù dòng giao thông hỗn hợp tại các đô thị Việt Nam (tỷ lệ xe máy chiếm ưu thế $\approx 70\%$, chuyển làn phi quy tắc và len lỏi trong làn).
-    \item Chuẩn hóa cấu hình hình học ngã tư 4 hướng duy nhất với mô hình phân làn phụ vi mô (Sublane Model SL2015) trên phần mềm SUMO và thiết lập 5 kịch bản lưu lượng đa dạng.
-    \item Hiện thực hóa 4 thuật toán điều khiển tín hiệu đèn: Chu kỳ cố định (Fixed-Time baseline), Điều khiển thích nghi áp lực hàng đợi (Max-Pressure có trọng số PCU), Học tăng cường dạng bảng (Tabular Q-Learning), và Học tăng cường sâu (Deep Q-Network).
-    \item Thực hiện thực nghiệm quy mô 100 lượt mô phỏng, thu thập 6 nhóm chỉ số kỹ thuật (thời gian chờ, độ trễ, hàng đợi, thông lượng, phát thải $\text{CO}_2$ và chỉ số công bằng) và kiểm định ý nghĩa thống kê (ANOVA, Welch's t-test).
+    \item Khảo sát đặc thù dòng giao thông hỗn hợp tại các đô thị Việt Nam với cơ cấu đội xe 3 nhóm (70\% xe máy, 25\% ô tô con, 5\% xe buýt), hành vi len lỏi và xếp hàng song song theo mô hình phân làn phụ vi mô SL2015.
+    \item Xây dựng hai mô hình ngã tư 4 hướng tích hợp cơ chế rẽ phải khi đèn đỏ (RTOR) trên nền tảng SUMO: cấu hình gốc đối xứng \texttt{3x3} (12 làn vào/ra, 12 liên kết tín hiệu) và cấu hình bất đối xứng thực tế \texttt{5x3} lấy ý tưởng từ nút giao Đại La - Giải Phóng - Trường Chinh tại Hà Nội (16 làn vào/ra, 16 liên kết tín hiệu), kết hợp không gian quan sát 32 chiều bất biến cấu trúc mạng.
+    \item Hiện thực hóa 4 thuật toán điều khiển với ràng buộc thời gian xanh tối thiểu 15 giây: Fixed Time, Max Pressure, Q-Learning và DQN, hỗ trợ chuyển giao từ \texttt{3x3} sang \texttt{5x3}.
+    \item Thực hiện quy trình thực nghiệm 120 lượt benchmark độc lập (3.600 giây/lượt) gồm chọn chế độ pha tối ưu, đối chứng trên \texttt{3x3} và đánh giá chuyển giao trên \texttt{5x3}, đồng thời kiểm định ý nghĩa thống kê bằng ANOVA, Paired Student's t-test, Wilcoxon và Cohen's $d$.
 \end{enumerate}
 
 \noindent\textbf{4. Ngày giao đề tài}: 01/09/2026\\

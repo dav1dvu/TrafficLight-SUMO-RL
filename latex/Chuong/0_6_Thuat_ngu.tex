@@ -6,22 +6,23 @@
 \end{center}
 \vspace{0.5cm}
 
-\begin{longtable}{p{4.5cm} p{10.5cm}}
+\begin{longtable}{p{4.3cm} p{9.7cm}}
     \toprule
     \textbf{Thuật ngữ} & \textbf{Định nghĩa và ý nghĩa kỹ thuật} \\
     \midrule
     \endhead
-    \textbf{Mixed Traffic} & Dòng giao thông hỗn hợp gồm nhiều loại phương tiện có kích thước và đặc tính động học khác nhau, điển hình là xe máy và ô tô con cùng lưu thông chung mặt đường. \\
-    \textbf{Sublane Model} & Mô hình mô phỏng vi mô trong SUMO (SL2015) cho phép chia nhỏ làn đường theo phương ngang thành các dải phụ, hỗ trợ mô phỏng hành vi len lỏi và vượt song song của xe máy. \\
-    \textbf{Fixed-Time Control} & Phương pháp điều khiển đèn tín hiệu theo chu kỳ và thời lượng pha cố định định trước, thường tính toán dựa trên công thức Webster. \\
-    \textbf{Max-Pressure Control} & Thuật toán điều khiển thích nghi chọn pha đèn có áp lực chênh lệch phương tiện lớn nhất giữa các làn vào và làn ra của nút giao. \\
-    \textbf{Passenger Car Unit (PCU)} & Hệ số quy đổi tương đương xe con dùng để chuẩn hóa các loại phương tiện khác nhau về một đơn vị diện tích và tác động luồng tương đương. \\
-    \textbf{Waiting Time} & Tổng thời gian một phương tiện phải dừng chờ với vận tốc di chuyển nhỏ hơn 0,1 m/s trong suốt hành trình qua nút giao. \\
-    \textbf{Travel Delay} & Độ trễ hành trình, tính bằng hiệu số giữa thời gian di chuyển thực tế và thời gian di chuyển lý tưởng ở vận tốc tối đa cho phép. \\
-    \textbf{Queue Length} & Chiều dài hàng đợi xe đang dừng chờ tại nhánh vào nút giao, tính bằng số lượng phương tiện hoặc chiều dài mét mặt đường bị chiếm dụng. \\
-    \textbf{Fairness Index} & Chỉ số công bằng thời gian chờ giữa các nhánh tiếp cận, đo lường bằng độ lệch chuẩn thời gian chờ nhằm phát hiện hiện tượng bỏ đói nhánh phụ. \\
-    \textbf{Experience Replay} & Kỹ thuật lưu trữ các bước chuyển trạng thái vào bộ đệm tuần hoàn để lấy mẫu ngẫu nhiên mini-batch trong huấn luyện mạng nơ-ron sâu DQN, phá vỡ tính tương quan chuỗi thời gian. \\
-    \textbf{Target Network} & Mạng nơ-ron bản sao dùng để tính toán mục tiêu Q-value trong DQN, cập nhật chậm theo chu kỳ nhằm ổn định quá trình tối ưu hàm mất mát. \\
+    \textbf{Mixed Traffic} & Dòng giao thông hỗn hợp gồm nhiều loại phương tiện có kích thước và đặc tính động học khác nhau như xe máy, ô tô con và xe buýt lưu thông chung mặt đường. \\
+    \textbf{Sublane Model (SL2015)} & Mô hình mô phỏng vi mô trong SUMO cho phép chia nhỏ làn đường theo phương ngang thành các dải phụ (0,8m), tái hiện hành vi len lỏi và xếp hai hàng song song của xe máy. \\
+    \textbf{Right-Turn-On-Red (RTOR)} & Cơ chế cho phép dòng xe rẽ phải đi qua nút giao ở trạng thái nhường đường (\texttt{'s'}) ngay cả khi đèn tín hiệu chính đang đỏ nếu khoảng trống an toàn cho phép. \\
+    \textbf{Fixed Time} & Phương pháp điều khiển đèn tín hiệu theo chu kỳ và thời lượng pha cố định tính toán trước dựa trên công thức Webster. \\
+    \textbf{Max Pressure} & Thuật toán điều khiển thích nghi chọn pha đèn có áp lực chênh lệch phương tiện lớn nhất giữa các làn vào và làn thoát của nút giao. \\
+    \textbf{Passenger Car Unit (PCU)} & Hệ số quy đổi tương đương xe con dùng để chuẩn hóa diện tích chiếm dụng của xe máy (0,25), ô tô con (1,0) và xe buýt (2,0). \\
+    \textbf{System Avg Wait} & Thời gian chờ trung bình toàn hệ thống, cộng gộp cả thời gian chờ phát sinh trước khi phương tiện vào được đầu nhánh lẫn thời gian dừng chờ trong mạng lưới. \\
+    \textbf{Completed-Trip Wait} & Thời gian dừng chờ tích lũy trung bình của các phương tiện đã hoàn thành lộ trình thoát khỏi nút giao trong cửa sổ mô phỏng. \\
+    \textbf{Travel Delay} & Độ trễ hành trình thực tế, đo bằng thuộc tính \texttt{timeLoss} do sự chênh lệch giữa vận tốc thực tế và vận tốc tự do mong muốn. \\
+    \textbf{Fairness Index} & Chỉ số công bằng theo hướng, đo bằng độ lệch chuẩn thời gian chờ trung bình giữa 4 nhánh tiếp cận (Bắc, Nam, Đông, Tây). \\
+    \textbf{Zero-Shot Transfer} & Đánh giá trực tiếp mô hình học tăng cường đã huấn luyện trên cấu hình \texttt{3x3} sang cấu hình \texttt{5x3} mà không cập nhật lại trọng số hoặc bảng giá trị Q. \\
+    \textbf{Fine-Tuned Transfer} & Tiếp tục huấn luyện tinh chỉnh mô hình khởi tạo từ trọng số \texttt{3x3} trên dữ liệu mô phỏng của cấu hình đích \texttt{5x3}. \\
     \bottomrule
 \end{longtable}
 

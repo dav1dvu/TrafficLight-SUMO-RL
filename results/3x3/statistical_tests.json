@@ -1,0 +1,2931 @@
+{
+  "signal_modes": [
+    "symmetric_4phase"
+  ],
+  "algorithms": [
+    "Fixed-Time",
+    "Max-Pressure",
+    "Q-Learning",
+    "DQN"
+  ],
+  "anova_by_mode_scenario": {
+    "symmetric_4phase": {
+      "normal": {
+        "system_avg_wait_s": {
+          "f_stat": 36.0877,
+          "p_value": 2.3733723667789266e-07,
+          "p_value_scientific": "2.3734e-07",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "avg_waiting_time_s": {
+          "f_stat": 31.6789,
+          "p_value": 5.794252856638378e-07,
+          "p_value_scientific": "5.7943e-07",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "in_network_avg_wait_s": {
+          "f_stat": 169.0534,
+          "p_value": 2.520248805871067e-12,
+          "p_value_scientific": "2.5202e-12",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "pending_vehicles_end": {
+          "f_stat": 112.1045,
+          "p_value": 5.917313207768016e-11,
+          "p_value_scientific": "5.9173e-11",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "mean_depart_delay_s": {
+          "f_stat": 36.0277,
+          "p_value": 2.4008303571544126e-07,
+          "p_value_scientific": "2.4008e-07",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "avg_delay_s": {
+          "f_stat": 26.0171,
+          "p_value": 2.1575551193795625e-06,
+          "p_value_scientific": "2.1576e-06",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "mean_queue_veh": {
+          "f_stat": 29.3714,
+          "p_value": 9.64984860249123e-07,
+          "p_value_scientific": "9.6498e-07",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "mean_queue_m": {
+          "f_stat": 36.0216,
+          "p_value": 2.4036461742095937e-07,
+          "p_value_scientific": "2.4036e-07",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "mean_queue_pcu": {
+          "f_stat": 37.3156,
+          "p_value": 1.8822307973093363e-07,
+          "p_value_scientific": "1.8822e-07",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "max_waiting_time_s": {
+          "f_stat": 17.0759,
+          "p_value": 3.0510860774159874e-05,
+          "p_value_scientific": "3.0511e-05",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "p95_waiting_time_s": {
+          "f_stat": 27.4789,
+          "p_value": 1.5043604864482301e-06,
+          "p_value_scientific": "1.5044e-06",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "throughput_veh_h": {
+          "f_stat": 89.3501,
+          "p_value": 3.2975328861639903e-10,
+          "p_value_scientific": "3.2975e-10",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "total_co2_kg": {
+          "f_stat": 17.7858,
+          "p_value": 2.3871952512391104e-05,
+          "p_value_scientific": "2.3872e-05",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "avg_co2_mg_per_veh": {
+          "f_stat": 32.1877,
+          "p_value": 5.199835798906484e-07,
+          "p_value_scientific": "5.1998e-07",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "inference_time_mean_ms": {
+          "f_stat": 1333.409,
+          "p_value": 2.1144194110237948e-19,
+          "p_value_scientific": "2.1144e-19",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "fairness_index_s": {
+          "f_stat": 2.0016,
+          "p_value": 0.15438314034370776,
+          "p_value_scientific": "1.5438e-01",
+          "significant_005": false,
+          "significant_001": false,
+          "is_deterministic": false
+        },
+        "phase_switch_count": {
+          "f_stat": 293.4766,
+          "p_value": 3.411177943135524e-14,
+          "p_value_scientific": "3.4112e-14",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "effective_green_ratio": {
+          "f_stat": 278.0201,
+          "p_value": 5.2148912328447164e-14,
+          "p_value_scientific": "5.2149e-14",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        }
+      },
+      "peak": {
+        "system_avg_wait_s": {
+          "f_stat": 43.8411,
+          "p_value": 6.075807955221098e-08,
+          "p_value_scientific": "6.0758e-08",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "avg_waiting_time_s": {
+          "f_stat": 4.0848,
+          "p_value": 0.024842737394911402,
+          "p_value_scientific": "2.4843e-02",
+          "significant_005": true,
+          "significant_001": false,
+          "is_deterministic": false
+        },
+        "in_network_avg_wait_s": {
+          "f_stat": 212.3124,
+          "p_value": 4.292924280076002e-13,
+          "p_value_scientific": "4.2929e-13",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "pending_vehicles_end": {
+          "f_stat": 33.679,
+          "p_value": 3.817480862349128e-07,
+          "p_value_scientific": "3.8175e-07",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "mean_depart_delay_s": {
+          "f_stat": 46.1524,
+          "p_value": 4.217527714379534e-08,
+          "p_value_scientific": "4.2175e-08",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "avg_delay_s": {
+          "f_stat": 8.0727,
+          "p_value": 0.0016833412836358193,
+          "p_value_scientific": "1.6833e-03",
+          "significant_005": true,
+          "significant_001": false,
+          "is_deterministic": false
+        },
+        "mean_queue_veh": {
+          "f_stat": 17.3312,
+          "p_value": 2.790990902600561e-05,
+          "p_value_scientific": "2.7910e-05",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "mean_queue_m": {
+          "f_stat": 20.8859,
+          "p_value": 8.85599055616955e-06,
+          "p_value_scientific": "8.8560e-06",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "mean_queue_pcu": {
+          "f_stat": 21.8891,
+          "p_value": 6.584743946470902e-06,
+          "p_value_scientific": "6.5847e-06",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "max_waiting_time_s": {
+          "f_stat": 16.7199,
+          "p_value": 3.46055691247022e-05,
+          "p_value_scientific": "3.4606e-05",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "p95_waiting_time_s": {
+          "f_stat": 33.4041,
+          "p_value": 4.037690006639154e-07,
+          "p_value_scientific": "4.0377e-07",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "throughput_veh_h": {
+          "f_stat": 51.2857,
+          "p_value": 1.980824789970879e-08,
+          "p_value_scientific": "1.9808e-08",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "total_co2_kg": {
+          "f_stat": 29.8899,
+          "p_value": 8.580231974314902e-07,
+          "p_value_scientific": "8.5802e-07",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "avg_co2_mg_per_veh": {
+          "f_stat": 1.8115,
+          "p_value": 0.18564575030526992,
+          "p_value_scientific": "1.8565e-01",
+          "significant_005": false,
+          "significant_001": false,
+          "is_deterministic": false
+        },
+        "inference_time_mean_ms": {
+          "f_stat": 395.2667,
+          "p_value": 3.2753995687572814e-15,
+          "p_value_scientific": "3.2754e-15",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "fairness_index_s": {
+          "f_stat": 2.1104,
+          "p_value": 0.13909956901387366,
+          "p_value_scientific": "1.3910e-01",
+          "significant_005": false,
+          "significant_001": false,
+          "is_deterministic": false
+        },
+        "phase_switch_count": {
+          "f_stat": 750.9495,
+          "p_value": 2.035625817642315e-17,
+          "p_value_scientific": "2.0356e-17",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "effective_green_ratio": {
+          "f_stat": 777.6512,
+          "p_value": 1.5423866891275525e-17,
+          "p_value_scientific": "1.5424e-17",
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        }
+      }
+    }
+  },
+  "paired_ttest_vs_fixed_time": {
+    "symmetric_4phase": {
+      "normal": {
+        "Max-Pressure": {
+          "system_avg_wait_s": {
+            "t_stat": -2.2701,
+            "p_value": 0.08571418916893735,
+            "p_value_scientific": "8.5714e-02",
+            "cohens_d": -0.524,
+            "improvement_pct": 2.93,
+            "delta_pct": -2.93,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_waiting_time_s": {
+            "t_stat": 1.7929,
+            "p_value": 0.1474443640326864,
+            "p_value_scientific": "1.4744e-01",
+            "cohens_d": 0.647,
+            "improvement_pct": -4.22,
+            "delta_pct": 4.22,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "in_network_avg_wait_s": {
+            "t_stat": 9.7467,
+            "p_value": 0.0006206399068475653,
+            "p_value_scientific": "6.2064e-04",
+            "cohens_d": 7.23,
+            "improvement_pct": -27.15,
+            "delta_pct": 27.15,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "pending_vehicles_end": {
+            "t_stat": -3.087,
+            "p_value": 0.036680936969433635,
+            "p_value_scientific": "3.6681e-02",
+            "cohens_d": -1.967,
+            "improvement_pct": 99.47,
+            "delta_pct": -99.47,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_depart_delay_s": {
+            "t_stat": -5.9745,
+            "p_value": 0.0039436516285730324,
+            "p_value_scientific": "3.9437e-03",
+            "cohens_d": -3.666,
+            "improvement_pct": 84.3,
+            "delta_pct": -84.3,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_delay_s": {
+            "t_stat": -0.0604,
+            "p_value": 0.9547419534377196,
+            "p_value_scientific": "9.5474e-01",
+            "cohens_d": -0.02,
+            "improvement_pct": 0.12,
+            "delta_pct": -0.12,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_veh": {
+            "t_stat": 1.8844,
+            "p_value": 0.13261287179768558,
+            "p_value_scientific": "1.3261e-01",
+            "cohens_d": 0.705,
+            "improvement_pct": -4.88,
+            "delta_pct": 4.88,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_m": {
+            "t_stat": -0.2114,
+            "p_value": 0.8429317454747489,
+            "p_value_scientific": "8.4293e-01",
+            "cohens_d": -0.073,
+            "improvement_pct": 0.48,
+            "delta_pct": -0.48,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_pcu": {
+            "t_stat": -1.0919,
+            "p_value": 0.3362300950083014,
+            "p_value_scientific": "3.3623e-01",
+            "cohens_d": -0.373,
+            "improvement_pct": 2.45,
+            "delta_pct": -2.45,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "max_waiting_time_s": {
+            "t_stat": 0.9535,
+            "p_value": 0.39431371071698923,
+            "p_value_scientific": "3.9431e-01",
+            "cohens_d": 0.748,
+            "improvement_pct": -10.9,
+            "delta_pct": 10.9,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "p95_waiting_time_s": {
+            "t_stat": 13.6806,
+            "p_value": 0.00016535603489879248,
+            "p_value_scientific": "1.6536e-04",
+            "cohens_d": 3.671,
+            "improvement_pct": -36.66,
+            "delta_pct": 36.66,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "throughput_veh_h": {
+            "t_stat": 3.0449,
+            "p_value": 0.038217935087434936,
+            "p_value_scientific": "3.8218e-02",
+            "cohens_d": 2.005,
+            "improvement_pct": 1.41,
+            "delta_pct": 1.41,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "total_co2_kg": {
+            "t_stat": -0.996,
+            "p_value": 0.3756208175881642,
+            "p_value_scientific": "3.7562e-01",
+            "cohens_d": -0.395,
+            "improvement_pct": 1.53,
+            "delta_pct": -1.53,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_co2_mg_per_veh": {
+            "t_stat": -2.1216,
+            "p_value": 0.10116016887364027,
+            "p_value_scientific": "1.0116e-01",
+            "cohens_d": -0.803,
+            "improvement_pct": 2.75,
+            "delta_pct": -2.75,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "inference_time_mean_ms": {
+            "t_stat": 17.0093,
+            "p_value": 7.005831262798806e-05,
+            "p_value_scientific": "7.0058e-05",
+            "cohens_d": 10.818,
+            "improvement_pct": -507.98,
+            "delta_pct": 507.98,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "fairness_index_s": {
+            "t_stat": -1.4848,
+            "p_value": 0.21177501504828314,
+            "p_value_scientific": "2.1178e-01",
+            "cohens_d": -0.947,
+            "improvement_pct": 40.44,
+            "delta_pct": -40.44,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "phase_switch_count": {
+            "t_stat": 2.1875,
+            "p_value": 0.09395658377418435,
+            "p_value_scientific": "9.3957e-02",
+            "cohens_d": 1.383,
+            "improvement_pct": -2.5,
+            "delta_pct": 2.5,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "effective_green_ratio": {
+            "t_stat": -2.0761,
+            "p_value": 0.10649213815274515,
+            "p_value_scientific": "1.0649e-01",
+            "cohens_d": -1.313,
+            "improvement_pct": -0.3,
+            "delta_pct": -0.3,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          }
+        },
+        "Q-Learning": {
+          "system_avg_wait_s": {
+            "t_stat": 6.9569,
+            "p_value": 0.002243380486981113,
+            "p_value_scientific": "2.2434e-03",
+            "cohens_d": 3.995,
+            "improvement_pct": -123.02,
+            "delta_pct": 123.02,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_waiting_time_s": {
+            "t_stat": 10.1022,
+            "p_value": 0.0005403059148733052,
+            "p_value_scientific": "5.4031e-04",
+            "cohens_d": 4.442,
+            "improvement_pct": -67.57,
+            "delta_pct": 67.57,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "in_network_avg_wait_s": {
+            "t_stat": 17.0496,
+            "p_value": 6.940679184394487e-05,
+            "p_value_scientific": "6.9407e-05",
+            "cohens_d": 10.388,
+            "improvement_pct": -76.17,
+            "delta_pct": 76.17,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "pending_vehicles_end": {
+            "t_stat": 9.1203,
+            "p_value": 0.0008018420462939628,
+            "p_value_scientific": "8.0184e-04",
+            "cohens_d": 6.45,
+            "improvement_pct": -729.41,
+            "delta_pct": 729.41,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "mean_depart_delay_s": {
+            "t_stat": 5.315,
+            "p_value": 0.006025761026531185,
+            "p_value_scientific": "6.0258e-03",
+            "cohens_d": 3.588,
+            "improvement_pct": -810.68,
+            "delta_pct": 810.68,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_delay_s": {
+            "t_stat": 9.1121,
+            "p_value": 0.0008046302188376639,
+            "p_value_scientific": "8.0463e-04",
+            "cohens_d": 4.072,
+            "improvement_pct": -54.67,
+            "delta_pct": 54.67,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "mean_queue_veh": {
+            "t_stat": 12.6762,
+            "p_value": 0.00022304336502861972,
+            "p_value_scientific": "2.2304e-04",
+            "cohens_d": 4.706,
+            "improvement_pct": -54.46,
+            "delta_pct": 54.46,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "mean_queue_m": {
+            "t_stat": 12.1475,
+            "p_value": 0.0002635353838952523,
+            "p_value_scientific": "2.6354e-04",
+            "cohens_d": 4.743,
+            "improvement_pct": -53.86,
+            "delta_pct": 53.86,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "mean_queue_pcu": {
+            "t_stat": 11.6065,
+            "p_value": 0.0003148830886649839,
+            "p_value_scientific": "3.1488e-04",
+            "cohens_d": 4.655,
+            "improvement_pct": -53.78,
+            "delta_pct": 53.78,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "max_waiting_time_s": {
+            "t_stat": 5.5117,
+            "p_value": 0.00528736381356568,
+            "p_value_scientific": "5.2874e-03",
+            "cohens_d": 4.192,
+            "improvement_pct": -56.57,
+            "delta_pct": 56.57,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "p95_waiting_time_s": {
+            "t_stat": 12.4796,
+            "p_value": 0.00023712512274053402,
+            "p_value_scientific": "2.3713e-04",
+            "cohens_d": 5.545,
+            "improvement_pct": -83.05,
+            "delta_pct": 83.05,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "throughput_veh_h": {
+            "t_stat": -11.155,
+            "p_value": 0.00036758576625550623,
+            "p_value_scientific": "3.6759e-04",
+            "cohens_d": -6.366,
+            "improvement_pct": -12.93,
+            "delta_pct": -12.93,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "total_co2_kg": {
+            "t_stat": 9.1799,
+            "p_value": 0.0007819847678142278,
+            "p_value_scientific": "7.8198e-04",
+            "cohens_d": 3.397,
+            "improvement_pct": -20.21,
+            "delta_pct": 20.21,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "avg_co2_mg_per_veh": {
+            "t_stat": 8.328,
+            "p_value": 0.0011359342321907238,
+            "p_value_scientific": "1.1359e-03",
+            "cohens_d": 4.114,
+            "improvement_pct": -32.68,
+            "delta_pct": 32.68,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "inference_time_mean_ms": {
+            "t_stat": 29.8087,
+            "p_value": 7.542668574228971e-06,
+            "p_value_scientific": "7.5427e-06",
+            "cohens_d": 17.788,
+            "improvement_pct": -1409.86,
+            "delta_pct": 1409.86,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "fairness_index_s": {
+            "t_stat": -1.0475,
+            "p_value": 0.3539894118825665,
+            "p_value_scientific": "3.5399e-01",
+            "cohens_d": -0.785,
+            "improvement_pct": 35.34,
+            "delta_pct": -35.34,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "phase_switch_count": {
+            "t_stat": -20.9002,
+            "p_value": 3.097066968822963e-05,
+            "p_value_scientific": "3.0971e-05",
+            "cohens_d": -13.218,
+            "improvement_pct": 24.22,
+            "delta_pct": -24.22,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "effective_green_ratio": {
+            "t_stat": 20.7164,
+            "p_value": 3.2075958784491024e-05,
+            "p_value_scientific": "3.2076e-05",
+            "cohens_d": 13.102,
+            "improvement_pct": 2.88,
+            "delta_pct": 2.88,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          }
+        },
+        "DQN": {
+          "system_avg_wait_s": {
+            "t_stat": 3.1718,
+            "p_value": 0.03380091830045282,
+            "p_value_scientific": "3.3801e-02",
+            "cohens_d": 1.228,
+            "improvement_pct": -10.58,
+            "delta_pct": 10.58,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_waiting_time_s": {
+            "t_stat": 4.6849,
+            "p_value": 0.009413631803906404,
+            "p_value_scientific": "9.4136e-03",
+            "cohens_d": 1.758,
+            "improvement_pct": -16.64,
+            "delta_pct": 16.64,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "in_network_avg_wait_s": {
+            "t_stat": 6.744,
+            "p_value": 0.0025197310910975448,
+            "p_value_scientific": "2.5197e-03",
+            "cohens_d": 4.303,
+            "improvement_pct": -18.24,
+            "delta_pct": 18.24,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "pending_vehicles_end": {
+            "t_stat": -2.9207,
+            "p_value": 0.04321265118612681,
+            "p_value_scientific": "4.3213e-02",
+            "cohens_d": -0.884,
+            "improvement_pct": 52.14,
+            "delta_pct": -52.14,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_depart_delay_s": {
+            "t_stat": -7.2206,
+            "p_value": 0.0019510601378236612,
+            "p_value_scientific": "1.9511e-03",
+            "cohens_d": -1.976,
+            "improvement_pct": 54.81,
+            "delta_pct": -54.81,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_delay_s": {
+            "t_stat": 5.1221,
+            "p_value": 0.006875883871292425,
+            "p_value_scientific": "6.8759e-03",
+            "cohens_d": 2.061,
+            "improvement_pct": -19.68,
+            "delta_pct": 19.68,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_veh": {
+            "t_stat": 4.0568,
+            "p_value": 0.015389525678122176,
+            "p_value_scientific": "1.5390e-02",
+            "cohens_d": 1.514,
+            "improvement_pct": -14.26,
+            "delta_pct": 14.26,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_m": {
+            "t_stat": 2.8418,
+            "p_value": 0.04678224970470394,
+            "p_value_scientific": "4.6782e-02",
+            "cohens_d": 1.102,
+            "improvement_pct": -9.7,
+            "delta_pct": 9.7,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_pcu": {
+            "t_stat": 2.3474,
+            "p_value": 0.07873992002989229,
+            "p_value_scientific": "7.8740e-02",
+            "cohens_d": 0.913,
+            "improvement_pct": -7.97,
+            "delta_pct": 7.97,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "max_waiting_time_s": {
+            "t_stat": 2.1241,
+            "p_value": 0.10087106788653083,
+            "p_value_scientific": "1.0087e-01",
+            "cohens_d": 1.623,
+            "improvement_pct": -28.3,
+            "delta_pct": 28.3,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "p95_waiting_time_s": {
+            "t_stat": 11.1398,
+            "p_value": 0.00036953711830585797,
+            "p_value_scientific": "3.6954e-04",
+            "cohens_d": 3.867,
+            "improvement_pct": -58.88,
+            "delta_pct": 58.88,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "throughput_veh_h": {
+            "t_stat": -2.7647,
+            "p_value": 0.050605373104549545,
+            "p_value_scientific": "5.0605e-02",
+            "cohens_d": -1.463,
+            "improvement_pct": -0.98,
+            "delta_pct": -0.98,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "total_co2_kg": {
+            "t_stat": 3.5902,
+            "p_value": 0.02295866722216765,
+            "p_value_scientific": "2.2959e-02",
+            "cohens_d": 1.648,
+            "improvement_pct": -8.56,
+            "delta_pct": 8.56,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_co2_mg_per_veh": {
+            "t_stat": 3.3955,
+            "p_value": 0.027389781134300087,
+            "p_value_scientific": "2.7390e-02",
+            "cohens_d": 1.603,
+            "improvement_pct": -7.85,
+            "delta_pct": 7.85,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "inference_time_mean_ms": {
+            "t_stat": 39.9672,
+            "p_value": 2.3416767820987503e-06,
+            "p_value_scientific": "2.3417e-06",
+            "cohens_d": 25.587,
+            "improvement_pct": -8612.68,
+            "delta_pct": 8612.68,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "fairness_index_s": {
+            "t_stat": 0.3512,
+            "p_value": 0.7431511330986367,
+            "p_value_scientific": "7.4315e-01",
+            "cohens_d": 0.262,
+            "improvement_pct": -12.66,
+            "delta_pct": 12.66,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "phase_switch_count": {
+            "t_stat": 14.7998,
+            "p_value": 0.00012134591158088699,
+            "p_value_scientific": "1.2135e-04",
+            "cohens_d": 9.36,
+            "improvement_pct": -26.72,
+            "delta_pct": 26.72,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "effective_green_ratio": {
+            "t_stat": -14.4649,
+            "p_value": 0.0001327930506202709,
+            "p_value_scientific": "1.3279e-04",
+            "cohens_d": -9.148,
+            "improvement_pct": -3.18,
+            "delta_pct": -3.18,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          }
+        }
+      },
+      "peak": {
+        "Max-Pressure": {
+          "system_avg_wait_s": {
+            "t_stat": 3.5441,
+            "p_value": 0.023924857715401357,
+            "p_value_scientific": "2.3925e-02",
+            "cohens_d": 1.082,
+            "improvement_pct": -2.73,
+            "delta_pct": 2.73,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_waiting_time_s": {
+            "t_stat": 6.6684,
+            "p_value": 0.002627815207559316,
+            "p_value_scientific": "2.6278e-03",
+            "cohens_d": 5.157,
+            "improvement_pct": -5.77,
+            "delta_pct": 5.77,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "in_network_avg_wait_s": {
+            "t_stat": 0.7951,
+            "p_value": 0.47105906435167916,
+            "p_value_scientific": "4.7106e-01",
+            "cohens_d": 0.455,
+            "improvement_pct": -0.5,
+            "delta_pct": 0.5,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "pending_vehicles_end": {
+            "t_stat": 4.0888,
+            "p_value": 0.014989639142087365,
+            "p_value_scientific": "1.4990e-02",
+            "cohens_d": 0.909,
+            "improvement_pct": -3.06,
+            "delta_pct": 3.06,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_depart_delay_s": {
+            "t_stat": 2.4121,
+            "p_value": 0.07338926126352342,
+            "p_value_scientific": "7.3389e-02",
+            "cohens_d": 0.552,
+            "improvement_pct": -2.06,
+            "delta_pct": 2.06,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_delay_s": {
+            "t_stat": 5.5213,
+            "p_value": 0.005254369706020356,
+            "p_value_scientific": "5.2544e-03",
+            "cohens_d": 3.743,
+            "improvement_pct": -4.11,
+            "delta_pct": 4.11,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_veh": {
+            "t_stat": 5.8498,
+            "p_value": 0.004259746723198066,
+            "p_value_scientific": "4.2597e-03",
+            "cohens_d": 4.172,
+            "improvement_pct": -3.74,
+            "delta_pct": 3.74,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_m": {
+            "t_stat": 7.4985,
+            "p_value": 0.0016921348401681207,
+            "p_value_scientific": "1.6921e-03",
+            "cohens_d": 3.218,
+            "improvement_pct": -2.76,
+            "delta_pct": 2.76,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_pcu": {
+            "t_stat": 7.1829,
+            "p_value": 0.0019898336757672537,
+            "p_value_scientific": "1.9898e-03",
+            "cohens_d": 2.26,
+            "improvement_pct": -2.36,
+            "delta_pct": 2.36,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "max_waiting_time_s": {
+            "t_stat": -22.5043,
+            "p_value": 2.3088592662028486e-05,
+            "p_value_scientific": "2.3089e-05",
+            "cohens_d": -5.198,
+            "improvement_pct": 24.26,
+            "delta_pct": -24.26,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "p95_waiting_time_s": {
+            "t_stat": -18.8691,
+            "p_value": 4.645797881404732e-05,
+            "p_value_scientific": "4.6458e-05",
+            "cohens_d": -10.322,
+            "improvement_pct": 26.94,
+            "delta_pct": -26.94,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "throughput_veh_h": {
+            "t_stat": -6.6296,
+            "p_value": 0.002685560350452198,
+            "p_value_scientific": "2.6856e-03",
+            "cohens_d": -1.949,
+            "improvement_pct": -1.71,
+            "delta_pct": -1.71,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "total_co2_kg": {
+            "t_stat": 1.2938,
+            "p_value": 0.2653717562425927,
+            "p_value_scientific": "2.6537e-01",
+            "cohens_d": 0.317,
+            "improvement_pct": -0.27,
+            "delta_pct": 0.27,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_co2_mg_per_veh": {
+            "t_stat": 3.5596,
+            "p_value": 0.023593839548589565,
+            "p_value_scientific": "2.3594e-02",
+            "cohens_d": 2.116,
+            "improvement_pct": -1.51,
+            "delta_pct": 1.51,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "inference_time_mean_ms": {
+            "t_stat": 16.0751,
+            "p_value": 8.758113597973484e-05,
+            "p_value_scientific": "8.7581e-05",
+            "cohens_d": 10.858,
+            "improvement_pct": -512.89,
+            "delta_pct": 512.89,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "fairness_index_s": {
+            "t_stat": 1.0544,
+            "p_value": 0.35117325878102895,
+            "p_value_scientific": "3.5117e-01",
+            "cohens_d": 0.887,
+            "improvement_pct": -40.8,
+            "delta_pct": 40.8,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "phase_switch_count": {
+            "t_stat": 5.1711,
+            "p_value": 0.006646731211396028,
+            "p_value_scientific": "6.6467e-03",
+            "cohens_d": 3.271,
+            "improvement_pct": -3.76,
+            "delta_pct": 3.76,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "effective_green_ratio": {
+            "t_stat": -5.4439,
+            "p_value": 0.005528638497995667,
+            "p_value_scientific": "5.5286e-03",
+            "cohens_d": -3.443,
+            "improvement_pct": -0.36,
+            "delta_pct": -0.36,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          }
+        },
+        "Q-Learning": {
+          "system_avg_wait_s": {
+            "t_stat": 12.0145,
+            "p_value": 0.0002751231921465222,
+            "p_value_scientific": "2.7512e-04",
+            "cohens_d": 7.9,
+            "improvement_pct": -15.92,
+            "delta_pct": 15.92,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "avg_waiting_time_s": {
+            "t_stat": 1.9559,
+            "p_value": 0.12213212726068556,
+            "p_value_scientific": "1.2213e-01",
+            "cohens_d": 1.274,
+            "improvement_pct": -5.11,
+            "delta_pct": 5.11,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "in_network_avg_wait_s": {
+            "t_stat": 12.9836,
+            "p_value": 0.0002030438056186557,
+            "p_value_scientific": "2.0304e-04",
+            "cohens_d": 7.318,
+            "improvement_pct": -18.73,
+            "delta_pct": 18.73,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "pending_vehicles_end": {
+            "t_stat": 26.5484,
+            "p_value": 1.1964645346030876e-05,
+            "p_value_scientific": "1.1965e-05",
+            "cohens_d": 4.586,
+            "improvement_pct": -16.45,
+            "delta_pct": 16.45,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "mean_depart_delay_s": {
+            "t_stat": 21.5852,
+            "p_value": 2.7248118492216114e-05,
+            "p_value_scientific": "2.7248e-05",
+            "cohens_d": 7.483,
+            "improvement_pct": -22.66,
+            "delta_pct": 22.66,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "avg_delay_s": {
+            "t_stat": 0.9415,
+            "p_value": 0.39973887335057745,
+            "p_value_scientific": "3.9974e-01",
+            "cohens_d": 0.606,
+            "improvement_pct": -2.12,
+            "delta_pct": 2.12,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_veh": {
+            "t_stat": -0.9384,
+            "p_value": 0.40117668992369626,
+            "p_value_scientific": "4.0118e-01",
+            "cohens_d": -0.663,
+            "improvement_pct": 2.24,
+            "delta_pct": -2.24,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_m": {
+            "t_stat": -1.2928,
+            "p_value": 0.26569200518305147,
+            "p_value_scientific": "2.6569e-01",
+            "cohens_d": -0.928,
+            "improvement_pct": 2.78,
+            "delta_pct": -2.78,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_pcu": {
+            "t_stat": -1.4775,
+            "p_value": 0.21359901780602153,
+            "p_value_scientific": "2.1360e-01",
+            "cohens_d": -1.072,
+            "improvement_pct": 3.09,
+            "delta_pct": -3.09,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "max_waiting_time_s": {
+            "t_stat": -8.4474,
+            "p_value": 0.0010757943410780659,
+            "p_value_scientific": "1.0758e-03",
+            "cohens_d": -4.371,
+            "improvement_pct": 22.73,
+            "delta_pct": -22.73,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "p95_waiting_time_s": {
+            "t_stat": -24.4036,
+            "p_value": 1.672962565493599e-05,
+            "p_value_scientific": "1.6730e-05",
+            "cohens_d": -15.474,
+            "improvement_pct": 31.29,
+            "delta_pct": -31.29,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "throughput_veh_h": {
+            "t_stat": -27.8606,
+            "p_value": 9.8735104887034e-06,
+            "p_value_scientific": "9.8735e-06",
+            "cohens_d": -5.668,
+            "improvement_pct": -6.45,
+            "delta_pct": -6.45,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "total_co2_kg": {
+            "t_stat": -4.7473,
+            "p_value": 0.008988456854508494,
+            "p_value_scientific": "8.9885e-03",
+            "cohens_d": -3.697,
+            "improvement_pct": 6.63,
+            "delta_pct": -6.63,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "avg_co2_mg_per_veh": {
+            "t_stat": -0.0514,
+            "p_value": 0.9614592515371788,
+            "p_value_scientific": "9.6146e-01",
+            "cohens_d": -0.035,
+            "improvement_pct": 0.08,
+            "delta_pct": -0.08,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "inference_time_mean_ms": {
+            "t_stat": 32.973,
+            "p_value": 5.044947859801149e-06,
+            "p_value_scientific": "5.0449e-06",
+            "cohens_d": 19.413,
+            "improvement_pct": -1333.78,
+            "delta_pct": 1333.78,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "fairness_index_s": {
+            "t_stat": 1.9688,
+            "p_value": 0.12032934054121064,
+            "p_value_scientific": "1.2033e-01",
+            "cohens_d": 1.342,
+            "improvement_pct": -76.44,
+            "delta_pct": 76.44,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "phase_switch_count": {
+            "t_stat": -9.5532,
+            "p_value": 0.0006706305446821206,
+            "p_value_scientific": "6.7063e-04",
+            "cohens_d": -6.042,
+            "improvement_pct": 10.1,
+            "delta_pct": -10.1,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "effective_green_ratio": {
+            "t_stat": 9.7144,
+            "p_value": 0.0006286650466786659,
+            "p_value_scientific": "6.2867e-04",
+            "cohens_d": 6.144,
+            "improvement_pct": 0.91,
+            "delta_pct": 0.91,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          }
+        },
+        "DQN": {
+          "system_avg_wait_s": {
+            "t_stat": 14.0927,
+            "p_value": 0.00014714046860783193,
+            "p_value_scientific": "1.4714e-04",
+            "cohens_d": 3.878,
+            "improvement_pct": -9.24,
+            "delta_pct": 9.24,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "avg_waiting_time_s": {
+            "t_stat": 2.4345,
+            "p_value": 0.0716297623632096,
+            "p_value_scientific": "7.1630e-02",
+            "cohens_d": 1.936,
+            "improvement_pct": -2.12,
+            "delta_pct": 2.12,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "in_network_avg_wait_s": {
+            "t_stat": -14.745,
+            "p_value": 0.00012313148669713437,
+            "p_value_scientific": "1.2313e-04",
+            "cohens_d": -10.451,
+            "improvement_pct": 15.84,
+            "delta_pct": -15.84,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "pending_vehicles_end": {
+            "t_stat": 23.5891,
+            "p_value": 1.9147755351673243e-05,
+            "p_value_scientific": "1.9148e-05",
+            "cohens_d": 4.46,
+            "improvement_pct": -14.78,
+            "delta_pct": 14.78,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "mean_depart_delay_s": {
+            "t_stat": 15.8369,
+            "p_value": 9.289992853382701e-05,
+            "p_value_scientific": "9.2900e-05",
+            "cohens_d": 3.95,
+            "improvement_pct": -14.25,
+            "delta_pct": 14.25,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "avg_delay_s": {
+            "t_stat": 10.8212,
+            "p_value": 0.00041372592738741603,
+            "p_value_scientific": "4.1373e-04",
+            "cohens_d": 7.718,
+            "improvement_pct": -7.66,
+            "delta_pct": 7.66,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "mean_queue_veh": {
+            "t_stat": -7.0995,
+            "p_value": 0.0020790806821456903,
+            "p_value_scientific": "2.0791e-03",
+            "cohens_d": -4.832,
+            "improvement_pct": 7.8,
+            "delta_pct": -7.8,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "mean_queue_m": {
+            "t_stat": -10.3612,
+            "p_value": 0.0004897928742140898,
+            "p_value_scientific": "4.8979e-04",
+            "cohens_d": -5.538,
+            "improvement_pct": 8.4,
+            "delta_pct": -8.4,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "mean_queue_pcu": {
+            "t_stat": -12.5834,
+            "p_value": 0.00022955470936986299,
+            "p_value_scientific": "2.2955e-04",
+            "cohens_d": -5.509,
+            "improvement_pct": 8.69,
+            "delta_pct": -8.69,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "max_waiting_time_s": {
+            "t_stat": -0.608,
+            "p_value": 0.5760311832744534,
+            "p_value_scientific": "5.7603e-01",
+            "cohens_d": -0.438,
+            "improvement_pct": 3.66,
+            "delta_pct": -3.66,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "p95_waiting_time_s": {
+            "t_stat": -1.8017,
+            "p_value": 0.14595140114170307,
+            "p_value_scientific": "1.4595e-01",
+            "cohens_d": -1.234,
+            "improvement_pct": 9.28,
+            "delta_pct": -9.28,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "throughput_veh_h": {
+            "t_stat": -49.3137,
+            "p_value": 1.0117953972596191e-06,
+            "p_value_scientific": "1.0118e-06",
+            "cohens_d": -6.735,
+            "improvement_pct": -6.75,
+            "delta_pct": -6.75,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "total_co2_kg": {
+            "t_stat": -10.797,
+            "p_value": 0.0004173576297922264,
+            "p_value_scientific": "4.1736e-04",
+            "cohens_d": -4.39,
+            "improvement_pct": 4.12,
+            "delta_pct": -4.12,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "avg_co2_mg_per_veh": {
+            "t_stat": 5.2732,
+            "p_value": 0.006198553651054448,
+            "p_value_scientific": "6.1986e-03",
+            "cohens_d": 3.29,
+            "improvement_pct": -1.87,
+            "delta_pct": 1.87,
+            "significant_005": true,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "inference_time_mean_ms": {
+            "t_stat": 21.3697,
+            "p_value": 2.83560557463058e-05,
+            "p_value_scientific": "2.8356e-05",
+            "cohens_d": 13.516,
+            "improvement_pct": -8726.67,
+            "delta_pct": 8726.67,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "fairness_index_s": {
+            "t_stat": 2.1965,
+            "p_value": 0.09301757824498393,
+            "p_value_scientific": "9.3018e-02",
+            "cohens_d": 1.273,
+            "improvement_pct": -84.98,
+            "delta_pct": 84.98,
+            "significant_005": false,
+            "significant_001": false,
+            "is_deterministic": false
+          },
+          "phase_switch_count": {
+            "t_stat": 30.8143,
+            "p_value": 6.608439318944217e-06,
+            "p_value_scientific": "6.6084e-06",
+            "cohens_d": 19.489,
+            "improvement_pct": -62.97,
+            "delta_pct": 62.97,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          },
+          "effective_green_ratio": {
+            "t_stat": -31.2728,
+            "p_value": 6.230631704821185e-06,
+            "p_value_scientific": "6.2306e-06",
+            "cohens_d": -19.779,
+            "improvement_pct": -5.79,
+            "delta_pct": -5.79,
+            "significant_005": true,
+            "significant_001": true,
+            "is_deterministic": false
+          }
+        }
+      }
+    }
+  },
+  "paired_ttest_dqn_vs_q_learning": {
+    "symmetric_4phase": {
+      "normal": {
+        "inference_time_mean_ms": {
+          "t_stat": 27.9899,
+          "p_value": 9.69296303749599e-06,
+          "p_value_scientific": "9.6930e-06",
+          "cohens_d": 20.833,
+          "improvement_pct": -477.05,
+          "delta_pct": 477.05,
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "system_avg_wait_s": {
+          "t_stat": -6.1921,
+          "p_value": 0.003457970608803736,
+          "p_value_scientific": "3.4580e-03",
+          "cohens_d": -3.585,
+          "improvement_pct": 50.42,
+          "delta_pct": -50.42,
+          "significant_005": true,
+          "significant_001": false,
+          "is_deterministic": false
+        },
+        "in_network_avg_wait_s": {
+          "t_stat": -19.0303,
+          "p_value": 4.4917098452023115e-05,
+          "p_value_scientific": "4.4917e-05",
+          "cohens_d": -8.314,
+          "improvement_pct": 32.88,
+          "delta_pct": -32.88,
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "avg_waiting_time_s": {
+          "t_stat": -5.8037,
+          "p_value": 0.0043843454477041945,
+          "p_value_scientific": "4.3843e-03",
+          "cohens_d": -3.139,
+          "improvement_pct": 30.39,
+          "delta_pct": -30.39,
+          "significant_005": true,
+          "significant_001": false,
+          "is_deterministic": false
+        }
+      },
+      "peak": {
+        "inference_time_mean_ms": {
+          "t_stat": 19.213,
+          "p_value": 4.324807787538476e-05,
+          "p_value_scientific": "4.3248e-05",
+          "cohens_d": 11.387,
+          "improvement_pct": -515.62,
+          "delta_pct": 515.62,
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "system_avg_wait_s": {
+          "t_stat": -4.4906,
+          "p_value": 0.01090054246976128,
+          "p_value_scientific": "1.0901e-02",
+          "cohens_d": -2.929,
+          "improvement_pct": 5.76,
+          "delta_pct": -5.76,
+          "significant_005": true,
+          "significant_001": false,
+          "is_deterministic": false
+        },
+        "in_network_avg_wait_s": {
+          "t_stat": -20.3358,
+          "p_value": 3.4525062175764536e-05,
+          "p_value_scientific": "3.4525e-05",
+          "cohens_d": -12.085,
+          "improvement_pct": 29.12,
+          "delta_pct": -29.12,
+          "significant_005": true,
+          "significant_001": true,
+          "is_deterministic": false
+        },
+        "avg_waiting_time_s": {
+          "t_stat": -1.2822,
+          "p_value": 0.2690371096511414,
+          "p_value_scientific": "2.6904e-01",
+          "cohens_d": -0.739,
+          "improvement_pct": 2.85,
+          "delta_pct": -2.85,
+          "significant_005": false,
+          "significant_001": false,
+          "is_deterministic": false
+        }
+      }
+    }
+  },
+  "confidence_intervals_95": {
+    "symmetric_4phase": {
+      "normal": {
+        "Fixed-Time": {
+          "system_avg_wait_s": {
+            "mean": 131.026,
+            "std": 8.2014,
+            "se": 3.6678,
+            "ci_margin": 10.1834,
+            "ci_95_lower": 120.8426,
+            "ci_95_upper": 141.2094,
+            "ci_display": "[120.8426, 141.2094]"
+          },
+          "avg_waiting_time_s": {
+            "mean": 120.194,
+            "std": 9.1434,
+            "se": 4.0891,
+            "ci_margin": 11.353,
+            "ci_95_lower": 108.841,
+            "ci_95_upper": 131.547,
+            "ci_display": "[108.8410, 131.5470]"
+          },
+          "in_network_avg_wait_s": {
+            "mean": 18.826,
+            "std": 0.9065,
+            "se": 0.4054,
+            "ci_margin": 1.1256,
+            "ci_95_lower": 17.7004,
+            "ci_95_upper": 19.9516,
+            "ci_display": "[17.7004, 19.9516]"
+          },
+          "pending_vehicles_end": {
+            "mean": 74.8,
+            "std": 53.4949,
+            "se": 23.9236,
+            "ci_margin": 66.4226,
+            "ci_95_lower": 8.3774,
+            "ci_95_upper": 141.2226,
+            "ci_display": "[8.3774, 141.2226]"
+          },
+          "mean_depart_delay_s": {
+            "mean": 12.304,
+            "std": 3.9729,
+            "se": 1.7767,
+            "ci_margin": 4.933,
+            "ci_95_lower": 7.371,
+            "ci_95_upper": 17.237,
+            "ci_display": "[7.3710, 17.2370]"
+          },
+          "avg_delay_s": {
+            "mean": 168.602,
+            "std": 12.287,
+            "se": 5.4949,
+            "ci_margin": 15.2564,
+            "ci_95_lower": 153.3456,
+            "ci_95_upper": 183.8584,
+            "ci_display": "[153.3456, 183.8584]"
+          },
+          "mean_queue_veh": {
+            "mean": 197.384,
+            "std": 15.526,
+            "se": 6.9434,
+            "ci_margin": 19.2781,
+            "ci_95_lower": 178.1059,
+            "ci_95_upper": 216.6621,
+            "ci_display": "[178.1059, 216.6621]"
+          },
+          "mean_queue_m": {
+            "mean": 811.536,
+            "std": 64.9364,
+            "se": 29.0404,
+            "ci_margin": 80.6292,
+            "ci_95_lower": 730.9068,
+            "ci_95_upper": 892.1652,
+            "ci_display": "[730.9068, 892.1652]"
+          },
+          "mean_queue_pcu": {
+            "mean": 115.562,
+            "std": 9.4515,
+            "se": 4.2268,
+            "ci_margin": 11.7356,
+            "ci_95_lower": 103.8264,
+            "ci_95_upper": 127.2976,
+            "ci_display": "[103.8264, 127.2976]"
+          },
+          "max_waiting_time_s": {
+            "mean": 590.8,
+            "std": 109.2872,
+            "se": 48.8747,
+            "ci_margin": 135.698,
+            "ci_95_lower": 455.102,
+            "ci_95_upper": 726.498,
+            "ci_display": "[455.1020, 726.4980]"
+          },
+          "p95_waiting_time_s": {
+            "mean": 296.0,
+            "std": 30.0083,
+            "se": 13.4201,
+            "ci_margin": 37.2603,
+            "ci_95_lower": 258.7397,
+            "ci_95_upper": 333.2603,
+            "ci_display": "[258.7397, 333.2603]"
+          },
+          "throughput_veh_h": {
+            "mean": 5421.0,
+            "std": 22.8254,
+            "se": 10.2078,
+            "ci_margin": 28.3415,
+            "ci_95_lower": 5392.6585,
+            "ci_95_upper": 5449.3415,
+            "ci_display": "[5392.6585, 5449.3415]"
+          },
+          "total_co2_kg": {
+            "mean": 3127.7655,
+            "std": 144.6276,
+            "se": 64.6794,
+            "ci_margin": 179.5789,
+            "ci_95_lower": 2948.1866,
+            "ci_95_upper": 3307.3443,
+            "ci_display": "[2948.1866, 3307.3443]"
+          },
+          "avg_co2_mg_per_veh": {
+            "mean": 531266.246,
+            "std": 22559.5986,
+            "se": 10088.9592,
+            "ci_margin": 28011.4413,
+            "ci_95_lower": 503254.8047,
+            "ci_95_upper": 559277.6873,
+            "ci_display": "[503254.8047, 559277.6873]"
+          },
+          "inference_time_mean_ms": {
+            "mean": 0.0043,
+            "std": 0.0003,
+            "se": 0.0001,
+            "ci_margin": 0.0003,
+            "ci_95_lower": 0.0039,
+            "ci_95_upper": 0.0046,
+            "ci_display": "[0.0039, 0.0046]"
+          },
+          "fairness_index_s": {
+            "mean": 21.6,
+            "std": 11.3883,
+            "se": 5.093,
+            "ci_margin": 14.1404,
+            "ci_95_lower": 7.4596,
+            "ci_95_upper": 35.7404,
+            "ci_display": "[7.4596, 35.7404]"
+          },
+          "phase_switch_count": {
+            "mean": 128.0,
+            "std": 0.0,
+            "se": 0.0,
+            "ci_margin": 0.0,
+            "ci_95_lower": 128.0,
+            "ci_95_upper": 128.0,
+            "ci_display": "[128.0000, 128.0000]"
+          },
+          "effective_green_ratio": {
+            "mean": 0.8935,
+            "std": 0.0,
+            "se": 0.0,
+            "ci_margin": 0.0,
+            "ci_95_lower": 0.8935,
+            "ci_95_upper": 0.8935,
+            "ci_display": "[0.8935, 0.8935]"
+          }
+        },
+        "Max-Pressure": {
+          "system_avg_wait_s": {
+            "mean": 127.188,
+            "std": 6.3162,
+            "se": 2.8247,
+            "ci_margin": 7.8426,
+            "ci_95_lower": 119.3454,
+            "ci_95_upper": 135.0306,
+            "ci_display": "[119.3454, 135.0306]"
+          },
+          "avg_waiting_time_s": {
+            "mean": 125.264,
+            "std": 6.2742,
+            "se": 2.8059,
+            "ci_margin": 7.7905,
+            "ci_95_lower": 117.4735,
+            "ci_95_upper": 133.0545,
+            "ci_display": "[117.4735, 133.0545]"
+          },
+          "in_network_avg_wait_s": {
+            "mean": 23.938,
+            "std": 0.422,
+            "se": 0.1887,
+            "ci_margin": 0.524,
+            "ci_95_lower": 23.414,
+            "ci_95_upper": 24.462,
+            "ci_display": "[23.4140, 24.4620]"
+          },
+          "pending_vehicles_end": {
+            "mean": 0.4,
+            "std": 0.8944,
+            "se": 0.4,
+            "ci_margin": 1.1106,
+            "ci_95_lower": -0.7106,
+            "ci_95_upper": 1.5106,
+            "ci_display": "[-0.7106, 1.5106]"
+          },
+          "mean_depart_delay_s": {
+            "mean": 1.932,
+            "std": 0.4719,
+            "se": 0.211,
+            "ci_margin": 0.5859,
+            "ci_95_lower": 1.3461,
+            "ci_95_upper": 2.5179,
+            "ci_display": "[1.3461, 2.5179]"
+          },
+          "avg_delay_s": {
+            "mean": 168.396,
+            "std": 7.9732,
+            "se": 3.5657,
+            "ci_margin": 9.9,
+            "ci_95_lower": 158.496,
+            "ci_95_upper": 178.296,
+            "ci_display": "[158.4960, 178.2960]"
+          },
+          "mean_queue_veh": {
+            "mean": 207.012,
+            "std": 11.5054,
+            "se": 5.1454,
+            "ci_margin": 14.2859,
+            "ci_95_lower": 192.7261,
+            "ci_95_upper": 221.2979,
+            "ci_display": "[192.7261, 221.2979]"
+          },
+          "mean_queue_m": {
+            "mean": 807.65,
+            "std": 37.7294,
+            "se": 16.8731,
+            "ci_margin": 46.8473,
+            "ci_95_lower": 760.8027,
+            "ci_95_upper": 854.4973,
+            "ci_display": "[760.8027, 854.4973]"
+          },
+          "mean_queue_pcu": {
+            "mean": 112.73,
+            "std": 5.111,
+            "se": 2.2857,
+            "ci_margin": 6.3462,
+            "ci_95_lower": 106.3838,
+            "ci_95_upper": 119.0762,
+            "ci_display": "[106.3838, 119.0762]"
+          },
+          "max_waiting_time_s": {
+            "mean": 655.2,
+            "std": 53.7466,
+            "se": 24.0362,
+            "ci_margin": 66.7353,
+            "ci_95_lower": 588.4647,
+            "ci_95_upper": 721.9353,
+            "ci_display": "[588.4647, 721.9353]"
+          },
+          "p95_waiting_time_s": {
+            "mean": 404.5,
+            "std": 29.0904,
+            "se": 13.0096,
+            "ci_margin": 36.1205,
+            "ci_95_lower": 368.3795,
+            "ci_95_upper": 440.6205,
+            "ci_display": "[368.3795, 440.6205]"
+          },
+          "throughput_veh_h": {
+            "mean": 5497.6,
+            "std": 48.9775,
+            "se": 21.9034,
+            "ci_margin": 60.8137,
+            "ci_95_lower": 5436.7863,
+            "ci_95_upper": 5558.4137,
+            "ci_display": "[5436.7863, 5558.4137]"
+          },
+          "total_co2_kg": {
+            "mean": 3079.9456,
+            "std": 91.32,
+            "se": 40.8395,
+            "ci_margin": 113.3888,
+            "ci_95_lower": 2966.5568,
+            "ci_95_upper": 3193.3343,
+            "ci_display": "[2966.5568, 3193.3343]"
+          },
+          "avg_co2_mg_per_veh": {
+            "mean": 516637.886,
+            "std": 12443.939,
+            "se": 5565.0987,
+            "ci_margin": 15451.191,
+            "ci_95_lower": 501186.695,
+            "ci_95_upper": 532089.077,
+            "ci_display": "[501186.6950, 532089.0770]"
+          },
+          "inference_time_mean_ms": {
+            "mean": 0.0259,
+            "std": 0.0028,
+            "se": 0.0013,
+            "ci_margin": 0.0035,
+            "ci_95_lower": 0.0224,
+            "ci_95_upper": 0.0294,
+            "ci_display": "[0.0224, 0.0294]"
+          },
+          "fairness_index_s": {
+            "mean": 12.866,
+            "std": 6.3693,
+            "se": 2.8484,
+            "ci_margin": 7.9086,
+            "ci_95_lower": 4.9574,
+            "ci_95_upper": 20.7746,
+            "ci_display": "[4.9574, 20.7746]"
+          },
+          "phase_switch_count": {
+            "mean": 131.2,
+            "std": 3.2711,
+            "se": 1.4629,
+            "ci_margin": 4.0616,
+            "ci_95_lower": 127.1384,
+            "ci_95_upper": 135.2616,
+            "ci_display": "[127.1384, 135.2616]"
+          },
+          "effective_green_ratio": {
+            "mean": 0.8908,
+            "std": 0.0029,
+            "se": 0.0013,
+            "ci_margin": 0.0036,
+            "ci_95_lower": 0.8873,
+            "ci_95_upper": 0.8944,
+            "ci_display": "[0.8873, 0.8944]"
+          }
+        },
+        "Q-Learning": {
+          "system_avg_wait_s": {
+            "mean": 292.216,
+            "std": 56.4724,
+            "se": 25.2552,
+            "ci_margin": 70.1197,
+            "ci_95_lower": 222.0963,
+            "ci_95_upper": 362.3357,
+            "ci_display": "[222.0963, 362.3357]"
+          },
+          "avg_waiting_time_s": {
+            "mean": 201.408,
+            "std": 24.1834,
+            "se": 10.8151,
+            "ci_margin": 30.0277,
+            "ci_95_lower": 171.3803,
+            "ci_95_upper": 231.4357,
+            "ci_display": "[171.3803, 231.4357]"
+          },
+          "in_network_avg_wait_s": {
+            "mean": 33.166,
+            "std": 1.729,
+            "se": 0.7732,
+            "ci_margin": 2.1468,
+            "ci_95_lower": 31.0192,
+            "ci_95_upper": 35.3128,
+            "ci_display": "[31.0192, 35.3128]"
+          },
+          "pending_vehicles_end": {
+            "mean": 620.4,
+            "std": 106.9991,
+            "se": 47.8514,
+            "ci_margin": 132.8569,
+            "ci_95_lower": 487.5431,
+            "ci_95_upper": 753.2569,
+            "ci_display": "[487.5431, 753.2569]"
+          },
+          "mean_depart_delay_s": {
+            "mean": 112.05,
+            "std": 39.115,
+            "se": 17.4928,
+            "ci_margin": 48.5677,
+            "ci_95_lower": 63.4823,
+            "ci_95_upper": 160.6177,
+            "ci_display": "[63.4823, 160.6177]"
+          },
+          "avg_delay_s": {
+            "mean": 260.774,
+            "std": 29.5589,
+            "se": 13.2191,
+            "ci_margin": 36.7022,
+            "ci_95_lower": 224.0718,
+            "ci_95_upper": 297.4762,
+            "ci_display": "[224.0718, 297.4762]"
+          },
+          "mean_queue_veh": {
+            "mean": 304.876,
+            "std": 28.3269,
+            "se": 12.6682,
+            "ci_margin": 35.1724,
+            "ci_95_lower": 269.7036,
+            "ci_95_upper": 340.0484,
+            "ci_display": "[269.7036, 340.0484]"
+          },
+          "mean_queue_m": {
+            "mean": 1248.646,
+            "std": 112.99,
+            "se": 50.5307,
+            "ci_margin": 140.2957,
+            "ci_95_lower": 1108.3503,
+            "ci_95_upper": 1388.9417,
+            "ci_display": "[1108.3503, 1388.9417]"
+          },
+          "mean_queue_pcu": {
+            "mean": 177.716,
+            "std": 16.3484,
+            "se": 7.3112,
+            "ci_margin": 20.2992,
+            "ci_95_lower": 157.4168,
+            "ci_95_upper": 198.0152,
+            "ci_display": "[157.4168, 198.0152]"
+          },
+          "max_waiting_time_s": {
+            "mean": 925.0,
+            "std": 27.7489,
+            "se": 12.4097,
+            "ci_margin": 34.4548,
+            "ci_95_lower": 890.5452,
+            "ci_95_upper": 959.4548,
+            "ci_display": "[890.5452, 959.4548]"
+          },
+          "p95_waiting_time_s": {
+            "mean": 541.84,
+            "std": 55.048,
+            "se": 24.6182,
+            "ci_margin": 68.3511,
+            "ci_95_lower": 473.4889,
+            "ci_95_upper": 610.1911,
+            "ci_display": "[473.4889, 610.1911]"
+          },
+          "throughput_veh_h": {
+            "mean": 4720.0,
+            "std": 154.0487,
+            "se": 68.8927,
+            "ci_margin": 191.2767,
+            "ci_95_lower": 4528.7233,
+            "ci_95_upper": 4911.2767,
+            "ci_display": "[4528.7233, 4911.2767]"
+          },
+          "total_co2_kg": {
+            "mean": 3759.9317,
+            "std": 219.8688,
+            "se": 98.3283,
+            "ci_margin": 273.0032,
+            "ci_95_lower": 3486.9286,
+            "ci_95_upper": 4032.9349,
+            "ci_display": "[3486.9286, 4032.9349]"
+          },
+          "avg_co2_mg_per_veh": {
+            "mean": 704900.862,
+            "std": 55252.9532,
+            "se": 24709.8718,
+            "ci_margin": 68605.6027,
+            "ci_95_lower": 636295.2593,
+            "ci_95_upper": 773506.4647,
+            "ci_display": "[636295.2593, 773506.4647]"
+          },
+          "inference_time_mean_ms": {
+            "mean": 0.0643,
+            "std": 0.0048,
+            "se": 0.0021,
+            "ci_margin": 0.0059,
+            "ci_95_lower": 0.0584,
+            "ci_95_upper": 0.0702,
+            "ci_display": "[0.0584, 0.0702]"
+          },
+          "fairness_index_s": {
+            "mean": 13.966,
+            "std": 7.7189,
+            "se": 3.452,
+            "ci_margin": 9.5843,
+            "ci_95_lower": 4.3817,
+            "ci_95_upper": 23.5503,
+            "ci_display": "[4.3817, 23.5503]"
+          },
+          "phase_switch_count": {
+            "mean": 97.0,
+            "std": 3.3166,
+            "se": 1.4832,
+            "ci_margin": 4.1181,
+            "ci_95_lower": 92.8819,
+            "ci_95_upper": 101.1181,
+            "ci_display": "[92.8819, 101.1181]"
+          },
+          "effective_green_ratio": {
+            "mean": 0.9192,
+            "std": 0.0028,
+            "se": 0.0012,
+            "ci_margin": 0.0034,
+            "ci_95_lower": 0.9158,
+            "ci_95_upper": 0.9226,
+            "ci_display": "[0.9158, 0.9226]"
+          }
+        },
+        "DQN": {
+          "system_avg_wait_s": {
+            "mean": 144.892,
+            "std": 13.7068,
+            "se": 6.1299,
+            "ci_margin": 17.0193,
+            "ci_95_lower": 127.8727,
+            "ci_95_upper": 161.9113,
+            "ci_display": "[127.8727, 161.9113]"
+          },
+          "avg_waiting_time_s": {
+            "mean": 140.2,
+            "std": 13.2472,
+            "se": 5.9243,
+            "ci_margin": 16.4486,
+            "ci_95_lower": 123.7514,
+            "ci_95_upper": 156.6486,
+            "ci_display": "[123.7514, 156.6486]"
+          },
+          "in_network_avg_wait_s": {
+            "mean": 22.26,
+            "std": 0.6722,
+            "se": 0.3006,
+            "ci_margin": 0.8346,
+            "ci_95_lower": 21.4254,
+            "ci_95_upper": 23.0946,
+            "ci_display": "[21.4254, 23.0946]"
+          },
+          "pending_vehicles_end": {
+            "mean": 35.8,
+            "std": 32.1512,
+            "se": 14.3785,
+            "ci_margin": 39.921,
+            "ci_95_lower": -4.121,
+            "ci_95_upper": 75.721,
+            "ci_display": "[-4.1210, 75.7210]"
+          },
+          "mean_depart_delay_s": {
+            "mean": 5.56,
+            "std": 2.7414,
+            "se": 1.226,
+            "ci_margin": 3.4039,
+            "ci_95_lower": 2.1561,
+            "ci_95_upper": 8.9639,
+            "ci_display": "[2.1561, 8.9639]"
+          },
+          "avg_delay_s": {
+            "mean": 201.78,
+            "std": 19.1702,
+            "se": 8.5732,
+            "ci_margin": 23.803,
+            "ci_95_lower": 177.977,
+            "ci_95_upper": 225.583,
+            "ci_display": "[177.9770, 225.5830]"
+          },
+          "mean_queue_veh": {
+            "mean": 225.532,
+            "std": 21.2178,
+            "se": 9.4889,
+            "ci_margin": 26.3454,
+            "ci_95_lower": 199.1866,
+            "ci_95_upper": 251.8774,
+            "ci_display": "[199.1866, 251.8774]"
+          },
+          "mean_queue_m": {
+            "mean": 890.24,
+            "std": 77.3164,
+            "se": 34.577,
+            "ci_margin": 96.0011,
+            "ci_95_lower": 794.2389,
+            "ci_95_upper": 986.2411,
+            "ci_display": "[794.2389, 986.2411]"
+          },
+          "mean_queue_pcu": {
+            "mean": 124.774,
+            "std": 10.6892,
+            "se": 4.7804,
+            "ci_margin": 13.2724,
+            "ci_95_lower": 111.5016,
+            "ci_95_upper": 138.0464,
+            "ci_display": "[111.5016, 138.0464]"
+          },
+          "max_waiting_time_s": {
+            "mean": 758.0,
+            "std": 96.3872,
+            "se": 43.1057,
+            "ci_margin": 119.6806,
+            "ci_95_lower": 638.3194,
+            "ci_95_upper": 877.6806,
+            "ci_display": "[638.3194, 877.6806]"
+          },
+          "p95_waiting_time_s": {
+            "mean": 470.28,
+            "std": 56.2316,
+            "se": 25.1475,
+            "ci_margin": 69.8207,
+            "ci_95_lower": 400.4593,
+            "ci_95_upper": 540.1007,
+            "ci_display": "[400.4593, 540.1007]"
+          },
+          "throughput_veh_h": {
+            "mean": 5368.0,
+            "std": 45.8476,
+            "se": 20.5037,
+            "ci_margin": 56.9273,
+            "ci_95_lower": 5311.0727,
+            "ci_95_upper": 5424.9273,
+            "ci_display": "[5311.0727, 5424.9273]"
+          },
+          "total_co2_kg": {
+            "mean": 3395.4801,
+            "std": 178.5653,
+            "se": 79.8568,
+            "ci_margin": 221.7181,
+            "ci_95_lower": 3173.762,
+            "ci_95_upper": 3617.1982,
+            "ci_display": "[3173.7620, 3617.1982]"
+          },
+          "avg_co2_mg_per_veh": {
+            "mean": 572987.248,
+            "std": 29091.111,
+            "se": 13009.9403,
+            "ci_margin": 36121.3852,
+            "ci_95_lower": 536865.8628,
+            "ci_95_upper": 609108.6332,
+            "ci_display": "[536865.8628, 609108.6332]"
+          },
+          "inference_time_mean_ms": {
+            "mean": 0.3712,
+            "std": 0.0203,
+            "se": 0.0091,
+            "ci_margin": 0.0252,
+            "ci_95_lower": 0.346,
+            "ci_95_upper": 0.3963,
+            "ci_display": "[0.3460, 0.3963]"
+          },
+          "fairness_index_s": {
+            "mean": 24.334,
+            "std": 9.4043,
+            "se": 4.2057,
+            "ci_margin": 11.677,
+            "ci_95_lower": 12.657,
+            "ci_95_upper": 36.011,
+            "ci_display": "[12.6570, 36.0110]"
+          },
+          "phase_switch_count": {
+            "mean": 162.2,
+            "std": 5.1672,
+            "se": 2.3108,
+            "ci_margin": 6.4159,
+            "ci_95_lower": 155.7841,
+            "ci_95_upper": 168.6159,
+            "ci_display": "[155.7841, 168.6159]"
+          },
+          "effective_green_ratio": {
+            "mean": 0.8651,
+            "std": 0.0044,
+            "se": 0.002,
+            "ci_margin": 0.0054,
+            "ci_95_lower": 0.8597,
+            "ci_95_upper": 0.8706,
+            "ci_display": "[0.8597, 0.8706]"
+          }
+        }
+      },
+      "peak": {
+        "Fixed-Time": {
+          "system_avg_wait_s": {
+            "mean": 611.74,
+            "std": 13.02,
+            "se": 5.8227,
+            "ci_margin": 16.1664,
+            "ci_95_lower": 595.5736,
+            "ci_95_upper": 627.9064,
+            "ci_display": "[595.5736, 627.9064]"
+          },
+          "avg_waiting_time_s": {
+            "mean": 236.03,
+            "std": 2.1844,
+            "se": 0.9769,
+            "ci_margin": 2.7123,
+            "ci_95_lower": 233.3177,
+            "ci_95_upper": 238.7423,
+            "ci_display": "[233.3177, 238.7423]"
+          },
+          "in_network_avg_wait_s": {
+            "mean": 27.028,
+            "std": 0.2203,
+            "se": 0.0985,
+            "ci_margin": 0.2735,
+            "ci_95_lower": 26.7545,
+            "ci_95_upper": 27.3015,
+            "ci_display": "[26.7545, 27.3015]"
+          },
+          "pending_vehicles_end": {
+            "mean": 3156.6,
+            "std": 122.0381,
+            "se": 54.5771,
+            "ci_margin": 151.5303,
+            "ci_95_lower": 3005.0697,
+            "ci_95_upper": 3308.1303,
+            "ci_display": "[3005.0697, 3308.1303]"
+          },
+          "mean_depart_delay_s": {
+            "mean": 442.822,
+            "std": 14.9842,
+            "se": 6.7011,
+            "ci_margin": 18.6053,
+            "ci_95_lower": 424.2167,
+            "ci_95_upper": 461.4273,
+            "ci_display": "[424.2167, 461.4273]"
+          },
+          "avg_delay_s": {
+            "mean": 328.232,
+            "std": 3.7029,
+            "se": 1.656,
+            "ci_margin": 4.5978,
+            "ci_95_lower": 323.6342,
+            "ci_95_upper": 332.8298,
+            "ci_display": "[323.6342, 332.8298]"
+          },
+          "mean_queue_veh": {
+            "mean": 523.018,
+            "std": 6.0995,
+            "se": 2.7278,
+            "ci_margin": 7.5735,
+            "ci_95_lower": 515.4445,
+            "ci_95_upper": 530.5915,
+            "ci_display": "[515.4445, 530.5915]"
+          },
+          "mean_queue_m": {
+            "mean": 2054.656,
+            "std": 21.6348,
+            "se": 9.6754,
+            "ci_margin": 26.8632,
+            "ci_95_lower": 2027.7928,
+            "ci_95_upper": 2081.5192,
+            "ci_display": "[2027.7928, 2081.5192]"
+          },
+          "mean_queue_pcu": {
+            "mean": 287.47,
+            "std": 3.4477,
+            "se": 1.5419,
+            "ci_margin": 4.2809,
+            "ci_95_lower": 283.1891,
+            "ci_95_upper": 291.7509,
+            "ci_display": "[283.1891, 291.7509]"
+          },
+          "max_waiting_time_s": {
+            "mean": 928.4,
+            "std": 45.225,
+            "se": 20.2252,
+            "ci_margin": 56.1542,
+            "ci_95_lower": 872.2458,
+            "ci_95_upper": 984.5542,
+            "ci_display": "[872.2458, 984.5542]"
+          },
+          "p95_waiting_time_s": {
+            "mean": 726.0,
+            "std": 11.5542,
+            "se": 5.1672,
+            "ci_margin": 14.3465,
+            "ci_95_lower": 711.6535,
+            "ci_95_upper": 740.3465,
+            "ci_display": "[711.6535, 740.3465]"
+          },
+          "throughput_veh_h": {
+            "mean": 7010.8,
+            "std": 63.6962,
+            "se": 28.4858,
+            "ci_margin": 79.0892,
+            "ci_95_lower": 6931.7108,
+            "ci_95_upper": 7089.8892,
+            "ci_display": "[6931.7108, 7089.8892]"
+          },
+          "total_co2_kg": {
+            "mean": 6462.4122,
+            "std": 67.4673,
+            "se": 30.1723,
+            "ci_margin": 83.7717,
+            "ci_95_lower": 6378.6406,
+            "ci_95_upper": 6546.1839,
+            "ci_display": "[6378.6406, 6546.1839]"
+          },
+          "avg_co2_mg_per_veh": {
+            "mean": 813834.204,
+            "std": 5508.2074,
+            "se": 2463.3452,
+            "ci_margin": 6839.3429,
+            "ci_95_lower": 806994.8611,
+            "ci_95_upper": 820673.5469,
+            "ci_display": "[806994.8611, 820673.5469]"
+          },
+          "inference_time_mean_ms": {
+            "mean": 0.0045,
+            "std": 0.0004,
+            "se": 0.0002,
+            "ci_margin": 0.0005,
+            "ci_95_lower": 0.004,
+            "ci_95_upper": 0.005,
+            "ci_display": "[0.0040, 0.0050]"
+          },
+          "fairness_index_s": {
+            "mean": 8.72,
+            "std": 4.5285,
+            "se": 2.0252,
+            "ci_margin": 5.6229,
+            "ci_95_lower": 3.0971,
+            "ci_95_upper": 14.3429,
+            "ci_display": "[3.0971, 14.3429]"
+          },
+          "phase_switch_count": {
+            "mean": 101.0,
+            "std": 0.0,
+            "se": 0.0,
+            "ci_margin": 0.0,
+            "ci_95_lower": 101.0,
+            "ci_95_upper": 101.0,
+            "ci_display": "[101.0000, 101.0000]"
+          },
+          "effective_green_ratio": {
+            "mean": 0.9161,
+            "std": 0.0,
+            "se": 0.0,
+            "ci_margin": 0.0,
+            "ci_95_lower": 0.9161,
+            "ci_95_upper": 0.9161,
+            "ci_display": "[0.9161, 0.9161]"
+          }
+        },
+        "Max-Pressure": {
+          "system_avg_wait_s": {
+            "mean": 628.41,
+            "std": 17.4585,
+            "se": 7.8077,
+            "ci_margin": 21.6776,
+            "ci_95_lower": 606.7324,
+            "ci_95_upper": 650.0876,
+            "ci_display": "[606.7324, 650.0876]"
+          },
+          "avg_waiting_time_s": {
+            "mean": 249.66,
+            "std": 3.0331,
+            "se": 1.3565,
+            "ci_margin": 3.7661,
+            "ci_95_lower": 245.8939,
+            "ci_95_upper": 253.4261,
+            "ci_display": "[245.8939, 253.4261]"
+          },
+          "in_network_avg_wait_s": {
+            "mean": 27.164,
+            "std": 0.3609,
+            "se": 0.1614,
+            "ci_margin": 0.4481,
+            "ci_95_lower": 26.7159,
+            "ci_95_upper": 27.6121,
+            "ci_display": "[26.7159, 27.6121]"
+          },
+          "pending_vehicles_end": {
+            "mean": 3253.2,
+            "std": 87.708,
+            "se": 39.2242,
+            "ci_margin": 108.9039,
+            "ci_95_lower": 3144.2961,
+            "ci_95_upper": 3362.1039,
+            "ci_display": "[3144.2961, 3362.1039]"
+          },
+          "mean_depart_delay_s": {
+            "mean": 451.942,
+            "std": 17.9105,
+            "se": 8.0098,
+            "ci_margin": 22.2388,
+            "ci_95_lower": 429.7032,
+            "ci_95_upper": 474.1808,
+            "ci_display": "[429.7032, 474.1808]"
+          },
+          "avg_delay_s": {
+            "mean": 341.71,
+            "std": 3.4958,
+            "se": 1.5634,
+            "ci_margin": 4.3406,
+            "ci_95_lower": 337.3694,
+            "ci_95_upper": 346.0506,
+            "ci_display": "[337.3694, 346.0506]"
+          },
+          "mean_queue_veh": {
+            "mean": 542.554,
+            "std": 2.5791,
+            "se": 1.1534,
+            "ci_margin": 3.2023,
+            "ci_95_lower": 539.3517,
+            "ci_95_upper": 545.7563,
+            "ci_display": "[539.3517, 545.7563]"
+          },
+          "mean_queue_m": {
+            "mean": 2111.302,
+            "std": 12.3076,
+            "se": 5.5041,
+            "ci_margin": 15.2819,
+            "ci_95_lower": 2096.0201,
+            "ci_95_upper": 2126.5839,
+            "ci_display": "[2096.0201, 2126.5839]"
+          },
+          "mean_queue_pcu": {
+            "mean": 294.26,
+            "std": 2.4817,
+            "se": 1.1099,
+            "ci_margin": 3.0815,
+            "ci_95_lower": 291.1785,
+            "ci_95_upper": 297.3415,
+            "ci_display": "[291.1785, 297.3415]"
+          },
+          "max_waiting_time_s": {
+            "mean": 703.2,
+            "std": 41.3425,
+            "se": 18.4889,
+            "ci_margin": 51.3335,
+            "ci_95_lower": 651.8665,
+            "ci_95_upper": 754.5335,
+            "ci_display": "[651.8665, 754.5335]"
+          },
+          "p95_waiting_time_s": {
+            "mean": 530.45,
+            "std": 24.1741,
+            "se": 10.811,
+            "ci_margin": 30.0161,
+            "ci_95_lower": 500.4339,
+            "ci_95_upper": 560.4661,
+            "ci_display": "[500.4339, 560.4661]"
+          },
+          "throughput_veh_h": {
+            "mean": 6891.0,
+            "std": 59.1819,
+            "se": 26.467,
+            "ci_margin": 73.4841,
+            "ci_95_lower": 6817.5159,
+            "ci_95_upper": 6964.4841,
+            "ci_display": "[6817.5159, 6964.4841]"
+          },
+          "total_co2_kg": {
+            "mean": 6479.9702,
+            "std": 39.7992,
+            "se": 17.7988,
+            "ci_margin": 49.4173,
+            "ci_95_lower": 6430.5529,
+            "ci_95_upper": 6529.3875,
+            "ci_display": "[6430.5529, 6529.3875]"
+          },
+          "avg_co2_mg_per_veh": {
+            "mean": 826153.158,
+            "std": 6119.9448,
+            "se": 2736.9225,
+            "ci_margin": 7598.9152,
+            "ci_95_lower": 818554.2428,
+            "ci_95_upper": 833752.0732,
+            "ci_display": "[818554.2428, 833752.0732]"
+          },
+          "inference_time_mean_ms": {
+            "mean": 0.0276,
+            "std": 0.003,
+            "se": 0.0013,
+            "ci_margin": 0.0037,
+            "ci_95_lower": 0.0239,
+            "ci_95_upper": 0.0313,
+            "ci_display": "[0.0239, 0.0313]"
+          },
+          "fairness_index_s": {
+            "mean": 12.278,
+            "std": 3.4146,
+            "se": 1.527,
+            "ci_margin": 4.2397,
+            "ci_95_lower": 8.0383,
+            "ci_95_upper": 16.5177,
+            "ci_display": "[8.0383, 16.5177]"
+          },
+          "phase_switch_count": {
+            "mean": 104.8,
+            "std": 1.6432,
+            "se": 0.7348,
+            "ci_margin": 2.0403,
+            "ci_95_lower": 102.7597,
+            "ci_95_upper": 106.8403,
+            "ci_display": "[102.7597, 106.8403]"
+          },
+          "effective_green_ratio": {
+            "mean": 0.9128,
+            "std": 0.0013,
+            "se": 0.0006,
+            "ci_margin": 0.0017,
+            "ci_95_lower": 0.9112,
+            "ci_95_upper": 0.9145,
+            "ci_display": "[0.9112, 0.9145]"
+          }
+        },
+        "Q-Learning": {
+          "system_avg_wait_s": {
+            "mean": 709.104,
+            "std": 11.5888,
+            "se": 5.1827,
+            "ci_margin": 14.3894,
+            "ci_95_lower": 694.7146,
+            "ci_95_upper": 723.4934,
+            "ci_display": "[694.7146, 723.4934]"
+          },
+          "avg_waiting_time_s": {
+            "mean": 248.1,
+            "std": 13.2177,
+            "se": 5.9111,
+            "ci_margin": 16.412,
+            "ci_95_lower": 231.688,
+            "ci_95_upper": 264.512,
+            "ci_display": "[231.6880, 264.5120]"
+          },
+          "in_network_avg_wait_s": {
+            "mean": 32.09,
+            "std": 0.9531,
+            "se": 0.4262,
+            "ci_margin": 1.1834,
+            "ci_95_lower": 30.9066,
+            "ci_95_upper": 33.2734,
+            "ci_display": "[30.9066, 33.2734]"
+          },
+          "pending_vehicles_end": {
+            "mean": 3676.0,
+            "std": 103.7425,
+            "se": 46.395,
+            "ci_margin": 128.8133,
+            "ci_95_lower": 3547.1867,
+            "ci_95_upper": 3804.8133,
+            "ci_display": "[3547.1867, 3804.8133]"
+          },
+          "mean_depart_delay_s": {
+            "mean": 543.16,
+            "std": 11.6236,
+            "se": 5.1982,
+            "ci_margin": 14.4326,
+            "ci_95_lower": 528.7274,
+            "ci_95_upper": 557.5926,
+            "ci_display": "[528.7274, 557.5926]"
+          },
+          "avg_delay_s": {
+            "mean": 335.19,
+            "std": 15.7963,
+            "se": 7.0643,
+            "ci_margin": 19.6137,
+            "ci_95_lower": 315.5763,
+            "ci_95_upper": 354.8037,
+            "ci_display": "[315.5763, 354.8037]"
+          },
+          "mean_queue_veh": {
+            "mean": 511.314,
+            "std": 24.2152,
+            "se": 10.8294,
+            "ci_margin": 30.0671,
+            "ci_95_lower": 481.2469,
+            "ci_95_upper": 541.3811,
+            "ci_display": "[481.2469, 541.3811]"
+          },
+          "mean_queue_m": {
+            "mean": 1997.62,
+            "std": 84.1858,
+            "se": 37.649,
+            "ci_margin": 104.5305,
+            "ci_95_lower": 1893.0895,
+            "ci_95_upper": 2102.1505,
+            "ci_display": "[1893.0895, 2102.1505]"
+          },
+          "mean_queue_pcu": {
+            "mean": 278.598,
+            "std": 11.1848,
+            "se": 5.002,
+            "ci_margin": 13.8878,
+            "ci_95_lower": 264.7102,
+            "ci_95_upper": 292.4858,
+            "ci_display": "[264.7102, 292.4858]"
+          },
+          "max_waiting_time_s": {
+            "mean": 717.4,
+            "std": 51.14,
+            "se": 22.8705,
+            "ci_margin": 63.4987,
+            "ci_95_lower": 653.9013,
+            "ci_95_upper": 780.8987,
+            "ci_display": "[653.9013, 780.8987]"
+          },
+          "p95_waiting_time_s": {
+            "mean": 498.82,
+            "std": 17.25,
+            "se": 7.7144,
+            "ci_margin": 21.4187,
+            "ci_95_lower": 477.4013,
+            "ci_95_upper": 520.2387,
+            "ci_display": "[477.4013, 520.2387]"
+          },
+          "throughput_veh_h": {
+            "mean": 6558.6,
+            "std": 93.1279,
+            "se": 41.648,
+            "ci_margin": 115.6335,
+            "ci_95_lower": 6442.9665,
+            "ci_95_upper": 6674.2335,
+            "ci_display": "[6442.9665, 6674.2335]"
+          },
+          "total_co2_kg": {
+            "mean": 6033.6742,
+            "std": 149.4897,
+            "se": 66.8538,
+            "ci_margin": 185.6159,
+            "ci_95_lower": 5848.0583,
+            "ci_95_upper": 6219.2901,
+            "ci_display": "[5848.0583, 6219.2901]"
+          },
+          "avg_co2_mg_per_veh": {
+            "mean": 813178.48,
+            "std": 25803.4263,
+            "se": 11539.6431,
+            "ci_margin": 32039.1855,
+            "ci_95_lower": 781139.2945,
+            "ci_95_upper": 845217.6655,
+            "ci_display": "[781139.2945, 845217.6655]"
+          },
+          "inference_time_mean_ms": {
+            "mean": 0.0645,
+            "std": 0.0044,
+            "se": 0.0019,
+            "ci_margin": 0.0054,
+            "ci_95_lower": 0.0591,
+            "ci_95_upper": 0.0699,
+            "ci_display": "[0.0591, 0.0699]"
+          },
+          "fairness_index_s": {
+            "mean": 15.386,
+            "std": 5.3683,
+            "se": 2.4008,
+            "ci_margin": 6.6657,
+            "ci_95_lower": 8.7203,
+            "ci_95_upper": 22.0517,
+            "ci_display": "[8.7203, 22.0517]"
+          },
+          "phase_switch_count": {
+            "mean": 90.8,
+            "std": 2.3875,
+            "se": 1.0677,
+            "ci_margin": 2.9644,
+            "ci_95_lower": 87.8356,
+            "ci_95_upper": 93.7644,
+            "ci_display": "[87.8356, 93.7644]"
+          },
+          "effective_green_ratio": {
+            "mean": 0.9245,
+            "std": 0.0019,
+            "se": 0.0009,
+            "ci_margin": 0.0024,
+            "ci_95_lower": 0.9221,
+            "ci_95_upper": 0.9268,
+            "ci_display": "[0.9221, 0.9268]"
+          }
+        },
+        "DQN": {
+          "system_avg_wait_s": {
+            "mean": 668.238,
+            "std": 15.969,
+            "se": 7.1416,
+            "ci_margin": 19.8282,
+            "ci_95_lower": 648.4098,
+            "ci_95_upper": 688.0662,
+            "ci_display": "[648.4098, 688.0662]"
+          },
+          "avg_waiting_time_s": {
+            "mean": 241.028,
+            "std": 2.9253,
+            "se": 1.3082,
+            "ci_margin": 3.6323,
+            "ci_95_lower": 237.3957,
+            "ci_95_upper": 244.6603,
+            "ci_display": "[237.3957, 244.6603]"
+          },
+          "in_network_avg_wait_s": {
+            "mean": 22.746,
+            "std": 0.5359,
+            "se": 0.2397,
+            "ci_margin": 0.6655,
+            "ci_95_lower": 22.0805,
+            "ci_95_upper": 23.4115,
+            "ci_display": "[22.0805, 23.4115]"
+          },
+          "pending_vehicles_end": {
+            "mean": 3623.2,
+            "std": 83.6463,
+            "se": 37.4078,
+            "ci_margin": 103.8606,
+            "ci_95_lower": 3519.3394,
+            "ci_95_upper": 3727.0606,
+            "ci_display": "[3519.3394, 3727.0606]"
+          },
+          "mean_depart_delay_s": {
+            "mean": 505.906,
+            "std": 16.9005,
+            "se": 7.5581,
+            "ci_margin": 20.9847,
+            "ci_95_lower": 484.9213,
+            "ci_95_upper": 526.8907,
+            "ci_display": "[484.9213, 526.8907]"
+          },
+          "avg_delay_s": {
+            "mean": 353.366,
+            "std": 2.7386,
+            "se": 1.2247,
+            "ci_margin": 3.4004,
+            "ci_95_lower": 349.9656,
+            "ci_95_upper": 356.7664,
+            "ci_display": "[349.9656, 356.7664]"
+          },
+          "mean_queue_veh": {
+            "mean": 482.2,
+            "std": 10.2726,
+            "se": 4.594,
+            "ci_margin": 12.7551,
+            "ci_95_lower": 469.4449,
+            "ci_95_upper": 494.9551,
+            "ci_display": "[469.4449, 494.9551]"
+          },
+          "mean_queue_m": {
+            "mean": 1882.092,
+            "std": 38.3909,
+            "se": 17.169,
+            "ci_margin": 47.6687,
+            "ci_95_lower": 1834.4233,
+            "ci_95_upper": 1929.7607,
+            "ci_display": "[1834.4233, 1929.7607]"
+          },
+          "mean_queue_pcu": {
+            "mean": 262.48,
+            "std": 5.4099,
+            "se": 2.4194,
+            "ci_margin": 6.7173,
+            "ci_95_lower": 255.7627,
+            "ci_95_upper": 269.1973,
+            "ci_display": "[255.7627, 269.1973]"
+          },
+          "max_waiting_time_s": {
+            "mean": 894.4,
+            "std": 100.1289,
+            "se": 44.779,
+            "ci_margin": 124.3265,
+            "ci_95_lower": 770.0735,
+            "ci_95_upper": 1018.7265,
+            "ci_display": "[770.0735, 1018.7265]"
+          },
+          "p95_waiting_time_s": {
+            "mean": 658.6,
+            "std": 76.4022,
+            "se": 34.1681,
+            "ci_margin": 94.8659,
+            "ci_95_lower": 563.7341,
+            "ci_95_upper": 753.4659,
+            "ci_display": "[563.7341, 753.4659]"
+          },
+          "throughput_veh_h": {
+            "mean": 6537.8,
+            "std": 76.2148,
+            "se": 34.0843,
+            "ci_margin": 94.6332,
+            "ci_95_lower": 6443.1668,
+            "ci_95_upper": 6632.4332,
+            "ci_display": "[6443.1668, 6632.4332]"
+          },
+          "total_co2_kg": {
+            "mean": 6195.9856,
+            "std": 53.0484,
+            "se": 23.724,
+            "ci_margin": 65.8683,
+            "ci_95_lower": 6130.1173,
+            "ci_95_upper": 6261.8539,
+            "ci_display": "[6130.1173, 6261.8539]"
+          },
+          "avg_co2_mg_per_veh": {
+            "mean": 829026.748,
+            "std": 3509.5785,
+            "se": 1569.5312,
+            "ci_margin": 4357.7173,
+            "ci_95_lower": 824669.0307,
+            "ci_95_upper": 833384.4653,
+            "ci_display": "[824669.0307, 833384.4653]"
+          },
+          "inference_time_mean_ms": {
+            "mean": 0.3972,
+            "std": 0.0411,
+            "se": 0.0184,
+            "ci_margin": 0.051,
+            "ci_95_lower": 0.3462,
+            "ci_95_upper": 0.4482,
+            "ci_display": "[0.3462, 0.4482]"
+          },
+          "fairness_index_s": {
+            "mean": 16.13,
+            "std": 6.8738,
+            "se": 3.0741,
+            "ci_margin": 8.5349,
+            "ci_95_lower": 7.5951,
+            "ci_95_upper": 24.6649,
+            "ci_display": "[7.5951, 24.6649]"
+          },
+          "phase_switch_count": {
+            "mean": 164.6,
+            "std": 4.6152,
+            "se": 2.064,
+            "ci_margin": 5.7305,
+            "ci_95_lower": 158.8695,
+            "ci_95_upper": 170.3305,
+            "ci_display": "[158.8695, 170.3305]"
+          },
+          "effective_green_ratio": {
+            "mean": 0.8631,
+            "std": 0.0038,
+            "se": 0.0017,
+            "ci_margin": 0.0047,
+            "ci_95_lower": 0.8584,
+            "ci_95_upper": 0.8678,
+            "ci_display": "[0.8584, 0.8678]"
+          }
+        }
+      }
+    }
+  }
+}

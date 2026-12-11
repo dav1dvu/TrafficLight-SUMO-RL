@@ -514,6 +514,70 @@
       \field{title}{Using a Deep Reinforcement Learning Agent for Traffic Signal Control}
       \field{year}{2016}
     \endentry
+    \entry{zheng2019diagnosing}{inproceedings}{}{}
+      \name{author}{8}{}{%
+        {{hash=fc2303e573cbd4d55805cf3f63fb47ca}{%
+           family={Zheng},
+           familyi={Z\bibinitperiod},
+           given={Guanjie},
+           giveni={G\bibinitperiod}}}%
+        {{hash=d0de602ca19c2f1e8323c0fe022bed70}{%
+           family={Zang},
+           familyi={Z\bibinitperiod},
+           given={Xinshi},
+           giveni={X\bibinitperiod}}}%
+        {{hash=be5a888e647feea4c9160b35187f1a63}{%
+           family={Xu},
+           familyi={X\bibinitperiod},
+           given={Nan},
+           giveni={N\bibinitperiod}}}%
+        {{hash=ae02bc67e0bad6c8183adf348f0634a8}{%
+           family={Wei},
+           familyi={W\bibinitperiod},
+           given={Hua},
+           giveni={H\bibinitperiod}}}%
+        {{hash=84d61f7a34f24d355a94239a037de06f}{%
+           family={Yu},
+           familyi={Y\bibinitperiod},
+           given={Zhengchao},
+           giveni={Z\bibinitperiod}}}%
+        {{hash=ef4edadcdd46c701f1ab7d568263bf00}{%
+           family={Gayah},
+           familyi={G\bibinitperiod},
+           given={Vikash},
+           giveni={V\bibinitperiod}}}%
+        {{hash=568a42a13259d7c58f48c7be17424609}{%
+           family={Xu},
+           familyi={X\bibinitperiod},
+           given={Kai},
+           giveni={K\bibinitperiod}}}%
+        {{hash=25ebc6d8b181f6379a65892949d0ddf3}{%
+           family={Li},
+           familyi={L\bibinitperiod},
+           given={Zhenhui},
+           giveni={Z\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {IEEE}%
+      }
+      \strng{namehash}{978f133ed587a266aff6d824fb43a084}
+      \strng{fullhash}{3ce805b6220abb32ac2a0b89afa4d6cb}
+      \strng{fullhashraw}{3ce805b6220abb32ac2a0b89afa4d6cb}
+      \strng{bibnamehash}{978f133ed587a266aff6d824fb43a084}
+      \strng{authorbibnamehash}{978f133ed587a266aff6d824fb43a084}
+      \strng{authornamehash}{978f133ed587a266aff6d824fb43a084}
+      \strng{authorfullhash}{3ce805b6220abb32ac2a0b89afa4d6cb}
+      \strng{authorfullhashraw}{3ce805b6220abb32ac2a0b89afa4d6cb}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Proceedings of the 2019 IEEE Intelligent Transportation Systems Conference (ITSC)}
+      \field{title}{Diagnosing Reinforcement Learning for Traffic Signal Control}
+      \field{year}{2019}
+      \field{pages}{814\bibrangedash 821}
+      \range{pages}{8}
+    \endentry
     \entry{chen2020toward}{inproceedings}{}{}
       \name{author}{8}{}{%
         {{hash=2743ada20b54cb5cbaa83032d3a79402}{%
@@ -565,8 +629,8 @@
       \strng{authornamehash}{93b7ed837b886a6f84dc83f1c37f6feb}
       \strng{authorfullhash}{28167c4d17c503bdab597bfcfaca1bf7}
       \strng{authorfullhashraw}{28167c4d17c503bdab597bfcfaca1bf7}
-      \field{sortinit}{1}
-      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{booktitle}{Proceedings of the AAAI Conference on Artificial Intelligence}

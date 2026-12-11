@@ -2,16 +2,22 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {4.1}{\ignorespaces So sánh thời gian chờ trung bình và độ trễ Time Loss qua 4 kịch bản (95\% CI)}}{19}{figure.caption.8}%
-\contentsline {figure}{\numberline {4.2}{\ignorespaces So sánh độ dài hàng đợi trung bình theo số xe, chiều dài mét và PCU}}{20}{figure.caption.9}%
-\contentsline {figure}{\numberline {4.3}{\ignorespaces So sánh thời gian chờ cực đại (Max) và phân vị thứ 95 (P95) giữa 4 thuật toán}}{21}{figure.caption.10}%
-\contentsline {figure}{\numberline {4.4}{\ignorespaces So sánh thông lượng giải tỏa và lượng khí thải CO$_2$ phân rã 3 nhóm xe}}{21}{figure.caption.11}%
-\contentsline {figure}{\numberline {4.5}{\ignorespaces Chuỗi thời gian 3.600s tại S2 Peak và S4 Dynamic Wave qua 4 khung 15 phút}}{22}{figure.caption.12}%
-\contentsline {figure}{\numberline {4.6}{\ignorespaces Đường cong quá trình học (Reward và Waiting Time) giữa Q-Learning và DQN}}{23}{figure.caption.13}%
-\contentsline {figure}{\numberline {4.7}{\ignorespaces So sánh thời gian suy luận (Mean, P95, Max ms/quyết định) giữa các thuật toán}}{23}{figure.caption.14}%
-\contentsline {figure}{\numberline {4.8}{\ignorespaces Biểu đồ Radar đa mục tiêu và đánh đổi chuyển pha giữa 4 thuật toán}}{24}{figure.caption.15}%
-\addvspace {10\p@ }
-\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Cấu hình \texttt {3x3}: Đường cong huấn luyện Q-Learning (144 tập) và DQN (168 tập)}}{17}{figure.caption.9}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Cấu hình \texttt {3x3}: So sánh thời gian chờ và độ trễ Time Loss qua 2 kịch bản (95\% CI)}}{20}{figure.caption.15}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Cấu hình \texttt {3x3}: So sánh độ dài hàng đợi theo số xe, mét và PCU}}{20}{figure.caption.16}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Cấu hình \texttt {3x3}: Thời gian chờ cực đại (Max) và phân vị thứ 95 (P95)}}{20}{figure.caption.17}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Cấu hình \texttt {3x3}: Thông lượng giải tỏa và phát thải $\text {CO}_2$ phân rã 3 nhóm xe}}{21}{figure.caption.18}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Cấu hình \texttt {3x3}: Diễn biến chuỗi thời gian hàng đợi và thông lượng tại \texttt {S2 Peak}}}{21}{figure.caption.19}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Cấu hình \texttt {3x3}: Thời gian suy luận trung bình, P95 và cực đại (ms/quyết định)}}{21}{figure.caption.20}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Cấu hình \texttt {3x3}: Biểu đồ Radar đa mục tiêu và đánh đổi chuyển pha}}{21}{figure.caption.21}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Cấu hình \texttt {5x3}: Đường cong tinh chỉnh Q-Learning (84 tập) và DQN (228 tập)}}{22}{figure.caption.22}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Cấu hình \texttt {5x3}: Thời gian chờ và độ trễ Time Loss của các cấu hình chuyển giao (95\% CI)}}{27}{figure.caption.29}%
+\contentsline {figure}{\numberline {4.11}{\ignorespaces Cấu hình \texttt {5x3}: Phân bố độ dài hàng đợi theo số xe, mét và PCU}}{27}{figure.caption.30}%
+\contentsline {figure}{\numberline {4.12}{\ignorespaces Cấu hình \texttt {5x3}: Thời gian chờ cực đại (Max) và phân vị thứ 95 (P95)}}{27}{figure.caption.31}%
+\contentsline {figure}{\numberline {4.13}{\ignorespaces Cấu hình \texttt {5x3}: Thông lượng giải tỏa và phát thải $\text {CO}_2$ phân rã 3 nhóm xe}}{28}{figure.caption.32}%
+\contentsline {figure}{\numberline {4.14}{\ignorespaces Cấu hình \texttt {5x3}: Chuỗi thời gian hàng đợi và thông lượng tại \texttt {S2 Peak}}}{28}{figure.caption.33}%
+\contentsline {figure}{\numberline {4.15}{\ignorespaces Cấu hình \texttt {5x3}: Thời gian suy luận trung bình, P95 và cực đại (ms/quyết định)}}{28}{figure.caption.34}%
+\contentsline {figure}{\numberline {4.16}{\ignorespaces Cấu hình \texttt {5x3}: Biểu đồ Radar đa mục tiêu và đánh đổi chuyển pha}}{28}{figure.caption.35}%
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \contentsfinish 

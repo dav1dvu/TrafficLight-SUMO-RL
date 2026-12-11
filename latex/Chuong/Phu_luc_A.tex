@@ -1,49 +1,70 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-\section{Cấu hình hình học ngã tư bất đối xứng (\texttt{intersection.net.xml})}
-Mô hình nút giao bất đối xứng gồm trục chính Bắc - Nam (4 làn vào / 4 làn ra mỗi hướng) và trục phụ Đông - Tây (2 làn vào / 2 làn ra mỗi hướng):
+\section{Cấu hình hình học hai mạng lưới \texttt{3x3} và \texttt{5x3}}
+Hệ thống sử dụng hai mạng lưới nút giao nhánh dài 400m, bề rộng mỗi làn $3,2$m, vận tốc thiết kế $16,67$ m/s ($\approx 60$ km/h):
 \begin{itemize}
-    \item Nhánh Bắc (\texttt{N2J0}): Chiều dài 100m, gồm 4 làn vào (\texttt{N2J0\_0} đến \texttt{N2J0\_3}) và 4 làn ra (\texttt{J02N\_0} đến \texttt{J02N\_3}), mặt cắt 12,8m, dải phân cách giữa 2,0m.
-    \item Nhánh Nam (\texttt{S2J0}): Chiều dài 100m, gồm 4 làn vào (\texttt{S2J0\_0} đến \texttt{S2J0\_3}) và 4 làn ra (\texttt{J02S\_0} đến \texttt{J02S\_3}), mặt cắt 12,8m, dải phân cách giữa 2,0m.
-    \item Nhánh Đông (\texttt{E2J0}): Chiều dài 100m, gồm 2 làn vào (\texttt{E2J0\_0}, \texttt{E2J0\_1}) và 2 làn ra (\texttt{J02E\_0}, \texttt{J02E\_1}), mặt cắt 6,4m.
-    \item Nhánh Tây (\texttt{W2J0}): Chiều dài 100m, gồm 2 làn vào (\texttt{W2J0\_0}, \texttt{W2J0\_1}) và 2 làn ra (\texttt{J02W\_0}, \texttt{J02W\_1}), mặt cắt 6,4m.
+    \item \textbf{Mạng lưới gốc \texttt{3x3} (\texttt{net/3x3/intersection\_3x3.edg.xml})}: Cả 4 hướng vào (\texttt{N2J0}, \texttt{S2J0}, \texttt{E2J0}, \texttt{W2J0}) và 4 hướng ra (\texttt{J02N}, \texttt{J02S}, \texttt{J02E}, \texttt{J02W}) đều có 3 làn chuyên biệt (Làn 0 rẽ phải RTOR, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng 12 làn vào, 12 làn ra và 12 liên kết tín hiệu (\texttt{linkIndex} $0..11$).
+    \item \textbf{Mạng lưới chuyển giao \texttt{5x3} (\texttt{net/intersection.edg.xml})}: Trục chính Bắc - Nam (\texttt{N2J0}, \texttt{S2J0}, \texttt{J02N}, \texttt{J02S}) có 5 làn mỗi hướng (Làn 0 rẽ phải RTOR, Làn 1--3 đi thẳng, Làn 4 rẽ trái); trục phụ Đông - Tây (\texttt{E2J0}, \texttt{W2J0}, \texttt{J02E}, \texttt{J02W}) có 3 làn mỗi hướng (Làn 0 rẽ phải RTOR, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng 16 làn vào, 16 làn ra và 16 liên kết tín hiệu (\texttt{linkIndex} $0..15$).
 \end{itemize}
 
-\section{Định nghĩa chủng loại phương tiện (\texttt{mixed\_vehicles.add.xml})}
-Đoạn mã XML định nghĩa hành vi xe máy và ô tô con kích hoạt mô hình Sublane:
+\section{Định nghĩa đội xe 3 nhóm (\texttt{net/mixed\_vehicles.add.xml})}
+Đoạn cấu hình XML định nghĩa 3 nhóm phương tiện (70\% xe máy, 25\% ô tô con, 5\% xe buýt) với mô hình phân làn phụ SL2015 và hệ số phát thải HBEFA3:
 {\scriptsize
 \begin{verbatim}
 <additional>
-    <!-- Xe máy: chiếm 1 dải làn phụ 0.8m, len lỏi tự do (minGapLat=0.2m) -->
-    <vType id="motorcycle" length="1.9" width="0.8" maxSpeed="16.6" 
-           minGap="0.5" minGapLat="0.2" accel="2.5" decel="4.5" 
-           latAlignment="arbitrary" lcSublane="1.0" vClass="motorcycle" 
-           guiShape="motorcycle" color="yellow"/>
+    <!-- Xe may (70%, 0.25 PCU): rong 0.85m, minGapLat 0.6m
+         Toi da 2 xe song song trong lan 3.2m -->
+    <vType id="vType_motorcycle" vClass="motorcycle" guiShape="motorcycle"
+           length="1.9" width="0.85" minGap="0.5" maxSpeed="16.6"
+           accel="2.5" decel="4.5" emergencyDecel="6.0" sigma="0.0" tau="1.2"
+           latAlignment="nice" minGapLat="0.6" maxSpeedLat="1.0"
+           laneChangeModel="SL2015" lcSublane="1.0" lcSpeedGain="1.5"
+           emissionClass="HBEFA3/LDV_G_EU4"/>
 
-    <!-- Ô tô con: chiếm 2-3 dải làn phụ, căn giữa làn (minGapLat=0.6m) -->
-    <vType id="passenger_car" length="4.5" width="1.8" maxSpeed="16.6" 
-           minGap="1.5" minGapLat="0.6" accel="2.0" decel="4.0" 
-           latAlignment="center" vClass="passenger" 
-           guiShape="passenger" color="blue"/>
+    <!-- O to con (25%, 1.0 PCU) -->
+    <vType id="vType_car" vClass="passenger" guiShape="passenger"
+           length="4.5" width="1.8" minGap="1.5" maxSpeed="16.6"
+           accel="2.0" decel="4.0" emergencyDecel="5.5" sigma="0.0" tau="1.2"
+           latAlignment="center" minGapLat="0.6" maxSpeedLat="0.8"
+           laneChangeModel="SL2015" lcSublane="0.2"
+           emissionClass="HBEFA3/PC_G_EU4"/>
+
+    <!-- Xe buyt (5%, 2.0 PCU) -->
+    <vType id="vType_bus" vClass="bus" guiShape="bus"
+           length="10.5" width="2.5" minGap="2.0" maxSpeed="13.89"
+           accel="1.2" decel="3.5" emergencyDecel="5.0" sigma="0.0" tau="1.4"
+           latAlignment="center" minGapLat="0.6" maxSpeedLat="0.8"
+           laneChangeModel="SL2015" lcSublane="0.2"
+           emissionClass="HBEFA3/Bus"/>
 </additional>
 \end{verbatim}
 }
 
-\section{Cấu hình điều khiển đèn tín hiệu (\texttt{intersection.tll.xml})}
-Bảng phân bổ 8 pha đèn tín hiệu (4 pha xanh và 4 pha vàng bảo vệ) với chuỗi trạng thái 16 ký tự:
+\section{Chương trình tín hiệu đèn (\texttt{intersection\_3x3.tll.xml} và \texttt{intersection.tll.xml})}
+Dưới đây là cấu hình chương trình \texttt{symmetric\_4phase} (được chọn ở Bước 1) và \texttt{split\_4phase} với trạng thái RTOR \texttt{'s'} trên cấu hình \texttt{5x3} (16 ký tự; cấu hình \texttt{3x3} có cấu trúc pha tương ứng dài 12 ký tự):
 {\scriptsize
 \begin{verbatim}
-<tlLogics version="1.20">
-    <tlLogic id="J0" type="static" programID="0" offset="0">
-        <phase duration="30" state="GGGGrrrrGGGGrrrr" name="NS_STRAIGHT"/>
-        <phase duration="3"  state="yyyyrrrryyyyrrrr" name="NS_STRAIGHT_YELLOW"/>
-        <phase duration="20" state="rrrrGrrrrrrrGrrr" name="NS_LEFT"/>
-        <phase duration="3"  state="rrrryrrrrrrryrrr" name="NS_LEFT_YELLOW"/>
-        <phase duration="30" state="rrrrrGGrrrrrrGGr" name="EW_STRAIGHT"/>
-        <phase duration="3"  state="rrrrryyrrrrrryyr" name="EW_STRAIGHT_YELLOW"/>
-        <phase duration="20" state="rrrrrrrGrrrrrrrG" name="EW_LEFT"/>
-        <phase duration="3"  state="rrrrrrryrrrrrrry" name="EW_LEFT_YELLOW"/>
+<tlLogics>
+    <tlLogic id="J0" type="static" programID="split_4phase" offset="0">
+        <phase duration="30" state="GGGGGsrrsrrrrsrr"/> <!-- NORTH_ALL -->
+        <phase duration="3"  state="yyyyysrrsrrrrsrr"/>
+        <phase duration="40" state="srrrrGGGsrrrrsrr"/> <!-- EAST_ALL -->
+        <phase duration="3"  state="srrrryyysrrrrsrr"/>
+        <phase duration="30" state="srrrrsrrGGGGGsrr"/> <!-- SOUTH_ALL -->
+        <phase duration="3"  state="srrrrsrryyyyysrr"/>
+        <phase duration="40" state="srrrrsrrsrrrrGGG"/> <!-- WEST_ALL -->
+        <phase duration="3"  state="srrrrsrrsrrrryyy"/>
+    </tlLogic>
+    <tlLogic id="J0" type="static" programID="symmetric_4phase" offset="0">
+        <phase duration="25" state="GGGGrsrrGGGGrsrr"/> <!-- NS_STRAIGHT -->
+        <phase duration="3"  state="yyyyrsrryyyyrsrr"/>
+        <phase duration="20" state="srrrGsrrsrrrGsrr"/> <!-- NS_LEFT -->
+        <phase duration="3"  state="srrrysrrsrrrysrr"/>
+        <phase duration="15" state="srrrrGGrsrrrrGGr"/> <!-- EW_STRAIGHT -->
+        <phase duration="3"  state="srrrryyrsrrrryyr"/>
+        <phase duration="50" state="srrrrsrGsrrrrsrG"/> <!-- EW_LEFT -->
+        <phase duration="3"  state="srrrrsrysrrrrsry"/>
     </tlLogic>
 </tlLogics>
 \end{verbatim}
