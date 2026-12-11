@@ -182,7 +182,8 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
                 if m not in sc_df.columns:
                     continue
                 groups = [sc_df[sc_df["algorithm"] == a][m].values for a in ALGOS]
-                if any(len(g) == 0 for g in groups):
+                groups = [g for g in groups if len(g) > 0]
+                if len(groups) < 2:
                     continue
                 is_deterministic = all(float(np.std(g)) < 1e-9 for g in groups)
                 if is_deterministic:
@@ -214,6 +215,8 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
 
             for competitor in ["Max-Pressure", "Q-Learning", "DQN"]:
                 comp_data = sc_df[sc_df["algorithm"] == competitor].sort_values("seed")
+                if ft_data.empty or comp_data.empty:
+                    continue
                 test_results["paired_ttest_vs_fixed_time"][mode][sc][competitor] = {}
 
                 for m in METRICS_TO_TEST:
@@ -230,6 +233,8 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
             sc_df = mode_df[mode_df["scenario"] == sc]
             ql_data = sc_df[sc_df["algorithm"] == "Q-Learning"].sort_values("seed")
             dqn_data = sc_df[sc_df["algorithm"] == "DQN"].sort_values("seed")
+            if ql_data.empty or dqn_data.empty:
+                continue
             test_results["paired_ttest_dqn_vs_q_learning"][mode][sc] = {}
 
             for m in rl_compare_metrics:

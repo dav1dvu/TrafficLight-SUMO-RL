@@ -35,18 +35,18 @@ SCENARIOS = ["normal", "peak"]
 SIGNAL_MODES = ["split_4phase", "symmetric_4phase"]
 
 SIGNAL_MODE_SHORT = {
-    "split_4phase": "Split",
-    "symmetric_4phase": "Symm",
+    "split_4phase": "Tách pha",
+    "symmetric_4phase": "Đối xứng",
 }
 
 SIGNAL_MODE_TITLE = {
-    "split_4phase": "Split 4-Phase",
-    "symmetric_4phase": "Symmetric 4-Phase",
+    "split_4phase": "4 pha tách hướng (Split)",
+    "symmetric_4phase": "4 pha đối xứng (Symmetric)",
 }
 
 SCENARIO_LABELS = {
-    "normal": "S1: Normal\n(8,000 veh/h)",
-    "peak": "S2: Peak\n(14,800 veh/h)",
+    "normal": "KB1: Bình thường\n(8.000 xe/h)",
+    "peak": "KB2: Cao điểm\n(14.800 xe/h)",
 }
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -122,6 +122,15 @@ def _ci95_margin(vals: np.ndarray) -> float:
     return t_crit * se
 
 
+def _resolve_algos(df: pd.DataFrame) -> list[str]:
+    """Return ordered algorithms present in df without fabricating missing ones."""
+    if "algorithm" not in df.columns:
+        return list(ALGOS)
+    present = set(df["algorithm"].astype(str))
+    ordered = [a for a in ALGOS if a in present]
+    return ordered if ordered else list(ALGOS)
+
+
 def _resolve_modes(df: pd.DataFrame) -> list[str]:
     """Return ordered signal modes present in df without mixing them."""
     if "signal_mode" not in df.columns:
@@ -142,12 +151,13 @@ def _grouped_bar_with_ci(
 ) -> None:
     """Plot grouped bar chart across (signal_mode, scenario) and 4 algorithms with 95% CI error bars."""
     modes = _resolve_modes(raw_df)
+    algos = _resolve_algos(raw_df)
     groups = [(m, sc) for m in modes for sc in SCENARIOS]
     indices = np.arange(len(groups))
-    bar_width = 0.19
+    bar_width = 0.76 / max(len(algos), 1)
 
-    for i, algo in enumerate(ALGOS):
-        pos = indices + (i - (len(ALGOS) - 1) / 2) * bar_width
+    for i, algo in enumerate(algos):
+        pos = indices + (i - (len(algos) - 1) / 2) * bar_width
         means = []
         errs = []
         for mode, sc in groups:
@@ -190,19 +200,19 @@ def plot_fig1_waiting_time_and_delay(raw_df: pd.DataFrame) -> None:
     fig, axes = plt.subplots(2, 2, figsize=(16, 10.5))
     _grouped_bar_with_ci(
         axes[0, 0], raw_df, "system_avg_wait_s",
-        "System Avg Wait (s)", "(a) System-Wide Avg Wait (incl. Pending/Depart Delay, 95% CI)",
+        "Thời gian chờ toàn hệ thống TB (s)", "(a) Thời gian chờ toàn hệ thống (gồm xe chờ phát sinh, KTC 95%)",
     )
     _grouped_bar_with_ci(
         axes[0, 1], raw_df, "avg_waiting_time_s",
-        "Departed Vehicle Wait (s)", "(b) Departed Vehicle Waiting Time (95% CI)",
+        "Thời gian chờ xe đã qua nút TB (s)", "(b) Thời gian chờ trung bình của xe đã qua nút (KTC 95%)",
     )
     _grouped_bar_with_ci(
         axes[1, 0], raw_df, "in_network_avg_wait_s",
-        "In-Network Avg Wait (s)", "(c) In-Network Waiting Time (1 Hz, 95% CI)",
+        "Thời gian chờ trong mạng lưới TB (s)", "(c) Thời gian chờ trong mạng lưới (1 Hz, KTC 95%)",
     )
     _grouped_bar_with_ci(
         axes[1, 1], raw_df, "avg_delay_s",
-        "Average Time Loss Delay (s)", "(d) SUMO Time Loss Delay (95% CI)",
+        "Độ trễ tổn thất thời gian TB (s)", "(d) Độ trễ tổng hợp SUMO Time Loss (KTC 95%)",
     )
     fig.tight_layout()
     save_and_sync_figure(fig, "fig1_waiting_time_delay_comparison.png")
@@ -211,7 +221,8 @@ def plot_fig1_waiting_time_and_delay(raw_df: pd.DataFrame) -> None:
 def plot_fig2_queue_length_comparison(raw_df: pd.DataFrame) -> None:
     """Figure 2: Queue Length Distributions in Vehicles, Meters, and PCU (separated by signal_mode)."""
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(20, 5.8))
-    palette = [ALGO_COLORS[a] for a in ALGOS]
+    algos = _resolve_algos(raw_df)
+    palette = [ALGO_COLORS[a] for a in algos]
     modes = _resolve_modes(raw_df)
     plot_df = raw_df.copy()
     if "signal_mode" in plot_df.columns and modes != ["default"]:
@@ -227,9 +238,9 @@ def plot_fig2_queue_length_comparison(raw_df: pd.DataFrame) -> None:
         x_col = "scenario"
 
     panels = [
-        (ax1, "mean_queue_veh", "Mean Queue Length (vehicles)", "(a) Mean Queue (Vehicles)"),
-        (ax2, "mean_queue_m", "Mean Queue Length (meters)", "(b) Physical Queue Length (Meters)"),
-        (ax3, "mean_queue_pcu", "Mean Queue Length (PCU)", "(c) PCU-Weighted Queue (0.25/1.0/2.0)"),
+        (ax1, "mean_queue_veh", "Độ dài hàng chờ trung bình (xe)", "(a) Độ dài hàng chờ trung bình (số xe)"),
+        (ax2, "mean_queue_m", "Chiều dài hàng chờ vật lý (m)", "(b) Chiều dài hàng chờ vật lý (mét)"),
+        (ax3, "mean_queue_pcu", "Độ dài hàng chờ quy đổi (PCU)", "(c) Hàng chờ quy đổi PCU (0,25 / 1,0 / 2,0)"),
     ]
     for ax, col, ylabel, title in panels:
         sns.boxplot(
@@ -238,7 +249,7 @@ def plot_fig2_queue_length_comparison(raw_df: pd.DataFrame) -> None:
             y=col,
             hue="algorithm",
             order=order,
-            hue_order=ALGOS,
+            hue_order=algos,
             palette=palette,
             ax=ax,
             boxprops={"alpha": 0.85},
@@ -260,11 +271,11 @@ def plot_fig3_max_p95_waiting_time(raw_df: pd.DataFrame) -> None:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.5, 5.8))
     _grouped_bar_with_ci(
         ax1, raw_df, "p95_waiting_time_s",
-        "95th Percentile Waiting Time (s)", "(a) P95 Waiting Time Across Modes & Scenarios (95% CI)",
+        "Thời gian chờ phân vị thứ 95 (s)", "(a) Thời gian chờ phân vị P95 theo chế độ & kịch bản (KTC 95%)",
     )
     _grouped_bar_with_ci(
         ax2, raw_df, "max_waiting_time_s",
-        "Maximum Waiting Time (s)", "(b) Maximum Waiting Time Across Modes & Scenarios (95% CI)",
+        "Thời gian chờ cực đại (s)", "(b) Thời gian chờ cực đại theo chế độ & kịch bản (KTC 95%)",
     )
     fig.tight_layout()
     save_and_sync_figure(fig, "fig3_max_p95_waiting_time.png")
@@ -272,23 +283,24 @@ def plot_fig3_max_p95_waiting_time(raw_df: pd.DataFrame) -> None:
 
 def _plot_co2_panel(ax: plt.Axes, df: pd.DataFrame, title: str) -> None:
     """Plot 3-class stacked CO2 breakdown for a single signal mode."""
-    mean_by_algo = df.groupby("algorithm").mean(numeric_only=True).reindex(ALGOS)
-    x = np.arange(len(ALGOS))
+    algos = _resolve_algos(df)
+    mean_by_algo = df.groupby("algorithm").mean(numeric_only=True).reindex(algos)
+    x = np.arange(len(algos))
     bar_width = 0.42
 
     moto_kg = mean_by_algo["co2_motorcycle_g"] / 1000.0
     car_kg = mean_by_algo["co2_car_g"] / 1000.0
     bus_kg = mean_by_algo["co2_bus_g"] / 1000.0
 
-    ax.bar(x, moto_kg, bar_width, label="Motorcycles (70%)", color="#4682b4", edgecolor="black", linewidth=0.7)
-    ax.bar(x, car_kg, bar_width, bottom=moto_kg, label="Passenger Cars (25%)", color="#ff7f0e", edgecolor="black", linewidth=0.7)
-    ax.bar(x, bus_kg, bar_width, bottom=moto_kg + car_kg, label="Buses (5%)", color="#d62728", edgecolor="black", linewidth=0.7)
+    ax.bar(x, moto_kg, bar_width, label="Xe máy (70%)", color="#4682b4", edgecolor="black", linewidth=0.7)
+    ax.bar(x, car_kg, bar_width, bottom=moto_kg, label="Ô tô con (25%)", color="#ff7f0e", edgecolor="black", linewidth=0.7)
+    ax.bar(x, bus_kg, bar_width, bottom=moto_kg + car_kg, label="Xe buýt (5%)", color="#d62728", edgecolor="black", linewidth=0.7)
 
-    for i in range(len(ALGOS)):
+    for i in range(len(algos)):
         tot_kg = float(moto_kg.iloc[i] + car_kg.iloc[i] + bus_kg.iloc[i])
         mg_per_veh = float(mean_by_algo["avg_co2_mg_per_veh"].iloc[i])
         ax.annotate(
-            f"{tot_kg:.1f} kg\n({mg_per_veh:,.0f} mg/veh)",
+            f"{tot_kg:.1f} kg\n({mg_per_veh:,.0f} mg/xe)",
             xy=(x[i], tot_kg),
             xytext=(0, 4),
             textcoords="offset points",
@@ -298,10 +310,10 @@ def _plot_co2_panel(ax: plt.Axes, df: pd.DataFrame, title: str) -> None:
             fontweight="bold",
         )
 
-    ax.set_ylabel("Mean Cumulative CO2 Emissions (kg / 3,600s)")
+    ax.set_ylabel("Tổng phát thải CO₂ tích lũy TB (kg / 3.600s)")
     ax.set_title(title, fontweight="bold")
     ax.set_xticks(x)
-    ax.set_xticklabels(ALGOS)
+    ax.set_xticklabels(algos)
     ax.legend(loc="upper right", frameon=True, framealpha=0.9)
     ax.set_ylim(0, float((moto_kg + car_kg + bus_kg).max()) * 1.22)
     ax.grid(axis="y", linestyle="--", alpha=0.4)
@@ -314,27 +326,27 @@ def plot_fig4_throughput_co2_comparison(raw_df: pd.DataFrame) -> None:
         fig, axes = plt.subplots(1, 3, figsize=(20, 5.8))
         _grouped_bar_with_ci(
             axes[0], raw_df, "throughput_veh_h",
-            "Throughput (vehicles / hour)", "(a) Intersection Throughput (3,600s Window)",
+            "Thông lượng (xe / giờ)", "(a) Thông lượng qua nút giao (cửa sổ 3.600s)",
             legend_loc="lower right",
         )
         _plot_co2_panel(
             axes[1],
             raw_df[raw_df["signal_mode"] == modes[0]],
-            f"(b) 3-Class CO2 ({SIGNAL_MODE_TITLE.get(modes[0], modes[0])})",
+            f"(b) Phân rã phát thải CO₂ ({SIGNAL_MODE_TITLE.get(modes[0], modes[0])})",
         )
         _plot_co2_panel(
             axes[2],
             raw_df[raw_df["signal_mode"] == modes[1]],
-            f"(c) 3-Class CO2 ({SIGNAL_MODE_TITLE.get(modes[1], modes[1])})",
+            f"(c) Phân rã phát thải CO₂ ({SIGNAL_MODE_TITLE.get(modes[1], modes[1])})",
         )
     else:
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.8))
         _grouped_bar_with_ci(
             ax1, raw_df, "throughput_veh_h",
-            "Throughput (vehicles / hour)", "(a) Intersection Throughput (3,600s Window)",
+            "Thông lượng (xe / giờ)", "(a) Thông lượng qua nút giao (cửa sổ 3.600s)",
             legend_loc="lower right",
         )
-        _plot_co2_panel(ax2, raw_df, "(b) 3-Class CO2 Breakdown & Per-Vehicle Intensity")
+        _plot_co2_panel(ax2, raw_df, "(b) Phân rã phát thải CO₂ theo loại xe")
 
     fig.tight_layout()
     save_and_sync_figure(fig, "fig4_throughput_co2_comparison.png")
@@ -345,38 +357,39 @@ def plot_fig5_peak_dynamics(
 ) -> None:
     """Figure 5: 3,600s Queue Evolution in S2 Peak (separated by signal_mode)."""
     modes = _resolve_modes(peak_df)
+    algos = _resolve_algos(peak_df)
     if len(modes) >= 2:
         fig, axes = plt.subplots(1, 2, figsize=(16, 5.5), sharey=True)
         for idx, mode in enumerate(modes[:2]):
             ax = axes[idx]
             mode_df = peak_df[peak_df["signal_mode"] == mode]
-            for algo in ALGOS:
+            for algo in algos:
                 sub = mode_df[mode_df["algorithm"] == algo].sort_values("step_time")
                 if sub.empty:
                     continue
                 lw = 2.0 if algo in ("Max-Pressure", "DQN") else 1.4
                 ax.plot(sub["step_time"], sub["total_queue_m"], label=algo, color=ALGO_COLORS[algo], linewidth=lw, alpha=0.9)
-            ax.set_xlabel("Simulation Time (seconds)")
+            ax.set_xlabel("Thời gian mô phỏng (giây)")
             if idx == 0:
-                ax.set_ylabel("Physical Queue Length (m)")
+                ax.set_ylabel("Chiều dài hàng chờ vật lý (m)")
             panel_lbl = "a" if idx == 0 else "b"
             ax.set_title(
-                f"({panel_lbl}) S2 Peak Queue Evolution — {SIGNAL_MODE_TITLE.get(mode, mode)} (seed=42)",
+                f"({panel_lbl}) Diễn biến hàng chờ cao điểm — {SIGNAL_MODE_TITLE.get(mode, mode)} (seed=42)",
                 fontweight="bold",
             )
             ax.legend(loc="upper left", frameon=True)
             ax.set_ylim(bottom=0)
     else:
         fig, ax1 = plt.subplots(1, 1, figsize=(13, 5))
-        for algo in ALGOS:
+        for algo in algos:
             sub = peak_df[peak_df["algorithm"] == algo].sort_values("step_time")
             if sub.empty:
                 continue
             lw = 2.0 if algo in ("Max-Pressure", "DQN") else 1.4
             ax1.plot(sub["step_time"], sub["total_queue_m"], label=algo, color=ALGO_COLORS[algo], linewidth=lw, alpha=0.9)
-        ax1.set_xlabel("Simulation Time (seconds)")
-        ax1.set_ylabel("Physical Queue Length (m)")
-        ax1.set_title("S2 Peak (14,800 veh/h) 3,600s Queue Evolution (seed=42)", fontweight="bold")
+        ax1.set_xlabel("Thời gian mô phỏng (giây)")
+        ax1.set_ylabel("Chiều dài hàng chờ vật lý (m)")
+        ax1.set_title("Diễn biến hàng chờ kịch bản cao điểm 3.600s (seed=42)", fontweight="bold")
         ax1.legend(loc="upper left", frameon=True)
         ax1.set_ylim(bottom=0)
 
@@ -408,12 +421,13 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
             return
         modes = [m for m in SIGNAL_MODES if m in set(valid_df["signal_mode"].astype(str))]
         configs = [
-            (algo, mode, f"{label} ({mode})")
+            (algo, mode, f"{label} ({SIGNAL_MODE_SHORT.get(mode, mode)})")
             for mode in modes
-            for algo, label in [("Q-Learning", "Tabular Q-Learning"), ("DQN", "Deep Q-Network")]
+            for algo, label in [("Q-Learning", "Q-Learning"), ("DQN", "DQN")]
+            if not valid_df[(valid_df["agent"] == algo) & (valid_df["signal_mode"].astype(str) == mode)].empty
         ]
         n_cols = len(configs)
-        fig, axes = plt.subplots(2, n_cols, figsize=(5.8 * n_cols, 7.5))
+        fig, axes = plt.subplots(2, n_cols, figsize=(6.2 * n_cols, 7.5), squeeze=False)
     else:
         if valid_df.empty:
             print("[Visualization] Warning: No valid rows in training_log.csv; skipping fig6.")
@@ -435,7 +449,7 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
         if sub.empty:
             continue
 
-        subtitle = f"{algo_label} ({len(sub)} Episodes, 2-Scenario Cycle)"
+        subtitle = f"{algo_label} — {len(sub)} tập"
         color = ALGO_COLORS[algo]
         episodes = sub["episode"]
         rewards = sub["cumulative_reward"]
@@ -445,15 +459,15 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
         rolling_rew = rewards.rolling(window=win, min_periods=1).mean()
         rolling_wait = waits.rolling(window=win, min_periods=1).mean()
 
-        ax_rew.plot(episodes, rewards, color=color, alpha=0.3, linestyle="--", linewidth=1.1, label="Episode Raw")
-        ax_rew.plot(episodes, rolling_rew, color=color, linewidth=2.2, label=f"MA-{win} Trend")
+        ax_rew.plot(episodes, rewards, color=color, alpha=0.3, linestyle="--", linewidth=1.1, label="Giá trị từng tập")
+        ax_rew.plot(episodes, rolling_rew, color=color, linewidth=2.2, label=f"Trung bình trượt MA-{win}")
         ax_rew.set_title(subtitle, fontweight="bold")
         if col_idx == 0:
-            ax_rew.set_ylabel("Cumulative Episode Reward")
+            ax_rew.set_ylabel("Phần thưởng tích lũy mỗi tập")
         ax_rew.legend(loc="lower right", frameon=True)
 
-        ax_wait.plot(episodes, waits, color=color, alpha=0.3, linestyle="--", linewidth=1.1, label="Episode Raw")
-        ax_wait.plot(episodes, rolling_wait, color=color, linewidth=2.2, label=f"MA-{win} Trend")
+        ax_wait.plot(episodes, waits, color=color, alpha=0.3, linestyle="--", linewidth=1.1, label="Giá trị từng tập")
+        ax_wait.plot(episodes, rolling_wait, color=color, linewidth=2.2, label=f"Trung bình trượt MA-{win}")
         if "val_system_avg_wait_s" in sub.columns:
             val_sub = sub[sub["val_system_avg_wait_s"] > 0].drop_duplicates(subset=["val_system_avg_wait_s", "grad_steps"])
             if not val_sub.empty:
@@ -465,14 +479,14 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
                     markersize=5,
                     linewidth=1.4,
                     linestyle="-.",
-                    label="Val System Wait (s)",
+                    label="Chờ hệ thống kiểm định (s)",
                 )
-        ax_wait.set_xlabel("Training Episode")
+        ax_wait.set_xlabel("Tập huấn luyện (Episode)")
         if col_idx == 0:
-            ax_wait.set_ylabel("Waiting Time (s)")
+            ax_wait.set_ylabel("Thời gian chờ (s)")
         ax_wait.legend(loc="upper right", frameon=True)
 
-    fig.suptitle("RL Training Convergence Comparison (Q-Learning vs Dueling Double-DQN, min_green=15s)", fontweight="bold", y=1.01)
+    fig.suptitle("So sánh hội tụ huấn luyện RL (Q-Learning vs Dueling Double-DQN, min_green = 15s)", fontweight="bold", y=1.01)
     fig.tight_layout()
     save_and_sync_figure(fig, "fig6_rl_learning_curves_comparison.png")
 
@@ -480,11 +494,12 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
 def plot_fig7_rl_inference_time(raw_df: pd.DataFrame) -> None:
     """Figure 7: Decision Inference Time Comparison (Mean, P95, and Distribution, separated by signal_mode)."""
     modes = _resolve_modes(raw_df)
+    algos = _resolve_algos(raw_df)
     has_modes = len(modes) >= 2 and "signal_mode" in raw_df.columns
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.5, 5.8))
 
     if has_modes:
-        groups = [(a, m) for a in ALGOS for m in modes]
+        groups = [(a, m) for a in algos for m in modes]
         x = np.arange(len(groups))
         bar_w = 0.34
         means, stds, p95s, labels = [], [], [], []
@@ -502,16 +517,16 @@ def plot_fig7_rl_inference_time(raw_df: pd.DataFrame) -> None:
             "inference_time_mean_ms": ["mean", "std"],
             "inference_time_p95_ms": "mean",
             "inference_time_max_ms": "mean",
-        }).reindex(ALGOS)
-        x = np.arange(len(ALGOS))
+        }).reindex(algos)
+        x = np.arange(len(algos))
         bar_w = 0.34
         mean_vals = stats_by_algo[("inference_time_mean_ms", "mean")].values
         mean_errs = stats_by_algo[("inference_time_mean_ms", "std")].values
         p95_vals = stats_by_algo[("inference_time_p95_ms", "mean")].values
-        labels = ALGOS
+        labels = algos
 
-    bars1 = ax1.bar(x - bar_w / 2, mean_vals, yerr=mean_errs, width=bar_w, label="Mean Latency (ms)", color="#1f77b4", edgecolor="black", capsize=3, alpha=0.9)
-    bars2 = ax1.bar(x + bar_w / 2, p95_vals, width=bar_w, label="P95 Latency (ms)", color="#ff7f0e", edgecolor="black", alpha=0.9)
+    bars1 = ax1.bar(x - bar_w / 2, mean_vals, yerr=mean_errs, width=bar_w, label="Độ trễ trung bình (ms)", color="#1f77b4", edgecolor="black", capsize=3, alpha=0.9)
+    bars2 = ax1.bar(x + bar_w / 2, p95_vals, width=bar_w, label="Độ trễ phân vị P95 (ms)", color="#ff7f0e", edgecolor="black", alpha=0.9)
 
     for b in list(bars1) + list(bars2):
         h = b.get_height()
@@ -527,30 +542,32 @@ def plot_fig7_rl_inference_time(raw_df: pd.DataFrame) -> None:
 
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels, fontsize=8.5)
-    ax1.set_ylabel("Inference Time per Decision (ms)")
-    ax1.set_title("(a) Mean and P95 Decision Inference Latency", fontweight="bold")
+    ax1.set_ylabel("Thời gian suy luận mỗi quyết định (ms)")
+    ax1.set_title("(a) Độ trễ suy luận trung bình và phân vị P95", fontweight="bold")
     ax1.legend(loc="upper left", frameon=True)
     ax1.set_ylim(0, max(float(np.max(p95_vals)), float(np.max(mean_vals))) * 1.25)
 
     if has_modes:
+        plot_inf = raw_df.copy()
+        plot_inf["signal_mode_vi"] = plot_inf["signal_mode"].map(SIGNAL_MODE_SHORT).fillna(plot_inf["signal_mode"])
         sns.boxplot(
-            data=raw_df,
+            data=plot_inf,
             x="algorithm",
             y="inference_time_mean_ms",
-            hue="signal_mode",
-            order=ALGOS,
-            hue_order=modes,
+            hue="signal_mode_vi",
+            order=algos,
+            hue_order=[SIGNAL_MODE_SHORT.get(m, m) for m in modes],
             ax=ax2,
         )
-        ax2.legend(title="Signal Mode", loc="upper left", frameon=True)
+        ax2.legend(title="Chế độ pha", loc="upper left", frameon=True)
     else:
-        palette = [ALGO_COLORS[a] for a in ALGOS]
-        sns.boxplot(data=raw_df, x="algorithm", y="inference_time_mean_ms", order=ALGOS, palette=palette, hue="algorithm", legend=False, ax=ax2)
+        palette = [ALGO_COLORS[a] for a in algos]
+        sns.boxplot(data=raw_df, x="algorithm", y="inference_time_mean_ms", order=algos, palette=palette, hue="algorithm", legend=False, ax=ax2)
 
     ax2.set_yscale("log")
     ax2.set_xlabel("")
-    ax2.set_ylabel("Mean Inference Time per Run (ms, log scale)")
-    ax2.set_title("(b) Inference Time Distribution (O(1) Lookup vs. Neural MLP)", fontweight="bold")
+    ax2.set_ylabel("Thời gian suy luận TB mỗi lượt (ms, thang log)")
+    ax2.set_title("(b) Phân phối thời gian suy luận (Tra bảng O(1) vs Mạng MLP)", fontweight="bold")
 
     fig.tight_layout()
     save_and_sync_figure(fig, "fig7_rl_inference_time_comparison.png")
@@ -559,14 +576,15 @@ def plot_fig7_rl_inference_time(raw_df: pd.DataFrame) -> None:
 def _plot_radar_panel(ax_rad: plt.Axes, df: pd.DataFrame, title: str) -> None:
     """Plot 6-axis multi-objective radar chart for a single signal mode."""
     categories = [
-        "Waiting Time\nEfficiency",
-        "Time Loss\nMinimization",
-        "Queue Length\nPreservation",
-        "Intersection\nThroughput",
-        "CO2/Veh\nReduction",
-        "Directional\nFairness",
+        "Hiệu quả\nthời gian chờ",
+        "Giảm thiểu\nđộ trễ",
+        "Kiểm soát\nhàng chờ",
+        "Thông lượng\nnút giao",
+        "Giảm phát thải\nCO₂ / xe",
+        "Công bằng\ntheo hướng",
     ]
-    mean_df = df.groupby("algorithm").mean(numeric_only=True).reindex(ALGOS)
+    algos = _resolve_algos(df)
+    mean_df = df.groupby("algorithm").mean(numeric_only=True).reindex(algos)
 
     def norm_min(s: pd.Series) -> pd.Series:
         mn, mx = s.min(), s.max()
@@ -588,7 +606,7 @@ def _plot_radar_panel(ax_rad: plt.Axes, df: pd.DataFrame, title: str) -> None:
     angles = np.linspace(0, 2 * np.pi, len(categories), endpoint=False).tolist()
     angles += angles[:1]
 
-    for algo in ALGOS:
+    for algo in algos:
         vals = scores.loc[algo].tolist()
         vals += vals[:1]
         ax_rad.plot(angles, vals, label=algo, color=ALGO_COLORS[algo], linewidth=2.1)
@@ -616,24 +634,24 @@ def plot_fig8_radar_and_switching_tradeoff(raw_df: pd.DataFrame) -> None:
         _plot_radar_panel(
             ax_rad1,
             raw_df[raw_df["signal_mode"] == modes[0]],
-            f"(a) Multi-Objective Radar ({SIGNAL_MODE_TITLE.get(modes[0], modes[0])})",
+            f"(a) Biểu đồ đa mục tiêu ({SIGNAL_MODE_TITLE.get(modes[0], modes[0])})",
         )
         _plot_radar_panel(
             ax_rad2,
             raw_df[raw_df["signal_mode"] == modes[1]],
-            f"(b) Multi-Objective Radar ({SIGNAL_MODE_TITLE.get(modes[1], modes[1])})",
+            f"(b) Biểu đồ đa mục tiêu ({SIGNAL_MODE_TITLE.get(modes[1], modes[1])})",
         )
-        eg_title = "(c) Effective Green Ratio (min_green = 15s)"
+        eg_title = "(c) Tỷ lệ đèn xanh hiệu dụng (min_green = 15s)"
     else:
         fig = plt.figure(figsize=(15.5, 6.5))
         ax_rad = fig.add_subplot(1, 2, 1, polar=True)
         ax_eg = fig.add_subplot(1, 2, 2)
-        _plot_radar_panel(ax_rad, raw_df, "(a) 6-Axis Multi-Objective Radar")
-        eg_title = "(b) Effective Green Ratio (min_green = 15s)"
+        _plot_radar_panel(ax_rad, raw_df, "(a) Biểu đồ đa mục tiêu 6 trục")
+        eg_title = "(b) Tỷ lệ đèn xanh hiệu dụng (min_green = 15s)"
 
     _grouped_bar_with_ci(
         ax_eg, raw_df, "effective_green_ratio",
-        "Effective Green Ratio (1 - total_yellow_time / sim_time)",
+        "Tỷ lệ đèn xanh hiệu dụng (1 - tổng thời gian vàng / 3.600s)",
         eg_title,
         legend_loc="lower left",
     )
@@ -655,6 +673,19 @@ def main() -> None:
     raw_df = pd.read_csv(raw_path) if os.path.exists(raw_path) else None
     peak_df = pd.read_csv(peak_path) if os.path.exists(peak_path) else None
     train_df = pd.read_csv(train_path) if os.path.exists(train_path) else None
+    for extra_log in ("training_log_dqn_split.csv", "training_log_dqn_symmetric.csv"):
+        extra_path = os.path.join(PROJECT_ROOT, "results", extra_log)
+        if os.path.exists(extra_path):
+            extra_df = pd.read_csv(extra_path)
+            if train_df is None:
+                train_df = extra_df
+            else:
+                has_dqn_mode = (
+                    (train_df["agent"] == "DQN")
+                    & (train_df["signal_mode"].astype(str) == str(extra_df["signal_mode"].iloc[0]))
+                ).any()
+                if not has_dqn_mode:
+                    train_df = pd.concat([train_df, extra_df], ignore_index=True)
 
     if raw_df is not None:
         plot_fig1_waiting_time_and_delay(raw_df)

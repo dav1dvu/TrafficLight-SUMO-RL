@@ -664,7 +664,7 @@ def _compute_eff_reward(
     return float(raw_reward * reward_scale)
 
 
-def _compute_q_learning_reward(
+def _compute_semi_mdp_reward(
     info: dict[str, Any],
     next_info: dict[str, Any],
     action: int,
@@ -677,7 +677,7 @@ def _compute_q_learning_reward(
     pending_weight: float = 0.25,
     holding_weight: float = 0.015,
 ) -> float:
-    """Compute backlog-aware Semi-MDP reward for Tabular Q-Learning.
+    """Compute backlog-aware Semi-MDP reward for RL controllers (Q-Learning & DQN).
 
     Combines:
       - Net reduction in controlled halting queue + pending external backlog,
@@ -711,6 +711,9 @@ def _compute_q_learning_reward(
 
     raw_reward = (prev_total - next_total) - holding_pen - yellow_pen - switch_pen
     return float(raw_reward * reward_scale)
+
+
+_compute_q_learning_reward = _compute_semi_mdp_reward
 
 
 class BalancedReplayBuffer:
@@ -848,7 +851,7 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
                     # True Semi-MDP time-scaled discount prevents 18s switch from pulling
                     # future rewards forward artificially relative to 5s stay steps.
                     gamma_eff = float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
-                    eff_reward = _compute_q_learning_reward(
+                    eff_reward = _compute_semi_mdp_reward(
                         info=info,
                         next_info=next_info,
                         action=int(action),
@@ -896,7 +899,18 @@ def _rollout_q_worker(task: dict[str, Any]) -> dict[str, Any]:
     return _rollout_q_batch_worker([task])[0]
 
 
-def _pack_q_worker_batches(tasks: list[dict[str, Any]], workers: int) -> list[list[dict[str, Any]]]:
+def _build_balanced_cycle_schedule(scenarios: list[str], workers: int) -> tuple[int, list[str]]:
+    """Compute episodes_per_cycle and balanced scenario order matching worker capacities."""
+    if len(scenarios) == 2 and set(scenarios) == {"normal", "peak"} and workers >= 3:
+        # Balance 1 peak (~3.5-4m) against ~3 sequential normals (~1m each) across workers.
+        n_normal_workers = 1 if workers <= 4 else 2
+        n_pairs = min(workers - n_normal_workers, n_normal_workers * 3)
+        return n_pairs * 2, ["normal", "peak"] * n_pairs
+    episodes_per_cycle = max(len(scenarios), min(workers, 6))
+    return episodes_per_cycle, [scenarios[idx % len(scenarios)] for idx in range(episodes_per_cycle)]
+
+
+def _pack_worker_batches(tasks: list[dict[str, Any]], workers: int) -> list[list[dict[str, Any]]]:
     """Pack fast `normal` episodes into batches alongside single `peak` episodes to prevent worker idle time."""
     if workers < 3 or len(tasks) <= 1:
         return [[t] for t in tasks]
@@ -916,124 +930,143 @@ def _pack_q_worker_batches(tasks: list[dict[str, Any]], workers: int) -> list[li
     return [[t] for t in peak_tasks] + [b for b in normal_batches if b]
 
 
-def _rollout_dqn_worker(task: dict[str, Any]) -> dict[str, Any]:
-    """Execute one DQN episode in an isolated SUMO/libsumo process."""
+_pack_q_worker_batches = _pack_worker_batches
+
+
+def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Execute one or more DQN episodes in an isolated process, reusing SumoIntersectionEnv."""
+    if not tasks:
+        return []
+
     import torch
 
     torch.set_num_threads(1)
 
-    t_start = time.time()
-    scenario = str(task["scenario"])
-    seed = int(task["seed"])
-    sim_max_time = int(task["sim_max_time"])
-    use_libsumo = bool(task["use_libsumo"])
-    training = bool(task["training"])
-    reward_scale = float(task["reward_scale"])
-    signal_mode = str(task["signal_mode"])
-    route_file = str(task["route_file"])
-
+    first = tasks[0]
     env = SumoIntersectionEnv(
-        route_file=route_file,
-        sim_max_time=sim_max_time,
+        route_file=str(first["route_file"]),
+        sim_max_time=int(first["sim_max_time"]),
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
-        use_libsumo=use_libsumo,
-        seed=seed,
-        signal_mode=signal_mode,
+        use_libsumo=bool(first["use_libsumo"]),
+        seed=int(first["seed"]),
+        signal_mode=str(first["signal_mode"]),
+        fast_train_mode=bool(first.get("fast_train_mode", True)),
     )
-    agent = DQNController(
-        obs_dim=40,
-        action_dim=4,
-        gamma=float(task["gamma"]),
-        reward_scale=reward_scale,
-        dt_stay=5.0,
-        dt_switch=18.0,
-        max_red_time=float(task["max_red_time"]),
-        epsilon=float(task["epsilon"]) if training else 0.0,
-        training=training,
-        device="cpu",
-        seed=seed,
-        signal_mode=signal_mode,
-    )
-    agent.policy_net.load_state_dict(task["policy_state_dict"])
-    agent.policy_net.eval()
-
-    transitions: list[tuple[np.ndarray, int, float, np.ndarray, bool, float]] = []
-    ep_reward = 0.0
-    ep_waiting_times: list[float] = []
-    ep_infer_ms: list[float] = []
-    active_phases: set[int] = set()
-    has_nan = False
-
+    batch_results: list[dict[str, Any]] = []
     try:
-        obs, info = env.reset(seed=seed)
-        agent.reset()
-        done = False
-        while not done:
-            if not np.all(np.isfinite(obs)):
-                has_nan = True
-            t_act0 = time.perf_counter_ns()
-            action = agent.act(obs, info)
-            t_act1 = time.perf_counter_ns()
-            ep_infer_ms.append((t_act1 - t_act0) / 1e6)
-            active_phases.add(int(action))
+        for task in tasks:
+            t_start = time.time()
+            scenario = str(task["scenario"])
+            seed = int(task["seed"])
+            sim_max_time = int(task["sim_max_time"])
+            training = bool(task["training"])
+            reward_scale = float(task["reward_scale"])
+            signal_mode = str(task["signal_mode"])
+            route_file = str(task["route_file"])
 
-            next_obs, reward, terminated, truncated, next_info = env.step(action)
-            done = terminated or truncated
-            if not math.isfinite(float(reward)):
-                has_nan = True
+            agent = DQNController(
+                obs_dim=40,
+                action_dim=4,
+                gamma=float(task["gamma"]),
+                reward_scale=reward_scale,
+                dt_stay=5.0,
+                dt_switch=18.0,
+                max_red_time=float(task["max_red_time"]),
+                epsilon=float(task["epsilon"]) if training else 0.0,
+                training=training,
+                device="cpu",
+                seed=seed,
+                signal_mode=signal_mode,
+            )
+            agent.policy_net.load_state_dict(task["policy_state_dict"])
+            agent.policy_net.eval()
 
-            if training:
-                prev_act = int(info.get("current_action", 0))
-                dt = float(next_info.get("step_dt_s", 5.0 if action == prev_act else 18.0))
-                gamma_eff = float(agent.gamma)
-                scaled_reward = _compute_eff_reward(
-                    info=info,
-                    next_info=next_info,
-                    action=int(action),
-                    prev_phase=prev_act,
-                    switch_penalty=float(task.get("switch_penalty", 8.0)),
-                    reward_scale=reward_scale,
-                    dt=dt,
-                    gamma=agent.gamma,
-                )
-                transitions.append((
-                    np.array(obs, dtype=np.float32, copy=True),
-                    int(action),
-                    scaled_reward,
-                    np.array(next_obs, dtype=np.float32, copy=True),
-                    bool(terminated),
-                    gamma_eff,
-                ))
+            transitions: list[tuple[np.ndarray, int, float, np.ndarray, bool, float]] = []
+            ep_reward = 0.0
+            ep_waiting_times: list[float] = []
+            ep_infer_ms: list[float] = []
+            active_phases: set[int] = set()
+            has_nan = False
 
-            ep_reward += float(reward)
-            ep_waiting_times.append(float(next_info.get("total_waiting_time", 0.0)))
-            obs = next_obs
-            info = next_info
+            env.sim_max_time = sim_max_time
+            obs, info = env.reset(seed=seed, options={"scenario": route_file})
+            agent.reset()
+            done = False
+            while not done:
+                if not np.all(np.isfinite(obs)):
+                    has_nan = True
+                t_act0 = time.perf_counter_ns()
+                action = agent.act(obs, info)
+                t_act1 = time.perf_counter_ns()
+                ep_infer_ms.append((t_act1 - t_act0) / 1e6)
+                active_phases.add(int(action))
+
+                next_obs, reward, terminated, truncated, next_info = env.step(action)
+                done = terminated or truncated
+                if not math.isfinite(float(reward)):
+                    has_nan = True
+
+                if training:
+                    prev_act = agent._infer_prev_phase(obs, info)
+                    dt = float(next_info.get("step_dt_s", 5.0 if action == prev_act else 18.0))
+                    # True Semi-MDP time-scaled discount prevents 18s switch from pulling
+                    # future rewards forward artificially relative to 5s stay steps.
+                    gamma_eff = float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
+                    scaled_reward = _compute_semi_mdp_reward(
+                        info=info,
+                        next_info=next_info,
+                        action=int(action),
+                        prev_phase=prev_act,
+                        switch_penalty=float(task.get("switch_penalty", 6.0)),
+                        reward_scale=reward_scale,
+                        dt=dt,
+                        gamma=agent.gamma,
+                        dt_stay=agent.dt_stay,
+                    )
+                    transitions.append((
+                        np.array(obs, dtype=np.float32, copy=True),
+                        int(action),
+                        scaled_reward,
+                        np.array(next_obs, dtype=np.float32, copy=True),
+                        bool(terminated),
+                        gamma_eff,
+                    ))
+
+                ep_reward += float(reward)
+                ep_waiting_times.append(float(next_info.get("total_waiting_time", 0.0)))
+                obs = next_obs
+                info = next_info
+
+            elapsed = time.time() - t_start
+            throughput = int(info.get("throughput", 0))
+            throughput_veh_h = float(throughput) * (3600.0 / max(float(sim_max_time), 1.0))
+            batch_results.append({
+                "scenario": scenario,
+                "seed": seed,
+                "cumulative_reward": ep_reward,
+                "system_avg_wait_s": float(info.get("system_avg_wait_s", 0.0)),
+                "mean_step_total_waiting_s": float(np.mean(ep_waiting_times)) if ep_waiting_times else 0.0,
+                "throughput": throughput,
+                "throughput_veh_h": throughput_veh_h,
+                "phase_switch_count": int(info.get("phase_switch_count", 0)),
+                "active_phases": sorted(active_phases),
+                "collisions": int(info.get("collisions", 0)),
+                "teleports": int(info.get("teleports", 0)),
+                "has_nan": has_nan,
+                "duration_sec": elapsed,
+                "mean_inference_ms": float(np.mean(ep_infer_ms)) if ep_infer_ms else 0.0,
+                "transitions": transitions,
+            })
     finally:
         env.close()
+    return batch_results
 
-    elapsed = time.time() - t_start
-    throughput = int(info.get("throughput", 0))
-    throughput_veh_h = float(throughput) * (3600.0 / max(float(sim_max_time), 1.0))
-    return {
-        "scenario": scenario,
-        "seed": seed,
-        "cumulative_reward": ep_reward,
-        "system_avg_wait_s": float(info.get("system_avg_wait_s", 0.0)),
-        "mean_step_total_waiting_s": float(np.mean(ep_waiting_times)) if ep_waiting_times else 0.0,
-        "throughput": throughput,
-        "throughput_veh_h": throughput_veh_h,
-        "phase_switch_count": int(info.get("phase_switch_count", 0)),
-        "active_phases": sorted(active_phases),
-        "collisions": int(info.get("collisions", 0)),
-        "teleports": int(info.get("teleports", 0)),
-        "has_nan": has_nan,
-        "duration_sec": elapsed,
-        "mean_inference_ms": float(np.mean(ep_infer_ms)) if ep_infer_ms else 0.0,
-        "transitions": transitions,
-    }
+
+def _rollout_dqn_worker(task: dict[str, Any]) -> dict[str, Any]:
+    """Execute one DQN episode in an isolated SUMO/libsumo process."""
+    return _rollout_dqn_batch_worker([task])[0]
 
 
 def _score_validation(val_results: list[dict[str, Any]]) -> dict[str, Any]:
@@ -1201,19 +1234,7 @@ def train_q_learning(
         compat_model_path = "models/saved_models/q_learning_trained.npz"
 
     scenario_list = list(scenarios) if scenarios is not None else list(DEFAULT_SCENARIOS)
-    if (
-        len(scenario_list) == 2
-        and set(scenario_list) == {"normal", "peak"}
-        and workers >= 3
-    ):
-        # Balance 1 peak (~3.5-4m) against ~3 sequential normals (~1m each) across workers
-        n_normal_workers = 1 if workers <= 4 else 2
-        n_pairs = min(workers - n_normal_workers, n_normal_workers * 3)
-        episodes_per_cycle = n_pairs * 2
-        balanced_scenarios = ["normal", "peak"] * n_pairs
-    else:
-        episodes_per_cycle = max(len(scenario_list), min(workers, 6))
-        balanced_scenarios = [scenario_list[idx % len(scenario_list)] for idx in range(episodes_per_cycle)]
+    episodes_per_cycle, balanced_scenarios = _build_balanced_cycle_schedule(scenario_list, workers)
     max_cycles = (max_episodes + episodes_per_cycle - 1) // episodes_per_cycle if max_episodes > 0 else 10_000
 
     baseline = measure_fixed_time_baseline(
@@ -1306,7 +1327,7 @@ def train_q_learning(
                     "fast_train_mode": True,
                 })
 
-            batches = _pack_q_worker_batches(tasks, workers)
+            batches = _pack_worker_batches(tasks, workers)
             raw_results = [r for batch in executor.map(_rollout_q_batch_worker, batches) for r in batch]
             by_seed = {int(r["seed"]): r for r in raw_results}
             results = [by_seed[int(t["seed"])] for t in tasks]
@@ -1377,7 +1398,7 @@ def train_q_learning(
                     for scen in scenario_list
                     for val_seed in VALIDATION_SEEDS
                 ]
-                val_batches = _pack_q_worker_batches(val_tasks, workers)
+                val_batches = _pack_worker_batches(val_tasks, workers)
                 val_results = [r for batch in executor.map(_rollout_q_batch_worker, val_batches) for r in batch]
                 last_val = _score_validation(val_results)
                 if _is_better_checkpoint(last_val, best_val, regime_baselines=baseline.get("by_regime")):
@@ -1469,9 +1490,9 @@ def train_dqn(
     sim_max_time: int = 3600,
     seed: int = 20000,
     workers: int = DEFAULT_WORKERS,
-    replay_start_size: int = 1000,
+    replay_start_size: int = 512,
     batch_size: int = 128,
-    grad_steps_per_transition: int = 2,
+    grad_steps_per_transition: int = 1,
     use_libsumo: bool = True,
     output_model_path: str | None = None,
     compat_model_path: str | None = None,
@@ -1483,6 +1504,7 @@ def train_dqn(
     min_delta: float = 1.5,
     warmup_cycles: int = 6,
     cache_dir: str = DEFAULT_ROUTE_CACHE_DIR,
+    buffer_capacity: int = 30000,
 ) -> list[dict[str, Any]]:
     """Train Dueling Double-DQN with 2-branch early stopping."""
     import torch
@@ -1496,7 +1518,7 @@ def train_dqn(
         compat_model_path = "models/saved_models/dqn_trained.pt"
 
     scenario_list = list(scenarios) if scenarios is not None else list(DEFAULT_SCENARIOS)
-    episodes_per_cycle = max(len(scenario_list), min(workers, 6))
+    episodes_per_cycle, balanced_scenarios = _build_balanced_cycle_schedule(scenario_list, workers)
     max_cycles = (max_episodes + episodes_per_cycle - 1) // episodes_per_cycle if max_episodes > 0 else 10_000
     cycle_eps_decay = 0.78  # Delayed decay after warmup: 1.0 -> ~0.14 by cycle 10
 
@@ -1521,8 +1543,9 @@ def train_dqn(
 
     logger.info("=" * 68)
     logger.info(
-        f"Starting Dueling Double-DQN ({norm_mode}) | max_episodes={max_episodes or 'UNLIMITED'} | "
-        f"workers={workers} | batch_size={batch_size} | baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
+        f"Starting Dueling Double-DQN ({norm_mode}) | scenarios={scenario_list} | "
+        f"max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | batch_size={batch_size} | "
+        f"sim_time={sim_max_time}s | baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
     )
     logger.info("=" * 68)
 
@@ -1530,8 +1553,8 @@ def train_dqn(
         obs_dim=40,
         action_dim=4,
         lr=2e-4,
-        gamma=0.90,
-        buffer_capacity=60000,
+        gamma=0.92,
+        buffer_capacity=buffer_capacity,
         batch_size=batch_size,
         replay_start_size=replay_start_size,
         target_update_freq=500,
@@ -1552,7 +1575,7 @@ def train_dqn(
     )
     agent.buffer = BalancedReplayBuffer(
         scenarios=scenario_list,
-        capacity=60000,
+        capacity=buffer_capacity,
         obs_dim=40,
         seed=seed,
     )
@@ -1568,9 +1591,14 @@ def train_dqn(
     with ProcessPoolExecutor(max_workers=max(1, workers)) as executor:
         for cycle in range(1, max_cycles + 1):
             cpu_state = {k: v.detach().cpu() for k, v in agent.policy_net.state_dict().items()}
+            cycle_count = (
+                min(episodes_per_cycle, max_episodes - ep_counter)
+                if max_episodes > 0
+                else episodes_per_cycle
+            )
             tasks = []
-            for idx in range(episodes_per_cycle):
-                scen = scenario_list[idx % len(scenario_list)]
+            for idx in range(cycle_count):
+                scen = balanced_scenarios[idx % len(balanced_scenarios)]
                 seed_offset += 1
                 tr_seed = _next_train_seed(seed, seed_offset)
                 route_file = get_cached_route_file(scen, tr_seed, cache_dir=cache_dir, duration=float(sim_max_time))
@@ -1586,10 +1614,15 @@ def train_dqn(
                     "gamma": agent.gamma,
                     "max_red_time": agent.max_red_time,
                     "reward_scale": agent.reward_scale,
+                    "switch_penalty": 6.0,
                     "training": True,
+                    "fast_train_mode": True,
                 })
 
-            results = list(executor.map(_rollout_dqn_worker, tasks))
+            batches = _pack_worker_batches(tasks, workers)
+            raw_results = [r for batch in executor.map(_rollout_dqn_batch_worker, batches) for r in batch]
+            by_seed = {int(r["seed"]): r for r in raw_results}
+            results = [by_seed[int(t["seed"])] for t in tasks]
             rollout_nan = any(bool(r.get("has_nan", False)) for r in results)
 
             cycle_transitions = 0
@@ -1624,7 +1657,8 @@ def train_dqn(
             stop_decision = "CONTINUE"
             stop_reason = ""
 
-            if cycle % 2 == 0 or cycle == max_cycles or dqn_has_nan:
+            is_last_cycle = cycle == max_cycles or (max_episodes > 0 and ep_counter + len(results) >= max_episodes)
+            if cycle % 2 == 0 or is_last_cycle or dqn_has_nan:
                 val_state = {k: v.detach().cpu() for k, v in agent.policy_net.state_dict().items()}
                 val_tasks = [
                     {
@@ -1640,11 +1674,13 @@ def train_dqn(
                         "max_red_time": agent.max_red_time,
                         "reward_scale": agent.reward_scale,
                         "training": False,
+                        "fast_train_mode": True,
                     }
                     for scen in scenario_list
                     for val_seed in VALIDATION_SEEDS
                 ]
-                val_results = list(executor.map(_rollout_dqn_worker, val_tasks))
+                val_batches = _pack_worker_batches(val_tasks, workers)
+                val_results = [r for batch in executor.map(_rollout_dqn_batch_worker, val_batches) for r in batch]
                 last_val = _score_validation(val_results)
                 if _is_better_checkpoint(last_val, best_val, regime_baselines=baseline.get("by_regime")):
                     best_val = last_val
@@ -1694,20 +1730,27 @@ def train_dqn(
             )
 
             if stop_decision == "EARLY_STOP_BAD":
-                _write_agent_log(history, dqn_log_file)
-                update_training_log(history, log_file=log_file)
-                _log_protocol_message(
-                    topic=f"early_stop_bad_dqn_{norm_mode}",
-                    status="BLOCKED",
-                    priority="URGENT",
-                    title=f"EARLY_STOP_BAD: DQN ({norm_mode})",
-                    context=f"DQN training for `{norm_mode}` triggered Branch 1 early stopping at cycle {cycle} (episode {ep_counter}).",
-                    content=stop_reason,
-                    artifacts=[dqn_log_file, log_file],
-                    evidence=f"Last validation: {last_val} vs FixedTime baseline: {baseline['mean_system_avg_wait_s']:.2f}s",
-                    next_steps="Investigate reward scaling, network lr, or replay buffer before retrying.",
+                if _is_fatal_early_stop(last_val=last_val, best_val=best_val, has_nan=dqn_has_nan):
+                    _write_agent_log(history, dqn_log_file)
+                    update_training_log(history, log_file=log_file)
+                    _log_protocol_message(
+                        topic=f"early_stop_bad_dqn_{norm_mode}",
+                        status="BLOCKED",
+                        priority="URGENT",
+                        title=f"EARLY_STOP_BAD: DQN ({norm_mode})",
+                        context=f"DQN training for `{norm_mode}` triggered fatal Branch 1 early stopping at cycle {cycle} (episode {ep_counter}).",
+                        content=stop_reason,
+                        artifacts=[dqn_log_file, log_file],
+                        evidence=f"Last validation: {last_val} vs FixedTime baseline: {baseline['mean_system_avg_wait_s']:.2f}s",
+                        next_steps="Investigate safety violation, NaN/Inf divergence, or phase starvation before retrying.",
+                    )
+                    raise RuntimeError(f"EARLY_STOP_BAD (DQN/{norm_mode}): {stop_reason}")
+                logger.warning(
+                    f"[EARLY_STOP_PLATEAU] DQN ({norm_mode}) plateaued safely at Cycle {cycle} "
+                    f"(keeping best checkpoint wait={best_val['mean_wait']:.2f}s, thru={best_val['mean_thru']:.0f} veh/h): "
+                    f"{stop_reason}"
                 )
-                raise RuntimeError(f"EARLY_STOP_BAD (DQN/{norm_mode}): {stop_reason}")
+                break
 
             if stop_decision == "EARLY_STOP_CONVERGED":
                 logger.info(stop_reason)

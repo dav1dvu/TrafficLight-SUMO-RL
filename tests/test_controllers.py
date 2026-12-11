@@ -28,9 +28,12 @@ from env.sumo_env import SumoIntersectionEnv
 from experiments.train_agents import (
     EarlyStoppingMonitor,
     _bellman_update_q_table,
+    _build_balanced_cycle_schedule,
     _compute_eff_reward,
     _compute_q_learning_reward,
     _is_fatal_early_stop,
+    _pack_worker_batches,
+    _rollout_dqn_batch_worker,
     measure_fixed_time_baseline,
 )
 
@@ -1148,4 +1151,169 @@ def test_measure_fixed_time_baseline_slices_superset_cache(tmp_path):
     assert np.isclose(res["mean_throughput_veh_h"], 6950.0)
     assert list(res["by_regime"].keys()) == ["normal"]
     assert len(json.loads(cache_file.read_text(encoding="utf-8"))["runs"]) == 4
+
+
+def test_dqn_act_avoids_redundant_mode_toggle_in_training(monkeypatch, dummy_obs, dummy_info):
+    """Verify DQNController.act() uses inference_mode without per-step eval()/train() mode toggling."""
+    ctrl = DQNController(obs_dim=40, training=True, epsilon=0.0, seed=42, signal_mode="split")
+    ctrl.reset()
+
+    eval_calls = 0
+    train_calls = 0
+    orig_eval = ctrl.policy_net.eval
+    orig_train = ctrl.policy_net.train
+
+    def _counted_eval():
+        nonlocal eval_calls
+        eval_calls += 1
+        return orig_eval()
+
+    def _counted_train(mode: bool = True):
+        nonlocal train_calls
+        train_calls += 1
+        return orig_train(mode)
+
+    monkeypatch.setattr(ctrl.policy_net, "eval", _counted_eval)
+    monkeypatch.setattr(ctrl.policy_net, "train", _counted_train)
+
+    a1 = ctrl.act(dummy_obs, dummy_info)
+    a2 = ctrl.act(dummy_obs, dummy_info)
+    assert a1 == a2 and a1 in (0, 1, 2, 3)
+    assert eval_calls == 0 and train_calls == 0
+
+
+def test_rollout_dqn_batch_worker_semi_mdp_and_balanced_schedule(monkeypatch):
+    """Verify batched DQN rollout reuses fast env, passes scenario routes, and logs Semi-MDP rewards & gamma_eff."""
+    import experiments.train_agents as ta
+
+    ep_count, schedule = _build_balanced_cycle_schedule(["normal", "peak"], workers=4)
+    assert ep_count == 6
+    assert schedule == ["normal", "peak"] * 3
+
+    sample_tasks = [{"scenario": s, "seed": i} for i, s in enumerate(schedule)]
+    batches = _pack_worker_batches(sample_tasks, workers=4)
+    assert len(batches) == 4  # 3 single-peak workers + 1 batched 3-normal worker
+    assert sorted(len(b) for b in batches) == [1, 1, 1, 3]
+
+    env_inits: list[dict] = []
+    reset_calls: list[tuple[int, dict | None]] = []
+    close_calls = 0
+
+    obs0 = np.zeros(40, dtype=np.float32)
+    obs0[32] = 1.0  # current_action = 0
+    obs1 = np.zeros(40, dtype=np.float32)
+    obs1[32] = 1.0
+    obs2 = np.zeros(40, dtype=np.float32)
+    obs2[33] = 1.0  # switched to 1
+
+    info0 = {"current_action": 0, "lane_queues_pcu": {"N2J0_1": 20.0}, "lane_queues": {"N2J0_1": 20}, "pending_vehicles_end": 5}
+    info1 = {
+        "current_action": 0,
+        "lane_queues_pcu": {"N2J0_1": 20.0},
+        "lane_queues": {"N2J0_1": 20},
+        "pending_vehicles_end": 15,
+        "step_yellow_time_s": 0.0,
+        "step_dt_s": 5.0,
+        "total_waiting_time": 10.0,
+    }
+    info2 = {
+        "current_action": 1,
+        "lane_queues_pcu": {"N2J0_1": 20.0},
+        "lane_queues": {"N2J0_1": 20},
+        "pending_vehicles_end": 25,
+        "step_yellow_time_s": 3.0,
+        "step_dt_s": 18.0,
+        "system_avg_wait_s": 42.0,
+        "throughput": 100,
+        "phase_switch_count": 1,
+        "collisions": 0,
+        "teleports": 0,
+        "total_waiting_time": 20.0,
+    }
+
+    class _FakeEnv:
+        RTOR_LANE_SET = SumoIntersectionEnv.RTOR_LANE_SET
+
+        def __init__(self, **kwargs):
+            env_inits.append(kwargs)
+            self.sim_max_time = int(kwargs.get("sim_max_time", 3600))
+            self._step = 0
+
+        def reset(self, seed=None, options=None):
+            reset_calls.append((seed, options))
+            self._step = 0
+            return obs0.copy(), dict(info0)
+
+        def step(self, action):
+            self._step += 1
+            if self._step == 1:
+                return obs1.copy(), -1.0, False, False, dict(info1)
+            return obs2.copy(), -2.0, True, False, dict(info2)
+
+        def close(self):
+            nonlocal close_calls
+            close_calls += 1
+
+    monkeypatch.setattr(ta, "SumoIntersectionEnv", _FakeEnv)
+
+    ctrl = DQNController(obs_dim=40, action_dim=4, gamma=0.92, reward_scale=0.05, device="cpu", seed=7)
+    cpu_state = {k: v.detach().cpu() for k, v in ctrl.policy_net.state_dict().items()}
+    # Force deterministic action sequence [0 (stay 5s), 1 (switch 18s)] via mocked act
+    seq_actions = [0, 1, 0, 1]
+    monkeypatch.setattr(DQNController, "act", lambda self, o, i=None: seq_actions.pop(0))
+
+    tasks = [
+        {
+            "scenario": "normal",
+            "seed": 101,
+            "sim_max_time": 120,
+            "use_libsumo": True,
+            "signal_mode": "split",
+            "route_file": "route_a.rou.xml",
+            "policy_state_dict": cpu_state,
+            "epsilon": 0.0,
+            "gamma": 0.92,
+            "max_red_time": 120.0,
+            "reward_scale": 0.05,
+            "switch_penalty": 6.0,
+            "training": True,
+            "fast_train_mode": True,
+        },
+        {
+            "scenario": "normal",
+            "seed": 102,
+            "sim_max_time": 120,
+            "use_libsumo": True,
+            "signal_mode": "split",
+            "route_file": "route_b.rou.xml",
+            "policy_state_dict": cpu_state,
+            "epsilon": 0.0,
+            "gamma": 0.92,
+            "max_red_time": 120.0,
+            "reward_scale": 0.05,
+            "switch_penalty": 6.0,
+            "training": True,
+            "fast_train_mode": True,
+        },
+    ]
+
+    results = _rollout_dqn_batch_worker(tasks)
+    assert len(results) == 2
+    assert len(env_inits) == 1
+    assert env_inits[0]["fast_train_mode"] is True
+    assert reset_calls == [(101, {"scenario": "route_a.rou.xml"}), (102, {"scenario": "route_b.rou.xml"})]
+    assert close_calls == 1
+
+    tr_stay, tr_switch = results[0]["transitions"]
+    assert np.isclose(tr_stay[5], 0.92, atol=1e-6)
+    assert np.isclose(tr_switch[5], 0.92 ** (18.0 / 5.0), atol=1e-6)
+    expected_stay_rew = _compute_q_learning_reward(
+        info0, info1, action=0, prev_phase=0, switch_penalty=6.0, reward_scale=0.05, dt=5.0, gamma=0.92, dt_stay=5.0
+    )
+    expected_switch_rew = _compute_q_learning_reward(
+        info1, info2, action=1, prev_phase=0, switch_penalty=6.0, reward_scale=0.05, dt=18.0, gamma=0.92, dt_stay=5.0
+    )
+    assert np.isclose(tr_stay[2], expected_stay_rew, atol=1e-6)
+    assert np.isclose(tr_switch[2], expected_switch_rew, atol=1e-6)
+
 

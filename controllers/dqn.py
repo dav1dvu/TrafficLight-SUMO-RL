@@ -264,20 +264,13 @@ class DQNController(BaseTrafficController):
             return random.randint(0, self.action_dim - 1)
 
         obs_tensor = torch.as_tensor(obs, dtype=torch.float32, device=self.device).unsqueeze(0)
-        if not self.training:
-            if self.policy_net.training:
-                self.policy_net.eval()
-            with torch.inference_mode():
-                q_values = self.policy_net(obs_tensor)
-                return int(torch.argmax(q_values, dim=1).item())
-
-        self.policy_net.eval()
-        with torch.no_grad():
+        if not self.training and self.policy_net.training:
+            self.policy_net.eval()
+        # QNetwork uses LayerNorm (no Dropout/BatchNorm), so inference_mode matches eval semantics
+        # without toggling submodule modes on every training decision step.
+        with torch.inference_mode():
             q_values = self.policy_net(obs_tensor)
-            action = int(torch.argmax(q_values, dim=1).item())
-        self.policy_net.train()
-
-        return action
+            return int(torch.argmax(q_values, dim=1).item())
 
     def update(
         self,
