@@ -1,17 +1,24 @@
-"""Traffic Flow Scenario Generator for 4-Way Mixed Traffic Intersection in SUMO.
-5x3 dedicated-lane geometry: Major Arterial (North-South, 5x5) and Minor Collector (East-West, 3x3).
-Simulates 3,600s with 3-class mixed fleet (70% motorcycle, 25% car, 5% bus).
-Turn proportions: N/S = 70% straight / 15% right / 15% left; E/W = 15% straight / 20% right / 65% left.
+"""Traffic Flow Scenario Generator for 4-Way Mixed Traffic Intersections in SUMO.
 
-Generates 2 realistic traffic scenarios:
-  1. scenario_normal.rou.xml       (8,000 veh/h, 60% NS / 40% EW)
-  2. scenario_peak.rou.xml         (14,800 veh/h, 60% NS / 40% EW)
+Supports two topologies:
+  1. `3x3` (Base Chapter 3 intersection, symmetric 50/50 BN-DT, 60% straight / 20% right / 20% left):
+     - scenario_normal.rou.xml (6,000 veh/h) -> scenarios/3x3/
+     - scenario_peak.rou.xml   (11,100 veh/h) -> scenarios/3x3/
+  2. `5x3` (Transfer Chapter 4 arterial-collector, 60/40 BN-DT, N/S 70/15/15, E/W 15/20/65):
+     - scenario_normal.rou.xml (8,000 veh/h) -> scenarios/ & scenarios/5x3/
+     - scenario_peak.rou.xml   (14,800 veh/h) -> scenarios/ & scenarios/5x3/
+
+Also supports generating multi-level demand sweep route files (`--fd-sweep`) for
+Fundamental Diagram (k-v-q) analysis across 10 load levels per topology.
+Simulates 3,600s with 3-class mixed fleet (70% motorcycle, 25% car, 5% bus).
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import random
+import shutil
 import xml.etree.ElementTree as ET
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -21,11 +28,40 @@ SCENARIO_SEED_OFFSETS: dict[str, int] = {
     "peak": 1,
 }
 
-# Standard scenarios (normal and peak) use a 60% N-S / 40% E-W axis split
-# matching the 5x3 arterial-vs-collector geometry.
-SCENARIO_RATES: dict[str, dict[str, float]] = {
-    "normal": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},       # 8,000 veh/h (60/40)
-    "peak": {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0},         # 14,800 veh/h (60/40)
+TOPOLOGY_SCENARIOS: dict[str, dict[str, dict[str, float]]] = {
+    "3x3": {
+        "normal": {"N": 1500.0, "S": 1500.0, "E": 1500.0, "W": 1500.0},  # 6,000 veh/h (50/50)
+        "peak": {"N": 2775.0, "S": 2775.0, "E": 2775.0, "W": 2775.0},    # 11,100 veh/h (50/50)
+    },
+    "5x3": {
+        "normal": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},  # 8,000 veh/h (60/40)
+        "peak": {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0},    # 14,800 veh/h (60/40)
+    },
+}
+
+# Backward-compatible 5x3 alias
+SCENARIO_RATES: dict[str, dict[str, float]] = TOPOLOGY_SCENARIOS["5x3"]
+
+# Fundamental Diagram sweep levels (veh/h total across 4 approaches, low -> oversaturated)
+FD_DEMAND_LEVELS: dict[str, list[int]] = {
+    "3x3": [1500, 3000, 4500, 6000, 7500, 9000, 10500, 11100, 12300, 13500],
+    "5x3": [2000, 4000, 6000, 8000, 10000, 12000, 14000, 14800, 16400, 18000],
+}
+
+TOPOLOGY_AXIS_SHARES: dict[str, dict[str, float]] = {
+    "3x3": {"N": 0.25, "S": 0.25, "E": 0.25, "W": 0.25},  # 50/50 BN-DT
+    "5x3": {"N": 0.30, "S": 0.30, "E": 0.20, "W": 0.20},  # 60/40 BN-DT
+}
+
+TOPOLOGY_TURN_PROBS: dict[str, dict[str, tuple[float, float, float]]] = {
+    "3x3": {
+        "NS": (0.60, 0.20, 0.20),
+        "EW": (0.60, 0.20, 0.20),
+    },
+    "5x3": {
+        "NS": (0.70, 0.15, 0.15),
+        "EW": (0.15, 0.20, 0.65),
+    },
 }
 
 
@@ -74,21 +110,22 @@ ROUTE_DEFINITIONS = """    <!-- Routes for North approach -->
 """
 
 
-def sample_turn_route(origin: str, rng: random.Random) -> str:
-    """Sample a turn route by approach axis:
-    N/S: 70% straight, 15% right, 15% left.
-    E/W: 15% straight, 20% right, 65% left.
-    """
+def _normalize_topology(topology: str) -> str:
+    topo = topology.strip().lower()
+    if topo not in TOPOLOGY_SCENARIOS:
+        raise ValueError(f"Unsupported topology {topology!r}. Expected '3x3' or '5x3'.")
+    return topo
+
+
+def sample_turn_route(origin: str, rng: random.Random, topology: str = "5x3") -> str:
+    """Sample a turn route by approach axis and topology turn ratios."""
+    topo = _normalize_topology(topology)
+    axis = "NS" if origin in ("N", "S") else "EW"
+    p_straight, p_right, _p_left = TOPOLOGY_TURN_PROBS[topo][axis]
     r = rng.random()
-    if origin in ("N", "S"):
-        if r < 0.70:
-            return ROUTES[origin]["straight"]
-        if r < 0.85:
-            return ROUTES[origin]["right"]
-        return ROUTES[origin]["left"]
-    if r < 0.15:
+    if r < p_straight:
         return ROUTES[origin]["straight"]
-    if r < 0.35:
+    if r < p_straight + p_right:
         return ROUTES[origin]["right"]
     return ROUTES[origin]["left"]
 
@@ -107,8 +144,10 @@ def generate_scenario_vehicles(
     rates_by_direction: dict[str, float],
     duration: float = 3600.0,
     seed: int = 42,
+    topology: str = "5x3",
 ) -> list[dict]:
     """Generate vehicles using a Poisson arrival process with dt >= 0.1s headway."""
+    topo = _normalize_topology(topology)
     rng = random.Random(seed)
     vehicles: list[dict] = []
     veh_counter = 0
@@ -127,7 +166,7 @@ def generate_scenario_vehicles(
             if t < duration:
                 veh_counter += 1
                 vtype = sample_vtype(rng)
-                route = sample_turn_route(direction, rng)
+                route = sample_turn_route(direction, rng, topology=topo)
                 vehicles.append(
                     {
                         "id": f"veh_{direction}_{veh_counter}",
@@ -144,15 +183,18 @@ def generate_scenario_vehicles(
 
 def write_rou_file(filepath: str, vehicles: list[dict]) -> None:
     """Write vehicles to a SUMO .rou.xml file."""
-    os.makedirs(os.path.dirname(filepath), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n')
         f.write('<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">\n')
         f.write(ROUTE_DEFINITIONS)
         f.write("\n")
 
-        f.writelines(f'    <vehicle id="{v["id"]}" type="{v["type"]}" route="{v["route"]}" '
-                f'depart="{v["depart"]:.2f}" departLane="best" departSpeed="max" departPos="base"/>\n' for v in vehicles)
+        f.writelines(
+            f'    <vehicle id="{v["id"]}" type="{v["type"]}" route="{v["route"]}" '
+            f'depart="{v["depart"]:.2f}" departLane="best" departSpeed="max" departPos="base"/>\n'
+            for v in vehicles
+        )
 
         f.write("</routes>\n")
 
@@ -197,17 +239,28 @@ def summarize_vehicles(scenario_name: str, vehicles: list[dict]) -> None:
     )
 
 
+def _topology_scenarios_dir(topology: str, base_dir: str | None = None) -> str:
+    """Resolve scenario output folder per topology while keeping 5x3 root compatibility."""
+    root_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
+    if topology == "3x3":
+        return os.path.join(root_dir, "3x3")
+    return root_dir
+
+
 def ensure_scenario_route_file(
     scenario: str,
     seed: int = 42,
     base_dir: str | None = None,
     duration: float = 3600.0,
+    topology: str = "5x3",
 ) -> str:
     """Return canonical route file for seed=42 or deterministic seed variant for seed!=42."""
-    if scenario not in SCENARIO_RATES:
-        raise ValueError(f"Unknown scenario '{scenario}'. Expected one of {list(SCENARIO_RATES)}")
+    topo = _normalize_topology(topology)
+    rates_map = TOPOLOGY_SCENARIOS[topo]
+    if scenario not in rates_map:
+        raise ValueError(f"Unknown scenario '{scenario}'. Expected one of {list(rates_map)}")
 
-    scenarios_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
+    scenarios_dir = _topology_scenarios_dir(topo, base_dir=base_dir)
     effective_seed = int(seed) + SCENARIO_SEED_OFFSETS[scenario]
 
     if int(seed) == 42:
@@ -215,9 +268,10 @@ def ensure_scenario_route_file(
         if os.path.exists(canonical):
             return canonical
         vehicles = generate_scenario_vehicles(
-            SCENARIO_RATES[scenario],
+            rates_map[scenario],
             duration=duration,
             seed=effective_seed,
+            topology=topo,
         )
         write_rou_file(canonical, vehicles)
         return canonical
@@ -228,12 +282,41 @@ def ensure_scenario_route_file(
         return variant_path
 
     vehicles = generate_scenario_vehicles(
-        SCENARIO_RATES[scenario],
+        rates_map[scenario],
         duration=duration,
         seed=effective_seed,
+        topology=topo,
     )
     write_rou_file(variant_path, vehicles)
     return variant_path
+
+
+def generate_fd_route_file(
+    topology: str,
+    demand_veh_h: float,
+    seed: int = 42,
+    base_dir: str | None = None,
+    duration: float = 3600.0,
+) -> str:
+    """Generate or reuse a route file for Fundamental Diagram demand sweep."""
+    topo = _normalize_topology(topology)
+    shares = TOPOLOGY_AXIS_SHARES[topo]
+    rates = {d: float(demand_veh_h) * share for d, share in shares.items()}
+    root_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
+    fd_dir = os.path.join(root_dir, "fd", topo)
+    demand_int = int(round(float(demand_veh_h)))
+    filepath = os.path.join(fd_dir, f"fd_{topo}_{demand_int}vph_seed{int(seed)}.rou.xml")
+    if os.path.exists(filepath):
+        return filepath
+
+    vehicles = generate_scenario_vehicles(
+        rates_by_direction=rates,
+        duration=duration,
+        seed=int(seed) + demand_int,
+        topology=topo,
+    )
+    write_rou_file(filepath, vehicles)
+    return filepath
 
 
 def count_scenario_demand(route_file: str, sim_max_time: float = 3600.0) -> tuple[int, float]:
@@ -246,26 +329,74 @@ def count_scenario_demand(route_file: str, sim_max_time: float = 3600.0) -> tupl
     return veh_count, demand_vph
 
 
-def generate_all_scenarios(base_dir: str | None = None, seed: int = 42) -> None:
-    """Generate all 2 canonical seed=42 scenarios for 3,600s benchmarking."""
-    out_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
+def generate_all_scenarios(
+    base_dir: str | None = None,
+    seed: int = 42,
+    topology: str = "5x3",
+    fd_sweep: bool = False,
+) -> None:
+    """Generate canonical seed=42 scenarios for the requested topology ('3x3' or '5x3')."""
+    topo = _normalize_topology(topology)
+    out_dir = _topology_scenarios_dir(topo, base_dir=base_dir)
+    rates_map = TOPOLOGY_SCENARIOS[topo]
 
-    specs = [
-        ("normal", "Scenario 1: Normal (8,000 veh/h, 60% NS / 40% EW)"),
-        ("peak", "Scenario 2: Peak (14,800 veh/h, 60% NS / 40% EW)"),
-    ]
+    if topo == "3x3":
+        specs = [
+            ("normal", "3x3 Scenario 1: Normal (6,000 veh/h, 50% NS / 50% EW, 60/20/20 turns)"),
+            ("peak", "3x3 Scenario 2: Peak (11,100 veh/h, 50% NS / 50% EW, 60/20/20 turns)"),
+        ]
+    else:
+        specs = [
+            ("normal", "5x3 Scenario 1: Normal (8,000 veh/h, 60% NS / 40% EW)"),
+            ("peak", "5x3 Scenario 2: Peak (14,800 veh/h, 60% NS / 40% EW)"),
+        ]
 
     for name, label in specs:
         eff_seed = seed + SCENARIO_SEED_OFFSETS[name]
         vehicles = generate_scenario_vehicles(
-            SCENARIO_RATES[name],
+            rates_map[name],
             duration=3600.0,
             seed=eff_seed,
+            topology=topo,
         )
         filepath = os.path.join(out_dir, f"scenario_{name}.rou.xml")
         write_rou_file(filepath, vehicles)
         summarize_vehicles(label, vehicles)
 
+    # Mirror 5x3 canonical files into scenarios/5x3/ when writing to default directory
+    if topo == "5x3" and base_dir is None:
+        mirror_dir = os.path.join(PROJECT_DIR, "scenarios", "5x3")
+        os.makedirs(mirror_dir, exist_ok=True)
+        for name, _ in specs:
+            src = os.path.join(out_dir, f"scenario_{name}.rou.xml")
+            dst = os.path.join(mirror_dir, f"scenario_{name}.rou.xml")
+            shutil.copy2(src, dst)
+
+    if fd_sweep:
+        for level in FD_DEMAND_LEVELS[topo]:
+            fpath = generate_fd_route_file(topo, level, seed=seed, base_dir=base_dir)
+            print(f"[FD Sweep/{topo}] Generated {level} veh/h -> {fpath}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate SUMO traffic scenarios (3x3 and/or 5x3).")
+    parser.add_argument(
+        "--topology",
+        choices=["3x3", "5x3", "all"],
+        default="all",
+        help="Topology to generate scenarios for (default: all).",
+    )
+    parser.add_argument("--seed", type=int, default=42, help="Base seed (default: 42).")
+    parser.add_argument(
+        "--fd-sweep",
+        action="store_true",
+        help="Also generate 10-level Fundamental Diagram demand sweep route files.",
+    )
+    args = parser.parse_args()
+    targets = ["3x3", "5x3"] if args.topology == "all" else [args.topology]
+    for topo in targets:
+        generate_all_scenarios(seed=args.seed, topology=topo, fd_sweep=args.fd_sweep)
+
 
 if __name__ == "__main__":
-    generate_all_scenarios()
+    main()

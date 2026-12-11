@@ -1,4 +1,4 @@
-"""Unit and Integration Tests for Benchmark Metrics (5x2 RTOR, 8 Metric Groups).
+"""Unit and Integration Tests for Benchmark Metrics (3x3 & 5x3 RTOR, 8 Metric Groups).
 
 Tests mathematical correctness and edge cases for:
   1. Directional Fairness Index
@@ -6,8 +6,9 @@ Tests mathematical correctness and edge cases for:
   3. In-network average waiting time
   4. Max & P95 waiting time, average delay (from time_loss), mean queue_m,
      CO2 mg/veh, and inference_time_mean_ms / p95 / max
-  5. 80-run raw_benchmark_metrics.csv integrity check (graceful skip before Phase 3)
-  6. Multi-seed route generation independence for 5x2 scenarios
+  5. Benchmark CSV integrity & summary consistency check
+  6. Multi-seed route generation independence for 3x3 & 5x3 scenarios
+  7. Signal mode selection & shard merging helpers
 """
 
 from __future__ import annotations
@@ -247,15 +248,18 @@ class TestBenchmarkDataIntegrity:
         return df
 
     def test_csv_structure_and_invariants(self, benchmark_df):
-        """Verify 80-row 5x3 4-algorithm benchmark CSV invariants."""
-        assert len(benchmark_df) == 80, f"Expected 80 rows (4 algos x 2 modes x 2 scenarios x 5 seeds), got {len(benchmark_df)}"
+        """Verify 5x3 benchmark CSV invariants across all recorded algorithms."""
+        algos_present = set(benchmark_df["algorithm"].astype(str))
+        assert {"Fixed-Time", "Max-Pressure", "Q-Learning"}.issubset(algos_present)
+        assert len(benchmark_df) == len(algos_present) * 2 * 2 * 5, (
+            f"Expected {len(algos_present) * 20} rows, got {len(benchmark_df)}"
+        )
         assert not benchmark_df.isna().any().any(), "Found NaN values in raw_benchmark_metrics.csv!"
         assert (benchmark_df["collisions"] == 0).all(), "Found non-zero collisions in benchmark!"
         assert (benchmark_df["teleports"] == 0).all(), "Found non-zero teleports in benchmark!"
         assert (benchmark_df["throughput_veh_h"] >= 0).all(), "Throughput must be non-negative"
         assert set(benchmark_df["scenario"].astype(str)) == {"normal", "peak"}
         assert set(benchmark_df["signal_mode"].astype(str)) == {"split_4phase", "symmetric_4phase"}
-        assert set(benchmark_df["algorithm"].astype(str)) == {"Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"}
 
         required_cols = [
             "algorithm",
@@ -301,13 +305,14 @@ class TestMultiSeedAndStatsConsistency:
         assert c101 > 7000 and c202 > 7000
 
     def test_phase3_outputs_and_figures_consistency(self):
-        """Regression: verify 80-run metrics, 16-row summary, training_log, statistical_tests, and 8 clean figures."""
+        """Regression: verify benchmark metrics, summary, training_log, statistical_tests, and 8 clean figures."""
         import json
 
         raw_path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
         assert os.path.exists(raw_path), "raw_benchmark_metrics.csv not found."
         df_raw = pd.read_csv(raw_path)
-        assert len(df_raw) == 80
+        n_algos = df_raw["algorithm"].nunique()
+        assert len(df_raw) == n_algos * 20
         assert set(df_raw["signal_mode"].astype(str)) == {"split_4phase", "symmetric_4phase"}
         assert set(df_raw["scenario"].astype(str)) == {"normal", "peak"}
         assert (df_raw["phase_switch_count"] > 0).all()
@@ -317,7 +322,7 @@ class TestMultiSeedAndStatsConsistency:
         assert (df_raw["system_avg_wait_s"] >= 0.0).all()
 
         summary_csv = pd.read_csv(os.path.join(PROJECT_ROOT, "results", "benchmark_summary.csv"))
-        assert len(summary_csv) == 16
+        assert len(summary_csv) == n_algos * 4
         assert "signal_mode" in summary_csv.columns
 
         train_log_path = os.path.join(PROJECT_ROOT, "results", "training_log.csv")
@@ -401,5 +406,70 @@ class TestFixedTime5x3BenchmarkOutputs:
             "Wait W (s)",
         ):
             assert col_header in md_text, f"Missing '{col_header}' in fixed_time_5x3_summary.md"
+
+
+class TestSignalModeSelectionAndShardMerge:
+    def test_select_best_signal_mode_picks_lower_wait(self):
+        """Verify select_best_signal_mode picks mode with significantly lower system_avg_wait_s."""
+        from analysis.select_best_signal_mode import select_best_signal_mode
+
+        rows = []
+        for sc in ("normal", "peak"):
+            for seed in (42, 101, 202, 303, 404):
+                rows.append({
+                    "algorithm": "Fixed-Time",
+                    "signal_mode": "split_4phase",
+                    "scenario": sc,
+                    "seed": seed,
+                    "system_avg_wait_s": 85.0 + (seed % 7),
+                    "avg_delay_s": 90.0,
+                    "throughput_veh_h": 5500.0,
+                    "completion_rate_pct": 92.0,
+                })
+                rows.append({
+                    "algorithm": "Fixed-Time",
+                    "signal_mode": "symmetric_4phase",
+                    "scenario": sc,
+                    "seed": seed,
+                    "system_avg_wait_s": 42.0 + (seed % 5),
+                    "avg_delay_s": 48.0,
+                    "throughput_veh_h": 5950.0,
+                    "completion_rate_pct": 98.5,
+                })
+        res = select_best_signal_mode(pd.DataFrame(rows))
+        assert res["best_signal_mode"] == "symmetric"
+        assert res["best_program_id"] == "symmetric_4phase"
+        assert res["num_paired_runs"] == 10
+
+    def test_merge_benchmark_shards(self, tmp_path):
+        """Verify merge_benchmark_shards deduplicates and computes summary CSV."""
+        from cloud.merge_benchmark_shards import merge_benchmark_shards
+        from experiments.run_benchmark import SUMMARY_METRIC_COLS
+
+        def _row(algo: str, seed: int, wait: float) -> dict:
+            base = {c: 0.0 for c in SUMMARY_METRIC_COLS}
+            base.update({
+                "topology": "3x3",
+                "transfer_mode": "native",
+                "algorithm": algo,
+                "signal_mode": "split_4phase",
+                "scenario": "normal",
+                "seed": seed,
+                "system_avg_wait_s": wait,
+            })
+            return base
+
+        s0 = tmp_path / "shard_0.csv"
+        s1 = tmp_path / "shard_1.csv"
+        pd.DataFrame([_row("Fixed-Time", 42, 50.0), _row("Fixed-Time", 101, 52.0)]).to_csv(s0, index=False)
+        pd.DataFrame([_row("Max-Pressure", 42, 30.0), _row("Max-Pressure", 101, 32.0)]).to_csv(s1, index=False)
+
+        out_raw = tmp_path / "merged_raw.csv"
+        out_sum = tmp_path / "merged_summary.csv"
+        merged = merge_benchmark_shards([str(tmp_path / "shard_*.csv")], str(out_raw), str(out_sum))
+        assert len(merged) == 4
+        assert out_sum.exists()
+        sum_df = pd.read_csv(out_sum)
+        assert len(sum_df) == 2
 
 

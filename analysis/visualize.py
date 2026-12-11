@@ -14,6 +14,7 @@ each file to latex/Hinhve/:
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 
@@ -27,10 +28,23 @@ ALGO_COLORS = {
     "Fixed-Time": "#708090",
     "Max-Pressure": "#1f77b4",
     "Q-Learning": "#ff7f0e",
+    "Q-Learning (Zero-Shot)": "#f59e0b",
+    "Q-Learning (Fine-Tuned)": "#d97706",
     "DQN": "#2ca02c",
+    "DQN (Zero-Shot)": "#10b981",
+    "DQN (Fine-Tuned)": "#047857",
 }
 
-ALGOS = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+ALGOS = [
+    "Fixed-Time",
+    "Max-Pressure",
+    "Q-Learning",
+    "Q-Learning (Zero-Shot)",
+    "Q-Learning (Fine-Tuned)",
+    "DQN",
+    "DQN (Zero-Shot)",
+    "DQN (Fine-Tuned)",
+]
 SCENARIOS = ["normal", "peak"]
 SIGNAL_MODES = ["split_4phase", "symmetric_4phase"]
 
@@ -45,8 +59,8 @@ SIGNAL_MODE_TITLE = {
 }
 
 SCENARIO_LABELS = {
-    "normal": "KB1: Bình thường\n(8.000 xe/h)",
-    "peak": "KB2: Cao điểm\n(14.800 xe/h)",
+    "normal": "KB1: Bình thường",
+    "peak": "KB2: Cao điểm",
 }
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -125,10 +139,15 @@ def _ci95_margin(vals: np.ndarray) -> float:
 def _resolve_algos(df: pd.DataFrame) -> list[str]:
     """Return ordered algorithms present in df without fabricating missing ones."""
     if "algorithm" not in df.columns:
-        return list(ALGOS)
+        return ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
     present = set(df["algorithm"].astype(str))
     ordered = [a for a in ALGOS if a in present]
-    return ordered if ordered else list(ALGOS)
+    extras = sorted(a for a in present if a not in ALGOS)
+    return ordered + extras if (ordered or extras) else ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+
+
+def _algo_color(algo: str) -> str:
+    return ALGO_COLORS.get(algo, "#6b7280")
 
 
 def _resolve_modes(df: pd.DataFrame) -> list[str]:
@@ -174,7 +193,7 @@ def _grouped_bar_with_ci(
             yerr=errs,
             width=bar_width,
             label=algo,
-            color=ALGO_COLORS[algo],
+            color=_algo_color(algo),
             edgecolor="black",
             linewidth=0.7,
             capsize=3,
@@ -222,7 +241,7 @@ def plot_fig2_queue_length_comparison(raw_df: pd.DataFrame) -> None:
     """Figure 2: Queue Length Distributions in Vehicles, Meters, and PCU (separated by signal_mode)."""
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(20, 5.8))
     algos = _resolve_algos(raw_df)
-    palette = [ALGO_COLORS[a] for a in algos]
+    palette = [_algo_color(a) for a in algos]
     modes = _resolve_modes(raw_df)
     plot_df = raw_df.copy()
     if "signal_mode" in plot_df.columns and modes != ["default"]:
@@ -368,7 +387,7 @@ def plot_fig5_peak_dynamics(
                 if sub.empty:
                     continue
                 lw = 2.0 if algo in ("Max-Pressure", "DQN") else 1.4
-                ax.plot(sub["step_time"], sub["total_queue_m"], label=algo, color=ALGO_COLORS[algo], linewidth=lw, alpha=0.9)
+                ax.plot(sub["step_time"], sub["total_queue_m"], label=algo, color=_algo_color(algo), linewidth=lw, alpha=0.9)
             ax.set_xlabel("Thời gian mô phỏng (giây)")
             if idx == 0:
                 ax.set_ylabel("Chiều dài hàng chờ vật lý (m)")
@@ -386,7 +405,7 @@ def plot_fig5_peak_dynamics(
             if sub.empty:
                 continue
             lw = 2.0 if algo in ("Max-Pressure", "DQN") else 1.4
-            ax1.plot(sub["step_time"], sub["total_queue_m"], label=algo, color=ALGO_COLORS[algo], linewidth=lw, alpha=0.9)
+            ax1.plot(sub["step_time"], sub["total_queue_m"], label=algo, color=_algo_color(algo), linewidth=lw, alpha=0.9)
         ax1.set_xlabel("Thời gian mô phỏng (giây)")
         ax1.set_ylabel("Chiều dài hàng chờ vật lý (m)")
         ax1.set_title("Diễn biến hàng chờ kịch bản cao điểm 3.600s (seed=42)", fontweight="bold")
@@ -450,7 +469,7 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
             continue
 
         subtitle = f"{algo_label} — {len(sub)} tập"
-        color = ALGO_COLORS[algo]
+        color = _algo_color(algo)
         episodes = sub["episode"]
         rewards = sub["cumulative_reward"]
         waits = sub["avg_waiting_time"]
@@ -561,7 +580,7 @@ def plot_fig7_rl_inference_time(raw_df: pd.DataFrame) -> None:
         )
         ax2.legend(title="Chế độ pha", loc="upper left", frameon=True)
     else:
-        palette = [ALGO_COLORS[a] for a in algos]
+        palette = [_algo_color(a) for a in algos]
         sns.boxplot(data=raw_df, x="algorithm", y="inference_time_mean_ms", order=algos, palette=palette, hue="algorithm", legend=False, ax=ax2)
 
     ax2.set_yscale("log")
@@ -609,8 +628,8 @@ def _plot_radar_panel(ax_rad: plt.Axes, df: pd.DataFrame, title: str) -> None:
     for algo in algos:
         vals = scores.loc[algo].tolist()
         vals += vals[:1]
-        ax_rad.plot(angles, vals, label=algo, color=ALGO_COLORS[algo], linewidth=2.1)
-        ax_rad.fill(angles, vals, color=ALGO_COLORS[algo], alpha=0.14)
+        ax_rad.plot(angles, vals, label=algo, color=_algo_color(algo), linewidth=2.1)
+        ax_rad.fill(angles, vals, color=_algo_color(algo), alpha=0.14)
 
     ax_rad.set_theta_offset(np.pi / 2)
     ax_rad.set_theta_direction(-1)
@@ -663,18 +682,32 @@ def plot_fig8_radar_and_switching_tradeoff(raw_df: pd.DataFrame) -> None:
 
 
 def main() -> None:
-    setup_plot_style()
-    cleanup_stale_figures()
+    global FIGURES_DIR
 
-    raw_path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
-    peak_path = os.path.join(PROJECT_ROOT, "results", "peak_dynamics.csv")
-    train_path = os.path.join(PROJECT_ROOT, "results", "training_log.csv")
+    parser = argparse.ArgumentParser(description="Generate publication-quality figures for 3x3 / 5x3 benchmarks.")
+    parser.add_argument(
+        "--topology",
+        choices=["3x3", "5x3", "5x3_transfer"],
+        default="5x3",
+        help="Result directory to plot (default: 5x3).",
+    )
+    args = parser.parse_args()
+
+    setup_plot_style()
+    base_res = os.path.join(PROJECT_ROOT, "results") if args.topology == "5x3" else os.path.join(PROJECT_ROOT, "results", args.topology)
+    FIGURES_DIR = os.path.join(base_res, "figures")
+    if args.topology == "5x3":
+        cleanup_stale_figures()
+
+    raw_path = os.path.join(base_res, "raw_benchmark_metrics.csv")
+    peak_path = os.path.join(base_res, "peak_dynamics.csv")
+    train_path = os.path.join(base_res, "training_log.csv")
 
     raw_df = pd.read_csv(raw_path) if os.path.exists(raw_path) else None
     peak_df = pd.read_csv(peak_path) if os.path.exists(peak_path) else None
     train_df = pd.read_csv(train_path) if os.path.exists(train_path) else None
     for extra_log in ("training_log_dqn_split.csv", "training_log_dqn_symmetric.csv"):
-        extra_path = os.path.join(PROJECT_ROOT, "results", extra_log)
+        extra_path = os.path.join(base_res, extra_log)
         if os.path.exists(extra_path):
             extra_df = pd.read_csv(extra_path)
             if train_df is None:
@@ -701,7 +734,7 @@ def main() -> None:
     if train_df is not None:
         plot_fig6_rl_learning_curves(train_df)
 
-    print("[Visualization] Successfully generated and synced all 8 figures (300 DPI)!")
+    print(f"[Visualization] Successfully generated and synced figures for {args.topology} (300 DPI)!")
 
 
 if __name__ == "__main__":

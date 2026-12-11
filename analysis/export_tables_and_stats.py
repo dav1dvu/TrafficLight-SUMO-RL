@@ -14,6 +14,7 @@ Applies rigorous statistical testing and academic table formatting:
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -28,7 +29,16 @@ RESULTS_DIR = os.path.join(PROJECT_ROOT, "results")
 
 SCENARIOS = ["normal", "peak"]
 SIGNAL_MODES = ["split_4phase", "symmetric_4phase"]
-ALGOS = ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+ALGOS = [
+    "Fixed-Time",
+    "Max-Pressure",
+    "Q-Learning",
+    "Q-Learning (Zero-Shot)",
+    "Q-Learning (Fine-Tuned)",
+    "DQN",
+    "DQN (Zero-Shot)",
+    "DQN (Fine-Tuned)",
+]
 
 SIGNAL_MODE_DISPLAY = {
     "split_4phase": "Split 4-Phase",
@@ -41,8 +51,8 @@ SIGNAL_MODE_SHORT = {
 }
 
 SCENARIO_DISPLAY = {
-    "normal": "S1 Normal (8,000 veh/h)",
-    "peak": "S2 Peak (14,800 veh/h)",
+    "normal": "S1 Normal",
+    "peak": "S2 Peak",
 }
 
 SCENARIO_SHORT = {
@@ -148,11 +158,23 @@ def _filter_mode(df: pd.DataFrame, mode: str) -> pd.DataFrame:
     return df[df["signal_mode"] == mode]
 
 
+def _resolve_algos(df: pd.DataFrame) -> list[str]:
+    """Return ordered list of algorithms present in DataFrame."""
+    if "algorithm" not in df.columns:
+        return ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+    present = set(df["algorithm"].astype(str))
+    ordered = [a for a in ALGOS if a in present]
+    extras = sorted(a for a in present if a not in ALGOS)
+    return ordered + extras
+
+
 def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
     """Execute ANOVA, Paired Student t-tests, and 95% CIs per (signal_mode, scenario)."""
     active_modes = _resolve_signal_modes(raw_df)
+    active_algos = _resolve_algos(raw_df)
     test_results: dict[str, Any] = {
         "signal_modes": active_modes,
+        "algorithms": active_algos,
         "anova_by_mode_scenario": {},
         "paired_ttest_vs_fixed_time": {},
         "paired_ttest_dqn_vs_q_learning": {},
@@ -173,7 +195,7 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
         test_results["paired_ttest_dqn_vs_q_learning"][mode] = {}
         test_results["confidence_intervals_95"][mode] = {}
 
-        # 1. One-way ANOVA per (signal_mode, scenario) across 4 algorithms
+        # 1. One-way ANOVA per (signal_mode, scenario) across active algorithms
         for sc in SCENARIOS:
             sc_df = mode_df[mode_df["scenario"] == sc]
             test_results["anova_by_mode_scenario"][mode][sc] = {}
@@ -181,7 +203,7 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
             for m in METRICS_TO_TEST:
                 if m not in sc_df.columns:
                     continue
-                groups = [sc_df[sc_df["algorithm"] == a][m].values for a in ALGOS]
+                groups = [sc_df[sc_df["algorithm"] == a][m].values for a in active_algos]
                 groups = [g for g in groups if len(g) > 0]
                 if len(groups) < 2:
                     continue
@@ -213,9 +235,9 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
             ft_data = sc_df[sc_df["algorithm"] == "Fixed-Time"].sort_values("seed")
             test_results["paired_ttest_vs_fixed_time"][mode][sc] = {}
 
-            for competitor in ["Max-Pressure", "Q-Learning", "DQN"]:
+            for competitor in [a for a in active_algos if a != "Fixed-Time"]:
                 comp_data = sc_df[sc_df["algorithm"] == competitor].sort_values("seed")
-                if ft_data.empty or comp_data.empty:
+                if ft_data.empty or comp_data.empty or len(ft_data) != len(comp_data):
                     continue
                 test_results["paired_ttest_vs_fixed_time"][mode][sc][competitor] = {}
 
@@ -228,29 +250,35 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
                         higher_is_better=(m in HIGHER_IS_BETTER),
                     )
 
-        # 3. Paired Student t-test: DQN vs Q-Learning (latency & waiting time metrics)
+        # 3. Paired Student t-test: DQN vs Q-Learning (when matching variants exist)
+        rl_pairs = [
+            ("Q-Learning", "DQN"),
+            ("Q-Learning (Zero-Shot)", "DQN (Zero-Shot)"),
+            ("Q-Learning (Fine-Tuned)", "DQN (Fine-Tuned)"),
+        ]
         for sc in SCENARIOS:
             sc_df = mode_df[mode_df["scenario"] == sc]
-            ql_data = sc_df[sc_df["algorithm"] == "Q-Learning"].sort_values("seed")
-            dqn_data = sc_df[sc_df["algorithm"] == "DQN"].sort_values("seed")
-            if ql_data.empty or dqn_data.empty:
-                continue
-            test_results["paired_ttest_dqn_vs_q_learning"][mode][sc] = {}
-
-            for m in rl_compare_metrics:
-                if m not in ql_data.columns or m not in dqn_data.columns:
+            for ql_name, dqn_name in rl_pairs:
+                ql_data = sc_df[sc_df["algorithm"] == ql_name].sort_values("seed")
+                dqn_data = sc_df[sc_df["algorithm"] == dqn_name].sort_values("seed")
+                if ql_data.empty or dqn_data.empty or len(ql_data) != len(dqn_data):
                     continue
-                test_results["paired_ttest_dqn_vs_q_learning"][mode][sc][m] = _paired_ttest_pair(
-                    dqn_data[m].values,
-                    ql_data[m].values,
-                    higher_is_better=False,
-                )
+                test_results["paired_ttest_dqn_vs_q_learning"][mode].setdefault(sc, {})
+                for m in rl_compare_metrics:
+                    if m not in ql_data.columns or m not in dqn_data.columns:
+                        continue
+                    test_results["paired_ttest_dqn_vs_q_learning"][mode][sc][m] = _paired_ttest_pair(
+                        dqn_data[m].values,
+                        ql_data[m].values,
+                        higher_is_better=False,
+                    )
+                break
 
         # 4. 95% Confidence Intervals
         for sc in SCENARIOS:
             test_results["confidence_intervals_95"][mode][sc] = {}
             sc_df = mode_df[mode_df["scenario"] == sc]
-            for algo in ALGOS:
+            for algo in active_algos:
                 test_results["confidence_intervals_95"][mode][sc][algo] = {}
                 sub = sc_df[sc_df["algorithm"] == algo]
                 for m in METRICS_TO_TEST:
@@ -653,7 +681,7 @@ def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
         "",
     ])
 
-    for comp in ["DQN", "Max-Pressure", "Q-Learning"]:
+    for comp in [a for a in test_results.get("algorithms", ALGOS) if a != "Fixed-Time"]:
         lines.extend([
             f"### {comp} vs Fixed-Time",
             "",
@@ -692,36 +720,52 @@ def generate_statistical_report_md(test_results: dict[str, Any]) -> str:
 
 
 def main() -> None:
-    raw_path = os.path.join(RESULTS_DIR, "raw_benchmark_metrics.csv")
-    summary_path = os.path.join(RESULTS_DIR, "benchmark_summary.csv")
+    parser = argparse.ArgumentParser(description="Export statistical tests, Markdown, and LaTeX tables.")
+    parser.add_argument(
+        "--topology",
+        choices=["3x3", "5x3", "5x3_transfer"],
+        default="5x3",
+        help="Target result set folder: 3x3, 5x3, or 5x3_transfer (default: 5x3).",
+    )
+    parser.add_argument("--input-raw", type=str, default=None, help="Override raw CSV path.")
+    parser.add_argument("--input-summary", type=str, default=None, help="Override summary CSV path.")
+    parser.add_argument("--output-dir", type=str, default=None, help="Override output directory.")
+    args = parser.parse_args()
+
+    out_dir = args.output_dir or (
+        RESULTS_DIR if args.topology == "5x3" else os.path.join(RESULTS_DIR, args.topology)
+    )
+    raw_path = args.input_raw or os.path.join(out_dir, "raw_benchmark_metrics.csv")
+    summary_path = args.input_summary or os.path.join(out_dir, "benchmark_summary.csv")
 
     if not os.path.exists(raw_path) or not os.path.exists(summary_path):
-        print(f"[Error] Required CSV files not found in {RESULTS_DIR}")
+        print(f"[Error] Required CSV files not found: {raw_path}, {summary_path}")
         return
 
+    os.makedirs(out_dir, exist_ok=True)
     raw_df = pd.read_csv(raw_path)
     summary_df = pd.read_csv(summary_path)
 
     test_results = perform_statistical_tests(raw_df)
-    json_path = os.path.join(RESULTS_DIR, "statistical_tests.json")
+    json_path = os.path.join(out_dir, "statistical_tests.json")
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(test_results, f, indent=2)
     print(f"[Export] Saved statistical test results to {json_path}")
 
     stat_report = generate_statistical_report_md(test_results)
-    report_path = os.path.join(RESULTS_DIR, "statistical_test_report.md")
+    report_path = os.path.join(out_dir, "statistical_test_report.md")
     with open(report_path, "w", encoding="utf-8") as f:
         f.write(stat_report)
     print(f"[Export] Saved statistical report to {report_path}")
 
     md_content = generate_markdown_summary_table(summary_df, test_results, raw_df=raw_df)
-    md_path = os.path.join(RESULTS_DIR, "summary_table.md")
+    md_path = os.path.join(out_dir, "summary_table.md")
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(md_content)
     print(f"[Export] Saved markdown summary to {md_path}")
 
     tex_content = generate_latex_table(summary_df, test_results)
-    tex_path = os.path.join(RESULTS_DIR, "summary_table.tex")
+    tex_path = os.path.join(out_dir, "summary_table.tex")
     with open(tex_path, "w", encoding="utf-8") as f:
         f.write(tex_content)
     print(f"[Export] Saved LaTeX summary table to {tex_path}")

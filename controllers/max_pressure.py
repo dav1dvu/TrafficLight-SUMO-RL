@@ -1,19 +1,16 @@
-"""Max-Pressure Traffic Signal Controller for Mixed Traffic (5x3, 40D).
+"""Max-Pressure Traffic Signal Controller for Mixed Traffic (3x3 & 5x3, 32D).
 
 Implements PressLight + Advanced-MP adaptive queue-pressure control inspired by
 Varaiya (2013), PressLight (Wei et al., 2019), and Advanced-MP (Zhang et al., ICML 2022):
+  - Supports both `3x3` (12-lane) and `5x3` (16-lane) RTOR topologies.
   - Single-intersection border-sink outflow handling: free-flowing exit lanes do not
     subtract outflow pressure (outflow = 0 for border sinks).
   - Advanced-MP phase-asymmetric demand:
-      * Currently GREEN phase uses `lane_effective_pcu` (halting + 0.75 * running) to
-        protect discharging platoons and prevent premature cut-off.
-      * RED phases use `lane_queues_pcu` (halting only, speed < 0.1 m/s) so distant
-        approaching vehicles do not trigger false phase switches.
-  - Incorporates Passenger Car Unit (PCU) weighting for 3-class mixed traffic:
-      * Motorcycle = 0.25 PCU, Passenger Car = 1.0 PCU, Bus = 2.0 PCU.
-  - Supports dual signal modes ('split' / 'split_4phase' and 'symmetric' / 'symmetric_4phase')
-    with all 4 RTOR (_0) lanes excluded.
-  - Enforces a minimum green time constraint (min_green >= 15.0s) excluding yellow clearance.
+      * Currently GREEN phase uses `lane_effective_pcu` (halting + 0.75 * running).
+      * RED phases use `lane_queues_pcu` (halting only, speed < 0.1 m/s).
+  - Passenger Car Unit (PCU) weighting: Motorcycle=0.25, Car=1.0, Bus=2.0.
+  - Dual signal modes ('split', 'symmetric') with all 4 RTOR (_0) lanes excluded.
+  - Minimum green time constraint (min_green >= 15.0s) excluding yellow clearance.
 """
 
 from __future__ import annotations
@@ -35,7 +32,7 @@ class MaxPressureController(BaseTrafficController):
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 40,
+        obs_dim: int = 32,
         min_green: float = 15.0,
         hysteresis: float = 4.0,
         max_red_time: float = 120.0,
@@ -46,26 +43,10 @@ class MaxPressureController(BaseTrafficController):
         signal_mode: str = "split",
         border_sink_exit: bool = True,
         waiting_time_weight: float = 0.0,
+        topology: str = "5x3",
     ) -> None:
-        """Initialize Max-Pressure Controller.
-
-        Args:
-            action_dim: Number of discrete phase actions (default 4).
-            obs_dim: Dimension of continuous observation vector (default 40).
-            min_green: Minimum green duration in seconds (enforced >= 15.0).
-            hysteresis: Minimum total PCU pressure advantage required to switch phases.
-            max_red_time: Maximum red duration (seconds) before forcing a starved phase.
-            motorcycle_pcu: PCU factor for motorcycles.
-            car_pcu: PCU factor for passenger cars.
-            bus_pcu: PCU factor for buses.
-            default_delta_time: Fallback time step duration if info['step_time'] is missing.
-            signal_mode: 'split' / 'split_4phase' or 'symmetric' / 'symmetric_4phase'.
-            border_sink_exit: If True, treat outgoing lanes as free-flowing border sinks
-                (outflow = 0.0) so discharging vehicles are not penalized.
-            waiting_time_weight: Optional weight applied to per-lane waiting time (s)
-                to prevent starvation on low-volume turning lanes (default 0.0 = pure 1A).
-        """
-        super().__init__(action_dim=action_dim, obs_dim=obs_dim)
+        """Initialize Max-Pressure Controller."""
+        super().__init__(action_dim=action_dim, obs_dim=obs_dim, topology=topology)
         self.signal_mode: str = self.normalize_signal_mode(signal_mode)
         self.min_green: float = max(float(min_green), self.MIN_GREEN_TIME)
         self.hysteresis: float = float(hysteresis)
@@ -86,10 +67,14 @@ class MaxPressureController(BaseTrafficController):
         self.time_since_served: list[float] = [0.0] * self.action_dim
 
     def _sync_topology(self) -> None:
-        """Bind incoming and outgoing lane mappings for the active signal_mode."""
-        topo = self.PHASE_TOPOLOGIES[self.signal_mode]
-        self.phase_incoming_lanes: dict[int, tuple[str, ...]] = topo["incoming"]
-        self.phase_outgoing_lanes: dict[int, tuple[str, ...]] = topo["outgoing"]
+        """Bind incoming and outgoing lane mappings for the active topology and signal_mode."""
+        topo_cfg = self.TOPOLOGY_CONFIGS[self.topology]
+        self.movement_lane_groups: dict[str, tuple[str, ...]] = dict(
+            topo_cfg["movement_lane_groups"]
+        )
+        phase_topo = topo_cfg["phase_topologies"][self.signal_mode]
+        self.phase_incoming_lanes: dict[int, tuple[str, ...]] = phase_topo["incoming"]
+        self.phase_outgoing_lanes: dict[int, tuple[str, ...]] = phase_topo["outgoing"]
 
     def reset(self) -> None:
         """Reset internal phase tracking and timers."""
@@ -109,21 +94,24 @@ class MaxPressureController(BaseTrafficController):
     def _extract_lane_queues(
         self, obs: np.ndarray, info: dict[str, Any] | None
     ) -> dict[str, float]:
-        """Extract incoming lane demand in vehicle units (halting + approaching/moving)."""
+        """Extract incoming lane demand in vehicle units from info or 32D movement obs."""
         if info is not None and info.get("lane_queues"):
             queues = {k: float(v) for k, v in info["lane_queues"].items()}
-            if len(obs) >= 32:
-                for idx, lane in enumerate(self.ORDERED_INCOMING_LANES):
-                    approaching_est = float(obs[16 + idx]) * 45.0
-                    if approaching_est > queues.get(lane, 0.0):
-                        queues[lane] = approaching_est
+            if len(obs) >= 24:
+                for mov_idx, mov in enumerate(self.ORDERED_MOVEMENTS):
+                    approaching_est = float(obs[12 + mov_idx]) * 45.0
+                    for lane in self.movement_lane_groups[mov]:
+                        if approaching_est > queues.get(lane, 0.0):
+                            queues[lane] = approaching_est
             return queues
 
         queues: dict[str, float] = {}
-        for idx, lane in enumerate(self.ORDERED_INCOMING_LANES):
-            halting = float(obs[idx]) * 60.0 if idx < len(obs) else 0.0
-            approaching_est = float(obs[16 + idx]) * 45.0 if (16 + idx) < len(obs) else 0.0
-            queues[lane] = max(halting, approaching_est)
+        for mov_idx, mov in enumerate(self.ORDERED_MOVEMENTS):
+            halting = float(obs[mov_idx]) * 60.0 if mov_idx < len(obs) else 0.0
+            approaching_est = float(obs[12 + mov_idx]) * 45.0 if (12 + mov_idx) < len(obs) else 0.0
+            est = max(halting, approaching_est)
+            for lane in self.movement_lane_groups[mov]:
+                queues[lane] = est
         return queues
 
     def _extract_outflow_counts(
@@ -273,6 +261,7 @@ class MaxPressureController(BaseTrafficController):
             "controller_type": "MaxPressureController",
             "action_dim": self.action_dim,
             "obs_dim": self.obs_dim,
+            "topology": self.topology,
             "signal_mode": self.signal_mode,
             "min_green": self.min_green,
             "hysteresis": self.hysteresis,
@@ -295,6 +284,7 @@ class MaxPressureController(BaseTrafficController):
             payload = json.load(f)
         self.action_dim = int(payload.get("action_dim", self.action_dim))
         self.obs_dim = int(payload.get("obs_dim", self.obs_dim))
+        self.topology = self.normalize_topology(payload.get("topology", self.topology))
         self.signal_mode = self.normalize_signal_mode(payload.get("signal_mode", self.signal_mode))
         self.min_green = max(float(payload.get("min_green", self.min_green)), self.MIN_GREEN_TIME)
         self.hysteresis = float(payload.get("hysteresis", self.hysteresis))

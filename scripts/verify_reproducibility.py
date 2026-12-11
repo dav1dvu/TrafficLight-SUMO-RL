@@ -72,11 +72,11 @@ class ReproducibilityAuditor:
             state_dict = ckpt.get("policy_net_state_dict") or ckpt.get("q_network_state") or ckpt.get("policy_net")
             first_w = next(iter(state_dict.values()))
             in_dim = int(first_w.shape[1]) if first_w.ndim == 2 else obs_dim
-            if obs_dim != 40 or in_dim != 40:
+            if obs_dim != 32 or in_dim != 32:
                 self.failures.append(f"{rel_path} obs_dim mismatch: obs_dim={obs_dim}, weight_in={in_dim}")
-                print(f"  [FAIL] {rel_path} obs_dim={obs_dim}, weight_in={in_dim} (expected 40)")
+                print(f"  [FAIL] {rel_path} obs_dim={obs_dim}, weight_in={in_dim} (expected 32)")
             else:
-                print(f"  [OK]   {rel_path} loaded (obs_dim=40, weight_in={in_dim}, mode={ckpt.get('signal_mode')})")
+                print(f"  [OK]   {rel_path} loaded (obs_dim=32, weight_in={in_dim}, mode={ckpt.get('signal_mode')})")
         except (OSError, ValueError, KeyError, RuntimeError) as e:
             self.failures.append(f"Failed to load {rel_path}: {e}")
             print(f"  [FAIL] {rel_path} corrupted: {e}")
@@ -95,11 +95,11 @@ class ReproducibilityAuditor:
             if "visit_counts" not in q_data or q_data["visit_counts"].shape != expected_shape:
                 self.failures.append(f"{rel_path}: missing or invalid visit_counts")
             obs_dim = int(np.asarray(q_data["obs_dim"]).item()) if "obs_dim" in q_data else None
-            if obs_dim != 40:
-                self.failures.append(f"{rel_path}: obs_dim mismatch ({obs_dim}, expected 40)")
-                print(f"  [FAIL] {rel_path} obs_dim={obs_dim} (expected 40)")
+            if obs_dim != 32:
+                self.failures.append(f"{rel_path}: obs_dim mismatch ({obs_dim}, expected 32)")
+                print(f"  [FAIL] {rel_path} obs_dim={obs_dim} (expected 32)")
             else:
-                print(f"  [OK]   {rel_path} loaded (obs_dim=40, q_table shape: {q_table.shape})")
+                print(f"  [OK]   {rel_path} loaded (obs_dim=32, q_table shape: {q_table.shape})")
         except (OSError, ValueError, KeyError, RuntimeError) as e:
             self.failures.append(f"Failed to load {rel_path}: {e}")
             print(f"  [FAIL] {rel_path} corrupted: {e}")
@@ -277,7 +277,7 @@ class ReproducibilityAuditor:
             )
         if algo_name == "Max-Pressure":
             return MaxPressureController(
-                obs_dim=40,
+                obs_dim=32,
                 signal_mode=signal_mode,
                 min_green=15.0,
                 motorcycle_pcu=0.25,
@@ -287,13 +287,13 @@ class ReproducibilityAuditor:
             )
         if algo_name == "Q-Learning":
             model_path = os.path.join(self.root_dir, "models", "saved_models", f"q_learning_{signal_mode}.npz")
-            ctrl = QLearningController(obs_dim=40, signal_mode=signal_mode, training=False, seed=seed)
+            ctrl = QLearningController(obs_dim=32, signal_mode=signal_mode, training=False, seed=seed)
             ctrl.load(model_path)
             ctrl.training = False
             return ctrl
         if algo_name == "DQN":
             model_path = os.path.join(self.root_dir, "models", "saved_models", f"dqn_{signal_mode}.pt")
-            ctrl = DQNController(obs_dim=40, signal_mode=signal_mode, training=False, seed=seed)
+            ctrl = DQNController(obs_dim=32, signal_mode=signal_mode, training=False, seed=seed)
             ctrl.load(model_path)
             ctrl.training = False
             return ctrl
@@ -350,9 +350,9 @@ class ReproducibilityAuditor:
                             done = terminated or truncated
                             step_count += 1
 
-                            if next_obs.shape != (40,):
+                            if next_obs.shape != (32,):
                                 self.failures.append(
-                                    f"{algo_name} ({signal_mode}/{scenario}): Expected obs shape (40,), got {next_obs.shape}"
+                                    f"{algo_name} ({signal_mode}/{scenario}): Expected obs shape (32,), got {next_obs.shape}"
                                 )
                             if not (np.all(next_obs >= 0.0) and np.all(next_obs <= 1.0)):
                                 self.failures.append(

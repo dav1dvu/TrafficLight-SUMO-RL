@@ -1,0 +1,17 @@
+{
+  "name": "TrafficLight-SUMO-RL (8-Core Free Codespace)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "hostRequirements": {
+    "cpus": 8,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "postCreateCommand": "python -m pip install --upgrade pip && pip install -r requirements.txt && pip install 'libsumo>=1.21.0' 'seaborn>=0.13.0' && SUMO_HOME_DIR=$(python -c 'import sumo; print(sumo.SUMO_HOME)') && echo \"export SUMO_HOME=${SUMO_HOME_DIR}\" >> ~/.bashrc && echo \"export PATH=${SUMO_HOME_DIR}/bin:\\$PATH\" >> ~/.bashrc && SUMO_HOME=\"${SUMO_HOME_DIR}\" PATH=\"${SUMO_HOME_DIR}/bin:${PATH}\" python net/build_network.py --topology all && SUMO_HOME=\"${SUMO_HOME_DIR}\" PATH=\"${SUMO_HOME_DIR}/bin:${PATH}\" python scenarios/generate_scenarios.py --topology all",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ]
+    }
+  }
+}

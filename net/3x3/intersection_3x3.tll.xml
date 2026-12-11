@@ -1,0 +1,38 @@
+<tlLogics xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/tllogic_file.xsd">
+    <tlLogic id="J0" type="static" programID="split_4phase" offset="0">
+        <!-- Action 0: NORTH_ALL Green (G at 0..2, s at 3,6,9) -->
+        <phase duration="25" state="GGGsrrsrrsrr"/>
+        <!-- Action 0: NORTH_ALL Yellow (3s) -->
+        <phase duration="3"  state="yyysrrsrrsrr"/>
+        <!-- Action 1: EAST_ALL Green (G at 3..5, s at 0,6,9) -->
+        <phase duration="25" state="srrGGGsrrsrr"/>
+        <!-- Action 1: EAST_ALL Yellow (3s) -->
+        <phase duration="3"  state="srryyysrrsrr"/>
+        <!-- Action 2: SOUTH_ALL Green (G at 6..8, s at 0,3,9) -->
+        <phase duration="25" state="srrsrrGGGsrr"/>
+        <!-- Action 2: SOUTH_ALL Yellow (3s) -->
+        <phase duration="3"  state="srrsrryyysrr"/>
+        <!-- Action 3: WEST_ALL Green (G at 9..11, s at 0,3,6) -->
+        <phase duration="25" state="srrsrrsrrGGG"/>
+        <!-- Action 3: WEST_ALL Yellow (3s) -->
+        <phase duration="3"  state="srrsrrsrryyy"/>
+    </tlLogic>
+    <tlLogic id="J0" type="static" programID="symmetric_4phase" offset="0">
+        <!-- Action 0: NS_STRAIGHT Green (G at 0,1,6,7, s at 3,9) -->
+        <phase duration="35" state="GGrsrrGGrsrr"/>
+        <!-- Action 0: NS_STRAIGHT Yellow (3s) -->
+        <phase duration="3"  state="yyrsrryyrsrr"/>
+        <!-- Action 1: NS_LEFT Green (G at 2,8, s at 0,3,6,9) -->
+        <phase duration="15" state="srGsrrsrGsrr"/>
+        <!-- Action 1: NS_LEFT Yellow (3s) -->
+        <phase duration="3"  state="srysrrsrysrr"/>
+        <!-- Action 2: EW_STRAIGHT Green (G at 3,4,9,10, s at 0,6) -->
+        <phase duration="35" state="srrGGrsrrGGr"/>
+        <!-- Action 2: EW_STRAIGHT Yellow (3s) -->
+        <phase duration="3"  state="srryyrsrryyr"/>
+        <!-- Action 3: EW_LEFT Green (G at 5,11, s at 0,3,6,9) -->
+        <phase duration="15" state="srrsrGsrrsrG"/>
+        <!-- Action 3: EW_LEFT Yellow (3s) -->
+        <phase duration="3"  state="srrsrysrrsry"/>
+    </tlLogic>
+</tlLogics>

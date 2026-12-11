@@ -10,7 +10,7 @@ Validates:
   3. RTOR 's' behavior: right-turning vehicles proceed on red when clear and
      yield when blocked by a stopped vehicle ahead on the right-turn lane.
   4. 300s simulation execution on SumoIntersectionEnv with 0 collisions,
-     0 teleports, obs_dim=40 in [0, 1], and multi-scenario / dual-mode switching.
+     0 teleports, obs_dim=32 in [0, 1], and multi-scenario / dual-mode switching.
 """
 
 from __future__ import annotations
@@ -283,7 +283,7 @@ def test_rtor_proceeds_when_clear_and_yields_when_blocked(signal_mode: str, prog
 
 @pytest.mark.parametrize("signal_mode", ["split", "symmetric"])
 def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
-    """Verify 300s simulation on 5x3 network with 0 collisions/teleports and 40D obs for both signal modes."""
+    """Verify 300s simulation on 5x3 network with 0 collisions/teleports and 32D obs for both signal modes."""
     env = SumoIntersectionEnv(
         net_file="net/intersection.net.xml",
         route_file="scenarios/scenario_normal.rou.xml",
@@ -299,17 +299,17 @@ def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
     )
     try:
         assert env.action_space.n == 4
-        assert env.observation_space.shape == (40,)
+        assert env.observation_space.shape == (32,)
 
         obs, _info = env.reset(seed=42)
-        assert obs.shape == (40,)
+        assert obs.shape == (32,)
         assert np.all(obs >= 0.0) and np.all(obs <= 1.0)
 
         action_sequence = [0, 1, 2, 3]
         while env.sim_step < 300:
             current_action = action_sequence[(env.sim_step // 40) % 4]
             obs, _reward, terminated, truncated, info = env.step(current_action)
-            assert obs.shape == (40,)
+            assert obs.shape == (32,)
             assert np.all(obs >= 0.0) and np.all(obs <= 1.0)
             assert info["collisions"] == 0, f"Collision at t={info['step_time']}"
             assert info["teleports"] == 0, f"Teleport at t={info['step_time']}"
@@ -322,7 +322,7 @@ def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
 
         for sc in ["peak"]:
             obs_sc, info_sc = env.reset(options={"scenario": sc})
-            assert obs_sc.shape == (40,)
+            assert obs_sc.shape == (32,)
             for _ in range(3):
                 obs_sc, _, _, _, info_sc = env.step(0)
                 assert info_sc["collisions"] == 0

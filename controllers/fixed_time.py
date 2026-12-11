@@ -1,17 +1,14 @@
 """Fixed-Time Traffic Signal Controller.
 
 Implements baseline cyclic fixed-time control switching sequentially through
-4 green phases with Webster-calibrated durations for the 5x3 dedicated-lane J0
-intersection (60/40 N-S/E-W axis split, N/S 70/15/15 turns, E/W 15/20/65 turns,
-RTOR 's' on right-turn links):
-  - split / split_4phase:
-      0=NORTH_ALL, 1=EAST_ALL, 2=SOUTH_ALL, 3=WEST_ALL
-      normal: {0: 30.0, 1: 40.0, 2: 30.0, 3: 40.0}
-      peak:   {0: 45.0, 1: 35.0, 2: 45.0, 3: 35.0}
-  - symmetric / symmetric_4phase:
-      0=NS_STRAIGHT, 1=NS_LEFT, 2=EW_STRAIGHT, 3=EW_LEFT
-      normal: {0: 25.0, 1: 20.0, 2: 15.0, 3: 50.0}
-      peak:   {0: 45.0, 1: 20.0, 2: 15.0, 3: 55.0}
+4 green phases with Webster-calibrated durations for both 3x3 and 5x3 RTOR
+intersections:
+  - 3x3 (50/50 N-S/E-W axis split, 60/20/20 turns, RTOR 's'):
+      * split:     normal={0:25,1:25,2:25,3:25}, peak={0:35,1:35,2:35,3:35}
+      * symmetric: normal={0:35,1:15,2:35,3:15}, peak={0:45,1:20,2:45,3:20}
+  - 5x3 (60/40 N-S/E-W axis split, N/S 70/15/15, E/W 15/20/65, RTOR 's'):
+      * split:     normal={0:30,1:40,2:30,3:40}, peak={0:45,1:35,2:45,3:35}
+      * symmetric: normal={0:25,1:20,2:15,3:50}, peak={0:45,1:20,2:15,3:55}
 
 Yellow safety clearance (3s) is automatically handled by SumoIntersectionEnv.
 Minimum green hold (>= 15.0s) is strictly enforced before any phase switch.
@@ -39,37 +36,52 @@ class FixedTimeController(BaseTrafficController):
         "symmetric_4phase": "symmetric",
     }
 
-    PRESET_PHASE_DURATIONS: ClassVar[dict[str, dict[str, dict[int, float]]]] = {
-        "split": {
-            "normal": {
-                0: 30.0,  # NORTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360, 2-abreast MC)
-                1: 40.0,  # EAST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln — 65% E/W left)
-                2: 30.0,  # SOUTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360, 2-abreast MC)
-                3: 40.0,  # WEST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln — 65% E/W left)
+    PRESET_PHASE_DURATIONS_BY_TOPO: ClassVar[dict[str, dict[str, dict[str, dict[int, float]]]]] = {
+        "3x3": {
+            "split": {
+                "normal": {0: 25.0, 1: 25.0, 2: 25.0, 3: 25.0},
+                "peak": {0: 35.0, 1: 35.0, 2: 35.0, 3: 35.0},
             },
-            "peak": {
-                0: 45.0,  # NORTH_ALL (peak 1,036 veh/h/ln straight, 666 left)
-                1: 35.0,  # EAST_ALL (peak 1,924 veh/h/ln left — balanced cycle for 60/40 N-S/E-W)
-                2: 45.0,  # SOUTH_ALL (peak 1,036 veh/h/ln straight, 666 left)
-                3: 35.0,  # WEST_ALL (peak 1,924 veh/h/ln left — balanced cycle for 60/40 N-S/E-W)
+            "symmetric": {
+                "normal": {0: 35.0, 1: 15.0, 2: 35.0, 3: 15.0},
+                "peak": {0: 45.0, 1: 20.0, 2: 45.0, 3: 20.0},
             },
         },
-        "symmetric": {
-            "normal": {
-                0: 25.0,  # NS_STRAIGHT (3 lanes/approach @ 560 veh/h/ln, 2-abreast MC)
-                1: 20.0,  # NS_LEFT (1 lane/approach @ 360 veh/h/ln: N2J0_4 / S2J0_4)
-                2: 15.0,  # EW_STRAIGHT (1 lane/approach @ 240 veh/h/ln)
-                3: 50.0,  # EW_LEFT (1 lane/approach @ 1,040 veh/h/ln — 65% E/W left)
+        "5x3": {
+            "split": {
+                "normal": {
+                    0: 30.0,  # NORTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360)
+                    1: 40.0,  # EAST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln)
+                    2: 30.0,  # SOUTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360)
+                    3: 40.0,  # WEST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln)
+                },
+                "peak": {
+                    0: 45.0,
+                    1: 35.0,
+                    2: 45.0,
+                    3: 35.0,
+                },
             },
-            "peak": {
-                0: 45.0,  # NS_STRAIGHT (peak 1,036 veh/h/ln, 2-abreast MC)
-                1: 20.0,  # NS_LEFT (peak 666 veh/h/ln: N2J0_4 / S2J0_4)
-                2: 15.0,  # EW_STRAIGHT (peak 444 veh/h/ln)
-                3: 55.0,  # EW_LEFT (peak 1,924 veh/h/ln — 65% E/W left)
+            "symmetric": {
+                "normal": {
+                    0: 25.0,  # NS_STRAIGHT
+                    1: 20.0,  # NS_LEFT
+                    2: 15.0,  # EW_STRAIGHT
+                    3: 50.0,  # EW_LEFT
+                },
+                "peak": {
+                    0: 45.0,
+                    1: 20.0,
+                    2: 15.0,
+                    3: 55.0,
+                },
             },
         },
     }
 
+    PRESET_PHASE_DURATIONS: ClassVar[dict[str, dict[str, dict[int, float]]]] = (
+        PRESET_PHASE_DURATIONS_BY_TOPO["5x3"]
+    )
     DEFAULT_PHASE_DURATIONS: ClassVar[dict[int, float]] = PRESET_PHASE_DURATIONS["split"]["normal"]
 
     MIN_GREEN_TIME: float = 15.0
@@ -95,11 +107,17 @@ class FixedTimeController(BaseTrafficController):
         return key
 
     @classmethod
-    def get_preset_durations(cls, signal_mode: str = "split", traffic_regime: str = "normal") -> dict[int, float]:
-        """Return a fresh copy of the green-duration preset for the given mode and regime."""
+    def get_preset_durations(
+        cls,
+        signal_mode: str = "split",
+        traffic_regime: str = "normal",
+        topology: str = "5x3",
+    ) -> dict[int, float]:
+        """Return a fresh copy of the green-duration preset for the given topology, mode, and regime."""
+        norm_topo = cls.normalize_topology(topology)
         norm_mode = cls.normalize_signal_mode(signal_mode)
         norm_regime = cls.normalize_traffic_regime(traffic_regime)
-        return dict(cls.PRESET_PHASE_DURATIONS[norm_mode][norm_regime])
+        return dict(cls.PRESET_PHASE_DURATIONS_BY_TOPO[norm_topo][norm_mode][norm_regime])
 
     @staticmethod
     def _coerce_durations(
@@ -114,12 +132,13 @@ class FixedTimeController(BaseTrafficController):
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 40,
+        obs_dim: int = 32,
         phase_durations: dict[int, float] | Sequence[float] | None = None,
         default_delta_time: float = 5.0,
         *,
         signal_mode: str = "split",
         traffic_regime: str = "normal",
+        topology: str = "5x3",
         green_times: dict[int, float] | Sequence[float] | None = None,
         min_green: float | None = None,
     ) -> None:
@@ -127,15 +146,16 @@ class FixedTimeController(BaseTrafficController):
 
         Args:
             action_dim: Number of discrete green phase actions.
-            obs_dim: Dimension of observation vector (default 40 for 5x3 SumoIntersectionEnv).
+            obs_dim: Dimension of observation vector (default 32 unified movement-level).
             phase_durations: Mapping or sequence of green durations in seconds.
             default_delta_time: Fallback step duration if info['step_time'] is missing.
             signal_mode: 'split' / 'split_4phase' or 'symmetric' / 'symmetric_4phase'.
             traffic_regime: 'normal' or 'peak'.
+            topology: Intersection topology ('3x3' or '5x3').
             green_times: Backward-compatible alias for phase_durations.
             min_green: Minimum green hold in seconds (enforced >= 15.0s).
         """
-        super().__init__(action_dim=action_dim, obs_dim=obs_dim)
+        super().__init__(action_dim=action_dim, obs_dim=obs_dim, topology=topology)
         self.signal_mode: str = self.normalize_signal_mode(signal_mode)
         self.traffic_regime: str = self.normalize_traffic_regime(traffic_regime)
 
@@ -149,7 +169,7 @@ class FixedTimeController(BaseTrafficController):
             )
         else:
             self.phase_durations = self.get_preset_durations(
-                self.signal_mode, self.traffic_regime
+                self.signal_mode, self.traffic_regime, topology=self.topology
             )
 
         self.default_delta_time: float = float(default_delta_time)
@@ -166,15 +186,7 @@ class FixedTimeController(BaseTrafficController):
         self.last_step_time = 0.0
 
     def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
-        """Select action based on fixed cycle progression.
-
-        Args:
-            obs: Continuous observation vector.
-            info: Optional environment telemetry containing step_time.
-
-        Returns:
-            int: Active green phase index in [0, action_dim - 1].
-        """
+        """Select action based on fixed cycle progression."""
         current_step_time: float | None = None
         if info is not None and info.get("step_time") is not None:
             current_step_time = float(info["step_time"])
@@ -206,6 +218,7 @@ class FixedTimeController(BaseTrafficController):
             "controller_type": "FixedTimeController",
             "action_dim": self.action_dim,
             "obs_dim": self.obs_dim,
+            "topology": self.topology,
             "signal_mode": self.signal_mode,
             "traffic_regime": self.traffic_regime,
             "min_green": self.min_green,
@@ -223,6 +236,7 @@ class FixedTimeController(BaseTrafficController):
             payload = json.load(f)
         self.action_dim = int(payload.get("action_dim", self.action_dim))
         self.obs_dim = int(payload.get("obs_dim", self.obs_dim))
+        self.topology = self.normalize_topology(payload.get("topology", self.topology))
         self.signal_mode = self.normalize_signal_mode(payload.get("signal_mode", self.signal_mode))
         self.traffic_regime = self.normalize_traffic_regime(
             payload.get("traffic_regime", self.traffic_regime)
@@ -231,7 +245,7 @@ class FixedTimeController(BaseTrafficController):
         self.min_green = max(self.MIN_GREEN_TIME, loaded_min_green)
         raw_durations = payload.get(
             "phase_durations",
-            self.get_preset_durations(self.signal_mode, self.traffic_regime),
+            self.get_preset_durations(self.signal_mode, self.traffic_regime, topology=self.topology),
         )
         self.phase_durations = {
             int(k): max(self.min_green, float(v)) for k, v in raw_durations.items()

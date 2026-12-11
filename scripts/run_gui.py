@@ -104,46 +104,63 @@ def parse_arguments() -> argparse.Namespace:
         action="store_true",
         help="Chay che do headless (khong mo cua so SUMO-GUI)",
     )
+    parser.add_argument(
+        "--topology",
+        type=str,
+        default="5x3",
+        choices=["3x3", "5x3"],
+        help="Hinh hoc nga tu: 3x3 hoac 5x3",
+    )
     return parser.parse_args()
 
 
-def load_controller(algo_key: str, seed: int, signal_mode: str, scenario_key: str = "normal"):
-    """Instantiate and configure the requested traffic signal controller (40D, min_green=15s)."""
-    models_dir = os.path.join(PROJECT_ROOT, "models", "saved_models")
+def load_controller(
+    algo_key: str,
+    seed: int,
+    signal_mode: str,
+    scenario_key: str = "normal",
+    topology: str = "5x3",
+):
+    """Instantiate and configure the requested traffic signal controller (32D, min_green=15s)."""
+    models_root = os.path.join(PROJECT_ROOT, "models", "saved_models")
+    models_dir = os.path.join(models_root, "3x3") if topology == "3x3" else models_root
     canonical_mode = SumoIntersectionEnv.SIGNAL_MODE_ALIASES[signal_mode]
 
     if algo_key == "fixed_time":
         traffic_regime = "peak" if scenario_key == "peak" else "normal"
         return FixedTimeController(
-            obs_dim=40,
+            obs_dim=32,
             default_delta_time=5.0,
             signal_mode=canonical_mode,
             traffic_regime=traffic_regime,
+            topology=topology,
         )
     if algo_key == "max_pressure":
         return MaxPressureController(
-            obs_dim=40,
+            obs_dim=32,
             min_green=15.0,
             motorcycle_pcu=0.25,
             car_pcu=1.0,
             bus_pcu=2.0,
             default_delta_time=5.0,
             signal_mode=canonical_mode,
+            topology=topology,
         )
     if algo_key == "q_learning":
         mode_path = os.path.join(models_dir, f"q_learning_{canonical_mode}.npz")
         fallback_path = os.path.join(models_dir, "q_learning_trained.npz")
         weights_path = mode_path if (os.path.isfile(mode_path) or canonical_mode != "split") else fallback_path
         ctrl = QLearningController(
-            obs_dim=40,
+            obs_dim=32,
             signal_mode=canonical_mode,
             training=False,
             seed=seed,
+            topology=topology,
         )
         if os.path.isfile(weights_path):
-            ctrl.load(weights_path)
+            ctrl.load(weights_path, preserve_topology=True)
             ctrl.training = False
-            print(f"  [OK] Da nap bang Q-table (40D, {canonical_mode}) tu: {weights_path}")
+            print(f"  [OK] Da nap bang Q-table (32D, {topology}/{canonical_mode}) tu: {weights_path}")
         else:
             print(f"  [CANH BAO] Khong tim thay {weights_path}, su dung Q-table ngau nhien.")
         return ctrl
@@ -152,15 +169,16 @@ def load_controller(algo_key: str, seed: int, signal_mode: str, scenario_key: st
         fallback_path = os.path.join(models_dir, "dqn_trained.pt")
         weights_path = mode_path if (os.path.isfile(mode_path) or canonical_mode != "split") else fallback_path
         ctrl = DQNController(
-            obs_dim=40,
+            obs_dim=32,
             signal_mode=canonical_mode,
             training=False,
             seed=seed,
+            topology=topology,
         )
         if os.path.isfile(weights_path):
-            ctrl.load(weights_path)
+            ctrl.load(weights_path, preserve_topology=True)
             ctrl.training = False
-            print(f"  [OK] Da nap trong so mang DQN (40D, {canonical_mode}) tu: {weights_path}")
+            print(f"  [OK] Da nap trong so mang DQN (32D, {topology}/{canonical_mode}) tu: {weights_path}")
         else:
             print(f"  [CANH BAO] Khong tim thay {weights_path}, su dung mo hinh chua huan luyen.")
         return ctrl
@@ -175,6 +193,7 @@ def run_single_mode(
     steps: int,
     seed: int,
     use_gui: bool,
+    topology: str = "5x3",
 ) -> None:
     """Run a simulation for a single signal mode."""
     algo_name = ALGO_PRETTY_NAMES.get(algo_key, algo_key.upper())
@@ -182,7 +201,7 @@ def run_single_mode(
     phase_display_names = PHASE_DISPLAY_NAMES_BY_MODE[canonical_mode]
 
     print("=" * 90)
-    print(f"SUMO 5x3 RTOR MIXED TRAFFIC SIMULATION RUNNER ({canonical_mode.upper()})")
+    print(f"SUMO {topology} RTOR MIXED TRAFFIC SIMULATION RUNNER ({canonical_mode.upper()})")
     print("=" * 90)
     print(f"  Thuat toan lua chon : {algo_name}")
     print(f"  Che do tin hieu     : {canonical_mode} ({SumoIntersectionEnv.SIGNAL_MODE_PROGRAMS[canonical_mode]})")
@@ -192,11 +211,11 @@ def run_single_mode(
     print(f"  Random Seed         : {seed}")
     print("=" * 90)
 
-    controller = load_controller(algo_key, seed, canonical_mode, scenario_key=scenario_key)
+    controller = load_controller(algo_key, seed, canonical_mode, scenario_key=scenario_key, topology=topology)
+    route_rel = f"scenarios/3x3/scenario_{scenario_key}.rou.xml" if topology == "3x3" else f"scenarios/scenario_{scenario_key}.rou.xml"
 
     env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file=f"scenarios/scenario_{scenario_key}.rou.xml",
+        route_file=route_rel,
         add_file="net/mixed_vehicles.add.xml",
         use_gui=use_gui,
         sim_max_time=steps * 5,
@@ -208,6 +227,7 @@ def run_single_mode(
         gui_delay=float(delay) if use_gui else None,
         signal_mode=canonical_mode,
         use_libsumo=not use_gui,
+        topology=topology,
     )
 
     print(f"\n[SUMO] Dang khoi dong mo phong ({canonical_mode})...")
@@ -277,6 +297,7 @@ def main() -> None:
             steps=args.steps,
             seed=args.seed,
             use_gui=not args.no_gui,
+            topology=args.topology,
         )
 
 

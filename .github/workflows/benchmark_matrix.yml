@@ -1,0 +1,196 @@
+name: SUMO RL Benchmark Matrix (3x3 & 5x3 Transfer)
+
+on:
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: "Giai doan thuc nghiem can chay"
+        required: true
+        default: "step1_3x3_fixed_time"
+        type: choice
+        options:
+          - step1_3x3_fixed_time
+          - step2_3x3_all_algos
+          - step3_5x3_transfer_benchmark
+      signal_mode:
+        description: "Che do pha den cho step2 & step3 (bo qua o step1)"
+        required: true
+        default: "split"
+        type: choice
+        options:
+          - split
+          - symmetric
+      sim_time:
+        description: "Thoi gian mo phong moi luot (giay, chuan = 3600)"
+        required: true
+        default: "3600"
+        type: string
+
+concurrency:
+  group: benchmark-${{ github.workflow }}-${{ inputs.experiment }}
+  cancel-in-progress: false
+
+jobs:
+  plan-shards:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.set-shards.outputs.shards }}
+      topology: ${{ steps.set-shards.outputs.topology }}
+      out_dir: ${{ steps.set-shards.outputs.out_dir }}
+    steps:
+      - id: set-shards
+        run: |
+          if [ "${{ inputs.experiment }}" = "step1_3x3_fixed_time" ]; then
+            echo 'shards=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]' >> "$GITHUB_OUTPUT"
+            echo 'topology=3x3' >> "$GITHUB_OUTPUT"
+            echo 'out_dir=results/3x3' >> "$GITHUB_OUTPUT"
+          elif [ "${{ inputs.experiment }}" = "step2_3x3_all_algos" ]; then
+            echo 'shards=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]' >> "$GITHUB_OUTPUT"
+            echo 'topology=3x3' >> "$GITHUB_OUTPUT"
+            echo 'out_dir=results/3x3' >> "$GITHUB_OUTPUT"
+          else
+            echo 'shards=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]' >> "$GITHUB_OUTPUT"
+            echo 'topology=5x3' >> "$GITHUB_OUTPUT"
+            echo 'out_dir=results/5x3_transfer' >> "$GITHUB_OUTPUT"
+          fi
+
+  run-shard:
+    needs: plan-shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: ${{ fromJson(needs.plan-shards.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies + libsumo
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install libsumo>=1.21.0 seaborn>=0.13.0
+
+      - name: Configure SUMO_HOME & build networks/scenarios
+        run: |
+          SUMO_HOME_DIR=$(python -c "import sumo; print(sumo.SUMO_HOME)")
+          echo "SUMO_HOME=${SUMO_HOME_DIR}" >> "$GITHUB_ENV"
+          echo "${SUMO_HOME_DIR}/bin" >> "$GITHUB_PATH"
+          export SUMO_HOME="${SUMO_HOME_DIR}"
+          export PATH="${SUMO_HOME_DIR}/bin:${PATH}"
+          python net/build_network.py --topology all
+          python scenarios/generate_scenarios.py --topology all
+
+      - name: Run benchmark shard ${{ matrix.shard }}
+        run: |
+          mkdir -p shards_out
+          EXP="${{ inputs.experiment }}"
+          SHARD="${{ matrix.shard }}"
+          SIM_TIME="${{ inputs.sim_time }}"
+          MODE="${{ inputs.signal_mode }}"
+          if [ "$EXP" = "step1_3x3_fixed_time" ]; then
+            python experiments/run_benchmark.py \
+              --topology 3x3 \
+              --stage fixed_time_select \
+              --signal-modes split_4phase,symmetric_4phase \
+              --sim-max-time "$SIM_TIME" \
+              --workers 4 \
+              --shard-index "$SHARD" \
+              --num-shards 20 \
+              --output-csv "shards_out/raw_shard_${SHARD}.csv"
+          elif [ "$EXP" = "step2_3x3_all_algos" ]; then
+            python experiments/run_benchmark.py \
+              --topology 3x3 \
+              --stage all_algos \
+              --signal-modes "$MODE" \
+              --sim-max-time "$SIM_TIME" \
+              --workers 4 \
+              --shard-index "$SHARD" \
+              --num-shards 20 \
+              --output-csv "shards_out/raw_shard_${SHARD}.csv"
+          else
+            python experiments/run_benchmark.py \
+              --topology 5x3 \
+              --stage transfer_compare \
+              --signal-modes "$MODE" \
+              --sim-max-time "$SIM_TIME" \
+              --workers 4 \
+              --shard-index "$SHARD" \
+              --num-shards 20 \
+              --output-csv "shards_out/raw_shard_${SHARD}.csv"
+          fi
+
+      - name: Upload shard output
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-shard-${{ inputs.experiment }}-${{ matrix.shard }}
+          path: shards_out/
+          retention-days: 7
+
+  merge-and-analyze:
+    needs: [plan-shards, run-shard]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install analysis dependencies
+        run: |
+          pip install pandas>=2.0.0 numpy>=1.24.0 scipy>=1.10.0 matplotlib>=3.7.0 seaborn>=0.13.0
+
+      - name: Download all shard artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: benchmark-shard-${{ inputs.experiment }}-*
+          path: downloaded_shards
+          merge-multiple: true
+
+      - name: Merge CSVs and run statistical analysis
+        run: |
+          EXP="${{ inputs.experiment }}"
+          OUT_DIR="${{ needs.plan-shards.outputs.out_dir }}"
+          mkdir -p "$OUT_DIR"
+
+          if [ "$EXP" = "step1_3x3_fixed_time" ]; then
+            python cloud/merge_benchmark_shards.py \
+              --mode benchmark \
+              --inputs "downloaded_shards/raw_shard_*.csv" \
+              --output-raw "${OUT_DIR}/fixed_time_mode_selection.csv" \
+              --output-summary "${OUT_DIR}/fixed_time_mode_selection_summary.csv"
+            python analysis/select_best_signal_mode.py \
+              --input-csv "${OUT_DIR}/fixed_time_mode_selection.csv" \
+              --output-json "${OUT_DIR}/best_signal_mode.json" \
+              --output-md "${OUT_DIR}/signal_mode_selection_report.md"
+          else
+            python cloud/merge_benchmark_shards.py \
+              --mode benchmark \
+              --inputs "downloaded_shards/raw_shard_*.csv" \
+              --output-raw "${OUT_DIR}/raw_benchmark_metrics.csv" \
+              --output-summary "${OUT_DIR}/benchmark_summary.csv"
+            python cloud/merge_benchmark_shards.py \
+              --mode dynamics \
+              --inputs "downloaded_shards/raw_shard_*_peak_dynamics.csv" \
+              --output-raw "${OUT_DIR}/peak_dynamics.csv"
+            TOPO_FLAG=$( [ "$EXP" = "step2_3x3_all_algos" ] && echo "3x3" || echo "5x3_transfer" )
+            python analysis/export_tables_and_stats.py --topology "$TOPO_FLAG"
+            python analysis/visualize.py --topology "$TOPO_FLAG"
+          fi
+
+      - name: Upload merged benchmark results & figures
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ inputs.experiment }}-${{ inputs.signal_mode }}
+          path: |
+            ${{ needs.plan-shards.outputs.out_dir }}/
+            results/figures/
+          retention-days: 30

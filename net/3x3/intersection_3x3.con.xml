@@ -1,0 +1,21 @@
+<connections xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/connections_file.xsd">
+    <!-- North (N2J0: 3 lanes -> dedicated R, S, L) -->
+    <connection from="N2J0" to="J02W" fromLane="0" toLane="0"/> <!-- Link 0: Right to West lane 0 -->
+    <connection from="N2J0" to="J02S" fromLane="1" toLane="1"/> <!-- Link 1: Straight to South lane 1 -->
+    <connection from="N2J0" to="J02E" fromLane="2" toLane="2"/> <!-- Link 2: Left to East lane 2 -->
+
+    <!-- East (E2J0: 3 lanes -> dedicated R, S, L) -->
+    <connection from="E2J0" to="J02N" fromLane="0" toLane="0"/> <!-- Link 3: Right to North lane 0 -->
+    <connection from="E2J0" to="J02W" fromLane="1" toLane="1"/> <!-- Link 4: Straight to West lane 1 -->
+    <connection from="E2J0" to="J02S" fromLane="2" toLane="2"/> <!-- Link 5: Left to South lane 2 -->
+
+    <!-- South (S2J0: 3 lanes -> dedicated R, S, L) -->
+    <connection from="S2J0" to="J02E" fromLane="0" toLane="0"/> <!-- Link 6: Right to East lane 0 -->
+    <connection from="S2J0" to="J02N" fromLane="1" toLane="1"/> <!-- Link 7: Straight to North lane 1 -->
+    <connection from="S2J0" to="J02W" fromLane="2" toLane="2"/> <!-- Link 8: Left to West lane 2 -->
+
+    <!-- West (W2J0: 3 lanes -> dedicated R, S, L) -->
+    <connection from="W2J0" to="J02S" fromLane="0" toLane="0"/> <!-- Link 9: Right to South lane 0 -->
+    <connection from="W2J0" to="J02E" fromLane="1" toLane="1"/> <!-- Link 10: Straight to East lane 1 -->
+    <connection from="W2J0" to="J02N" fromLane="2" toLane="2"/> <!-- Link 11: Left to North lane 2 -->
+</connections>

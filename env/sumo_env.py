@@ -27,6 +27,8 @@ import sumolib
 import traci
 import traci.constants as tc
 
+from controllers.base_controller import BaseTrafficController
+
 logger = logging.getLogger(__name__)
 
 _VEHICLE_SUB_VARS: list[int] = [
@@ -152,19 +154,8 @@ class SumoIntersectionEnv(gym.Env):
 
     PHASE_NAMES: ClassVar[dict[int, str]] = SIGNAL_MODE_PHASE_NAMES["split"]
 
-    INCOMING_LANES: ClassVar[list[str]] = [
-        "N2J0_0", "N2J0_1", "N2J0_2", "N2J0_3", "N2J0_4",
-        "S2J0_0", "S2J0_1", "S2J0_2", "S2J0_3", "S2J0_4",
-        "E2J0_0", "E2J0_1", "E2J0_2",
-        "W2J0_0", "W2J0_1", "W2J0_2",
-    ]
-
-    OUTGOING_LANES: ClassVar[list[str]] = [
-        "J02N_0", "J02N_1", "J02N_2", "J02N_3", "J02N_4",
-        "J02S_0", "J02S_1", "J02S_2", "J02S_3", "J02S_4",
-        "J02E_0", "J02E_1", "J02E_2",
-        "J02W_0", "J02W_1", "J02W_2",
-    ]
+    INCOMING_LANES: ClassVar[list[str]] = BaseTrafficController.TOPOLOGY_CONFIGS["5x3"]["incoming_lanes"]
+    OUTGOING_LANES: ClassVar[list[str]] = BaseTrafficController.TOPOLOGY_CONFIGS["5x3"]["outgoing_lanes"]
 
     INCOMING_LANE_SET: ClassVar[frozenset[str]] = frozenset(INCOMING_LANES)
     OUTGOING_LANE_SET: ClassVar[frozenset[str]] = frozenset(OUTGOING_LANES)
@@ -181,8 +172,8 @@ class SumoIntersectionEnv(gym.Env):
 
     def __init__(
         self,
-        net_file: str = "net/intersection.net.xml",
-        route_file: str = "scenarios/scenario_normal.rou.xml",
+        net_file: str | None = None,
+        route_file: str | None = None,
         add_file: str = "net/mixed_vehicles.add.xml",
         tls_id: str = "J0",
         use_gui: bool = False,
@@ -197,10 +188,30 @@ class SumoIntersectionEnv(gym.Env):
         semi_mdp_gamma: float = 0.98,
         signal_mode: str = "split",
         fast_train_mode: bool = False,
+        topology: str = "5x3",
+        collect_fd_series: bool = False,
+        fd_window_s: int = 60,
+        fd_warmup_s: int = 300,
     ):
         super().__init__()
         if not 0.0 < semi_mdp_gamma <= 1.0:
             raise ValueError(f"semi_mdp_gamma must be in (0, 1], got {semi_mdp_gamma}")
+
+        self.topology: str = BaseTrafficController.normalize_topology(topology)
+        topo_cfg = BaseTrafficController.TOPOLOGY_CONFIGS[self.topology]
+        self.INCOMING_LANES = list(topo_cfg["incoming_lanes"])
+        self.OUTGOING_LANES = list(topo_cfg["outgoing_lanes"])
+        self.INCOMING_LANE_SET = frozenset(self.INCOMING_LANES)
+        self.OUTGOING_LANE_SET = frozenset(self.OUTGOING_LANES)
+        self.RTOR_LANES = tuple(lane for lane in self.INCOMING_LANES if lane.endswith("_0"))
+        self.RTOR_LANE_SET = frozenset(self.RTOR_LANES)
+        self.CONTROLLED_INCOMING_LANES = [
+            lane for lane in self.INCOMING_LANES if not lane.endswith("_0")
+        ]
+        self.CONTROLLED_INCOMING_LANE_SET = frozenset(self.CONTROLLED_INCOMING_LANES)
+        self.MOVEMENT_LANE_GROUPS: dict[str, tuple[str, ...]] = dict(
+            topo_cfg["movement_lane_groups"]
+        )
 
         mode_key = signal_mode.strip().lower()
         if mode_key not in self.SIGNAL_MODE_ALIASES:
@@ -211,9 +222,12 @@ class SumoIntersectionEnv(gym.Env):
         self.program_id: str = self.SIGNAL_MODE_PROGRAMS[self.signal_mode]
         self.phase_names: dict[int, str] = self.SIGNAL_MODE_PHASE_NAMES[self.signal_mode]
 
+        resolved_net = net_file if net_file is not None else str(topo_cfg["net_file"])
+        resolved_route = route_file if route_file is not None else str(topo_cfg["default_route_file"])
+
         self.project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        self.net_file = os.path.normpath(os.path.join(self.project_dir, net_file))
-        self.route_file = os.path.normpath(os.path.join(self.project_dir, route_file))
+        self.net_file = os.path.normpath(os.path.join(self.project_dir, resolved_net))
+        self.route_file = os.path.normpath(os.path.join(self.project_dir, resolved_route))
         self.add_file = os.path.normpath(os.path.join(self.project_dir, add_file))
         self.tls_id = tls_id
         self.use_gui = use_gui
@@ -232,6 +246,24 @@ class SumoIntersectionEnv(gym.Env):
             _FAST_TRAIN_VEHICLE_SUB_VARS if self.fast_train_mode else _VEHICLE_SUB_VARS
         )
 
+        # Fundamental Diagram (k-v-q) telemetry settings
+        self.collect_fd_series: bool = bool(collect_fd_series)
+        self.fd_window_s: int = max(1, int(fd_window_s))
+        self.fd_warmup_s: int = max(0, int(fd_warmup_s))
+        self._fd_total_lane_km: float = len(self.INCOMING_LANES) * 0.4
+        self._fd_records: list[dict[str, Any]] = []
+        self._fd_prev_in_vehs: dict[str, float] = {}
+        self._fd_acc: dict[str, float] = {
+            "steps": 0.0,
+            "sum_in_veh": 0.0,
+            "sum_in_pcu": 0.0,
+            "sum_speed_ms": 0.0,
+            "sum_speed_pcu_ms": 0.0,
+            "discharge_veh": 0.0,
+            "discharge_pcu": 0.0,
+            "sum_wait_s": 0.0,
+        }
+
         self._backend: Any = traci
         self._using_libsumo: bool = False
         if self.use_libsumo and not self.use_gui:
@@ -249,13 +281,13 @@ class SumoIntersectionEnv(gym.Env):
         # 4 Discrete Actions (mode-dependent: split_4phase or symmetric_4phase)
         self.action_space = spaces.Discrete(4)
 
-        # Observation Space (Box of shape 40, bounded in [0, 1]):
-        # - 16 normalized queue counts on incoming lanes (queue / 60.0)
-        # - 16 lane occupancy / densities on incoming lanes (occupancy / 100.0)
+        # Unified 32D Movement-Level Observation Space (Box of shape 32, bounded in [0, 1]):
+        # - 12 normalized mean halting queues per lane across 12 movements (queue / 60.0)
+        # - 12 normalized mean lane occupancies across 12 movements (occupancy / 100.0)
         # - 4 one-hot encoded vector of current active green phase
         # - 3 fleet ratios [moto_ratio, car_ratio, bus_ratio]
-        # - 1 normalized time in current green phase (time / 60.0)
-        obs_dim = len(self.INCOMING_LANES) * 2 + 4 + 3 + 1  # 40 features
+        # - 1 normalized time in current green phase (time / 120.0)
+        obs_dim = len(BaseTrafficController.ORDERED_MOVEMENTS) * 2 + 4 + 3 + 1  # 32 features
         self.observation_space = spaces.Box(
             low=0.0, high=1.0, shape=(obs_dim,), dtype=np.float32
         )
@@ -289,12 +321,15 @@ class SumoIntersectionEnv(gym.Env):
         """Resolve a scenario name or file path to an absolute path."""
         if os.path.exists(scenario):
             return os.path.abspath(scenario)
-        candidate = os.path.join(self.project_dir, "scenarios", f"scenario_{scenario}.rou.xml")
-        if os.path.exists(candidate):
-            return candidate
-        candidate_direct = os.path.join(self.project_dir, "scenarios", scenario)
-        if os.path.exists(candidate_direct):
-            return candidate_direct
+        candidates = []
+        if self.topology == "3x3":
+            candidates.append(os.path.join(self.project_dir, "scenarios", "3x3", f"scenario_{scenario}.rou.xml"))
+            candidates.append(os.path.join(self.project_dir, "scenarios", "3x3", scenario))
+        candidates.append(os.path.join(self.project_dir, "scenarios", f"scenario_{scenario}.rou.xml"))
+        candidates.append(os.path.join(self.project_dir, "scenarios", scenario))
+        for cand in candidates:
+            if os.path.exists(cand):
+                return cand
         raise FileNotFoundError(f"Route file not found for scenario: '{scenario}'")
 
     def _build_sumo_cmd(self, seed: int | None = None) -> list[str]:
@@ -410,6 +445,7 @@ class SumoIntersectionEnv(gym.Env):
         self._micro_vehicle_records.clear()
         self._last_lane_subs.clear()
         self._last_veh_subs.clear()
+        self._reset_fd_state()
         self._load_scheduled_depart_times()
         self._advance_scheduled_backlog(0.0)
 
@@ -466,6 +502,113 @@ class SumoIntersectionEnv(gym.Env):
         except traci.exceptions.TraCIException as exc:
             logger.debug("Failed to resolve road direction for %s: %s", vid, exc)
         return "UNKNOWN"
+
+    def _reset_fd_state(self) -> None:
+        """Reset Fundamental Diagram (k-v-q) window accumulators."""
+        self._fd_records = []
+        self._fd_prev_in_vehs = {}
+        self._fd_acc = {
+            "steps": 0.0,
+            "sum_in_veh": 0.0,
+            "sum_in_pcu": 0.0,
+            "sum_speed_ms": 0.0,
+            "sum_speed_pcu_ms": 0.0,
+            "discharge_veh": 0.0,
+            "discharge_pcu": 0.0,
+            "sum_wait_s": 0.0,
+        }
+
+    def get_fd_records(self) -> list[dict[str, Any]]:
+        """Return collected 60s-window Fundamental Diagram (k, v, q) records."""
+        return list(self._fd_records)
+
+    def _record_fd_micro_step(self, sub_results: dict[str, dict[int, Any]]) -> None:
+        """Update 1s Fundamental Diagram accumulators and emit 60s window records after warmup."""
+        curr_in_vehs: dict[str, float] = {}
+        step_in_veh = 0
+        step_in_pcu = 0.0
+        step_speed_ms = 0.0
+        step_speed_pcu_ms = 0.0
+        step_wait_s = 0.0
+
+        for vid, vals in sub_results.items():
+            if not vals:
+                continue
+            lane_id = str(vals.get(tc.VAR_LANE_ID, ""))
+            if lane_id not in self.INCOMING_LANE_SET:
+                continue
+            vtype = vals.get(tc.VAR_TYPE) or self._get_vehicle_vtype(vid)
+            cls = _classify_vtype(vtype)
+            pcu = _PCU_WEIGHTS[cls]
+            speed = max(0.0, float(vals.get(tc.VAR_SPEED, 0.0)))
+            accum_wait = float(vals.get(tc.VAR_ACCUMULATED_WAITING_TIME, 0.0))
+
+            curr_in_vehs[vid] = pcu
+            step_in_veh += 1
+            step_in_pcu += pcu
+            step_speed_ms += speed
+            step_speed_pcu_ms += speed * pcu
+            step_wait_s += accum_wait
+
+        discharged_veh = 0
+        discharged_pcu = 0.0
+        for prev_vid, prev_pcu in self._fd_prev_in_vehs.items():
+            if prev_vid not in curr_in_vehs:
+                discharged_veh += 1
+                discharged_pcu += prev_pcu
+        self._fd_prev_in_vehs = curr_in_vehs
+
+        if self.sim_step <= self.fd_warmup_s:
+            return
+
+        acc = self._fd_acc
+        acc["steps"] += 1.0
+        acc["sum_in_veh"] += float(step_in_veh)
+        acc["sum_in_pcu"] += step_in_pcu
+        acc["sum_speed_ms"] += step_speed_ms
+        acc["sum_speed_pcu_ms"] += step_speed_pcu_ms
+        acc["discharge_veh"] += float(discharged_veh)
+        acc["discharge_pcu"] += discharged_pcu
+        acc["sum_wait_s"] += step_wait_s
+
+        if acc["steps"] >= float(self.fd_window_s):
+            dt = acc["steps"]
+            k_veh_km = (acc["sum_in_veh"] / dt) / max(self._fd_total_lane_km, 1e-6)
+            k_pcu_km = (acc["sum_in_pcu"] / dt) / max(self._fd_total_lane_km, 1e-6)
+            v_kmh = (
+                3.6 * (acc["sum_speed_ms"] / acc["sum_in_veh"])
+                if acc["sum_in_veh"] > 0.0
+                else 0.0
+            )
+            v_pcu_kmh = (
+                3.6 * (acc["sum_speed_pcu_ms"] / acc["sum_in_pcu"])
+                if acc["sum_in_pcu"] > 0.0
+                else 0.0
+            )
+            q_veh_h = (acc["discharge_veh"] / dt) * 3600.0
+            q_pcu_h = (acc["discharge_pcu"] / dt) * 3600.0
+            q_edie_veh_h = k_veh_km * v_kmh
+            q_edie_pcu_h = k_pcu_km * v_pcu_kmh
+            avg_wait_s = (
+                acc["sum_wait_s"] / acc["sum_in_veh"]
+                if acc["sum_in_veh"] > 0.0
+                else 0.0
+            )
+            self._fd_records.append({
+                "topology": self.topology,
+                "window_t": int(self.sim_step),
+                "k_veh_km": round(k_veh_km, 4),
+                "k_pcu_km": round(k_pcu_km, 4),
+                "v_kmh": round(v_kmh, 4),
+                "v_pcu_kmh": round(v_pcu_kmh, 4),
+                "q_veh_h": round(q_veh_h, 2),
+                "q_pcu_h": round(q_pcu_h, 2),
+                "q_edie_veh_h": round(q_edie_veh_h, 2),
+                "q_edie_pcu_h": round(q_edie_pcu_h, 2),
+                "avg_wait_s": round(avg_wait_s, 2),
+            })
+            for k in acc:
+                acc[k] = 0.0
 
     def get_vehicle_records(self) -> dict[str, dict[str, Any]]:
         """Return per-vehicle telemetry accumulated at 1-second micro-steps."""
@@ -579,6 +722,8 @@ class SumoIntersectionEnv(gym.Env):
 
         sub_results = self.traci_conn.vehicle.getAllSubscriptionResults()
         self._last_veh_subs = sub_results
+        if self.collect_fd_series:
+            self._record_fd_micro_step(sub_results)
         for vid, vals in sub_results.items():
             if not vals:
                 continue
@@ -835,26 +980,34 @@ class SumoIntersectionEnv(gym.Env):
         return obs, reward, terminated, truncated, info
 
     def _compute_observation(self) -> np.ndarray:
-        """Construct normalized 40-dim observation vector."""
+        """Construct unified 32-dim movement-level observation vector (invariant across 3x3 & 5x3)."""
         lane_subs = self._last_lane_subs
-        queues: list[float] = []
-        densities: list[float] = []
+        lane_halting: dict[str, float] = {}
+        lane_occ: dict[str, float] = {}
         for lane in self.INCOMING_LANES:
             lsub = lane_subs.get(lane)
             if lsub is not None:
-                halting = float(lsub.get(tc.LAST_STEP_VEHICLE_HALTING_NUMBER, 0))
-                occ = float(lsub.get(tc.LAST_STEP_OCCUPANCY, 0.0))
+                lane_halting[lane] = float(lsub.get(tc.LAST_STEP_VEHICLE_HALTING_NUMBER, 0))
+                lane_occ[lane] = float(lsub.get(tc.LAST_STEP_OCCUPANCY, 0.0))
             else:
-                halting = float(self.traci_conn.lane.getLastStepHaltingNumber(lane))
-                occ = float(self.traci_conn.lane.getLastStepOccupancy(lane))
-            queues.append(halting / 60.0)
-            densities.append(occ / 100.0)
+                lane_halting[lane] = float(self.traci_conn.lane.getLastStepHaltingNumber(lane))
+                lane_occ[lane] = float(self.traci_conn.lane.getLastStepOccupancy(lane))
 
-        # 32..35: One-hot vector of current active green action (size 4)
+        queues: list[float] = []
+        densities: list[float] = []
+        for movement in BaseTrafficController.ORDERED_MOVEMENTS:
+            group = self.MOVEMENT_LANE_GROUPS[movement]
+            n_lanes = max(len(group), 1)
+            mean_halting = sum(lane_halting.get(lane, 0.0) for lane in group) / float(n_lanes)
+            mean_occ = sum(lane_occ.get(lane, 0.0) for lane in group) / float(n_lanes)
+            queues.append(mean_halting / 60.0)
+            densities.append(mean_occ / 100.0)
+
+        # 24..27: One-hot vector of current active green action (size 4)
         one_hot_phase = [0.0] * 4
         one_hot_phase[self.current_action] = 1.0
 
-        # 36..38: Fleet ratios [moto_ratio, car_ratio, bus_ratio]
+        # 28..30: Fleet ratios [moto_ratio, car_ratio, bus_ratio]
         moto_count = 0
         car_count = 0
         bus_count = 0
@@ -893,8 +1046,8 @@ class SumoIntersectionEnv(gym.Env):
         else:
             moto_ratio, car_ratio, bus_ratio = 0.70, 0.25, 0.05
 
-        # 39: Normalized time in current green phase (capped at 60s)
-        phase_time_norm = min(float(self.current_phase_time) / 60.0, 1.0)
+        # 31: Normalized time in current green phase (capped at 120s)
+        phase_time_norm = min(float(self.current_phase_time) / 120.0, 1.0)
 
         features = (
             queues

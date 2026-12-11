@@ -1,4 +1,4 @@
-"""Automated unit and integration tests for SumoIntersectionEnv (5x3 RTOR, 40D obs, dual-mode)."""
+"""Automated unit and integration tests for SumoIntersectionEnv (3x3 & 5x3 RTOR, 32D obs, dual-mode)."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def env_fixture():
 def test_spaces(env_fixture):
     """Verify Gymnasium space specifications and 5x3 lane/timing constants."""
     assert env_fixture.action_space.n == 4
-    assert env_fixture.observation_space.shape == (40,)
+    assert env_fixture.observation_space.shape == (32,)
     assert env_fixture.observation_space.dtype == np.float32
     assert len(env_fixture.INCOMING_LANES) == 16
     assert len(env_fixture.OUTGOING_LANES) == 16
@@ -43,13 +43,13 @@ def test_spaces(env_fixture):
 
 
 def test_reset(env_fixture):
-    """Verify reset functionality, 40D observation invariants, and 3-class telemetry."""
+    """Verify reset functionality, 32D observation invariants, and 3-class telemetry."""
     obs, info = env_fixture.reset(seed=42)
     assert isinstance(obs, np.ndarray)
-    assert obs.shape == (40,)
+    assert obs.shape == (32,)
     assert np.all(obs >= 0.0) and np.all(obs <= 1.0)
-    assert np.allclose(obs[32:36], [1.0, 0.0, 0.0, 0.0])
-    assert np.isclose(np.sum(obs[36:39]), 1.0, atol=1e-5)
+    assert np.allclose(obs[24:28], [1.0, 0.0, 0.0, 0.0])
+    assert np.isclose(np.sum(obs[28:31]), 1.0, atol=1e-5)
     assert info["step_time"] == 0
     assert info["current_action"] == 0
     assert info["current_phase_name"] == "NORTH_ALL"
@@ -70,13 +70,13 @@ def test_step_execution_and_phase_switching(env_fixture):
     """Verify step transitions, split_4phase names, min_green=15s, and vehicle records."""
     # Step with same action (stays green for delta_time=5s)
     obs1, _r1, _term1, _trunc1, info1 = env_fixture.step(0)
-    assert obs1.shape == (40,)
+    assert obs1.shape == (32,)
     assert info1["step_time"] == 5
     assert info1["current_action"] == 0
 
     # Step with different action (executes 3s yellow + 15s min_green = 18s)
     obs2, r2, _term2, _trunc2, info2 = env_fixture.step(1)
-    assert obs2.shape == (40,)
+    assert obs2.shape == (32,)
     assert info2["step_time"] == 5 + 18  # 23s
     assert info2["current_action"] == 1
     assert info2["current_phase_name"] == "EAST_ALL"
@@ -108,9 +108,9 @@ def test_scenario_switching(env_fixture, scenario: str):
     """Verify dynamically loading all new 5x3 scenario route files."""
     obs_sc, _info_sc = env_fixture.reset(options={"scenario": scenario})
     assert env_fixture.is_running
-    assert obs_sc.shape == (40,)
+    assert obs_sc.shape == (32,)
     obs_next, _, _, _, info_next = env_fixture.step(2)
-    assert obs_next.shape == (40,)
+    assert obs_next.shape == (32,)
     assert info_next["current_action"] == 2
     assert info_next["current_phase_name"] == "SOUTH_ALL"
     assert info_next["collisions"] == 0
@@ -125,14 +125,14 @@ def test_phase_lock_past_38s_and_real_switch_metrics(env_fixture):
 
     obs, info = env_fixture.reset(seed=42, options={"scenario": "peak"})
     assert env_fixture.traci_conn.trafficlight.getPhase("J0") == 0
-    assert np.allclose(obs[32:36], [1.0, 0.0, 0.0, 0.0])
+    assert np.allclose(obs[24:28], [1.0, 0.0, 0.0, 0.0])
 
     # Hold action 0 for 10 steps (50s > 38s default P0 duration)
     for _ in range(10):
         obs, _, _, _, info = env_fixture.step(0)
         assert env_fixture.traci_conn.trafficlight.getPhase("J0") == 0
         assert info["current_action"] == 0
-        assert np.allclose(obs[32:36], [1.0, 0.0, 0.0, 0.0])
+        assert np.allclose(obs[24:28], [1.0, 0.0, 0.0, 0.0])
 
     assert info["phase_switch_count"] == 0
     assert info["total_yellow_time_s"] == 0.0
@@ -302,7 +302,7 @@ def test_dual_mode_and_determinism_by_seed(signal_mode: str):
 
     assert len(obs_a) == len(obs_b)
     for oa, ob, ia, ib in zip(obs_a, obs_b, info_a, info_b):
-        assert oa.shape == (40,)
+        assert oa.shape == (32,)
         assert np.array_equal(oa, ob), f"Observation mismatch on {signal_mode} at t={ia['step_time']}"
         assert ia["step_time"] == ib["step_time"]
         assert ia["current_action"] == ib["current_action"]
@@ -331,7 +331,7 @@ def test_symmetric_signal_mode_phases():
     )
     try:
         obs, info0 = env.reset(seed=42)
-        assert obs.shape == (40,)
+        assert obs.shape == (32,)
         assert env.signal_mode == "symmetric"
         assert env.program_id == "symmetric_4phase"
         assert info0["current_action"] == 0

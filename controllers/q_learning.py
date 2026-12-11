@@ -1,21 +1,16 @@
-"""Tabular Q-Learning Traffic Signal Controller for Mixed Traffic (5x3, 40D).
+"""Tabular Q-Learning Traffic Signal Controller for Mixed Traffic (3x3 & 5x3, 32D).
 
 Implements Compact Relative Phase-Aligned Semi-MDP Tabular Q-Learning:
-  - Supports dual signal modes ('split' / 'split_4phase' and 'symmetric' / 'symmetric_4phase')
+  - Supports both 3x3 (8 controlled lanes) and 5x3 (12 controlled lanes) topologies.
+  - Supports dual signal modes ('split' and 'symmetric').
   - 4 current active green phases (curr_ph in 0..3)
   - 4 highest-demand green phases (max_ph in 0..3)
   - 3 demand levels per-lane for current active phase (<= 5.0, <= 15.0, > 15.0 PCU)
   - 3 demand gap levels max_other - curr_demand (<= 2.0, <= 10.0, > 10.0 PCU)
-  - 3 current green duration levels from obs[39] (short <= 20s, medium <= 40s, long > 40s)
-  - 2 network congestion load levels (normal <= 145.0 PCU, peak > 145.0 PCU)
-  => 4 * 4 * 3 * 3 * 3 * 2 = 864 compact Markov-aligned discrete states.
-  - Q-table & visit_counts size: (864, 4), with candidate action restriction
-    {curr_ph, target_switch_ph} (preventing non-max-demand phase switching).
-  - Semi-MDP Bellman update with variable transition duration (dt=5s stay, dt=18s switch):
-      gamma_eff = gamma ** (dt / dt_stay)
-      Q(s, a) <- Q(s, a) + alpha_eff * [r + gamma_eff * max_{a' visited} Q(s', a') - Q(s, a)]
-  - Visit-count masking during evaluation & Bellman backup prevents unvisited 0.0 entries
-    from dominating negative-reward visited actions.
+  - 3 current green duration levels from obs[31] (t/120s: short <= 20s, medium <= 40s, long > 40s)
+  - 2 network congestion load levels normalized per controlled lane (<= 12.0 vs > 12.0 PCU/lane)
+  => 4 * 4 * 3 * 3 * 3 * 2 = 864 topology-invariant Markov-aligned discrete states.
+  - Direct Zero-Shot & Fine-Tuned Transfer from 3x3 Q-table to 5x3.
 """
 
 from __future__ import annotations
@@ -37,11 +32,12 @@ class QLearningController(BaseTrafficController):
     NUM_GAP_BINS = 3
     NUM_DUR_BINS = 3
     NUM_LOAD_BINS = 2
+    LOAD_PCU_PER_LANE_THRESHOLD = 12.0
 
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 40,
+        obs_dim: int = 32,
         learning_rate: float = 0.15,
         min_learning_rate: float = 0.02,
         lr_decay_rate: float = 0.002,
@@ -59,32 +55,14 @@ class QLearningController(BaseTrafficController):
         bus_pcu: float = 2.0,
         signal_mode: str = "split",
         reward_scale: float = 1.0,
+        topology: str = "5x3",
     ) -> None:
-        """Initialize Compact Semi-MDP Tabular Q-Learning Controller.
-
-        Args:
-            action_dim: Number of actions (4 green phases).
-            obs_dim: Observation vector dimension (40).
-            learning_rate: Initial learning rate alpha in Bellman update.
-            min_learning_rate: Minimum decaying learning rate floor.
-            lr_decay_rate: Decay factor per visit count on (s, a).
-            discount_factor: Base future reward discount factor gamma per dt_stay.
-            epsilon: Initial exploration probability.
-            epsilon_min: Minimum exploration floor.
-            epsilon_decay: Multiplicative decay factor per update step.
-            dt_stay: Simulation duration (seconds) when maintaining active phase.
-            dt_switch: Simulation duration (seconds) when switching phase (yellow + min_green).
-            max_red_time: Maximum red duration (seconds) before forcing a starved phase.
-            training: Whether controller is in training (exploratory) mode.
-            seed: Optional random seed for reproducible exploration.
-            motorcycle_pcu: Passenger Car Unit weight for motorcycles (default 0.25).
-            car_pcu: Passenger Car Unit weight for passenger cars (default 1.0).
-            bus_pcu: Passenger Car Unit weight for buses (default 2.0).
-            signal_mode: 'split' / 'split_4phase' or 'symmetric' / 'symmetric_4phase'.
-        """
-        super().__init__(action_dim=action_dim, obs_dim=obs_dim)
+        """Initialize Compact Semi-MDP Tabular Q-Learning Controller."""
+        super().__init__(action_dim=action_dim, obs_dim=obs_dim, topology=topology)
         self.signal_mode: str = self.normalize_signal_mode(signal_mode)
-        self.phase_lane_counts: tuple[int, int, int, int] = self.PHASE_LANE_COUNTS_BY_MODE[self.signal_mode]
+        self.phase_lane_counts: tuple[int, int, int, int] = (
+            self.TOPOLOGY_CONFIGS[self.topology]["phase_lane_counts"][self.signal_mode]
+        )
 
         self.alpha = float(learning_rate)
         self.min_alpha = float(min_learning_rate)
@@ -129,16 +107,26 @@ class QLearningController(BaseTrafficController):
             obs, info, self.motorcycle_pcu, self.car_pcu, self.bus_pcu
         )
 
+    @staticmethod
+    def _extract_phase_slice(obs: np.ndarray) -> np.ndarray | None:
+        """Return 4-dim one-hot phase slice for 32D (obs[24:28]) or legacy 40D (obs[32:36])."""
+        if len(obs) == 32:
+            return obs[24:28]
+        if len(obs) >= 36:
+            return obs[32:36]
+        if len(obs) >= 28:
+            return obs[24:28]
+        return None
+
     def _get_current_phase(
         self, obs: np.ndarray, info: dict[str, Any] | None = None
     ) -> int:
         """Extract current active green phase index in [0, 3]."""
         if info is not None and "current_action" in info:
             return int(info["current_action"]) % self.action_dim
-        if len(obs) >= 36:
-            phase_vec = obs[32:36]
-            if float(np.sum(phase_vec)) > 0.0:
-                return int(np.argmax(phase_vec)) % self.action_dim
+        phase_vec = self._extract_phase_slice(obs)
+        if phase_vec is not None and float(np.sum(phase_vec)) > 0.0:
+            return int(np.argmax(phase_vec)) % self.action_dim
         if self.last_action is not None:
             return int(self.last_action) % self.action_dim
         return 0
@@ -156,7 +144,9 @@ class QLearningController(BaseTrafficController):
             and info.get("lane_effective_pcu")
             and info.get("lane_queues_pcu")
         ):
-            in_lanes_by_phase = self.PHASE_TOPOLOGIES[self.signal_mode]["incoming"]
+            in_lanes_by_phase = (
+                self.TOPOLOGY_CONFIGS[self.topology]["phase_topologies"][self.signal_mode]["incoming"]
+            )
             green_dict = info["lane_effective_pcu"]
             red_dict = info["lane_queues_pcu"]
             return [
@@ -177,6 +167,7 @@ class QLearningController(BaseTrafficController):
             motorcycle_pcu=self.motorcycle_pcu,
             car_pcu=self.car_pcu,
             bus_pcu=self.bus_pcu,
+            topology=self.topology,
         )
 
     @staticmethod
@@ -199,17 +190,18 @@ class QLearningController(BaseTrafficController):
 
     @staticmethod
     def _bin_dur(dur_norm: float) -> int:
-        """Discretize normalized current green duration obs[39] (t/60s) into 3 levels (short/medium/long)."""
-        if dur_norm <= (1.0 / 3.0):
+        """Discretize normalized current green duration obs[31] (t/120s) into 3 levels (<=20s, <=40s, >40s)."""
+        if dur_norm <= (20.0 / 120.0) + 1e-6:
             return 0
-        if dur_norm <= (2.0 / 3.0):
+        if dur_norm <= (40.0 / 120.0) + 1e-6:
             return 1
         return 2
 
-    @staticmethod
-    def _bin_load(total_demand: float) -> int:
-        """Discretize total controlled network PCU load into 2 levels (normal <=145.0, peak >145.0)."""
-        return 0 if total_demand <= 145.0 else 1
+    @classmethod
+    def _bin_load(cls, total_demand: float, n_controlled_lanes: int = 12) -> int:
+        """Discretize controlled network PCU load per lane into 2 levels (<=12.0 vs >12.0 PCU/lane)."""
+        per_lane_load = float(total_demand) / max(int(n_controlled_lanes), 1)
+        return 0 if per_lane_load <= cls.LOAD_PCU_PER_LANE_THRESHOLD else 1
 
     @staticmethod
     def _resolve_target_phase(curr_ph: int, max_ph: int, per_lane: list[float]) -> int:
@@ -225,12 +217,12 @@ class QLearningController(BaseTrafficController):
                 best_p = p
         return best_p
 
-    @staticmethod
-    def _is_onehot_phase(obs: np.ndarray) -> bool:
-        """Return True if obs[32:36] represents an exact one-hot phase vector."""
-        if len(obs) < 36:
+    @classmethod
+    def _is_onehot_phase(cls, obs: np.ndarray) -> bool:
+        """Return True if phase slice represents an exact one-hot phase vector."""
+        phase_vec = cls._extract_phase_slice(obs)
+        if phase_vec is None:
             return False
-        phase_vec = obs[32:36]
         return bool(
             np.isclose(float(np.sum(phase_vec)), 1.0, atol=1e-4)
             and np.isclose(float(np.max(phase_vec)), 1.0, atol=1e-4)
@@ -244,7 +236,6 @@ class QLearningController(BaseTrafficController):
         demands = self._get_phase_demands(obs, info, curr_ph=curr_ph)
         per_lane = [demands[i] / float(self.phase_lane_counts[i]) for i in range(4)]
         # Sqrt-lane scaling balances total phase discharge pressure vs single-lane saturation
-        # so 6-lane straight phases are not starved by 2-lane turning phases.
         balanced_scores = [demands[i] / float(self.phase_lane_counts[i] ** 0.5) for i in range(4)]
 
         max_score = balanced_scores[0]
@@ -264,9 +255,15 @@ class QLearningController(BaseTrafficController):
 
         curr_bin = self._bin_curr_demand(curr_demand_per_lane)
         gap_bin = self._bin_gap(max_other_per_lane - curr_demand_per_lane)
-        dur_norm = float(np.clip(obs[39], 0.0, 1.0)) if len(obs) >= 40 else 0.0
+        if len(obs) == 32:
+            dur_norm = float(np.clip(obs[31], 0.0, 1.0))
+        elif len(obs) >= 40:
+            dur_norm = float(np.clip(obs[39], 0.0, 1.0)) * 0.5
+        else:
+            dur_norm = float(np.clip(obs[31], 0.0, 1.0)) if len(obs) >= 32 else 0.0
         dur_bin = self._bin_dur(dur_norm)
-        load_bin = self._bin_load(sum(demands))
+        n_ctrl_lanes = sum(self.phase_lane_counts)
+        load_bin = self._bin_load(sum(demands), n_controlled_lanes=n_ctrl_lanes)
         target_ph = self._resolve_target_phase(curr_ph, max_ph, balanced_scores)
 
         state_idx = (
@@ -364,13 +361,14 @@ class QLearningController(BaseTrafficController):
             s_next = self.discretize_state(next_obs, next_info)
             return s, prev_phase, s_next
 
+        next_phase_vec = self._extract_phase_slice(next_obs)
         if self.last_state is not None and self.last_phase is not None:
             s = self.last_state
             prev_phase = self.last_phase
-            if info is not None and self._is_onehot_phase(next_obs):
+            if info is not None and self._is_onehot_phase(next_obs) and next_phase_vec is not None:
                 info_matches_next = (
                     "current_action" in info
-                    and int(info["current_action"]) % self.action_dim == int(np.argmax(next_obs[32:36]))
+                    and int(info["current_action"]) % self.action_dim == int(np.argmax(next_phase_vec))
                 )
                 s_next = self.discretize_state(next_obs, info if info_matches_next else None)
             else:
@@ -379,10 +377,10 @@ class QLearningController(BaseTrafficController):
 
         prev_phase = self._get_current_phase(obs, info)
         s = self.discretize_state(obs, info)
-        if info is not None and self._is_onehot_phase(obs) and self._is_onehot_phase(next_obs):
+        if info is not None and self._is_onehot_phase(obs) and self._is_onehot_phase(next_obs) and next_phase_vec is not None:
             info_matches_next = (
                 "current_action" in info
-                and int(info["current_action"]) % self.action_dim == int(np.argmax(next_obs[32:36]))
+                and int(info["current_action"]) % self.action_dim == int(np.argmax(next_phase_vec))
             )
             s_next = self.discretize_state(next_obs, info if info_matches_next else None)
         else:
@@ -453,13 +451,14 @@ class QLearningController(BaseTrafficController):
         }
 
     def save(self, filepath: str) -> None:
-        """Save Q-table, visit counts, signal_mode, and hyperparameters to compressed .npz."""
+        """Save Q-table, visit counts, topology, signal_mode, and hyperparameters to compressed .npz."""
         os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
         base_path = filepath if not filepath.endswith(".npz") else filepath[:-4]
         np.savez_compressed(
             base_path,
             q_table=self.q_table,
             visit_counts=self.visit_counts,
+            topology=np.array([self.topology]),
             signal_mode=np.array([self.signal_mode]),
             alpha=np.array([self.alpha], dtype=np.float32),
             min_alpha=np.array([self.min_alpha], dtype=np.float32),
@@ -479,7 +478,13 @@ class QLearningController(BaseTrafficController):
             reward_scale=np.array([self.reward_scale], dtype=np.float32),
         )
 
-    def load(self, filepath: str) -> None:
+    def load(
+        self,
+        filepath: str,
+        *,
+        reset_epsilon: float | None = None,
+        preserve_topology: bool = True,
+    ) -> None:
         """Load Q-table, visit counts, signal_mode, and hyperparameters from .npz archive."""
         target_file = filepath if filepath.endswith(".npz") else f"{filepath}.npz"
         if not os.path.exists(target_file):
@@ -492,9 +497,14 @@ class QLearningController(BaseTrafficController):
             else:
                 self.visit_counts = (self.q_table != 0).astype(np.int32)
 
+            if not preserve_topology and "topology" in data:
+                self.topology = self.normalize_topology(str(data["topology"][0]))
+
             if "signal_mode" in data:
                 self.signal_mode = self.normalize_signal_mode(str(data["signal_mode"][0]))
-                self.phase_lane_counts = self.PHASE_LANE_COUNTS_BY_MODE[self.signal_mode]
+            self.phase_lane_counts = (
+                self.TOPOLOGY_CONFIGS[self.topology]["phase_lane_counts"][self.signal_mode]
+            )
             if "alpha" in data:
                 self.alpha = float(data["alpha"][0])
             if "min_alpha" in data:
@@ -528,4 +538,20 @@ class QLearningController(BaseTrafficController):
             if "reward_scale" in data:
                 self.reward_scale = float(data["reward_scale"][0])
 
+        if reset_epsilon is not None:
+            self.epsilon = float(reset_epsilon)
         self.reset()
+
+    def load_pretrained(
+        self,
+        filepath: str,
+        *,
+        training: bool = False,
+        epsilon: float | None = None,
+        reset_visits: bool = False,
+    ) -> None:
+        """Load pretrained Q-table for zero-shot transfer or fine-tuning on target topology."""
+        self.load(filepath, reset_epsilon=epsilon, preserve_topology=True)
+        self.training = bool(training)
+        if reset_visits:
+            self.visit_counts = (self.q_table != 0).astype(np.int32)

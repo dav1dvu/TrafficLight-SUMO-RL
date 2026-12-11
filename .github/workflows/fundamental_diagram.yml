@@ -1,0 +1,137 @@
+name: Fundamental Diagram Sweep (k - v - q)
+
+on:
+  workflow_dispatch:
+    inputs:
+      topology:
+        description: "Hinh hoc nga tu can quet Fundamental Diagram"
+        required: true
+        default: "3x3"
+        type: choice
+        options:
+          - 3x3
+          - 5x3
+      signal_mode:
+        description: "Che do pha den (BEST_SIGNAL_MODE tu Buoc 1)"
+        required: true
+        default: "split"
+        type: choice
+        options:
+          - split
+          - symmetric
+      transfer_mode:
+        description: "Nguon trong so RL cho 5x3 (native | zeroshot | finetuned)"
+        required: true
+        default: "finetuned"
+        type: choice
+        options:
+          - native
+          - zeroshot
+          - finetuned
+      sim_time:
+        description: "Thoi gian mo phong moi muc tai (giay, chuan = 3600)"
+        required: true
+        default: "3600"
+        type: string
+
+concurrency:
+  group: fd-${{ github.workflow }}-${{ inputs.topology }}
+  cancel-in-progress: false
+
+jobs:
+  run-fd-shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        algo: ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
+        demand_group: ["0,1", "2,3", "4,5", "6,7", "8,9"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies + libsumo
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install libsumo>=1.21.0 seaborn>=0.13.0
+
+      - name: Configure SUMO_HOME & build networks
+        run: |
+          SUMO_HOME_DIR=$(python -c "import sumo; print(sumo.SUMO_HOME)")
+          echo "SUMO_HOME=${SUMO_HOME_DIR}" >> "$GITHUB_ENV"
+          echo "${SUMO_HOME_DIR}/bin" >> "$GITHUB_PATH"
+          export SUMO_HOME="${SUMO_HOME_DIR}"
+          export PATH="${SUMO_HOME_DIR}/bin:${PATH}"
+          python net/build_network.py --topology all
+
+      - name: Run Fundamental Diagram shard (${{ matrix.algo }} / indices ${{ matrix.demand_group }})
+        run: |
+          mkdir -p fd_shards
+          SAFE_ALGO=$(echo "${{ matrix.algo }}" | tr '[:upper:]' '[:lower:]' | tr '-' '_')
+          SAFE_GRP=$(echo "${{ matrix.demand_group }}" | tr ',' '_')
+          python experiments/run_fundamental_diagram.py \
+            --topology "${{ inputs.topology }}" \
+            --signal-mode "${{ inputs.signal_mode }}" \
+            --transfer-mode "${{ inputs.transfer_mode }}" \
+            --algos "${{ matrix.algo }}" \
+            --demand-indices "${{ matrix.demand_group }}" \
+            --sim-max-time "${{ inputs.sim_time }}" \
+            --workers 2 \
+            --output-csv "fd_shards/fd_${SAFE_ALGO}_${SAFE_GRP}.csv"
+
+      - name: Upload FD shard
+        uses: actions/upload-artifact@v4
+        with:
+          name: fd-shard-${{ inputs.topology }}-${{ matrix.algo }}-${{ matrix.demand_group }}
+          path: fd_shards/
+          retention-days: 7
+
+  merge-and-plot-fd:
+    needs: run-fd-shard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install analysis dependencies
+        run: |
+          pip install pandas>=2.0.0 numpy>=1.24.0 scipy>=1.10.0 matplotlib>=3.7.0 seaborn>=0.13.0
+
+      - name: Download all FD shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fd-shard-${{ inputs.topology }}-*
+          path: downloaded_fd_shards
+          merge-multiple: true
+
+      - name: Merge FD shards & fit Greenshields / Triangular MFD
+        run: |
+          mkdir -p results/fd results/figures latex/Hinhve
+          python cloud/merge_benchmark_shards.py \
+            --mode fd \
+            --inputs "downloaded_fd_shards/fd_*.csv" \
+            --output-raw "results/fd/fd_raw_${{ inputs.topology }}.csv"
+          python analysis/fundamental_diagram.py \
+            --inputs "results/fd/fd_raw_${{ inputs.topology }}.csv" \
+            --output-dir results/fd \
+            --fig-dir results/figures
+
+      - name: Upload Fundamental Diagram results & plots
+        uses: actions/upload-artifact@v4
+        with:
+          name: fd-results-${{ inputs.topology }}-${{ inputs.signal_mode }}
+          path: |
+            results/fd/
+            results/figures/fig_fd_*.png
+          retention-days: 30

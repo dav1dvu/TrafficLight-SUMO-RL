@@ -1,0 +1,210 @@
+name: SUMO RL Cloud Training (3x3 & 5x3 Fine-Tune, Free No-Card)
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Tac vu huan luyen (Buoc 2: train_3x3 | Buoc 4: finetune_5x3)"
+        required: true
+        default: "train_3x3"
+        type: choice
+        options:
+          - train_3x3
+          - finetune_5x3
+      signal_mode:
+        description: "BEST_SIGNAL_MODE da chot tu Buoc 1 (split hoac symmetric)"
+        required: true
+        default: "split"
+        type: choice
+        options:
+          - split
+          - symmetric
+      agents:
+        description: "Thuat toan can train (all = chay song song Q-Learning & DQN tren 2 runner)"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - q_learning
+          - dqn
+      sim_time:
+        description: "Thoi gian mo phong moi episode (giay, chuan = 3600)"
+        required: true
+        default: "3600"
+        type: string
+      max_episodes:
+        description: "So episode toi da moi agent (0 = dung Early Stopping tu dong)"
+        required: true
+        default: "0"
+        type: string
+
+concurrency:
+  group: train-${{ github.workflow }}-${{ inputs.task }}-${{ inputs.signal_mode }}
+  cancel-in-progress: false
+
+jobs:
+  plan-agents:
+    runs-on: ubuntu-latest
+    outputs:
+      agents_json: ${{ steps.plan.outputs.agents_json }}
+      topology: ${{ steps.plan.outputs.topology }}
+      model_dir: ${{ steps.plan.outputs.model_dir }}
+      result_dir: ${{ steps.plan.outputs.result_dir }}
+    steps:
+      - id: plan
+        run: |
+          if [ "${{ inputs.agents }}" = "all" ]; then
+            echo 'agents_json=["q_learning","dqn"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "agents_json=[\"${{ inputs.agents }}\"]" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ "${{ inputs.task }}" = "train_3x3" ]; then
+            echo "topology=3x3" >> "$GITHUB_OUTPUT"
+            echo "model_dir=models/saved_models/3x3" >> "$GITHUB_OUTPUT"
+            echo "result_dir=results/3x3" >> "$GITHUB_OUTPUT"
+          else
+            echo "topology=5x3" >> "$GITHUB_OUTPUT"
+            echo "model_dir=models/saved_models/5x3_finetuned" >> "$GITHUB_OUTPUT"
+            echo "result_dir=results/5x3_finetuned" >> "$GITHUB_OUTPUT"
+          fi
+
+  train-agent:
+    needs: plan-agents
+    runs-on: ubuntu-latest
+    # 340 min leaves 20 min buffer under GitHub's 360 min hard cap for artifact upload.
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        agent: ${{ fromJson(needs.plan-agents.outputs.agents_json) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies + libsumo
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install libsumo>=1.21.0 seaborn>=0.13.0
+
+      - name: Configure SUMO_HOME & build networks/scenarios
+        run: |
+          SUMO_HOME_DIR=$(python -c "import sumo; print(sumo.SUMO_HOME)")
+          echo "SUMO_HOME=${SUMO_HOME_DIR}" >> "$GITHUB_ENV"
+          echo "${SUMO_HOME_DIR}/bin" >> "$GITHUB_PATH"
+          export SUMO_HOME="${SUMO_HOME_DIR}"
+          export PATH="${SUMO_HOME_DIR}/bin:${PATH}"
+          python net/build_network.py --topology all
+          python scenarios/generate_scenarios.py --topology all
+
+      - name: Verify pretrained 3x3 checkpoint (for finetune_5x3)
+        if: inputs.task == 'finetune_5x3'
+        run: |
+          MODE="${{ inputs.signal_mode }}"
+          if [ "${{ matrix.agent }}" = "q_learning" ]; then
+            CKPT="models/saved_models/3x3/q_learning_${MODE}.npz"
+          else
+            CKPT="models/saved_models/3x3/dqn_${MODE}.pt"
+          fi
+          if [ ! -f "$CKPT" ]; then
+            echo "::error::Missing pretrained 3x3 checkpoint: $CKPT. Commit and push models/saved_models/3x3/ first."
+            exit 1
+          fi
+          echo "Found pretrained 3x3 checkpoint: $CKPT"
+
+      - name: Run RL training (${{ inputs.task }} / ${{ matrix.agent }} / ${{ inputs.signal_mode }})
+        run: |
+          TASK="${{ inputs.task }}"
+          TOPO="${{ needs.plan-agents.outputs.topology }}"
+          MODE="${{ inputs.signal_mode }}"
+          AGENT="${{ matrix.agent }}"
+          SIM_TIME="${{ inputs.sim_time }}"
+          MAX_EP="${{ inputs.max_episodes }}"
+          MODEL_DIR="${{ needs.plan-agents.outputs.model_dir }}"
+          RESULT_DIR="${{ needs.plan-agents.outputs.result_dir }}"
+
+          mkdir -p "$MODEL_DIR" "$RESULT_DIR"
+
+          if [ "$TASK" = "train_3x3" ]; then
+            python experiments/train_agents.py \
+              --topology 3x3 \
+              --agent "$AGENT" \
+              --signal-mode "$MODE" \
+              --output-dir "$MODEL_DIR" \
+              --log-file "${RESULT_DIR}/training_log_combined_${AGENT}_${MODE}.csv" \
+              --workers 4 \
+              --sim-time "$SIM_TIME" \
+              --max-episodes "$MAX_EP"
+          else
+            python experiments/train_agents.py \
+              --topology 5x3 \
+              --agent "$AGENT" \
+              --signal-mode "$MODE" \
+              --init-from models/saved_models/3x3 \
+              --finetune \
+              --output-dir "$MODEL_DIR" \
+              --log-file "${RESULT_DIR}/training_log_combined_${AGENT}_${MODE}.csv" \
+              --workers 4 \
+              --sim-time "$SIM_TIME" \
+              --max-episodes "$MAX_EP"
+          fi
+
+      - name: Upload per-agent model & training logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trained-${{ inputs.task }}-${{ inputs.signal_mode }}-${{ matrix.agent }}
+          path: |
+            ${{ needs.plan-agents.outputs.model_dir }}/
+            ${{ needs.plan-agents.outputs.result_dir }}/
+          retention-days: 30
+
+  bundle-models:
+    needs: [plan-agents, train-agent]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download trained agent artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: trained-${{ inputs.task }}-${{ inputs.signal_mode }}-*
+          path: bundle_out
+          merge-multiple: true
+
+      - name: Merge training logs if both agents ran
+        run: |
+          python3 - <<'PY'
+          import glob, os, csv
+          out_dir = "bundle_out/${{ needs.plan-agents.outputs.result_dir }}"
+          if not os.path.isdir(out_dir):
+              raise SystemExit(0)
+          logs = sorted(glob.glob(os.path.join(out_dir, "training_log_combined_*_${{ inputs.signal_mode }}.csv")))
+          rows = []
+          fieldnames = None
+          for p in logs:
+              with open(p, "r", encoding="utf-8", newline="") as f:
+                  r = csv.DictReader(f)
+                  if fieldnames is None:
+                      fieldnames = r.fieldnames
+                  rows.extend(list(r))
+          if rows and fieldnames:
+              combined = os.path.join(out_dir, "training_log.csv")
+              with open(combined, "w", encoding="utf-8", newline="") as f:
+                  w = csv.DictWriter(f, fieldnames=fieldnames)
+                  w.writeheader()
+                  w.writerows(rows)
+              print(f"Merged {len(rows)} rows into {combined}")
+          PY
+
+      - name: Upload combined models & logs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: models-and-logs-${{ inputs.task }}-${{ inputs.signal_mode }}
+          path: bundle_out/
+          retention-days: 30

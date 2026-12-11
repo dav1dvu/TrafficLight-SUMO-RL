@@ -57,8 +57,8 @@ from controllers.fixed_time import FixedTimeController
 from controllers.q_learning import QLearningController
 from env.sumo_env import SumoIntersectionEnv
 from scenarios.generate_scenarios import (
-    SCENARIO_RATES,
     SCENARIO_SEED_OFFSETS,
+    TOPOLOGY_SCENARIOS,
     generate_scenario_vehicles,
     write_rou_file,
 )
@@ -82,7 +82,13 @@ TEST_SEEDS: frozenset[int] = frozenset({42, 101, 202, 303, 404})
 VALIDATION_SEEDS: tuple[int, ...] = (9001, 9002)
 DEFAULT_SCENARIOS: list[str] = ["normal", "peak"]
 DEFAULT_SIGNAL_MODES: list[str] = ["split", "symmetric"]
-DEFAULT_ROUTE_CACHE_DIR: str = os.path.join(tempfile.gettempdir(), "sumo_5x3_train_cache")
+DEFAULT_ROUTE_CACHE_DIR: str = os.path.join(tempfile.gettempdir(), "sumo_train_cache")
+
+
+def _default_cache_dir(topology: str = "5x3") -> str:
+    """Return topology-isolated temporary route cache directory."""
+    norm_topo = BaseTrafficController.normalize_topology(topology)
+    return os.path.join(tempfile.gettempdir(), f"sumo_{norm_topo}_train_cache")
 
 TRAINING_LOG_FIELDNAMES: list[str] = [
     "agent",
@@ -116,22 +122,29 @@ def assert_no_test_seed_leakage(seed: int) -> None:
 def get_cached_route_file(
     scenario: str,
     seed: int,
-    cache_dir: str = DEFAULT_ROUTE_CACHE_DIR,
+    cache_dir: str | None = None,
     duration: float = 3600.0,
+    topology: str = "5x3",
 ) -> str:
     """Generate and cache a temporary route file outside scenarios/ to avoid repo pollution."""
     assert_no_test_seed_leakage(seed)
-    if scenario not in SCENARIO_RATES:
-        raise ValueError(f"Unknown scenario {scenario!r}. Expected one of {list(SCENARIO_RATES)}")
+    norm_topo = BaseTrafficController.normalize_topology(topology)
+    rates_map = TOPOLOGY_SCENARIOS[norm_topo]
+    if scenario not in rates_map:
+        raise ValueError(f"Unknown scenario {scenario!r}. Expected one of {list(rates_map)}")
 
-    os.makedirs(cache_dir, exist_ok=True)
-    route_path = os.path.join(cache_dir, f"scenario_{scenario}_seed{int(seed)}.rou.xml")
+    resolved_cache_dir = cache_dir if cache_dir is not None else _default_cache_dir(norm_topo)
+    os.makedirs(resolved_cache_dir, exist_ok=True)
+    route_path = os.path.join(
+        resolved_cache_dir, f"scenario_{norm_topo}_{scenario}_seed{int(seed)}.rou.xml"
+    )
     if not os.path.exists(route_path):
         eff_seed = int(seed) + SCENARIO_SEED_OFFSETS[scenario]
         vehicles = generate_scenario_vehicles(
-            SCENARIO_RATES[scenario],
+            rates_map[scenario],
             duration=duration,
             seed=eff_seed,
+            topology=norm_topo,
         )
         write_rou_file(route_path, vehicles)
     return route_path
@@ -352,10 +365,10 @@ def update_training_log(
     records: list[dict[str, Any]],
     log_file: str = "results/training_log.csv",
 ) -> None:
-    """Save or merge 5x3 agent+signal_mode training history into results/training_log.csv, pruning legacy 36D rows."""
+    """Save or merge agent+signal_mode training history into log_file."""
     os.makedirs(os.path.dirname(os.path.abspath(log_file)), exist_ok=True)
     valid_modes = set(BaseTrafficController.SIGNAL_MODE_ALIASES.keys())
-    valid_scenarios = set(SCENARIO_RATES.keys())
+    valid_scenarios = {"normal", "peak"}
     replace_keys = {
         (r["agent"], BaseTrafficController.normalize_signal_mode(r["signal_mode"]))
         for r in records
@@ -446,6 +459,7 @@ def _rollout_fixed_time_worker(task: dict[str, Any]) -> dict[str, Any]:
     use_libsumo = bool(task["use_libsumo"])
     signal_mode = str(task["signal_mode"])
     route_file = str(task["route_file"])
+    topology = str(task.get("topology", "5x3"))
 
     env = SumoIntersectionEnv(
         route_file=route_file,
@@ -457,12 +471,14 @@ def _rollout_fixed_time_worker(task: dict[str, Any]) -> dict[str, Any]:
         seed=seed,
         signal_mode=signal_mode,
         fast_train_mode=True,
+        topology=topology,
     )
     ctrl = FixedTimeController(
         action_dim=4,
-        obs_dim=40,
+        obs_dim=32,
         signal_mode=signal_mode,
         traffic_regime=scenario,
+        topology=topology,
     )
     active_phases: set[int] = set()
     try:
@@ -512,13 +528,17 @@ def measure_fixed_time_baseline(
     sim_max_time: int = 3600,
     use_libsumo: bool = True,
     workers: int = DEFAULT_WORKERS,
-    cache_dir: str = DEFAULT_ROUTE_CACHE_DIR,
+    cache_dir: str | None = None,
     baseline_cache_path: str | None = None,
+    topology: str = "5x3",
 ) -> dict[str, Any]:
     """Measure or load cached FixedTimeController baseline on VALIDATION_SEEDS."""
+    norm_topo = BaseTrafficController.normalize_topology(topology)
     norm_mode = BaseTrafficController.normalize_signal_mode(signal_mode)
+    resolved_cache_dir = cache_dir if cache_dir is not None else _default_cache_dir(norm_topo)
+    results_subdir = os.path.join(PROJECT_ROOT, "results", norm_topo) if norm_topo != "5x3" else os.path.join(PROJECT_ROOT, "results")
     default_cache_path = os.path.join(
-        PROJECT_ROOT, "results", f"fixed_time_val_baseline_{norm_mode}.json"
+        results_subdir, f"fixed_time_val_baseline_{norm_mode}.json"
     )
     if baseline_cache_path is None:
         if list(scenarios) == DEFAULT_SCENARIOS:
@@ -526,7 +546,7 @@ def measure_fixed_time_baseline(
         else:
             scen_tag = "_".join(scenarios)
             baseline_cache_path = os.path.join(
-                PROJECT_ROOT, "results", f"fixed_time_val_baseline_{norm_mode}_{scen_tag}.json"
+                results_subdir, f"fixed_time_val_baseline_{norm_mode}_{scen_tag}.json"
             )
 
     candidate_paths = [baseline_cache_path]
@@ -540,7 +560,8 @@ def measure_fixed_time_baseline(
             with open(cand_path, "r", encoding="utf-8") as f:
                 cached = json.load(f)
             if (
-                cached.get("signal_mode") == norm_mode
+                cached.get("topology", "5x3") == norm_topo
+                and cached.get("signal_mode") == norm_mode
                 and int(cached.get("sim_max_time", 0)) == int(sim_max_time)
                 and set(scenarios).issubset(set(cached.get("scenarios", [])))
                 and list(cached.get("validation_seeds", [])) == list(VALIDATION_SEEDS)
@@ -553,6 +574,7 @@ def measure_fixed_time_baseline(
                     mean_wait = float(np.mean([r["system_avg_wait_s"] for r in filtered_runs]))
                     mean_thru = float(np.mean([r["throughput_veh_h"] for r in filtered_runs]))
                     payload = {
+                        "topology": norm_topo,
                         "signal_mode": norm_mode,
                         "sim_max_time": int(sim_max_time),
                         "scenarios": list(scenarios),
@@ -563,7 +585,7 @@ def measure_fixed_time_baseline(
                         "runs": filtered_runs,
                     }
                     logger.info(
-                        f"[Baseline] Loaded cached FixedTime ({norm_mode}, {scenarios}) val baseline: "
+                        f"[Baseline] Loaded cached FixedTime ({norm_topo}/{norm_mode}, {scenarios}) val baseline: "
                         f"wait={mean_wait:.2f}s, thru={mean_thru:.1f} veh/h"
                     )
                     return payload
@@ -573,8 +595,15 @@ def measure_fixed_time_baseline(
     tasks = []
     for scen in scenarios:
         for val_seed in VALIDATION_SEEDS:
-            route_file = get_cached_route_file(scen, val_seed, cache_dir=cache_dir, duration=float(sim_max_time))
+            route_file = get_cached_route_file(
+                scen,
+                val_seed,
+                cache_dir=resolved_cache_dir,
+                duration=float(sim_max_time),
+                topology=norm_topo,
+            )
             tasks.append({
+                "topology": norm_topo,
                 "scenario": scen,
                 "seed": val_seed,
                 "sim_max_time": sim_max_time,
@@ -590,6 +619,7 @@ def measure_fixed_time_baseline(
     mean_thru = float(np.mean([r["throughput_veh_h"] for r in results]))
     by_regime = _compute_baseline_by_regime(results)
     payload = {
+        "topology": norm_topo,
         "signal_mode": norm_mode,
         "sim_max_time": int(sim_max_time),
         "scenarios": list(scenarios),
@@ -603,7 +633,7 @@ def measure_fixed_time_baseline(
     with open(baseline_cache_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
     logger.info(
-        f"[Baseline] Measured FixedTime ({norm_mode}) val baseline: "
+        f"[Baseline] Measured FixedTime ({norm_topo}/{norm_mode}) val baseline: "
         f"wait={mean_wait:.2f}s, thru={mean_thru:.1f} veh/h"
     )
     return payload
@@ -617,7 +647,7 @@ def _controlled_queue_penalty(info: dict[str, Any]) -> float:
         sum(
             float(v)
             for k, v in lane_pcu.items()
-            if k not in SumoIntersectionEnv.RTOR_LANE_SET
+            if not str(k).endswith("_0")
         )
         if isinstance(lane_pcu, dict) and lane_pcu
         else float(info.get("total_queue_pcu", 0.0))
@@ -626,7 +656,7 @@ def _controlled_queue_penalty(info: dict[str, Any]) -> float:
         sum(
             float(v)
             for k, v in lane_veh.items()
-            if k not in SumoIntersectionEnv.RTOR_LANE_SET
+            if not str(k).endswith("_0")
         )
         if isinstance(lane_veh, dict) and lane_veh
         else float(info.get("total_queue", 0.0))
@@ -723,7 +753,7 @@ class BalancedReplayBuffer:
         self,
         scenarios: list[str],
         capacity: int = 60000,
-        obs_dim: int = 40,
+        obs_dim: int = 32,
         seed: int | None = None,
     ) -> None:
         from controllers.dqn import ReplayBuffer
@@ -783,6 +813,7 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
         return []
 
     first = tasks[0]
+    topology = str(first.get("topology", "5x3"))
     env = SumoIntersectionEnv(
         route_file=str(first["route_file"]),
         sim_max_time=int(first["sim_max_time"]),
@@ -793,6 +824,7 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
         seed=int(first["seed"]),
         signal_mode=str(first["signal_mode"]),
         fast_train_mode=bool(first.get("fast_train_mode", True)),
+        topology=topology,
     )
     batch_results: list[dict[str, Any]] = []
     try:
@@ -804,10 +836,11 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
             training = bool(task["training"])
             signal_mode = str(task["signal_mode"])
             route_file = str(task["route_file"])
+            task_topo = str(task.get("topology", topology))
 
             agent = QLearningController(
                 action_dim=4,
-                obs_dim=40,
+                obs_dim=32,
                 discount_factor=float(task["gamma"]),
                 epsilon=float(task["epsilon"]) if training else 0.0,
                 dt_stay=5.0,
@@ -816,6 +849,7 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
                 training=training,
                 seed=seed,
                 signal_mode=signal_mode,
+                topology=task_topo,
             )
             agent.q_table = np.array(task["q_table"], dtype=np.float32, copy=True)
             agent.visit_counts = np.array(task["visit_counts"], dtype=np.int32, copy=True)
@@ -900,13 +934,13 @@ def _rollout_q_worker(task: dict[str, Any]) -> dict[str, Any]:
 
 
 def _build_balanced_cycle_schedule(scenarios: list[str], workers: int) -> tuple[int, list[str]]:
-    """Compute episodes_per_cycle and balanced scenario order matching worker capacities."""
+    """Compute episodes_per_cycle and balanced scenario order matching worker capacities (4..16+ workers)."""
     if len(scenarios) == 2 and set(scenarios) == {"normal", "peak"} and workers >= 3:
         # Balance 1 peak (~3.5-4m) against ~3 sequential normals (~1m each) across workers.
-        n_normal_workers = 1 if workers <= 4 else 2
+        n_normal_workers = 1 if workers <= 4 else max(2, workers // 4)
         n_pairs = min(workers - n_normal_workers, n_normal_workers * 3)
         return n_pairs * 2, ["normal", "peak"] * n_pairs
-    episodes_per_cycle = max(len(scenarios), min(workers, 6))
+    episodes_per_cycle = max(len(scenarios), min(workers, 16))
     return episodes_per_cycle, [scenarios[idx % len(scenarios)] for idx in range(episodes_per_cycle)]
 
 
@@ -943,6 +977,7 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
     torch.set_num_threads(1)
 
     first = tasks[0]
+    topology = str(first.get("topology", "5x3"))
     env = SumoIntersectionEnv(
         route_file=str(first["route_file"]),
         sim_max_time=int(first["sim_max_time"]),
@@ -953,6 +988,7 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
         seed=int(first["seed"]),
         signal_mode=str(first["signal_mode"]),
         fast_train_mode=bool(first.get("fast_train_mode", True)),
+        topology=topology,
     )
     batch_results: list[dict[str, Any]] = []
     try:
@@ -965,9 +1001,10 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
             reward_scale = float(task["reward_scale"])
             signal_mode = str(task["signal_mode"])
             route_file = str(task["route_file"])
+            task_topo = str(task.get("topology", topology))
 
             agent = DQNController(
-                obs_dim=40,
+                obs_dim=32,
                 action_dim=4,
                 gamma=float(task["gamma"]),
                 reward_scale=reward_scale,
@@ -979,6 +1016,7 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
                 device="cpu",
                 seed=seed,
                 signal_mode=signal_mode,
+                topology=task_topo,
             )
             agent.policy_net.load_state_dict(task["policy_state_dict"])
             agent.policy_net.eval()
@@ -1222,20 +1260,33 @@ def train_q_learning(
     patience_good: int = 3,
     min_delta: float = 1.5,
     warmup_cycles: int = 3,
-    cache_dir: str = DEFAULT_ROUTE_CACHE_DIR,
+    cache_dir: str | None = None,
     replay_sweeps: int = 3,
     replay_capacity: int = 10000,
+    topology: str = "5x3",
+    init_from: str | None = None,
+    finetune: bool = False,
 ) -> list[dict[str, Any]]:
-    """Train Compact Semi-MDP Tabular Q-Learning with multi-sweep replay and 2-branch early stopping."""
+    """Train Compact Semi-MDP Tabular Q-Learning with multi-sweep replay, transfer, and 2-branch early stopping."""
+    norm_topo = BaseTrafficController.normalize_topology(topology)
     norm_mode = BaseTrafficController.normalize_signal_mode(signal_mode)
+    resolved_cache_dir = cache_dir if cache_dir is not None else _default_cache_dir(norm_topo)
     if output_model_path is None:
-        output_model_path = f"models/saved_models/q_learning_{norm_mode}.npz"
-    if compat_model_path is None and norm_mode == "split":
+        sub_dir = "3x3" if norm_topo == "3x3" else ("5x3_finetuned" if (finetune or init_from) else "")
+        output_model_path = (
+            os.path.join("models", "saved_models", sub_dir, f"q_learning_{norm_mode}.npz")
+            if sub_dir
+            else f"models/saved_models/q_learning_{norm_mode}.npz"
+        )
+    if compat_model_path is None and norm_mode == "split" and norm_topo == "5x3" and not (finetune or init_from):
         compat_model_path = "models/saved_models/q_learning_trained.npz"
 
     scenario_list = list(scenarios) if scenarios is not None else list(DEFAULT_SCENARIOS)
     episodes_per_cycle, balanced_scenarios = _build_balanced_cycle_schedule(scenario_list, workers)
     max_cycles = (max_episodes + episodes_per_cycle - 1) // episodes_per_cycle if max_episodes > 0 else 10_000
+
+    if finetune and warmup_cycles == 3:
+        warmup_cycles = 2
 
     baseline = measure_fixed_time_baseline(
         signal_mode=norm_mode,
@@ -1243,7 +1294,8 @@ def train_q_learning(
         sim_max_time=sim_max_time,
         use_libsumo=use_libsumo,
         workers=workers,
-        cache_dir=cache_dir,
+        cache_dir=resolved_cache_dir,
+        topology=norm_topo,
     )
     monitor = EarlyStoppingMonitor(
         baseline_wait=baseline["mean_system_avg_wait_s"],
@@ -1258,20 +1310,20 @@ def train_q_learning(
 
     logger.info("=" * 68)
     logger.info(
-        f"Starting Q-Learning ({norm_mode}) | scenarios={scenario_list} | "
-        f"max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | "
+        f"Starting Q-Learning ({norm_topo}/{norm_mode}) | finetune={finetune} | init_from={init_from or 'None'} | "
+        f"scenarios={scenario_list} | max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | "
         f"sim_time={sim_max_time}s | baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
     )
     logger.info("=" * 68)
 
     agent = QLearningController(
         action_dim=4,
-        obs_dim=40,
-        learning_rate=0.20,
+        obs_dim=32,
+        learning_rate=0.10 if finetune else 0.20,
         min_learning_rate=0.005,
         lr_decay_rate=0.002,
         discount_factor=0.92,
-        epsilon=1.0,
+        epsilon=0.30 if finetune else 1.0,
         epsilon_min=0.05,
         epsilon_decay=0.85,
         dt_stay=5.0,
@@ -1281,7 +1333,18 @@ def train_q_learning(
         seed=seed,
         signal_mode=norm_mode,
         reward_scale=0.05,
+        topology=norm_topo,
     )
+    if init_from:
+        agent.load_pretrained(
+            init_from,
+            training=True,
+            epsilon=0.30 if finetune else None,
+            reset_visits=False,
+        )
+        if finetune:
+            agent.alpha = 0.10
+        logger.info(f"Loaded pretrained Q-table from {init_from} into {norm_topo} agent (eps={agent.epsilon:.2f})")
 
     os.makedirs(os.path.dirname(os.path.abspath(output_model_path)), exist_ok=True)
     history: list[dict[str, Any]] = []
@@ -1309,8 +1372,15 @@ def train_q_learning(
                 scen = balanced_scenarios[idx % len(balanced_scenarios)]
                 seed_offset += 1
                 tr_seed = _next_train_seed(seed, seed_offset)
-                route_file = get_cached_route_file(scen, tr_seed, cache_dir=cache_dir, duration=float(sim_max_time))
+                route_file = get_cached_route_file(
+                    scen,
+                    tr_seed,
+                    cache_dir=resolved_cache_dir,
+                    duration=float(sim_max_time),
+                    topology=norm_topo,
+                )
                 tasks.append({
+                    "topology": norm_topo,
                     "scenario": scen,
                     "seed": tr_seed,
                     "sim_max_time": sim_max_time,
@@ -1381,12 +1451,19 @@ def train_q_learning(
             if cycle % 2 == 0 or is_last_cycle or q_has_nan:
                 val_tasks = [
                     {
+                        "topology": norm_topo,
                         "scenario": scen,
                         "seed": val_seed,
                         "sim_max_time": sim_max_time,
                         "use_libsumo": use_libsumo,
                         "signal_mode": norm_mode,
-                        "route_file": get_cached_route_file(scen, val_seed, cache_dir=cache_dir, duration=float(sim_max_time)),
+                        "route_file": get_cached_route_file(
+                            scen,
+                            val_seed,
+                            cache_dir=resolved_cache_dir,
+                            duration=float(sim_max_time),
+                            topology=norm_topo,
+                        ),
                         "q_table": agent.q_table,
                         "visit_counts": agent.visit_counts,
                         "epsilon": 0.0,
@@ -1503,24 +1580,37 @@ def train_dqn(
     patience_good: int = 3,
     min_delta: float = 1.5,
     warmup_cycles: int = 6,
-    cache_dir: str = DEFAULT_ROUTE_CACHE_DIR,
+    cache_dir: str | None = None,
     buffer_capacity: int = 30000,
+    topology: str = "5x3",
+    init_from: str | None = None,
+    finetune: bool = False,
 ) -> list[dict[str, Any]]:
-    """Train Dueling Double-DQN with 2-branch early stopping."""
+    """Train Dueling Double-DQN (32D unified) with transfer support and 2-branch early stopping."""
     import torch
 
     torch.set_num_threads(1)
 
+    norm_topo = BaseTrafficController.normalize_topology(topology)
     norm_mode = BaseTrafficController.normalize_signal_mode(signal_mode)
+    resolved_cache_dir = cache_dir if cache_dir is not None else _default_cache_dir(norm_topo)
     if output_model_path is None:
-        output_model_path = f"models/saved_models/dqn_{norm_mode}.pt"
-    if compat_model_path is None and norm_mode == "split":
+        sub_dir = "3x3" if norm_topo == "3x3" else ("5x3_finetuned" if (finetune or init_from) else "")
+        output_model_path = (
+            os.path.join("models", "saved_models", sub_dir, f"dqn_{norm_mode}.pt")
+            if sub_dir
+            else f"models/saved_models/dqn_{norm_mode}.pt"
+        )
+    if compat_model_path is None and norm_mode == "split" and norm_topo == "5x3" and not (finetune or init_from):
         compat_model_path = "models/saved_models/dqn_trained.pt"
 
     scenario_list = list(scenarios) if scenarios is not None else list(DEFAULT_SCENARIOS)
     episodes_per_cycle, balanced_scenarios = _build_balanced_cycle_schedule(scenario_list, workers)
     max_cycles = (max_episodes + episodes_per_cycle - 1) // episodes_per_cycle if max_episodes > 0 else 10_000
-    cycle_eps_decay = 0.78  # Delayed decay after warmup: 1.0 -> ~0.14 by cycle 10
+    cycle_eps_decay = 0.78
+
+    if finetune and warmup_cycles == 6:
+        warmup_cycles = 2
 
     baseline = measure_fixed_time_baseline(
         signal_mode=norm_mode,
@@ -1528,7 +1618,8 @@ def train_dqn(
         sim_max_time=sim_max_time,
         use_libsumo=use_libsumo,
         workers=workers,
-        cache_dir=cache_dir,
+        cache_dir=resolved_cache_dir,
+        topology=norm_topo,
     )
     monitor = EarlyStoppingMonitor(
         baseline_wait=baseline["mean_system_avg_wait_s"],
@@ -1543,16 +1634,18 @@ def train_dqn(
 
     logger.info("=" * 68)
     logger.info(
-        f"Starting Dueling Double-DQN ({norm_mode}) | scenarios={scenario_list} | "
-        f"max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | batch_size={batch_size} | "
+        f"Starting Dueling Double-DQN ({norm_topo}/{norm_mode}) | finetune={finetune} | init_from={init_from or 'None'} | "
+        f"scenarios={scenario_list} | max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | batch_size={batch_size} | "
         f"sim_time={sim_max_time}s | baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
     )
     logger.info("=" * 68)
 
+    init_lr = 5e-5 if finetune else 2e-4
+    init_eps = 0.35 if finetune else 1.0
     agent = DQNController(
-        obs_dim=40,
+        obs_dim=32,
         action_dim=4,
-        lr=2e-4,
+        lr=init_lr,
         gamma=0.92,
         buffer_capacity=buffer_capacity,
         batch_size=batch_size,
@@ -1565,22 +1658,32 @@ def train_dqn(
         dt_stay=5.0,
         dt_switch=18.0,
         max_red_time=120.0,
-        epsilon=1.0,
+        epsilon=init_eps,
         epsilon_min=0.05,
         epsilon_decay=1.0,
         training=True,
         device="cpu",
         seed=seed,
         signal_mode=norm_mode,
+        topology=norm_topo,
     )
+    if init_from:
+        agent.load_pretrained(
+            init_from,
+            training=True,
+            reset_optimizer=True,
+            finetune_lr=init_lr,
+            epsilon=init_eps,
+        )
+        logger.info(f"Loaded pretrained DQN weights from {init_from} into {norm_topo} (lr={init_lr}, eps={init_eps})")
     agent.buffer = BalancedReplayBuffer(
         scenarios=scenario_list,
         capacity=buffer_capacity,
-        obs_dim=40,
+        obs_dim=32,
         seed=seed,
     )
 
-    _ = agent.act(np.zeros(40, dtype=np.float32))
+    _ = agent.act(np.zeros(32, dtype=np.float32))
     os.makedirs(os.path.dirname(os.path.abspath(output_model_path)), exist_ok=True)
     history: list[dict[str, Any]] = []
     best_val: dict[str, Any] | None = None
@@ -1601,8 +1704,15 @@ def train_dqn(
                 scen = balanced_scenarios[idx % len(balanced_scenarios)]
                 seed_offset += 1
                 tr_seed = _next_train_seed(seed, seed_offset)
-                route_file = get_cached_route_file(scen, tr_seed, cache_dir=cache_dir, duration=float(sim_max_time))
+                route_file = get_cached_route_file(
+                    scen,
+                    tr_seed,
+                    cache_dir=resolved_cache_dir,
+                    duration=float(sim_max_time),
+                    topology=norm_topo,
+                )
                 tasks.append({
+                    "topology": norm_topo,
                     "scenario": scen,
                     "seed": tr_seed,
                     "sim_max_time": sim_max_time,
@@ -1662,12 +1772,19 @@ def train_dqn(
                 val_state = {k: v.detach().cpu() for k, v in agent.policy_net.state_dict().items()}
                 val_tasks = [
                     {
+                        "topology": norm_topo,
                         "scenario": scen,
                         "seed": val_seed,
                         "sim_max_time": sim_max_time,
                         "use_libsumo": use_libsumo,
                         "signal_mode": norm_mode,
-                        "route_file": get_cached_route_file(scen, val_seed, cache_dir=cache_dir, duration=float(sim_max_time)),
+                        "route_file": get_cached_route_file(
+                            scen,
+                            val_seed,
+                            cache_dir=resolved_cache_dir,
+                            duration=float(sim_max_time),
+                            topology=norm_topo,
+                        ),
                         "policy_state_dict": val_state,
                         "epsilon": 0.0,
                         "gamma": agent.gamma,
@@ -1766,9 +1883,53 @@ def train_dqn(
     return history
 
 
+def _resolve_training_paths(
+    topology: str,
+    mode: str,
+    finetune: bool,
+    init_from: str | None,
+    output_dir: str | None,
+    log_file: str | None,
+) -> tuple[str, str, str | None, str, str, str]:
+    """Resolve model checkpoint and training log paths per topology and transfer regime."""
+    if output_dir:
+        model_dir = output_dir
+    elif topology == "3x3":
+        model_dir = os.path.join("models", "saved_models", "3x3")
+    elif finetune or init_from:
+        model_dir = os.path.join("models", "saved_models", "5x3_finetuned")
+    else:
+        model_dir = os.path.join("models", "saved_models")
+
+    if topology == "3x3":
+        res_dir = os.path.join("results", "3x3")
+    elif finetune or init_from:
+        res_dir = os.path.join("results", "5x3_finetuned")
+    else:
+        res_dir = "results"
+
+    os.makedirs(model_dir, exist_ok=True)
+    os.makedirs(res_dir, exist_ok=True)
+
+    q_path = os.path.join(model_dir, f"q_learning_{mode}.npz")
+    dqn_path = os.path.join(model_dir, f"dqn_{mode}.pt")
+    q_compat = os.path.join(model_dir, "q_learning_trained.npz") if (mode == "split" and topology == "5x3" and not (finetune or init_from)) else None
+    dqn_compat = os.path.join(model_dir, "dqn_trained.pt") if (mode == "split" and topology == "5x3" and not (finetune or init_from)) else None
+    resolved_log = log_file if log_file is not None else os.path.join(res_dir, "training_log.csv")
+    q_log = os.path.join(res_dir, f"training_log_q_{mode}.csv")
+    dqn_log = os.path.join(res_dir, f"training_log_dqn_{mode}.csv")
+    return q_path, dqn_path, q_compat, dqn_compat, resolved_log, q_log, dqn_log
+
+
 def main() -> None:
-    """Execute parallel training for Q-Learning and/or DQN agents across signal modes."""
-    parser = argparse.ArgumentParser(description="Parallel RL training for SUMO 5x3 (40D) mixed traffic.")
+    """Execute parallel training for Q-Learning and/or DQN agents across signal modes and topologies."""
+    parser = argparse.ArgumentParser(description="Parallel RL training for SUMO 3x3 & 5x3 (32D) mixed traffic.")
+    parser.add_argument(
+        "--topology",
+        choices=["3x3", "5x3"],
+        default="5x3",
+        help="Intersection topology: 3x3 (base) or 5x3 (transfer target, default: 5x3).",
+    )
     parser.add_argument(
         "--agent",
         choices=["q_learning", "dqn", "all"],
@@ -1780,6 +1941,23 @@ def main() -> None:
         choices=["split", "symmetric", "both"],
         default="both",
         help="Signal mode(s) to train: split, symmetric, or both (default: both).",
+    )
+    parser.add_argument(
+        "--init-from",
+        type=str,
+        default=None,
+        help="Pretrained checkpoint path (or directory containing 3x3 checkpoints when --agent all).",
+    )
+    parser.add_argument(
+        "--finetune",
+        action="store_true",
+        help="Enable fine-tuning schedule (lower lr/epsilon and shorter warmup) from --init-from.",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=str,
+        default=None,
+        help="Directory to save trained checkpoints (default: models/saved_models/{3x3,5x3_finetuned,.}).",
     )
     parser.add_argument(
         "--max-episodes",
@@ -1826,8 +2004,8 @@ def main() -> None:
     parser.add_argument(
         "--log-file",
         type=str,
-        default="results/training_log.csv",
-        help="Path to combined training log CSV (default: results/training_log.csv).",
+        default=None,
+        help="Path to combined training log CSV.",
     )
     parser.add_argument(
         "--patience-bad",
@@ -1849,13 +2027,30 @@ def main() -> None:
         list(dict.fromkeys(args.scenarios)) if args.scenarios is not None else None
     )
 
-    os.makedirs("results", exist_ok=True)
-    os.makedirs("models/saved_models", exist_ok=True)
-
     modes = list(DEFAULT_SIGNAL_MODES) if args.signal_mode == "both" else [args.signal_mode]
+
+    def _resolve_init_ckpt(agent_kind: str, mode: str) -> str | None:
+        if not args.init_from:
+            return None
+        if os.path.isdir(args.init_from):
+            fname = f"q_learning_{mode}.npz" if agent_kind == "q_learning" else f"dqn_{mode}.pt"
+            cand = os.path.join(args.init_from, fname)
+            if not os.path.exists(cand):
+                raise FileNotFoundError(f"Expected pretrained checkpoint not found: {cand}")
+            return cand
+        return args.init_from
 
     try:
         for mode in modes:
+            q_path, dqn_path, q_compat, dqn_compat, resolved_log, q_log, dqn_log = _resolve_training_paths(
+                topology=args.topology,
+                mode=mode,
+                finetune=args.finetune,
+                init_from=args.init_from,
+                output_dir=args.output_dir,
+                log_file=args.log_file,
+            )
+
             if args.agent in ("q_learning", "all"):
                 train_q_learning(
                     signal_mode=mode,
@@ -1864,12 +2059,15 @@ def main() -> None:
                     seed=args.seed,
                     workers=args.workers,
                     use_libsumo=args.use_libsumo,
-                    output_model_path=f"models/saved_models/q_learning_{mode}.npz",
-                    compat_model_path="models/saved_models/q_learning_trained.npz" if mode == "split" else None,
-                    log_file=args.log_file,
-                    q_log_file=f"results/training_log_q_{mode}.csv",
+                    output_model_path=q_path,
+                    compat_model_path=q_compat,
+                    log_file=resolved_log,
+                    q_log_file=q_log,
                     scenarios=selected_scenarios,
                     patience_bad=args.patience_bad if args.patience_bad is not None else 4,
+                    topology=args.topology,
+                    init_from=_resolve_init_ckpt("q_learning", mode),
+                    finetune=args.finetune,
                 )
 
             if args.agent in ("dqn", "all"):
@@ -1881,18 +2079,23 @@ def main() -> None:
                     workers=args.workers,
                     batch_size=args.batch_size,
                     use_libsumo=args.use_libsumo,
-                    output_model_path=f"models/saved_models/dqn_{mode}.pt",
-                    compat_model_path="models/saved_models/dqn_trained.pt" if mode == "split" else None,
-                    log_file=args.log_file,
-                    dqn_log_file=f"results/training_log_dqn_{mode}.csv",
+                    output_model_path=dqn_path,
+                    compat_model_path=dqn_compat,
+                    log_file=resolved_log,
+                    dqn_log_file=dqn_log,
                     scenarios=selected_scenarios,
                     patience_bad=args.patience_bad if args.patience_bad is not None else 6,
+                    topology=args.topology,
+                    init_from=_resolve_init_ckpt("dqn", mode),
+                    finetune=args.finetune,
                 )
     except RuntimeError as exc:
         logger.error(f"Training aborted by EARLY_STOP_BAD: {exc}")
         sys.exit(1)
 
-    logger.info(f"Training completed successfully for agent={args.agent}, modes={modes}.")
+    logger.info(
+        f"Training completed successfully for topology={args.topology}, agent={args.agent}, modes={modes}."
+    )
 
 
 if __name__ == "__main__":
