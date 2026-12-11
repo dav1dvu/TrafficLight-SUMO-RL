@@ -49,9 +49,9 @@ jobs:
         algo: ["Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"]
         demand_group: ["0,1", "2,3", "4,5", "6,7", "8,9"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -87,7 +87,7 @@ jobs:
             --output-csv "fd_shards/fd_${SAFE_ALGO}_${SAFE_GRP}.csv"
 
       - name: Upload FD shard
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fd-shard-${{ inputs.topology }}-${{ matrix.algo }}-${{ matrix.demand_group }}
           path: fd_shards/
@@ -97,9 +97,9 @@ jobs:
     needs: run-fd-shard
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -109,7 +109,7 @@ jobs:
           pip install pandas>=2.0.0 numpy>=1.24.0 scipy>=1.10.0 matplotlib>=3.7.0 seaborn>=0.13.0
 
       - name: Download all FD shards
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: fd-shard-${{ inputs.topology }}-*
           path: downloaded_fd_shards
@@ -128,7 +128,7 @@ jobs:
             --fig-dir results/figures
 
       - name: Upload Fundamental Diagram results & plots
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fd-results-${{ inputs.topology }}-${{ inputs.signal_mode }}
           path: |

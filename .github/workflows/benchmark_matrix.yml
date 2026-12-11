@@ -64,9 +64,9 @@ jobs:
       matrix:
         shard: ${{ fromJson(needs.plan-shards.outputs.shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -127,7 +127,7 @@ jobs:
           fi
 
       - name: Upload shard output
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: benchmark-shard-${{ inputs.experiment }}-${{ matrix.shard }}
           path: shards_out/
@@ -137,9 +137,9 @@ jobs:
     needs: [plan-shards, run-shard]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -149,7 +149,7 @@ jobs:
           pip install pandas>=2.0.0 numpy>=1.24.0 scipy>=1.10.0 matplotlib>=3.7.0 seaborn>=0.13.0
 
       - name: Download all shard artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: benchmark-shard-${{ inputs.experiment }}-*
           path: downloaded_shards
@@ -187,7 +187,7 @@ jobs:
           fi
 
       - name: Upload merged benchmark results & figures
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: results-${{ inputs.experiment }}-${{ inputs.signal_mode }}
           path: |

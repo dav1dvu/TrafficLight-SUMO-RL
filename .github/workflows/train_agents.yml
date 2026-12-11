@@ -80,9 +80,9 @@ jobs:
       matrix:
         agent: ${{ fromJson(needs.plan-agents.outputs.agents_json) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"
@@ -157,7 +157,7 @@ jobs:
 
       - name: Upload per-agent model & training logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trained-${{ inputs.task }}-${{ inputs.signal_mode }}-${{ matrix.agent }}
           path: |
@@ -171,7 +171,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download trained agent artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: trained-${{ inputs.task }}-${{ inputs.signal_mode }}-*
           path: bundle_out
@@ -203,7 +203,7 @@ jobs:
           PY
 
       - name: Upload combined models & logs artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: models-and-logs-${{ inputs.task }}-${{ inputs.signal_mode }}
           path: bundle_out/
