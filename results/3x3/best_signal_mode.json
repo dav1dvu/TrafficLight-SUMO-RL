@@ -1,0 +1,183 @@
+{
+  "best_signal_mode": "symmetric",
+  "best_program_id": "symmetric_4phase",
+  "num_paired_runs": 10,
+  "overall": {
+    "split_system_avg_wait_s": 562.105,
+    "symmetric_system_avg_wait_s": 371.383,
+    "split_avg_delay_s": 309.521,
+    "symmetric_avg_delay_s": 248.417,
+    "split_throughput_veh_h": 5494.3,
+    "symmetric_throughput_veh_h": 6215.9,
+    "paired_t_stat_wait": -6.8802,
+    "paired_p_ttest_wait": 7.225160544577588e-05,
+    "paired_p_wilcoxon_wait": 0.001953125,
+    "cohens_d_wait": -2.176
+  },
+  "by_scenario": {
+    "normal": {
+      "system_avg_wait_s": {
+        "split_mean": 403.084,
+        "split_std": 26.854,
+        "split_ci95": [
+          369.741,
+          436.427
+        ],
+        "symmetric_mean": 131.026,
+        "symmetric_std": 8.201,
+        "symmetric_ci95": [
+          120.843,
+          141.209
+        ],
+        "delta_sym_minus_split": -272.058,
+        "t_stat": -22.7016,
+        "p_ttest": 2.230125012414462e-05,
+        "p_wilcoxon": 0.0625,
+        "cohens_d": -10.152,
+        "winner": "symmetric"
+      },
+      "avg_delay_s": {
+        "split_mean": 292.304,
+        "split_std": 10.147,
+        "split_ci95": [
+          279.705,
+          304.903
+        ],
+        "symmetric_mean": 168.602,
+        "symmetric_std": 12.287,
+        "symmetric_ci95": [
+          153.346,
+          183.858
+        ],
+        "delta_sym_minus_split": -123.702,
+        "t_stat": -15.2526,
+        "p_ttest": 0.00010775229518690707,
+        "p_wilcoxon": 0.0625,
+        "cohens_d": -6.821,
+        "winner": "symmetric"
+      },
+      "throughput_veh_h": {
+        "split_mean": 4479.4,
+        "split_std": 56.752,
+        "split_ci95": [
+          4408.933,
+          4549.867
+        ],
+        "symmetric_mean": 5421.0,
+        "symmetric_std": 22.825,
+        "symmetric_ci95": [
+          5392.658,
+          5449.342
+        ],
+        "delta_sym_minus_split": 941.6,
+        "t_stat": 28.953,
+        "p_ttest": 8.470940113938642e-06,
+        "p_wilcoxon": 0.0625,
+        "cohens_d": 12.948,
+        "winner": "symmetric"
+      },
+      "completion_rate_pct": {
+        "split_mean": 75.146,
+        "split_std": 1.189,
+        "split_ci95": [
+          73.67,
+          76.622
+        ],
+        "symmetric_mean": 90.94,
+        "symmetric_std": 0.741,
+        "symmetric_ci95": [
+          90.019,
+          91.861
+        ],
+        "delta_sym_minus_split": 15.794,
+        "t_stat": 29.1362,
+        "p_ttest": 8.260748044863934e-06,
+        "p_wilcoxon": 0.0625,
+        "cohens_d": 13.03,
+        "winner": "symmetric"
+      }
+    },
+    "peak": {
+      "system_avg_wait_s": {
+        "split_mean": 721.126,
+        "split_std": 12.896,
+        "split_ci95": [
+          705.114,
+          737.138
+        ],
+        "symmetric_mean": 611.74,
+        "symmetric_std": 13.02,
+        "symmetric_ci95": [
+          595.574,
+          627.906
+        ],
+        "delta_sym_minus_split": -109.386,
+        "t_stat": -42.7917,
+        "p_ttest": 1.7829193568169044e-06,
+        "p_wilcoxon": 0.0625,
+        "cohens_d": -19.137,
+        "winner": "symmetric"
+      },
+      "avg_delay_s": {
+        "split_mean": 326.738,
+        "split_std": 5.643,
+        "split_ci95": [
+          319.731,
+          333.745
+        ],
+        "symmetric_mean": 328.232,
+        "symmetric_std": 3.703,
+        "symmetric_ci95": [
+          323.634,
+          332.83
+        ],
+        "delta_sym_minus_split": 1.494,
+        "t_stat": 0.3694,
+        "p_ttest": 0.7305481907372049,
+        "p_wilcoxon": 0.8125,
+        "cohens_d": 0.165,
+        "winner": "split"
+      },
+      "throughput_veh_h": {
+        "split_mean": 6509.2,
+        "split_std": 11.541,
+        "split_ci95": [
+          6494.87,
+          6523.53
+        ],
+        "symmetric_mean": 7010.8,
+        "symmetric_std": 63.696,
+        "symmetric_ci95": [
+          6931.711,
+          7089.889
+        ],
+        "delta_sym_minus_split": 501.6,
+        "t_stat": 20.5212,
+        "p_ttest": 3.330386849520463e-05,
+        "p_wilcoxon": 0.0625,
+        "cohens_d": 9.177,
+        "winner": "symmetric"
+      },
+      "completion_rate_pct": {
+        "split_mean": 58.664,
+        "split_std": 0.694,
+        "split_ci95": [
+          57.803,
+          59.525
+        ],
+        "symmetric_mean": 63.182,
+        "symmetric_std": 0.523,
+        "symmetric_ci95": [
+          62.533,
+          63.831
+        ],
+        "delta_sym_minus_split": 4.518,
+        "t_stat": 22.0866,
+        "p_ttest": 2.4872574912587763e-05,
+        "p_wilcoxon": 0.0625,
+        "cohens_d": 9.877,
+        "winner": "symmetric"
+      }
+    }
+  }
+}

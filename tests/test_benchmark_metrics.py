@@ -463,6 +463,9 @@ class TestSignalModeSelectionAndShardMerge:
         s1 = tmp_path / "shard_1.csv"
         pd.DataFrame([_row("Fixed-Time", 42, 50.0), _row("Fixed-Time", 101, 52.0)]).to_csv(s0, index=False)
         pd.DataFrame([_row("Max-Pressure", 42, 30.0), _row("Max-Pressure", 101, 32.0)]).to_csv(s1, index=False)
+        # Sidecar files emitted by run_benchmark.py must be ignored even when matched by shard_*.csv
+        pd.DataFrame([{"signal_mode": "split_4phase", "runs": 2}]).to_csv(tmp_path / "shard_0_summary.csv", index=False)
+        pd.DataFrame([{"step_time": 60.0, "total_queue_veh": 10}]).to_csv(tmp_path / "shard_0_peak_dynamics.csv", index=False)
 
         out_raw = tmp_path / "merged_raw.csv"
         out_sum = tmp_path / "merged_summary.csv"

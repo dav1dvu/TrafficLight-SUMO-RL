@@ -119,9 +119,13 @@ def merge_benchmark_shards(
     output_summary: str | None = None,
 ) -> pd.DataFrame:
     """Merge raw benchmark CSV shards and optionally compute aggregated summary CSV."""
-    files = _collect_files(inputs)
+    files = [
+        f
+        for f in _collect_files(inputs)
+        if not os.path.basename(f).endswith(("_summary.csv", "_peak_dynamics.csv"))
+    ]
     if not files:
-        raise FileNotFoundError(f"No CSV shard files matched: {inputs}")
+        raise FileNotFoundError(f"No raw benchmark CSV shard files matched: {inputs}")
 
     dfs = [pd.read_csv(f) for f in files if os.path.getsize(f) > 0]
     dfs = [d for d in dfs if not d.empty]
