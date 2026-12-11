@@ -95,14 +95,14 @@ Bạn chọn **1 trong 2 cách** sau (cả hai đều miễn phí 100%, không c
      git push origin main
      ```
 
-#### Cách B — GitHub Codespaces 8-core (Nhanh gấp đôi, ~45–55 phút/agent)
+#### Cách B — GitHub Codespaces (Tùy chọn nếu tài khoản hỗ trợ `4-core` / `8-core`)
 1. Vào GitHub Repo → bấm nút xanh **`<> Code`** → tab **Codespaces** → bấm dấu `...` → **New with options...**
-2. Chọn **Machine type**: **`8-core` (32 GB RAM)** (hoặc `16-core` nếu muốn nhanh hơn nữa) → bấm **Create codespace**.
+2. Chọn **Machine type**: **`8-core` (32 GB RAM)** nếu hiển thị, hoặc **`4-core` (16 GB RAM)** (một số tài khoản Free chưa thêm thẻ chỉ mở `2-core`/`4-core`; nếu chỉ có `2-core`/`4-core`, khuyên dùng **Cách A — GitHub Actions** ở trên để chạy 2 runner song song) → bấm **Create codespace**.
 3. Chờ ~2–3 phút để `.devcontainer/devcontainer.json` tự động cài `SUMO`, `libsumo`, thư viện Python và build sẵn mạng/kịch bản.
-4. Mở terminal trong Codespace và chạy:
+4. Mở terminal trong Codespace và chạy (`$(nproc)` tự khớp số nhân của máy bạn chọn):
    ```bash
    source ~/.bashrc
-   python experiments/train_agents.py --topology 3x3 --agent all --signal-mode <BEST_MODE> --workers 8 --sim-time 3600
+   python experiments/train_agents.py --topology 3x3 --agent all --signal-mode <BEST_MODE> --workers $(nproc) --sim-time 3600
    ```
 5. Đẩy model lên GitHub ngay từ terminal Codespace:
    ```bash
@@ -143,11 +143,11 @@ Bạn chọn **1 trong 2 cách** sau (cả hai đều miễn phí 100%, không c
   git push origin main
   ```
 
-#### Cách B — GitHub Codespaces 8-core (Nhanh gấp đôi)
+#### Cách B — GitHub Codespaces (`4-core` / `8-core`)
 Trong terminal Codespace (đã `git pull` có sẵn `models/saved_models/3x3/`):
 ```bash
 source ~/.bashrc
-python experiments/train_agents.py --topology 5x3 --agent all --signal-mode <BEST_MODE> --init-from models/saved_models/3x3 --finetune --workers 8 --sim-time 3600
+python experiments/train_agents.py --topology 5x3 --agent all --signal-mode <BEST_MODE> --init-from models/saved_models/3x3 --finetune --workers $(nproc) --sim-time 3600
 
 git add models/saved_models/5x3_finetuned results/5x3_finetuned
 git commit -m "chore: add 5x3 fine-tuned RL checkpoints (<BEST_MODE>)"
