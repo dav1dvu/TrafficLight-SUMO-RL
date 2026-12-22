@@ -10,3 +10,18 @@
 .mypy_cache/
 .hypothesis/
 .cache/
+
+# LaTeX build artifacts (keep DoAn.pdf)
+latex/*.aux
+latex/*.bbl
+latex/*.bcf
+latex/*.blg
+latex/*.lof
+latex/*.log
+latex/*.lot
+latex/*.out
+latex/*.run.xml
+latex/*.toc
+latex/*.synctex.gz
+latex/*.fls
+latex/*.fdb_latexmk

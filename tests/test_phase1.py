@@ -33,7 +33,7 @@ if PROJECT_ROOT not in sys.path:
 from env.sumo_env import SumoIntersectionEnv
 
 CANONICAL_SCENARIOS = ["normal", "peak"]
-NET_FILE = os.path.join(PROJECT_ROOT, "net", "intersection.net.xml")
+NET_FILE = os.path.join(PROJECT_ROOT, "net", "5x3", "intersection_5x3.net.xml")
 ADD_FILE = os.path.join(PROJECT_ROOT, "net", "mixed_vehicles.add.xml")
 
 
@@ -157,7 +157,7 @@ def test_network_topology_and_signal_links():
 @pytest.mark.parametrize("scenario", CANONICAL_SCENARIOS)
 def test_scenario_fleet_and_turn_ratios(scenario: str):
     """Verify 3-class fleet (70/25/5), axis split (60/40 normal/peak), and turn ratios."""
-    rou_file = os.path.join(PROJECT_ROOT, "scenarios", f"scenario_{scenario}.rou.xml")
+    rou_file = os.path.join(PROJECT_ROOT, "scenarios", "5x3", f"scenario_{scenario}.rou.xml")
     assert os.path.exists(rou_file), f"Missing scenario route file: {rou_file}"
 
     tree = ET.parse(rou_file)
@@ -285,8 +285,8 @@ def test_rtor_proceeds_when_clear_and_yields_when_blocked(signal_mode: str, prog
 def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
     """Verify 300s simulation on 5x3 network with 0 collisions/teleports and 32D obs for both signal modes."""
     env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file="scenarios/scenario_normal.rou.xml",
+        net_file="net/5x3/intersection_5x3.net.xml",
+        route_file="scenarios/5x3/scenario_normal.rou.xml",
         add_file="net/mixed_vehicles.add.xml",
         use_gui=False,
         sim_max_time=3600,
@@ -333,7 +333,7 @@ def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
 
 def test_motorcycles_two_abreast_in_single_lane():
     """Verify 2-abreast (and <=2) in-lane motorcycles on both N-S and E-W axes over 300s with 0 collisions/teleports."""
-    rou_file = os.path.join(PROJECT_ROOT, "scenarios", "scenario_normal.rou.xml")
+    rou_file = os.path.join(PROJECT_ROOT, "scenarios", "5x3", "scenario_normal.rou.xml")
     cmd = [
         sumolib.checkBinary("sumo"),
         "-n", NET_FILE,

@@ -123,7 +123,7 @@ def load_controller(
 ):
     """Instantiate and configure the requested traffic signal controller (32D, min_green=15s)."""
     models_root = os.path.join(PROJECT_ROOT, "models", "saved_models")
-    models_dir = os.path.join(models_root, "3x3") if topology == "3x3" else models_root
+    models_dir = os.path.join(models_root, "3x3" if topology == "3x3" else "5x3_finetuned")
     canonical_mode = SumoIntersectionEnv.SIGNAL_MODE_ALIASES[signal_mode]
 
     if algo_key == "fixed_time":
@@ -212,7 +212,7 @@ def run_single_mode(
     print("=" * 90)
 
     controller = load_controller(algo_key, seed, canonical_mode, scenario_key=scenario_key, topology=topology)
-    route_rel = f"scenarios/3x3/scenario_{scenario_key}.rou.xml" if topology == "3x3" else f"scenarios/scenario_{scenario_key}.rou.xml"
+    route_rel = f"scenarios/{topology}/scenario_{scenario_key}.rou.xml"
 
     env = SumoIntersectionEnv(
         route_file=route_rel,

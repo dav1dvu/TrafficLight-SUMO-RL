@@ -189,8 +189,8 @@ def test_fixed_time_non_multiple_durations_in_sumo_env():
     """Verify env.current_phase_time at phase transition is >= configured non-5-multiple green time."""
     durations = {0: 18.0, 1: 22.0, 2: 18.0, 3: 22.0}
     env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file="scenarios/scenario_normal.rou.xml",
+        net_file="net/5x3/intersection_5x3.net.xml",
+        route_file="scenarios/5x3/scenario_normal.rou.xml",
         add_file="net/mixed_vehicles.add.xml",
         use_gui=False,
         use_libsumo=True,
@@ -241,8 +241,8 @@ def test_fixed_time_save_load_and_sumo_env_dual_mode(tmp_path):
 
     for mode in ("split", "symmetric"):
         env = SumoIntersectionEnv(
-            net_file="net/intersection.net.xml",
-            route_file="scenarios/scenario_normal.rou.xml",
+            net_file="net/5x3/intersection_5x3.net.xml",
+            route_file="scenarios/5x3/scenario_normal.rou.xml",
             add_file="net/mixed_vehicles.add.xml",
             use_gui=False,
             use_libsumo=True,
@@ -882,8 +882,8 @@ def test_save_and_load_controllers(tmp_path, dummy_obs, signal_mode):
 def test_controller_100_steps_in_sumo_env(controller_class, kwargs, signal_mode):
     """Execute 100 steps for each controller (split & symmetric) in 5x3 SumoIntersectionEnv."""
     env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file="scenarios/scenario_normal.rou.xml",
+        net_file="net/5x3/intersection_5x3.net.xml",
+        route_file="scenarios/5x3/scenario_normal.rou.xml",
         add_file="net/mixed_vehicles.add.xml",
         use_gui=False,
         use_libsumo=True,

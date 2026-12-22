@@ -1,17 +1,17 @@
-# Nghiên Cứu & Thực Nghiệm Điều Khiển Tín Hiệu Giao Thông Ngã Tư Hỗn Hợp 5x3 Tích Hợp RTOR Trên SUMO
+# Nghiên Cứu & Thực Nghiệm Điều Khiển Tín Hiệu Giao Thông Hỗn Hợp Tích Hợp RTOR (`3x3` → `5x3`, 32D) Trên SUMO
 
 [![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.14-blue.svg)](https://www.python.org/)
 [![SUMO](https://img.shields.io/badge/SUMO-1.21.0+-green.svg)](https://eclipse.dev/sumo/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 [![Gymnasium](https://img.shields.io/badge/Gymnasium-v0.29+-darkblue.svg)](https://gymnasium.farama.org/)
-[![Tests](https://img.shields.io/badge/Tests-60%20Passed%20%7C%203%20Skipped-brightgreen.svg)](file:///C:/DATA/01_Projects/da2/turn-1/tests)
-[![Reproducibility](https://img.shields.io/badge/Reproducibility-5x3%20Verified-success.svg)](file:///C:/DATA/01_Projects/da2/turn-1/scripts/verify_reproducibility.py)
+[![Tests](https://img.shields.io/badge/Tests-pytest%20suite-brightgreen.svg)](tests/)
+[![Reproducibility](https://img.shields.io/badge/Reproducibility-3x3%20%E2%86%92%205x3%2032D-success.svg)](scripts/verify_reproducibility.py)
 
 ---
 
 ## Thông Tin Đồ Án
 
-* **Đề tài**: Nghiên cứu và thực nghiệm điều khiển tín hiệu đèn giao thông tại ngã tư đô thị bất đối xứng 5x3 có dòng xe hỗn hợp 3 nhóm và rẽ phải khi đèn đỏ (RTOR) trên phần mềm mô phỏng SUMO.
+* **Đề tài**: Nghiên cứu và thực nghiệm điều khiển tín hiệu đèn giao thông tại ngã tư đô thị có dòng xe hỗn hợp 3 nhóm và rẽ phải khi đèn đỏ (RTOR) trên phần mềm mô phỏng SUMO, với không gian quan sát bất biến hình học `32D` chuyển giao từ mạng lưới gốc `3x3` sang mạng lưới thực tế bất đối xứng `5x3`.
 * **Sinh viên thực hiện**: **Vũ Nguyễn Quốc Đạt**
 * **Mã số sinh viên (MSSV)**: **20237425**
 * **Lớp**: Hệ thống thông tin quản lý K68
@@ -23,29 +23,24 @@
 
 ## Tóm Tắt Đề Tài
 
-Ùn tắc giao thông tại các đô thị lớn ở Việt Nam mang tính đặc thù cao do dòng xe hỗn hợp (Mixed Traffic) gồm **70% xe máy**, **25% ô tô con** và **5% xe buýt**. Xe máy thường xuyên len lỏi và xếp hàng song song 2 xe trên cùng một làn đường 3,2m (hành vi phi làn), trong khi xe buýt thân dài 10,5m có gia tốc thấp và chiếm dụng mặt đường lớn.
+Ùn tắc giao thông đô thị tại Việt Nam mang đặc thù dòng xe hỗn hợp (Mixed Traffic) gồm **70% xe máy** (`0.25 PCU`), **25% ô tô con** (`1.0 PCU`) và **5% xe buýt** (`2.0 PCU`, dài 10,5m). Mô phỏng áp dụng mô hình **Sublane SL2015** (`--lateral-resolution 0.8`) với bề rộng làn 3,2m (nhánh dài 400m) cho phép tối đa **2 xe máy chạy/xếp hàng song song trong cùng một làn**.
 
-Hệ thống hiện tại vận hành trên cấu hình mạng lưới **5x3 (`obs_dim=40`)** gồm 4 phần chính:
+Quy trình thực nghiệm gồm **2 giai đoạn liên thông** trên không gian quan sát thống nhất **`obs_dim = 32`** (mức hướng di chuyển cho 12 luồng `N/S/E/W × {R, S, L}`):
 
-1. **Thiết kế mạng lưới nút giao bất đối xứng 5x3 tích hợp RTOR**:
-   - **Hình học mạng lưới 5x3 (nhánh dài 400m)**: **16 làn vào / 16 làn ra** phân làn cứng:
-     - Trục chính Bắc - Nam (5 làn/hướng): làn 0 chỉ rẽ phải, làn 1..3 chỉ đi thẳng, làn 4 chỉ rẽ trái.
-     - Trục phụ Đông - Tây (3 làn/hướng): làn 0 chỉ rẽ phải, làn 1 chỉ đi thẳng, làn 2 chỉ rẽ trái.
-   - **Mô hình Sublane SL2015**: Thiết lập `--lateral-resolution 0.8` kết hợp tham số xe máy `width=0.85m`, `minGapLat=0.60m` cho phép **2 xe máy chạy/xếp hàng song song trong cùng một làn 3,2m** (`2 * 0.85 + 0.60 = 2.30m <= 3.20m`) và chặn hoàn toàn tình trạng 3 xe song song (`3.75m > 3.20m`).
-   - **16 Signal Links & 2 chế độ pha 4 pha + RTOR `'s'`**: 4 liên kết rẽ phải `[0, 5, 8, 13]` dùng trạng thái `'s'` (RTOR) trong các pha đỏ và `'G'` trong pha xanh cùng hướng (`min_green = 15s`, `yellow = 3s`):
-     - **`split_4phase`** (theo chiều kim đồng hồ): `0=NORTH_ALL -> 1=EAST_ALL -> 2=SOUTH_ALL -> 3=WEST_ALL` (`normal`: `30/40/30/40s`, `peak`: `45/35/45/35s`).
-     - **`symmetric_4phase`**: `0=NS_STRAIGHT -> 1=NS_LEFT -> 2=EW_STRAIGHT -> 3=EW_LEFT` (`normal`: `25/20/15/50s`, `peak`: `45/20/15/55s`).
-   - **Đội xe 3 nhóm phương tiện & tỷ lệ rẽ**: **70% xe máy** (`0.25 PCU`), **25% ô tô con** (`1.0 PCU`), **5% xe buýt** (`2.0 PCU`, dài 10,5m, `HBEFA3/Bus`). Tỷ lệ rẽ: Bắc/Nam `70% thẳng / 15% phải / 15% trái`; Đông/Tây `15% thẳng / 20% phải / 65% trái`.
-2. **Xây dựng đúng 2 kịch bản lưu lượng 3.600 giây (60% BN / 40% ĐT)**:
-   - **S1 (`normal`)**: 8.000 xe/giờ.
-   - **S2 (`peak`)**: 14.800 xe/giờ (185% giờ bình thường).
-3. **Trạng thái các thuật toán điều khiển trên 5x3 / 40D (`min_green = 15s`, `yellow = 3s`)**:
-   - **`FixedTimeController` (Đã chốt benchmark 5x3)**: Hiệu chỉnh 4 bộ thời lượng cho `split_4phase` và `symmetric_4phase` trên `normal` & `peak`.
-   - **`MaxPressureController` (Đã chốt benchmark 5x3)**: Advanced-MP bảo vệ đoàn xe xanh (`lane_effective_pcu`), áp suất biên thoát tự do, loại trừ 4 làn RTOR `_0`.
-   - **`QLearningController` (Đã chốt train & benchmark 5x3)**: Tabular Q-Learning Semi-MDP 864 trạng thái (`load_bin` tách tải `normal`/`peak`, giới hạn tập hành động ứng viên `{stay, target_phase}`, thưởng tích phân Semi-MDP kèm `pending_vehicles_end`).
-   - **`DQNController` (Đã nâng cấp 40D, đang kiểm thử train & benchmark)**: Dueling Double-DQN 40D với `BalancedReplayBuffer`.
-4. **Đánh giá Benchmark 5x3 (`2 chế độ pha x 2 kịch bản x 5 seeds = 20 lượt/thuật toán`)**:
-   - Đo đạc thời gian chờ (`avg_waiting_time_s`, `system_avg_wait_s`, `wait_n/s/e/w_s`), độ trễ thực (`avg_delay_s`), hàng đợi (`veh`, `m`, `PCU`), thông lượng (`veh/h`), tỷ lệ hoàn thành (`%`), xe tồn đọng cuối kỳ (`pending_vehicles_end`), công bằng giữa các hướng (`fairness_index_s`), và an toàn (`collisions`, `teleports`).
+1. **Bài toán gốc đối xứng `3x3` (`net/3x3/`, 12 làn vào/ra, 12 signal links, RTOR `'s'` tại `[0, 3, 6, 9]`):**
+   - Lưu lượng 50/50 BN–ĐT, 2 kịch bản 3.600s: **`normal` = 6.000 veh/h**, **`peak` = 11.100 veh/h**.
+   - **Bước 1 (chọn chế độ pha đèn trên `Fixed-Time`, 20 lượt):** `symmetric_4phase` thắng có ý nghĩa thống kê trước `split_4phase` (`System Avg Wait` TB toàn cục `371.38s` vs `562.11s`, `t = -6.8802`, `p = 7.23e-5`, Cohen's `d = -2.176`).
+   - **Bước 2 (benchmark 4 thuật toán trên `symmetric_4phase`, 40 lượt):** `Fixed-Time`, `Max-Pressure`, `Q-Learning`, `DQN` (`5 seeds = [42, 101, 202, 303, 404]`).
+2. **Bài toán chuyển giao bất đối xứng `5x3` (`net/5x3/`, 16 làn vào/ra, 16 signal links, RTOR `'s'` tại `[0, 5, 8, 13]`):**
+   - Trục chính Bắc–Nam 5 làn/hướng, trục phụ Đông–Tây 3 làn/hướng; lưu lượng 60/40 BN–ĐT, 2 kịch bản 3.600s: **`normal` = 8.000 veh/h**, **`peak` = 14.800 veh/h**.
+   - Đánh giá **6 cấu hình** (`Fixed-Time`, `Max-Pressure`, `Q-Learning Zero-Shot/Fine-Tuned`, `DQN Zero-Shot/Fine-Tuned`) trên `symmetric_4phase` × `2 kịch bản` × `5 seeds` = **60 lượt mô phỏng**.
+
+### Không Gian Quan Sát Thống Nhất 32D (`Unified 32D Movement-Level Observation`)
+* `obs[0:12]`: hàng đợi dừng trung bình/làn của 12 hướng di chuyển (`/ 60.0`).
+* `obs[12:24]`: độ chiếm dụng (occupancy) trung bình/làn của 12 hướng di chuyển (`/ 100.0`).
+* `obs[24:28]`: one-hot pha đèn hiện tại (4 pha).
+* `obs[28:31]`: tỷ lệ 3 loại xe (`motorcycle`, `car`, `bus`).
+* `obs[31]`: thời gian đã duy trì pha hiện tại (`/ 120.0`).
 
 ---
 
@@ -54,40 +49,42 @@ Hệ thống hiện tại vận hành trên cấu hình mạng lưới **5x3 (`o
 ```mermaid
 flowchart TD
     subgraph SUMO_Engine["Lõi Mô Phỏng Giao Thông (Eclipse SUMO 1.21+)"]
-        Net["Ngã Tư Bất Đối Xứng 5x3, nhánh 400m<br/>(16 làn vào/ra, net/intersection.net.xml)"]
-        Sublane["Mô Hình Sublane SL2015<br/>(--lateral-resolution 0.8, 2 xe máy song song/làn)"]
-        VehFleet["Đội Xe 3 Nhóm<br/>(70% Xe Máy 0.25 | 25% Ô Tô 1.0 | 5% Xe Buýt 2.0 PCU)"]
-        Scenarios["2 Kịch Bản 3,600s (60% BN / 40% ĐT)<br/>(normal: 8,000 | peak: 14,800 veh/h)"]
-        TLS["16 Signal Links + RTOR 's'<br/>split_4phase (Bắc->Đông->Nam->Tây) | symmetric_4phase"]
+        Net3["Mạng Gốc Đối Xứng 3x3 (12 làn)<br/>net/3x3/intersection_3x3.net.xml"]
+        Net5["Mạng Chuyển Giao Bất Đối Xứng 5x3 (16 làn)<br/>net/5x3/intersection_5x3.net.xml"]
+        Sublane["Sublane SL2015 (--lateral-resolution 0.8)<br/>70% Xe máy | 25% Ô tô | 5% Xe buýt"]
+        Scenarios["Kịch bản 3,600s (normal & peak, 5 seeds)<br/>scenarios/3x3/ & scenarios/5x3/"]
     end
 
     subgraph Bridge["Gymnasium Wrapper (libsumo / TraCI)"]
-        GymEnv["SumoIntersectionEnv<br/>(obs_dim=40, action_dim=4, min_green=15s, yellow=3s)"]
+        GymEnv["SumoIntersectionEnv<br/>obs_dim=32, action_dim=4, min_green=15s, yellow=3s"]
     end
 
     subgraph Controllers["Bộ Điều Khiển (controllers/)"]
-        FT["FixedTime & Max-Pressure (40D - Benchmarked)"]
-        RL["Q-Learning (40D/864 states - Benchmarked)<br/>DQN (40D Dueling Double-DQN - Next)"]
+        Base["Fixed-Time & Max-Pressure (32D)"]
+        RL["Q-Learning (864 states) & Dueling Double-DQN (32D)<br/>Zero-Shot & Fine-Tuned Transfer (3x3 -> 5x3)"]
     end
 
-    subgraph Metrics["Đo Đạc & Phân Tích (results/ & analysis/)"]
-        M1["Wait Time, System Wait & N/S/E/W Fairness (s)"]
-        M2["Time Loss Delay (s)"]
-        M3["Queue (veh, m, PCU) & Throughput (veh/h)"]
-        M4["Completion Rate (%) & Collisions/Teleports"]
+    subgraph Outputs["Đo Đạc & Báo Cáo (results/, analysis/, latex/)"]
+        Res["results/3x3/ (40 runs) & results/5x3_transfer/ (60 runs)<br/>ANOVA, t-test, 8 figures/topology"]
+        Thesis["latex/DoAn.pdf"]
     end
 
-    SUMO_Engine <-->|libsumo / TraCI| Bridge
-    Bridge -->|Observation 40D| FT
-    FT -->|Action 0..3| Bridge
-    Bridge -->|Telemetry| Metrics
+    Net3 --> GymEnv
+    Net5 --> GymEnv
+    Sublane --> GymEnv
+    Scenarios --> GymEnv
+    GymEnv <-->|libsumo / TraCI| Base
+    GymEnv <-->|libsumo / TraCI| RL
+    Base --> Res
+    RL --> Res
+    Res --> Thesis
 ```
 
 ---
 
 ## Yêu Cầu Môi Trường & Cài Đặt
 
-1. **Eclipse SUMO 1.20.0+** (khuyến nghị 1.21.0+), thiết lập biến môi trường `SUMO_HOME`.
+1. **Eclipse SUMO 1.20.0+** (khuyến nghị 1.21.0+), cấu hình biến môi trường `SUMO_HOME`.
 2. **Python 3.12+**:
    ```powershell
    python -m venv .venv
@@ -95,25 +92,30 @@ flowchart TD
    pip install -r requirements.txt
    ```
 
+Hướng dẫn chạy huấn luyện và benchmark song song trên **GitHub Actions / Codespaces** xem tại [SETUP.md](SETUP.md).
+
 ---
 
-## Hướng Dẫn Tái Lập Thực Nghiệm (5x3)
+## Hướng Dẫn Tái Lập & Kiểm Chứng
 
 ```powershell
-# Bước 1: Dựng mạng lưới 5x3 (400m, 16 làn, 16 links, split_4phase clockwise + symmetric_4phase + RTOR 's')
-python net/build_network.py
+# 1. Dựng mạng lưới 3x3 và 5x3 (xuất vào net/3x3/ và net/5x3/)
+python net/build_network.py --topology all
 
-# Bước 2: Sinh 2 kịch bản lưu lượng 3.600s (normal, peak)
-python scenarios/generate_scenarios.py
+# 2. Sinh kịch bản lưu lượng 3.600s (xuất vào scenarios/3x3/ và scenarios/5x3/)
+python scenarios/generate_scenarios.py --topology all
 
-# Bước 3: Chạy bộ kiểm thử tự động (60 passed, 3 skipped cho 36D legacy)
+# 3. Chạy bộ kiểm thử tự động
 pytest -v
 
-# Bước 4: Chạy benchmark Fixed-Time 5x3 (20 lượt = 2 signal modes x 2 scenarios x 5 seeds)
-python experiments/run_benchmark.py --fixed-time-5x3
-
-# Bước 5: Kiểm định tính toàn vẹn và tái lập 5x3
+# 4. Kiểm định tái lập đầu-cuối (artifacts, checkpoint 32D, dữ liệu benchmark & mô phỏng thử)
 python scripts/verify_reproducibility.py
+
+# 5. Xuất bảng thống kê và biểu đồ (300 DPI, đồng bộ sang latex/Hinhve/)
+python analysis/export_tables_and_stats.py --topology 3x3
+python analysis/export_tables_and_stats.py --topology 5x3_transfer
+python analysis/visualize.py --topology 3x3
+python analysis/visualize.py --topology 5x3_transfer
 ```
 
 ---
@@ -121,40 +123,90 @@ python scripts/verify_reproducibility.py
 ## Xem Mô Phỏng Trực Quan (SUMO-GUI)
 
 ```powershell
-# Demo Fixed-Time split_4phase (Bắc -> Đông -> Nam -> Tây) trên kịch bản bình thường (8.000 xe/giờ)
-python scripts/run_gui.py --algorithm fixed_time --signal-mode split --scenario normal --delay 30 --steps 720
+# Demo DQN đã tinh chỉnh trên 5x3 (symmetric_4phase, kịch bản cao điểm 14.800 xe/giờ)
+python scripts/run_gui.py --topology 5x3 --algorithm dqn --signal-mode symmetric --scenario peak --delay 30 --steps 720
 
-# Demo Fixed-Time symmetric_4phase trên kịch bản cao điểm (14.800 xe/giờ)
-python scripts/run_gui.py --algorithm fixed_time --signal-mode symmetric --scenario peak --delay 30 --steps 720
+# Demo Q-Learning trên 3x3 (symmetric_4phase, kịch bản bình thường 6.000 xe/giờ)
+python scripts/run_gui.py --topology 3x3 --algorithm q_learning --signal-mode symmetric --scenario normal --delay 30 --steps 720
 
-# Chạy lần lượt cả 2 chế độ pha (split & symmetric) không bật GUI trong 3.600s
-python scripts/run_gui.py --algorithm fixed_time --signal-mode both --scenario normal --no-gui --steps 720
+# Chạy không bật GUI
+python scripts/run_gui.py --topology 5x3 --algorithm max_pressure --signal-mode symmetric --scenario normal --no-gui --steps 720
 ```
 
 ---
 
-## Tóm Tắt Kết Quả Thực Nghiệm `Fixed-Time 5x3` (20 Lượt Chạy 3.600s)
+## Tóm Tắt Kết Quả Thực Nghiệm (`symmetric_4phase`, 5 Seeds, 3.600s)
 
-Toàn bộ 20 lượt chạy (`seeds = [42, 101, 202, 303, 404]`) trên `FixedTimeController` (`obs_dim=40`) hoàn thành với **0 va chạm (`collisions = 0`)** và **0 teleport (`teleports = 0`)**. Kết quả đối chứng 4 thuật toán trên 40D sẽ được cập nhật sau khi `MaxPressureController`, `QLearningController` và `DQNController` hoàn tất chuyển đổi từ 36D sang 40D.
+Toàn bộ **40 lượt** trên `3x3` (`results/3x3/raw_benchmark_metrics.csv`) và **60 lượt** trên `5x3_transfer` (`results/5x3_transfer/raw_benchmark_metrics.csv`) hoàn tất với **`collisions = 0`**, **`teleports = 0`** và **`0` giá trị NaN**.
 
-| Chế độ pha | Kịch bản | Wait Time (s) | System Wait (s) | Delay (s) | Mean Q (PCU) | Throughput (veh/h) | Completion (%) | Pending End | Fairness (s) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `split_4phase` | `normal` | 101.35 ± 4.74 | 194.79 ± 9.98 | 128.16 ± 5.71 | 124.07 ± 5.94 | 6989.00 ± 95.86 | 87.96 ± 0.62 | 565.60 ± 42.45 | 62.68 ± 5.30 |
-| `split_4phase` | `peak` | 212.91 ± 1.69 | 551.98 ± 18.67 | 276.03 ± 1.82 | 365.62 ± 4.20 | 9997.20 ± 106.19 | 67.67 ± 0.93 | 3680.00 ± 146.16 | **8.43 ± 1.66** |
-| `symmetric_4phase` | `normal` | **59.60 ± 1.89** | **62.79 ± 2.30** | **81.42 ± 2.64** | **72.77 ± 2.91** | **7627.40 ± 80.24** | **96.00 ± 0.62** | **14.60 ± 27.89** | **16.47 ± 6.20** |
-| `symmetric_4phase` | `peak` | 217.41 ± 6.04 | **470.31 ± 13.11** | 291.84 ± 8.22 | 386.57 ± 6.21 | **10469.80 ± 93.89** | **70.86 ± 0.83** | **3020.40 ± 164.90** | 21.05 ± 4.66 |
+### 1. Mạng Gốc Đối Xứng `3x3` (`results/3x3/summary_table.md`)
+
+| Kịch bản | Thuật toán | System Wait (s) | Avg Delay (s) | Mean Q (PCU) | Throughput (veh/h) | Completion (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| `normal` | Fixed-Time | 131.03 ± 8.20 | 168.60 ± 12.29 | 115.56 | 5421.0 ± 22.83 | 90.94% |
+| `normal` | **Max-Pressure** | **127.19 ± 6.32** | **168.40 ± 7.97** | **112.73** | **5497.6 ± 48.98** | **92.22%** |
+| `normal` | Q-Learning | 292.22 ± 56.47 | 260.77 ± 29.56 | 177.72 | 4720.0 ± 154.05 | 79.17% |
+| `normal` | DQN | 144.89 ± 13.71 | 201.78 ± 19.17 | 124.77 | 5368.0 ± 45.85 | 90.05% |
+| `peak` | **Fixed-Time** | **611.74 ± 13.02** | **328.23 ± 3.70** | 287.47 | **7010.8 ± 63.70** | **63.18%** |
+| `peak` | Max-Pressure | 628.41 ± 17.46 | 341.71 ± 3.50 | 294.26 | 6891.0 ± 59.18 | 62.10% |
+| `peak` | Q-Learning | 709.10 ± 11.59 | 335.19 ± 15.80 | 278.60 | 6558.6 ± 93.13 | 59.10% |
+| `peak` | DQN | 668.24 ± 15.97 | 353.37 ± 2.74 | **262.48** | 6537.8 ± 76.21 | 58.92% |
+
+### 2. Mạng Chuyển Giao Bất Đối Xứng `5x3` (`results/5x3_transfer/summary_table.md`)
+
+| Kịch bản | Cấu hình | System Wait (s) | Avg Delay (s) | Mean Q (PCU) | Throughput (veh/h) | Completion (%) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| `normal` | **Fixed-Time** | **57.84 ± 3.61** | **74.96 ± 4.03** | **67.03** | **7660.8 ± 75.61** | **96.42%** |
+| `normal` | Max-Pressure | 76.33 ± 20.85 | 95.13 ± 15.49 | 84.44 | 7550.0 ± 150.21 | 95.01% |
+| `normal` | Q-Learning (Zero-Shot) | 74.32 ± 6.86 | 99.96 ± 9.08 | 88.08 | 7568.4 ± 75.54 | 95.25% |
+| `normal` | Q-Learning (Fine-Tuned) | 217.58 ± 31.09 | 128.11 ± 4.30 | 116.48 | 6876.6 ± 135.21 | 86.54% |
+| `normal` | DQN (Zero-Shot) | 225.29 ± 38.27 | 154.89 ± 10.10 | 137.11 | 6621.8 ± 165.97 | 83.33% |
+| `normal` | DQN (Fine-Tuned) | 72.89 ± 5.06 | 98.67 ± 6.43 | 85.31 | 7519.8 ± 79.23 | 94.64% |
+| `peak` | Fixed-Time | 466.04 ± 10.97 | 291.07 ± 2.50 | 386.83 | 10517.6 ± 84.86 | 71.19% |
+| `peak` | **Max-Pressure** | **417.79 ± 12.64** | 212.95 ± 7.87 | 276.66 | 11018.8 ± 87.45 | 74.58% |
+| `peak` | Q-Learning (Zero-Shot) | 438.44 ± 12.22 | 244.82 ± 16.29 | 325.37 | 10772.2 ± 196.14 | 72.91% |
+| `peak` | Q-Learning (Fine-Tuned) | 434.85 ± 21.84 | **193.04 ± 11.76** | 258.81 | **11023.4 ± 115.88** | **74.61%** |
+| `peak` | DQN (Zero-Shot) | 493.62 ± 10.84 | 237.74 ± 18.35 | 273.87 | 10357.8 ± 149.76 | 70.10% |
+| `peak` | DQN (Fine-Tuned) | 457.34 ± 11.97 | 199.69 ± 6.02 | **241.53** | 10611.4 ± 112.75 | 71.82% |
 
 ---
 
 ## Cấu Trúc Thư Mục
 
-* `net/`: Mã nguồn dựng mạng lưới 5x3 (`build_network.py`, `intersection.tll.xml`, `intersection.net.xml`), tệp định nghĩa 3 nhóm xe với SL2015 2-abreast (`mixed_vehicles.add.xml`), cấu hình hiển thị (`gui-settings.xml`).
-* `scenarios/`: Bộ sinh 2 kịch bản lưu lượng 3.600s (`generate_scenarios.py`, `scenario_normal.rou.xml`, `scenario_peak.rou.xml`, `seed_variants/`).
-* `env/`: Môi trường Gymnasium `SumoIntersectionEnv` hỗ trợ `obs_dim=40`, 16 làn vào/ra, 16 signal links, `split_4phase` / `symmetric_4phase`, RTOR `'s'` và `libsumo`/`traci`.
-* `controllers/`: `fixed_time.py` (đã chuyển đổi 5x3 / 40D); `max_pressure.py`, `q_learning.py`, `dqn.py` (đang giữ 36D chờ đợt chuyển đổi tiếp theo).
-* `experiments/`: Chạy benchmark Fixed-Time 5x3 (`run_benchmark.py --fixed-time-5x3`) và huấn luyện RL (`train_agents.py`).
-* `analysis/`: Xuất bảng thống kê (`export_tables_and_stats.py`) và vẽ biểu đồ (`visualize.py`).
-* `results/`: Dữ liệu benchmark Fixed-Time 5x3 (`fixed_time_5x3_raw.csv`, `fixed_time_5x3_summary.csv`, `fixed_time_5x3_summary.md`) cùng các kết quả phân tích.
-* `tests/`: Bộ kiểm thử đơn vị và tích hợp (`pytest`).
-* `scripts/`: Công cụ kiểm định tái lập (`verify_reproducibility.py`), demo GUI (`run_gui.py`), đánh giá văn phong (`quality_gate_eval.py`).
-* `latex/` & `docs/`: Báo cáo đồ án LaTeX (`DoAn.pdf`), slide bảo vệ (`presentation_slides.html`, `presentation_slides.md`), kịch bản thuyết trình và sổ tay phản biện.
+```text
+TrafficLight-SUMO-RL/
+├── .agents/                        # Danh mục Global Skills (SKILLS_CATALOG.md)
+├── .devcontainer/                  # Cấu hình GitHub Codespaces
+├── .github/workflows/              # Workflows huấn luyện & benchmark song song
+├── .messages/                      # TEAM_ROSTER.md, PROTOCOL.md & biên bản lịch sử
+├── env/                            # SumoIntersectionEnv (sumo_env.py, obs_dim=32)
+├── controllers/                    # base_controller, fixed_time, max_pressure, q_learning, dqn
+├── net/
+│   ├── build_network.py            # Script sinh mạng lưới (--topology 3x3|5x3|all)
+│   ├── mixed_vehicles.add.xml      # Đội xe 3 nhóm dùng chung (SL2015)
+│   ├── gui-settings.xml            # Hiển thị SUMO-GUI dùng chung
+│   ├── 3x3/                        # intersection_3x3.{nod,edg,con,tll,net}.xml + .sumocfg
+│   └── 5x3/                        # intersection_5x3.{nod,edg,con,tll,net}.xml + .sumocfg
+├── scenarios/
+│   ├── generate_scenarios.py       # Script sinh kịch bản (--topology 3x3|5x3|all)
+│   ├── 3x3/                        # scenario_{normal,peak}.rou.xml
+│   └── 5x3/                        # scenario_{normal,peak}.rou.xml + seed_variants/
+├── models/saved_models/
+│   ├── 3x3/                        # dqn_symmetric.pt, q_learning_symmetric.npz (32D)
+│   └── 5x3_finetuned/              # dqn_symmetric.pt, q_learning_symmetric.npz (32D)
+├── experiments/                    # train_agents.py, run_benchmark.py, run_fundamental_diagram.py
+├── analysis/                       # select_best_signal_mode.py, export_tables_and_stats.py, visualize.py, fundamental_diagram.py
+├── cloud/                          # merge_benchmark_shards.py
+├── results/
+│   ├── 3x3/                        # Dữ liệu, kiểm định thống kê & figures/ (8 ảnh)
+│   ├── 5x3_finetuned/              # training_log.csv quá trình tinh chỉnh 5x3
+│   ├── 5x3_transfer/               # Dữ liệu, kiểm định thống kê & figures/ (8 ảnh)
+│   ├── fd/                         # Dữ liệu Fundamental Diagram (k-v-q)
+│   └── figures/                    # Biểu đồ Fundamental Diagram (fig_fd_*.png)
+├── scripts/                        # run_gui.py, verify_reproducibility.py, quality_gate_eval.py, print_quality_report.py
+├── tests/                          # Bộ kiểm thử pytest
+├── latex/                          # DoAn.tex, DoAn.pdf, Bia.tex, *.bib, Chuong/, Hinhve/
+├── plan/                           # master_3x3_to_5x3_transfer_plan.md
+├── ref/                            # Tài liệu tham khảo & mã nguồn GAMA gốc
+├── conftest.py, requirements.txt, .gitignore, README.md, SETUP.md
+```

@@ -240,11 +240,9 @@ def summarize_vehicles(scenario_name: str, vehicles: list[dict]) -> None:
 
 
 def _topology_scenarios_dir(topology: str, base_dir: str | None = None) -> str:
-    """Resolve scenario output folder per topology while keeping 5x3 root compatibility."""
+    """Resolve scenario output folder per topology ('3x3' or '5x3')."""
     root_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
-    if topology == "3x3":
-        return os.path.join(root_dir, "3x3")
-    return root_dir
+    return os.path.join(root_dir, topology)
 
 
 def ensure_scenario_route_file(
@@ -362,15 +360,6 @@ def generate_all_scenarios(
         filepath = os.path.join(out_dir, f"scenario_{name}.rou.xml")
         write_rou_file(filepath, vehicles)
         summarize_vehicles(label, vehicles)
-
-    # Mirror 5x3 canonical files into scenarios/5x3/ when writing to default directory
-    if topo == "5x3" and base_dir is None:
-        mirror_dir = os.path.join(PROJECT_DIR, "scenarios", "5x3")
-        os.makedirs(mirror_dir, exist_ok=True)
-        for name, _ in specs:
-            src = os.path.join(out_dir, f"scenario_{name}.rou.xml")
-            dst = os.path.join(mirror_dir, f"scenario_{name}.rou.xml")
-            shutil.copy2(src, dst)
 
     if fd_sweep:
         for level in FD_DEMAND_LEVELS[topo]:

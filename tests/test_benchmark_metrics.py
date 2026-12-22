@@ -239,27 +239,34 @@ class TestNewBenchmarkMetrics:
 
 
 class TestBenchmarkDataIntegrity:
-    @pytest.fixture
-    def benchmark_df(self) -> pd.DataFrame:
-        """Load 80-row 5x3 results/raw_benchmark_metrics.csv (4 algos x 2 modes x 2 scenarios x 5 seeds)."""
-        path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
+    @pytest.fixture(params=[
+        ("3x3", 4, 40),
+        ("5x3_transfer", 6, 60),
+    ])
+    def benchmark_bundle(self, request) -> tuple[str, int, int, pd.DataFrame]:
+        """Load canonical 32D benchmark CSVs (results/3x3 and results/5x3_transfer)."""
+        subdir, expected_algos, expected_rows = request.param
+        path = os.path.join(PROJECT_ROOT, "results", subdir, "raw_benchmark_metrics.csv")
         assert os.path.exists(path), f"Missing {path}"
-        df = pd.read_csv(path)
-        return df
+        return subdir, expected_algos, expected_rows, pd.read_csv(path)
 
-    def test_csv_structure_and_invariants(self, benchmark_df):
-        """Verify 5x3 benchmark CSV invariants across all recorded algorithms."""
+    def test_csv_structure_and_invariants(self, benchmark_bundle):
+        """Verify 3x3 and 5x3_transfer benchmark CSV invariants across all recorded configs."""
+        subdir, expected_algos, expected_rows, benchmark_df = benchmark_bundle
         algos_present = set(benchmark_df["algorithm"].astype(str))
-        assert {"Fixed-Time", "Max-Pressure", "Q-Learning"}.issubset(algos_present)
-        assert len(benchmark_df) == len(algos_present) * 2 * 2 * 5, (
-            f"Expected {len(algos_present) * 20} rows, got {len(benchmark_df)}"
+        assert {"Fixed-Time", "Max-Pressure"}.issubset(algos_present)
+        assert len(algos_present) == expected_algos, (
+            f"[{subdir}] Expected {expected_algos} algos/configs, got {sorted(algos_present)}"
         )
-        assert not benchmark_df.isna().any().any(), "Found NaN values in raw_benchmark_metrics.csv!"
-        assert (benchmark_df["collisions"] == 0).all(), "Found non-zero collisions in benchmark!"
-        assert (benchmark_df["teleports"] == 0).all(), "Found non-zero teleports in benchmark!"
+        assert len(benchmark_df) == expected_rows, (
+            f"[{subdir}] Expected {expected_rows} rows, got {len(benchmark_df)}"
+        )
+        assert not benchmark_df.isna().any().any(), f"Found NaN values in results/{subdir}/raw_benchmark_metrics.csv!"
+        assert (benchmark_df["collisions"] == 0).all(), f"[{subdir}] Found non-zero collisions!"
+        assert (benchmark_df["teleports"] == 0).all(), f"[{subdir}] Found non-zero teleports!"
         assert (benchmark_df["throughput_veh_h"] >= 0).all(), "Throughput must be non-negative"
         assert set(benchmark_df["scenario"].astype(str)) == {"normal", "peak"}
-        assert set(benchmark_df["signal_mode"].astype(str)) == {"split_4phase", "symmetric_4phase"}
+        assert set(benchmark_df["signal_mode"].astype(str)) == {"symmetric_4phase"}
 
         required_cols = [
             "algorithm",
@@ -281,7 +288,7 @@ class TestBenchmarkDataIntegrity:
             "effective_green_ratio",
         ]
         for col in required_cols:
-            assert col in benchmark_df.columns, f"Missing required benchmark column: {col}"
+            assert col in benchmark_df.columns, f"[{subdir}] Missing required benchmark column: {col}"
 
 
 class TestMultiSeedAndStatsConsistency:
@@ -293,7 +300,7 @@ class TestMultiSeedAndStatsConsistency:
         )
 
         canon = ensure_scenario_route_file("normal", seed=42)
-        assert canon.endswith("scenario_normal.rou.xml")
+        assert canon.endswith(os.path.join("5x3", "scenario_normal.rou.xml"))
         c42, r42 = count_scenario_demand(canon, sim_max_time=3600.0)
         assert c42 > 7000 and r42 > 7000.0
 
@@ -304,16 +311,21 @@ class TestMultiSeedAndStatsConsistency:
         assert os.path.exists(v101) and os.path.exists(v202)
         assert c101 > 7000 and c202 > 7000
 
-    def test_phase3_outputs_and_figures_consistency(self):
-        """Regression: verify benchmark metrics, summary, training_log, statistical_tests, and 8 clean figures."""
+    @pytest.mark.parametrize("subdir,train_log_rel", [
+        ("3x3", os.path.join("3x3", "training_log.csv")),
+        ("5x3_transfer", os.path.join("5x3_finetuned", "training_log.csv")),
+    ])
+    def test_phase3_outputs_and_figures_consistency(self, subdir: str, train_log_rel: str):
+        """Regression: verify canonical benchmark metrics, summary, training_log, stats, and 8 clean figures."""
         import json
 
-        raw_path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
-        assert os.path.exists(raw_path), "raw_benchmark_metrics.csv not found."
+        res_dir = os.path.join(PROJECT_ROOT, "results", subdir)
+        raw_path = os.path.join(res_dir, "raw_benchmark_metrics.csv")
+        assert os.path.exists(raw_path), f"{raw_path} not found."
         df_raw = pd.read_csv(raw_path)
         n_algos = df_raw["algorithm"].nunique()
-        assert len(df_raw) == n_algos * 20
-        assert set(df_raw["signal_mode"].astype(str)) == {"split_4phase", "symmetric_4phase"}
+        assert len(df_raw) == n_algos * 10
+        assert set(df_raw["signal_mode"].astype(str)) == {"symmetric_4phase"}
         assert set(df_raw["scenario"].astype(str)) == {"normal", "peak"}
         assert (df_raw["phase_switch_count"] > 0).all()
         assert ((df_raw["effective_green_ratio"] > 0.5) & (df_raw["effective_green_ratio"] < 1.0)).all()
@@ -321,47 +333,48 @@ class TestMultiSeedAndStatsConsistency:
         assert (df_raw["mean_depart_delay_s"] >= 0.0).all()
         assert (df_raw["system_avg_wait_s"] >= 0.0).all()
 
-        summary_csv = pd.read_csv(os.path.join(PROJECT_ROOT, "results", "benchmark_summary.csv"))
-        assert len(summary_csv) == n_algos * 4
+        summary_csv = pd.read_csv(os.path.join(res_dir, "benchmark_summary.csv"))
+        assert len(summary_csv) == n_algos * 2
         assert "signal_mode" in summary_csv.columns
 
-        train_log_path = os.path.join(PROJECT_ROOT, "results", "training_log.csv")
-        assert os.path.exists(train_log_path), "results/training_log.csv not found."
+        train_log_path = os.path.join(PROJECT_ROOT, "results", train_log_rel)
+        assert os.path.exists(train_log_path), f"results/{train_log_rel} not found."
         df_train = pd.read_csv(train_log_path)
-        assert len(df_train) > 0, "training_log.csv is empty"
+        assert len(df_train) > 0, f"{train_log_rel} is empty"
 
-        stats_path = os.path.join(PROJECT_ROOT, "results", "statistical_tests.json")
-        assert os.path.exists(stats_path), "results/statistical_tests.json not found."
+        stats_path = os.path.join(res_dir, "statistical_tests.json")
+        assert os.path.exists(stats_path), f"{stats_path} not found."
         with open(stats_path, "r", encoding="utf-8") as f:
             stats_data = json.load(f)
         assert isinstance(stats_data, dict) and len(stats_data) > 0
 
-        fig_dir = os.path.join(PROJECT_ROOT, "results", "figures")
-        pngs = sorted(f for f in os.listdir(fig_dir) if f.endswith(".png") and not f.startswith("fig_fd_"))
-        assert len(pngs) == 8, f"Expected 8 core figures, found {len(pngs)}: {pngs}"
+        fig_dir = os.path.join(res_dir, "figures")
+        pngs = sorted(f for f in os.listdir(fig_dir) if f.endswith(".png"))
+        assert len(pngs) == 8, f"[{subdir}] Expected 8 core figures, found {len(pngs)}: {pngs}"
         for idx in range(1, 9):
-            assert any(f.startswith(f"fig{idx}_") for f in pngs), f"Missing fig{idx}_*.png"
-        assert "fig5_peak_dynamics.png" in pngs, "Missing fig5_peak_dynamics.png"
+            assert any(f.startswith(f"fig{idx}_") for f in pngs), f"[{subdir}] Missing fig{idx}_*.png"
+        assert "fig5_peak_dynamics.png" in pngs, f"[{subdir}] Missing fig5_peak_dynamics.png"
         assert "fig5_dynamic_wave_and_peak_dynamics.png" not in pngs, (
-            "Legacy fig5_dynamic_wave_and_peak_dynamics.png must not exist"
+            f"[{subdir}] Legacy fig5_dynamic_wave_and_peak_dynamics.png must not exist"
         )
 
-    def test_system_wait_and_non_degeneracy_invariants(self):
-        """Red-phase: verify system_avg_wait_s, in_network_avg_wait_s, pending_vehicles_end, and non-degeneracy."""
-        raw_path = os.path.join(PROJECT_ROOT, "results", "raw_benchmark_metrics.csv")
-        assert os.path.exists(raw_path), "raw_benchmark_metrics.csv not found."
+    @pytest.mark.parametrize("subdir", ["3x3", "5x3_transfer"])
+    def test_system_wait_and_non_degeneracy_invariants(self, subdir: str):
+        """Verify system_avg_wait_s, in_network_avg_wait_s, pending_vehicles_end, and non-degeneracy."""
+        raw_path = os.path.join(PROJECT_ROOT, "results", subdir, "raw_benchmark_metrics.csv")
+        assert os.path.exists(raw_path), f"{raw_path} not found."
         df_raw = pd.read_csv(raw_path)
         for col in ("system_avg_wait_s", "in_network_avg_wait_s", "pending_vehicles_end"):
-            assert col in df_raw.columns, f"Missing required column: {col}"
-            assert not df_raw[col].isna().any(), f"NaN in {col}"
-            assert (df_raw[col] >= 0.0).all(), f"Negative values in {col}"
+            assert col in df_raw.columns, f"[{subdir}] Missing required column: {col}"
+            assert not df_raw[col].isna().any(), f"[{subdir}] NaN in {col}"
+            assert (df_raw[col] >= 0.0).all(), f"[{subdir}] Negative values in {col}"
 
         # Non-degeneracy: no controller stuck at <=10 switches or thrashing at >=200 switches
         assert (df_raw["phase_switch_count"] > 10).all(), (
-            f"Degenerate low switch count detected: min={df_raw['phase_switch_count'].min()}"
+            f"[{subdir}] Degenerate low switch count detected: min={df_raw['phase_switch_count'].min()}"
         )
         assert (df_raw["phase_switch_count"] < 200).all(), (
-            f"Degenerate switch thrashing detected: max={df_raw['phase_switch_count'].max()}"
+            f"[{subdir}] Degenerate switch thrashing detected: max={df_raw['phase_switch_count'].max()}"
         )
 
         # If phase starvation telemetry is recorded, verify no phase is starved
@@ -369,43 +382,36 @@ class TestMultiSeedAndStatsConsistency:
             assert (df_raw[col] >= 0.0).all()
 
 
-class TestFixedTime5x3BenchmarkOutputs:
-    def test_fixed_time_5x3_benchmark_files_integrity(self):
-        """Verify results/fixed_time_5x3_{raw.csv,summary.csv,summary.md} structure and invariants."""
-        raw_path = os.path.join(PROJECT_ROOT, "results", "fixed_time_5x3_raw.csv")
-        summary_csv_path = os.path.join(PROJECT_ROOT, "results", "fixed_time_5x3_summary.csv")
-        summary_md_path = os.path.join(PROJECT_ROOT, "results", "fixed_time_5x3_summary.md")
+class TestSignalModeSelectionOutputs3x3:
+    def test_fixed_time_mode_selection_files_integrity(self):
+        """Verify results/3x3/fixed_time_mode_selection* and best_signal_mode.json invariants."""
+        import json
 
-        assert os.path.exists(raw_path), "Missing results/fixed_time_5x3_raw.csv"
-        assert os.path.exists(summary_csv_path), "Missing results/fixed_time_5x3_summary.csv"
-        assert os.path.exists(summary_md_path), "Missing results/fixed_time_5x3_summary.md"
+        res_3x3 = os.path.join(PROJECT_ROOT, "results", "3x3")
+        raw_path = os.path.join(res_3x3, "fixed_time_mode_selection.csv")
+        summary_csv_path = os.path.join(res_3x3, "fixed_time_mode_selection_summary.csv")
+        best_json_path = os.path.join(res_3x3, "best_signal_mode.json")
+        report_md_path = os.path.join(res_3x3, "signal_mode_selection_report.md")
+
+        for p in (raw_path, summary_csv_path, best_json_path, report_md_path):
+            assert os.path.exists(p), f"Missing {p}"
 
         df_raw = pd.read_csv(raw_path)
         assert len(df_raw) == 20, f"Expected 20 rows, got {len(df_raw)}"
-        assert not df_raw.isna().any().any(), "Found NaN values in fixed_time_5x3_raw.csv"
-        assert (df_raw["collisions"] == 0).all(), "Found non-zero collisions in fixed_time_5x3_raw.csv"
-        assert (df_raw["teleports"] == 0).all(), "Found non-zero teleports in fixed_time_5x3_raw.csv"
-        assert set(df_raw["scenario"]) == {"normal", "peak"}, (
-            f"Unexpected scenarios: {set(df_raw['scenario'])}"
-        )
-        assert set(df_raw["signal_mode"]) == {"split_4phase", "symmetric_4phase"}, (
-            f"Unexpected signal modes: {set(df_raw['signal_mode'])}"
-        )
+        assert not df_raw.isna().any().any(), "Found NaN values in fixed_time_mode_selection.csv"
+        assert (df_raw["collisions"] == 0).all(), "Found non-zero collisions"
+        assert (df_raw["teleports"] == 0).all(), "Found non-zero teleports"
+        assert set(df_raw["scenario"]) == {"normal", "peak"}
+        assert set(df_raw["signal_mode"]) == {"split_4phase", "symmetric_4phase"}
 
         df_summary = pd.read_csv(summary_csv_path)
         assert len(df_summary) == 4, f"Expected 4 summary rows, got {len(df_summary)}"
 
-        with open(summary_md_path, "r", encoding="utf-8") as f:
-            md_text = f.read()
-        for col_header in (
-            "System Wait (s)",
-            "Pending End",
-            "Wait N (s)",
-            "Wait S (s)",
-            "Wait E (s)",
-            "Wait W (s)",
-        ):
-            assert col_header in md_text, f"Missing '{col_header}' in fixed_time_5x3_summary.md"
+        with open(best_json_path, "r", encoding="utf-8") as f:
+            best = json.load(f)
+        assert best["best_signal_mode"] == "symmetric"
+        assert best["best_program_id"] == "symmetric_4phase"
+        assert best["num_paired_runs"] == 10
 
 
 class TestSignalModeSelectionAndShardMerge:

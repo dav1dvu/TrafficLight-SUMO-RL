@@ -15,8 +15,8 @@ from env.sumo_env import SumoIntersectionEnv
 @pytest.fixture(scope="module")
 def env_fixture():
     env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file="scenarios/scenario_normal.rou.xml",
+        net_file="net/5x3/intersection_5x3.net.xml",
+        route_file="scenarios/5x3/scenario_normal.rou.xml",
         add_file="net/mixed_vehicles.add.xml",
         use_gui=False,
         sim_max_time=300,
@@ -162,8 +162,8 @@ def test_early_close_on_uninitialized_env():
 def test_semi_mdp_reward_integration_prevents_switch_bias():
     """Red-phase regression: continuous 18s switch thrashing must not beat stay policy."""
     env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file="scenarios/scenario_peak.rou.xml",
+        net_file="net/5x3/intersection_5x3.net.xml",
+        route_file="scenarios/5x3/scenario_peak.rou.xml",
         add_file="net/mixed_vehicles.add.xml",
         use_gui=False,
         sim_max_time=180,
@@ -261,8 +261,8 @@ def test_new_moving_pcu_and_pending_telemetry(env_fixture):
 def _run_seed_rollout(signal_mode: str, seed: int, n_steps: int = 15) -> tuple[list[np.ndarray], list[dict]]:
     """Run a short deterministic rollout with FixedTimeController and return observations and infos."""
     env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file="scenarios/scenario_normal.rou.xml",
+        net_file="net/5x3/intersection_5x3.net.xml",
+        route_file="scenarios/5x3/scenario_normal.rou.xml",
         add_file="net/mixed_vehicles.add.xml",
         use_gui=False,
         use_libsumo=True,
@@ -316,8 +316,8 @@ def test_dual_mode_and_determinism_by_seed(signal_mode: str):
 def test_symmetric_signal_mode_phases():
     """Verify symmetric_4phase mode initializes and transitions through all 4 named phases."""
     env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file="scenarios/scenario_normal.rou.xml",
+        net_file="net/5x3/intersection_5x3.net.xml",
+        route_file="scenarios/5x3/scenario_normal.rou.xml",
         add_file="net/mixed_vehicles.add.xml",
         use_gui=False,
         use_libsumo=True,
@@ -434,8 +434,8 @@ def test_micro_reward_excludes_rtor_lanes():
 def test_fast_train_mode_matches_full_mode():
     """Verify fast_train_mode=True produces identical RL observations, rewards, and terminal stats."""
     kwargs = {
-        "net_file": "net/intersection.net.xml",
-        "route_file": "scenarios/scenario_peak.rou.xml",
+        "net_file": "net/5x3/intersection_5x3.net.xml",
+        "route_file": "scenarios/5x3/scenario_peak.rou.xml",
         "add_file": "net/mixed_vehicles.add.xml",
         "use_gui": False,
         "use_libsumo": True,
@@ -489,8 +489,8 @@ def test_fast_train_mode_matches_full_mode():
 def test_time_limit_sets_truncated_not_terminated():
     """Verify reaching sim_max_time emits terminated=False, truncated=True for value bootstrapping."""
     env = SumoIntersectionEnv(
-        net_file="net/intersection.net.xml",
-        route_file="scenarios/scenario_normal.rou.xml",
+        net_file="net/5x3/intersection_5x3.net.xml",
+        route_file="scenarios/5x3/scenario_normal.rou.xml",
         add_file="net/mixed_vehicles.add.xml",
         use_gui=False,
         use_libsumo=True,

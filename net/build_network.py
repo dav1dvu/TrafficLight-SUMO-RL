@@ -9,7 +9,7 @@ Supports two topologies via `--topology {3x3, 5x3, all}`:
      - North-South (N2J0, S2J0, J02N, J02S): 5 lanes (0: R, 1..3: S, 4: L)
      - East-West   (E2J0, W2J0, J02E, J02W): 3 lanes (0: R, 1: S, 2: L)
      - 16 signal links (0..15 clockwise N -> E -> S -> W), RTOR 's' on [0, 5, 8, 13]
-     - Outputs to `net/intersection.net.xml` (canonical) and `net/5x3/intersection_5x3.{net.xml,sumocfg}`
+     - Outputs to `net/3x3/intersection_3x3.{net.xml,sumocfg}` and `net/5x3/intersection_5x3.{net.xml,sumocfg}`
 
 Both topologies define two 4-action signal programs: `split_4phase` and `symmetric_4phase`.
 """
@@ -397,13 +397,21 @@ def build_network(topology: str = "5x3") -> str:
             gui_rel="../gui-settings.xml",
         )
     else:
-        nod_file = os.path.join(net_dir, "intersection.nod.xml")
-        edg_file = os.path.join(net_dir, "intersection.edg.xml")
-        con_file = os.path.join(net_dir, "intersection.con.xml")
-        tll_file = os.path.join(net_dir, "intersection.tll.xml")
-        net_file = os.path.join(net_dir, "intersection.net.xml")
-        cfg_file = ""
-        cfg_content = ""
+        topo_dir = os.path.join(net_dir, "5x3")
+        os.makedirs(topo_dir, exist_ok=True)
+        prefix = os.path.join(topo_dir, "intersection_5x3")
+        nod_file = f"{prefix}.nod.xml"
+        edg_file = f"{prefix}.edg.xml"
+        con_file = f"{prefix}.con.xml"
+        tll_file = f"{prefix}.tll.xml"
+        net_file = f"{prefix}.net.xml"
+        cfg_file = f"{prefix}.sumocfg"
+        cfg_content = generate_sumocfg(
+            net_rel="intersection_5x3.net.xml",
+            route_rel="../../scenarios/5x3/scenario_normal.rou.xml",
+            add_rel="../mixed_vehicles.add.xml",
+            gui_rel="../gui-settings.xml",
+        )
 
     with open(nod_file, "w", encoding="utf-8") as f:
         f.write(generate_nodes())
@@ -417,24 +425,9 @@ def build_network(topology: str = "5x3") -> str:
     _compile_netconvert(nod_file, edg_file, con_file, tll_file, net_file)
     inspect_net_connections(net_file, topology=topology)
 
-    if topology == "3x3":
-        with open(cfg_file, "w", encoding="utf-8") as f:
-            f.write(cfg_content)
-        print("Generated 3x3 sumocfg:", cfg_file)
-    else:
-        # Also populate net/5x3/ canonical mirror for structured topology lookups
-        dir_5x3 = os.path.join(net_dir, "5x3")
-        os.makedirs(dir_5x3, exist_ok=True)
-        shutil.copy2(net_file, os.path.join(dir_5x3, "intersection_5x3.net.xml"))
-        with open(os.path.join(dir_5x3, "intersection_5x3.sumocfg"), "w", encoding="utf-8") as f:
-            f.write(
-                generate_sumocfg(
-                    net_rel="intersection_5x3.net.xml",
-                    route_rel="../../scenarios/scenario_normal.rou.xml",
-                    add_rel="../mixed_vehicles.add.xml",
-                    gui_rel="../gui-settings.xml",
-                )
-            )
+    with open(cfg_file, "w", encoding="utf-8") as f:
+        f.write(cfg_content)
+    print(f"Generated {topology} sumocfg:", cfg_file)
     return net_file
 
 

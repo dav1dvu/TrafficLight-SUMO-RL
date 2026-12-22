@@ -151,8 +151,6 @@ def main():
     print(f"{'File':<30} | {'Words':<6} | {'Sent':<5} | {'AvgLen':<6} | {'Pass':<5} | {'Buzz':<5} | {'P(AI)%':<7} | {'Score':<7} | {'Verdict'}")
     print("-" * 105)
     for tf in tex_files:
-        if os.path.basename(tf) in ["test.tex", "7_Luu_y_tai_lieu_tham_khao.tex"]:
-            continue
         res = evaluate_file(tf)
         print(f"{res['file']:<30} | {res['total_words']:<6} | {res['num_sentences']:<5} | {res['avg_sentence_len']:<6} | {res['passives']:<5} | {res['buzzwords']:<5} | {res['avg_ai_prob']:<7} | {res['viet_binoculars_score']:<7} | {res['verdict']}")
 

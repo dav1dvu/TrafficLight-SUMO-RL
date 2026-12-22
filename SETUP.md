@@ -224,4 +224,3 @@ python analysis/fundamental_diagram.py --inputs results/fd/fd_raw_3x3.csv result
    - **Không commit** thư mục cache tạm (`scenarios/fd/`, `shards_out/`) — chỉ commit `models/saved_models/` và kết quả tổng hợp `results/`.
 3. **Job train trên GitHub Actions chạy gần chạm trần 6 giờ:**
    - Workflow `train_agents.yml` đã đặt `timeout-minutes: 340` và upload Artifact với `if: always()` để luôn giữ lại checkpoint tốt nhất đã lưu. Nếu muốn giới hạn cứng thời gian, bạn có thể điền `max_episodes: 100` (hoặc `80`) khi bấm Run workflow.
-4. *(Tùy chọn)* File `cloud/modal_train.py` vẫn được giữ lại trong repo phòng trường hợp sau này bạn có thẻ quốc tế và muốn chạy trên Modal.com.

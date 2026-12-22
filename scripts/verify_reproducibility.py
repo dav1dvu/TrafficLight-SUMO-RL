@@ -1,18 +1,18 @@
-"""End-to-End Reproducibility Audit Script for 5x3 RTOR Mixed Traffic Intersection.
+"""End-to-End Reproducibility Audit Script for 3x3 -> 5x3 RTOR Transfer (32D).
 
 Verifies:
-  1. Integrity and existence of all critical project artifacts:
-     - Net & Vehicle specs (net/intersection.net.xml, net/mixed_vehicles.add.xml)
-     - 2 Traffic Scenarios (scenarios/scenario_{normal,peak}.rou.xml)
-     - 40D RL Checkpoints (Q-Learning & DQN for both split and symmetric modes)
-     - Active 5x3 FixedTimeController benchmark artifacts (results/fixed_time_5x3_{raw.csv,summary.csv,summary.md})
-     - 4-Algorithm 80-run benchmark datasets & 8 figures (fig1..fig8, fig5_peak_dynamics.png)
-     - Master Academic Document (latex/DoAn.pdf)
-  2. End-to-End 40D simulation execution for ALL 4 algorithms:
-     - Fixed-Time, Max-Pressure, Q-Learning, DQN
-     - Both signal modes (split, symmetric) x both scenarios (normal, peak)
+  1. Integrity and existence of all canonical project artifacts:
+     - Networks & vehicle specs (net/3x3/, net/5x3/, net/mixed_vehicles.add.xml)
+     - Scenarios (scenarios/3x3/, scenarios/5x3/scenario_{normal,peak}.rou.xml)
+     - 32D RL Checkpoints (models/saved_models/3x3/ & models/saved_models/5x3_finetuned/)
+     - Signal mode selection artifacts (results/3x3/fixed_time_mode_selection*, best_signal_mode.json)
+     - Benchmark datasets & 8 figures each (results/3x3/ & results/5x3_transfer/)
+     - Fine-tuning training log (results/5x3_finetuned/training_log.csv)
+     - Master Academic Document (latex/DoAn.pdf) & interactive GUI runner
+  2. End-to-End 32D simulation execution on both 3x3 and 5x3:
+     - Fixed-Time, Max-Pressure, Q-Learning, DQN (symmetric_4phase) x (normal, peak)
      - Seed: 42, 50 decision steps (250s)
-     - Invariants: obs.shape == (40,), 0 collisions, 0 teleports, valid action bounds.
+     - Invariants: obs.shape == (32,), bounds [0, 1], 0 collisions, 0 teleports, valid action bounds.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ from env.sumo_env import SumoIntersectionEnv
 
 
 class ReproducibilityAuditor:
-    """Audit all 5x3 / 40D RTOR artifacts, checkpoints, benchmark data, and live simulation."""
+    """Audit all canonical 3x3 / 5x3 (32D) RTOR artifacts, checkpoints, benchmarks, and live simulation."""
 
     def __init__(self, root_dir: str = PROJECT_ROOT):
         self.root_dir = root_dir
@@ -59,7 +59,7 @@ class ReproducibilityAuditor:
 
     def _check_dqn_checkpoint(self, rel_path: str, expected_mode: str) -> None:
         full_path = os.path.join(self.root_dir, rel_path)
-        if not self.check_file(rel_path, 10000, f"PyTorch DQN Weights (40D, {expected_mode})"):
+        if not self.check_file(rel_path, 10000, f"PyTorch DQN Weights (32D, {expected_mode})"):
             print(f"  [FAIL] {rel_path} missing or too small")
             return
         try:
@@ -83,7 +83,7 @@ class ReproducibilityAuditor:
 
     def _check_q_learning_checkpoint(self, rel_path: str, expected_mode: str) -> None:
         full_path = os.path.join(self.root_dir, rel_path)
-        if not self.check_file(rel_path, 1000, f"Tabular Q-Table (40D, {expected_mode})"):
+        if not self.check_file(rel_path, 1000, f"Tabular Q-Table (32D, {expected_mode})"):
             print(f"  [FAIL] {rel_path} missing or too small")
             return
         try:
@@ -104,126 +104,57 @@ class ReproducibilityAuditor:
             self.failures.append(f"Failed to load {rel_path}: {e}")
             print(f"  [FAIL] {rel_path} corrupted: {e}")
 
-    def audit_artifacts(self) -> bool:
-        print("\n" + "=" * 80)
-        print("STAGE 1: AUDITING CORE PROJECT ARTIFACTS & INTEGRITY (5x3 RTOR 40D)")
-        print("=" * 80)
-
-        # 1. Network & Config
-        net_files = [
-            ("net/intersection.net.xml", 5000, "SUMO 5x3 Road Network with RTOR & Sublane"),
-            ("net/mixed_vehicles.add.xml", 500, "3-Class Fleet (70% Moto / 25% Car / 5% Bus)"),
-            ("net/build_network.py", 2000, "Network Generator Script"),
-            ("intersection.sumocfg", 200, "SUMO Configuration File (end=3600)"),
+    def _check_benchmark_dir(
+        self,
+        subdir: str,
+        expected_rows: int,
+        expected_algos: set[str],
+        train_log_rel: str,
+    ) -> None:
+        print(f"\n  --> Verifying Benchmark Datasets & Figures ({subdir}):")
+        base = f"results/{subdir}"
+        required = [
+            (f"{base}/raw_benchmark_metrics.csv", 5000, f"{expected_rows}-run raw simulation dataset"),
+            (f"{base}/benchmark_summary.csv", 1000, "Grouped summary CSV"),
+            (f"{base}/peak_dynamics.csv", 5000, "S2 Peak 3600s time-series dynamics"),
+            (train_log_rel, 500, "QL vs DQN training telemetry"),
+            (f"{base}/statistical_tests.json", 500, "ANOVA & Paired t-test validations"),
+            (f"{base}/summary_table.md", 500, "Markdown benchmark table"),
+            (f"{base}/summary_table.tex", 500, "LaTeX booktabs benchmark table"),
         ]
-        for path, min_s, desc in net_files:
+        for path, min_s, desc in required:
             ok = self.check_file(path, min_s, desc)
-            status = "[OK]  " if ok else "[FAIL]"
-            print(f"  {status} {path:<42} ({desc})")
+            print(f"  {'[OK]  ' if ok else '[FAIL]'} {path:<52} ({desc})")
 
-        # 2. 2 Canonical Traffic Scenarios (normal, peak)
-        scenario_files = [
-            ("scenarios/generate_scenarios.py", 2000, "Scenario Generator Script"),
-            ("scenarios/scenario_normal.rou.xml", 100000, "S1: Normal (8,000 veh/h, 60/40, seed=42)"),
-            ("scenarios/scenario_peak.rou.xml", 100000, "S2: Peak (14,800 veh/h, 60/40, seed=42)"),
-        ]
-        for path, min_s, desc in scenario_files:
-            ok = self.check_file(path, min_s, desc)
-            status = "[OK]  " if ok else "[FAIL]"
-            print(f"  {status} {path:<42} ({desc})")
-
-        # 3. 40D RL Checkpoints Verification (both split & symmetric)
-        print("\n  --> Verifying Pretrained 40D RL Checkpoints (split & symmetric):")
-        self._check_dqn_checkpoint("models/saved_models/dqn_split.pt", "split")
-        self._check_dqn_checkpoint("models/saved_models/dqn_symmetric.pt", "symmetric")
-        self._check_q_learning_checkpoint("models/saved_models/q_learning_split.npz", "split")
-        self._check_q_learning_checkpoint("models/saved_models/q_learning_symmetric.npz", "symmetric")
-
-        # 4. Active 5x3 FixedTimeController Benchmark Artifacts (Required)
-        print("\n  --> Verifying Active 5x3 Fixed-Time Benchmark Datasets:")
-        ft_files = [
-            ("results/fixed_time_5x3_raw.csv", 1000, "5x3 Fixed-Time 20-run raw dataset"),
-            ("results/fixed_time_5x3_summary.csv", 200, "5x3 Fixed-Time 4-row grouped summary"),
-            ("results/fixed_time_5x3_summary.md", 200, "5x3 Fixed-Time Markdown summary"),
-        ]
-        for path, min_s, desc in ft_files:
-            ok = self.check_file(path, min_s, desc)
-            status = "[OK]  " if ok else "[FAIL]"
-            print(f"  {status} {path:<42} ({desc})")
-
-        ft_raw_path = os.path.join(self.root_dir, "results", "fixed_time_5x3_raw.csv")
-        if os.path.isfile(ft_raw_path):
-            try:
-                df_ft_raw = pd.read_csv(ft_raw_path)
-                if len(df_ft_raw) != 20:
-                    self.failures.append(f"fixed_time_5x3_raw.csv has {len(df_ft_raw)} rows, expected 20")
-                if df_ft_raw.isna().any().any():
-                    self.failures.append("fixed_time_5x3_raw.csv contains NaN values")
-                if (df_ft_raw["collisions"] != 0).any():
-                    self.failures.append("fixed_time_5x3_raw.csv contains non-zero collisions")
-                if (df_ft_raw["teleports"] != 0).any():
-                    self.failures.append("fixed_time_5x3_raw.csv contains non-zero teleports")
-                if set(df_ft_raw["scenario"]) != {"normal", "peak"}:
-                    self.failures.append(f"Unexpected scenarios in fixed_time_5x3_raw.csv: {set(df_ft_raw['scenario'])}")
-                if set(df_ft_raw["signal_mode"]) != {"split_4phase", "symmetric_4phase"}:
-                    self.failures.append(
-                        f"Unexpected signal_mode in fixed_time_5x3_raw.csv: {set(df_ft_raw['signal_mode'])}"
-                    )
-                print(
-                    f"  [OK]   fixed_time_5x3_raw.csv validated: {len(df_ft_raw)} rows, "
-                    "0 NaN, Col=0, Tel=0, scenarios={normal,peak}, modes={split_4phase,symmetric_4phase}"
-                )
-            except (OSError, ValueError, KeyError, pd.errors.ParserError) as e:
-                self.failures.append(f"Error parsing fixed_time_5x3_raw.csv: {e}")
-
-        # 5. 4-Algorithm 5x3 Benchmark Datasets & Figures (Required)
-        print("\n  --> Verifying 4-Algorithm 5x3 Benchmark Datasets & Figures:")
-        benchmark_files = [
-            ("results/raw_benchmark_metrics.csv", 5000, "4-algo 80-run raw simulation dataset"),
-            ("results/benchmark_summary.csv", 1000, "4-algo 16-row grouped metrics"),
-            ("results/peak_dynamics.csv", 5000, "S2 Peak 3600s time-series dynamics"),
-            ("results/training_log.csv", 500, "QL vs DQN training telemetry"),
-            ("results/statistical_tests.json", 500, "ANOVA & Paired t-test validations"),
-            ("results/summary_table.md", 500, "Markdown benchmark table"),
-            ("results/summary_table.tex", 500, "LaTeX booktabs benchmark table"),
-        ]
-        for path, min_s, desc in benchmark_files:
-            ok = self.check_file(path, min_s, desc)
-            status = "[OK]  " if ok else "[FAIL]"
-            print(f"  {status} {path:<42} ({desc})")
-
-        raw_bm_path = os.path.join(self.root_dir, "results", "raw_benchmark_metrics.csv")
+        raw_bm_path = os.path.join(self.root_dir, base, "raw_benchmark_metrics.csv")
         if os.path.isfile(raw_bm_path):
             try:
                 df_bm = pd.read_csv(raw_bm_path)
-                if len(df_bm) != 80:
-                    self.failures.append(f"raw_benchmark_metrics.csv has {len(df_bm)} rows, expected 80")
+                if len(df_bm) != expected_rows:
+                    self.failures.append(f"{base}/raw_benchmark_metrics.csv has {len(df_bm)} rows, expected {expected_rows}")
                 if df_bm.isna().any().any():
-                    self.failures.append("raw_benchmark_metrics.csv contains NaN values")
+                    self.failures.append(f"{base}/raw_benchmark_metrics.csv contains NaN values")
                 if (df_bm["collisions"] != 0).any():
-                    self.failures.append("raw_benchmark_metrics.csv contains non-zero collisions")
+                    self.failures.append(f"{base}/raw_benchmark_metrics.csv contains non-zero collisions")
                 if (df_bm["teleports"] != 0).any():
-                    self.failures.append("raw_benchmark_metrics.csv contains non-zero teleports")
-                if set(df_bm["algorithm"].astype(str)) != {"Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"}:
-                    self.failures.append(f"Unexpected algorithms in raw_benchmark_metrics.csv: {set(df_bm['algorithm'])}")
-                if set(df_bm["signal_mode"].astype(str)) != {"split_4phase", "symmetric_4phase"}:
-                    self.failures.append(f"Unexpected signal_mode in raw_benchmark_metrics.csv: {set(df_bm['signal_mode'])}")
-                print(
-                    f"  [OK]   raw_benchmark_metrics.csv validated: {len(df_bm)} rows, "
-                    "0 NaN, Col=0, Tel=0, 4 algos, 2 signal modes"
-                )
+                    self.failures.append(f"{base}/raw_benchmark_metrics.csv contains non-zero teleports")
+                if set(df_bm["algorithm"].astype(str)) != expected_algos:
+                    self.failures.append(f"Unexpected algorithms in {base}/raw_benchmark_metrics.csv: {set(df_bm['algorithm'])}")
+                if set(df_bm["signal_mode"].astype(str)) != {"symmetric_4phase"}:
+                    self.failures.append(f"Unexpected signal_mode in {base}/raw_benchmark_metrics.csv: {set(df_bm['signal_mode'])}")
+                print(f"  [OK]   {base}/raw_benchmark_metrics.csv validated: {len(df_bm)} rows, 0 NaN, Col=0, Tel=0")
             except (OSError, ValueError, KeyError, pd.errors.ParserError) as e:
-                self.failures.append(f"Error parsing raw_benchmark_metrics.csv: {e}")
+                self.failures.append(f"Error parsing {base}/raw_benchmark_metrics.csv: {e}")
 
-        stats_path = os.path.join(self.root_dir, "results", "statistical_tests.json")
+        stats_path = os.path.join(self.root_dir, base, "statistical_tests.json")
         if os.path.isfile(stats_path):
             try:
                 with open(stats_path, "r", encoding="utf-8") as f:
                     stats_obj = json.load(f)
                 if not isinstance(stats_obj, dict) or len(stats_obj) == 0:
-                    self.failures.append("statistical_tests.json is empty or invalid")
+                    self.failures.append(f"{base}/statistical_tests.json is empty or invalid")
             except (OSError, json.JSONDecodeError) as e:
-                self.failures.append(f"Error parsing statistical_tests.json: {e}")
+                self.failures.append(f"Error parsing {base}/statistical_tests.json: {e}")
 
         fig_names = [
             ("fig1_waiting_time_delay_comparison.png", "Fig 1: Waiting Time & Time Loss Delay"),
@@ -236,14 +167,79 @@ class ReproducibilityAuditor:
             ("fig8_radar_and_switching_tradeoff.png", "Fig 8: Radar & Switching Tradeoff"),
         ]
         for fname, desc in fig_names:
-            rel = f"results/figures/{fname}"
+            rel = f"{base}/figures/{fname}"
             ok = self.check_file(rel, 50000, desc)
-            status = "[OK]  " if ok else "[FAIL]"
-            print(f"  {status} {rel:<52} ({desc})")
+            print(f"  {'[OK]  ' if ok else '[FAIL]'} {rel:<58} ({desc})")
 
-        forbidden_fig = os.path.join(self.root_dir, "results", "figures", "fig5_dynamic_wave_and_peak_dynamics.png")
-        if os.path.exists(forbidden_fig):
-            self.failures.append("Legacy figure fig5_dynamic_wave_and_peak_dynamics.png still exists in results/figures/")
+    def audit_artifacts(self) -> bool:
+        print("\n" + "=" * 80)
+        print("STAGE 1: AUDITING CANONICAL ARTIFACTS & INTEGRITY (3x3 -> 5x3 TRANSFER, 32D)")
+        print("=" * 80)
+
+        # 1. Networks & Config
+        net_files = [
+            ("net/3x3/intersection_3x3.net.xml", 5000, "SUMO 3x3 Road Network with RTOR & Sublane"),
+            ("net/3x3/intersection_3x3.sumocfg", 200, "SUMO 3x3 Config"),
+            ("net/5x3/intersection_5x3.net.xml", 5000, "SUMO 5x3 Road Network with RTOR & Sublane"),
+            ("net/5x3/intersection_5x3.sumocfg", 200, "SUMO 5x3 Config"),
+            ("net/mixed_vehicles.add.xml", 500, "3-Class Fleet (70% Moto / 25% Car / 5% Bus)"),
+            ("net/build_network.py", 2000, "Network Generator Script"),
+        ]
+        for path, min_s, desc in net_files:
+            ok = self.check_file(path, min_s, desc)
+            print(f"  {'[OK]  ' if ok else '[FAIL]'} {path:<46} ({desc})")
+
+        # 2. Traffic Scenarios
+        scenario_files = [
+            ("scenarios/generate_scenarios.py", 2000, "Scenario Generator Script"),
+            ("scenarios/3x3/scenario_normal.rou.xml", 100000, "3x3 S1: Normal (6,000 veh/h, seed=42)"),
+            ("scenarios/3x3/scenario_peak.rou.xml", 100000, "3x3 S2: Peak (11,100 veh/h, seed=42)"),
+            ("scenarios/5x3/scenario_normal.rou.xml", 100000, "5x3 S1: Normal (8,000 veh/h, seed=42)"),
+            ("scenarios/5x3/scenario_peak.rou.xml", 100000, "5x3 S2: Peak (14,800 veh/h, seed=42)"),
+        ]
+        for path, min_s, desc in scenario_files:
+            ok = self.check_file(path, min_s, desc)
+            print(f"  {'[OK]  ' if ok else '[FAIL]'} {path:<46} ({desc})")
+
+        # 3. 32D RL Checkpoints Verification
+        print("\n  --> Verifying 32D RL Checkpoints (3x3 & 5x3_finetuned, symmetric):")
+        self._check_dqn_checkpoint("models/saved_models/3x3/dqn_symmetric.pt", "symmetric")
+        self._check_q_learning_checkpoint("models/saved_models/3x3/q_learning_symmetric.npz", "symmetric")
+        self._check_dqn_checkpoint("models/saved_models/5x3_finetuned/dqn_symmetric.pt", "symmetric")
+        self._check_q_learning_checkpoint("models/saved_models/5x3_finetuned/q_learning_symmetric.npz", "symmetric")
+
+        # 4. Signal Mode Selection Artifacts (3x3 Step 1)
+        print("\n  --> Verifying 3x3 Signal Mode Selection Artifacts:")
+        sel_files = [
+            ("results/3x3/fixed_time_mode_selection.csv", 1000, "3x3 Fixed-Time 20-run mode selection"),
+            ("results/3x3/fixed_time_mode_selection_summary.csv", 200, "3x3 mode selection summary CSV"),
+            ("results/3x3/best_signal_mode.json", 100, "Selected best signal mode JSON"),
+            ("results/3x3/signal_mode_selection_report.md", 200, "Mode selection Markdown report"),
+        ]
+        for path, min_s, desc in sel_files:
+            ok = self.check_file(path, min_s, desc)
+            print(f"  {'[OK]  ' if ok else '[FAIL]'} {path:<52} ({desc})")
+
+        # 5. Benchmark Datasets & Figures (3x3 & 5x3_transfer)
+        self._check_benchmark_dir(
+            "3x3",
+            expected_rows=40,
+            expected_algos={"Fixed-Time", "Max-Pressure", "Q-Learning", "DQN"},
+            train_log_rel="results/3x3/training_log.csv",
+        )
+        self._check_benchmark_dir(
+            "5x3_transfer",
+            expected_rows=60,
+            expected_algos={
+                "Fixed-Time",
+                "Max-Pressure",
+                "Q-Learning (Zero-Shot)",
+                "Q-Learning (Fine-Tuned)",
+                "DQN (Zero-Shot)",
+                "DQN (Fine-Tuned)",
+            },
+            train_log_rel="results/5x3_finetuned/training_log.csv",
+        )
 
         # 6. Master Thesis Document
         print("\n  --> Verifying Master LaTeX Thesis PDF:")
@@ -263,17 +259,19 @@ class ReproducibilityAuditor:
         ]
         for path, min_s, desc in gui_files:
             ok = self.check_file(path, min_s, desc)
-            status = "[OK]  " if ok else "[FAIL]"
-            print(f"  {status} {path:<42} ({desc})")
+            print(f"  {'[OK]  ' if ok else '[FAIL]'} {path:<46} ({desc})")
 
         return len(self.failures) == 0
 
-    def create_controller(self, algo_name: str, signal_mode: str, scenario: str, seed: int):
+    def create_controller(self, algo_name: str, topology: str, signal_mode: str, scenario: str, seed: int):
+        models_sub = "3x3" if topology == "3x3" else "5x3_finetuned"
         if algo_name == "Fixed-Time":
             return FixedTimeController(
+                obs_dim=32,
                 signal_mode=signal_mode,
                 traffic_regime=scenario,
                 default_delta_time=5.0,
+                topology=topology,
             )
         if algo_name == "Max-Pressure":
             return MaxPressureController(
@@ -284,39 +282,41 @@ class ReproducibilityAuditor:
                 car_pcu=1.0,
                 bus_pcu=2.0,
                 default_delta_time=5.0,
+                topology=topology,
             )
         if algo_name == "Q-Learning":
-            model_path = os.path.join(self.root_dir, "models", "saved_models", f"q_learning_{signal_mode}.npz")
-            ctrl = QLearningController(obs_dim=32, signal_mode=signal_mode, training=False, seed=seed)
-            ctrl.load(model_path)
+            model_path = os.path.join(self.root_dir, "models", "saved_models", models_sub, f"q_learning_{signal_mode}.npz")
+            ctrl = QLearningController(obs_dim=32, signal_mode=signal_mode, training=False, seed=seed, topology=topology)
+            ctrl.load(model_path, preserve_topology=True)
             ctrl.training = False
             return ctrl
         if algo_name == "DQN":
-            model_path = os.path.join(self.root_dir, "models", "saved_models", f"dqn_{signal_mode}.pt")
-            ctrl = DQNController(obs_dim=32, signal_mode=signal_mode, training=False, seed=seed)
-            ctrl.load(model_path)
+            model_path = os.path.join(self.root_dir, "models", "saved_models", models_sub, f"dqn_{signal_mode}.pt")
+            ctrl = DQNController(obs_dim=32, signal_mode=signal_mode, training=False, seed=seed, topology=topology)
+            ctrl.load(model_path, preserve_topology=True)
             ctrl.training = False
             return ctrl
         raise ValueError(f"Unknown algorithm: {algo_name}")
 
     def audit_simulation_loop(self, steps: int = 50, seed: int = 42) -> bool:
         print("\n" + "=" * 80)
-        print(f"STAGE 2: END-TO-END 40D SIMULATION AUDIT (ALL 4 ALGORITHMS, SEED {seed})")
+        print(f"STAGE 2: END-TO-END 32D SIMULATION AUDIT (3x3 & 5x3, SEED {seed})")
         print("=" * 80)
 
         results_summary: list[dict[str, Any]] = []
         algorithms = ("Fixed-Time", "Max-Pressure", "Q-Learning", "DQN")
+        signal_mode = "symmetric"
 
-        for algo_name in algorithms:
-            for signal_mode in ("split", "symmetric"):
+        for topology in ("3x3", "5x3"):
+            net_file = f"net/{topology}/intersection_{topology}.net.xml"
+            for algo_name in algorithms:
                 for scenario in ("normal", "peak"):
-                    print(
-                        f"\n[Audit Run] {algo_name} ({signal_mode}/{scenario}, {steps} steps, {steps * 5}s)..."
-                    )
+                    route_file = f"scenarios/{topology}/scenario_{scenario}.rou.xml"
+                    print(f"\n[Audit Run] {topology} | {algo_name} ({signal_mode}/{scenario}, {steps} steps)...")
                     t_start = time.time()
                     env = SumoIntersectionEnv(
-                        net_file="net/intersection.net.xml",
-                        route_file=f"scenarios/scenario_{scenario}.rou.xml",
+                        net_file=net_file,
+                        route_file=route_file,
                         add_file="net/mixed_vehicles.add.xml",
                         use_gui=False,
                         use_libsumo=True,
@@ -327,9 +327,10 @@ class ReproducibilityAuditor:
                         lateral_resolution=0.8,
                         seed=seed,
                         signal_mode=signal_mode,
+                        topology=topology,
                     )
 
-                    ctrl = self.create_controller(algo_name, signal_mode, scenario, seed)
+                    ctrl = self.create_controller(algo_name, topology, signal_mode, scenario, seed)
                     obs, info = env.reset(seed=seed)
                     ctrl.reset()
 
@@ -344,7 +345,7 @@ class ReproducibilityAuditor:
                         while not done and step_count < steps:
                             action = ctrl.act(obs, info)
                             if action not in [0, 1, 2, 3]:
-                                self.failures.append(f"{algo_name} ({signal_mode}/{scenario}): Invalid action {action}")
+                                self.failures.append(f"{topology}/{algo_name} ({scenario}): Invalid action {action}")
 
                             next_obs, _reward, terminated, truncated, info = env.step(action)
                             done = terminated or truncated
@@ -352,26 +353,20 @@ class ReproducibilityAuditor:
 
                             if next_obs.shape != (32,):
                                 self.failures.append(
-                                    f"{algo_name} ({signal_mode}/{scenario}): Expected obs shape (32,), got {next_obs.shape}"
+                                    f"{topology}/{algo_name} ({scenario}): Expected obs shape (32,), got {next_obs.shape}"
                                 )
                             if not (np.all(next_obs >= 0.0) and np.all(next_obs <= 1.0)):
                                 self.failures.append(
-                                    f"{algo_name} ({signal_mode}/{scenario}): Observation out of bounds at step {step_count}"
+                                    f"{topology}/{algo_name} ({scenario}): Observation out of bounds at step {step_count}"
                                 )
 
-                            col = int(info.get("collisions", 0))
-                            tel = int(info.get("teleports", 0))
-                            if col > 0:
-                                collisions_observed += col
-                            if tel > 0:
-                                teleports_observed += tel
-
+                            collisions_observed += max(0, int(info.get("collisions", 0)))
+                            teleports_observed += max(0, int(info.get("teleports", 0)))
                             queue_records.append(int(info.get("total_queue", 0)))
                             total_co2 += float(info.get("co2_emission_mg", 0.0)) / 1000.0
                             obs = next_obs
-
                     except (OSError, RuntimeError, ValueError, KeyError) as e:
-                        self.failures.append(f"{algo_name} ({signal_mode}/{scenario}) crashed: {e}")
+                        self.failures.append(f"{topology}/{algo_name} ({scenario}) crashed: {e}")
                         print(f"  [ERROR] Simulation crashed: {e}")
                     finally:
                         env.close()
@@ -381,36 +376,35 @@ class ReproducibilityAuditor:
                     throughput = int(info.get("arrived_vehicles", 0))
 
                     if collisions_observed > 0:
-                        self.failures.append(f"{algo_name} ({signal_mode}/{scenario}): {collisions_observed} collisions!")
+                        self.failures.append(f"{topology}/{algo_name} ({scenario}): {collisions_observed} collisions!")
                     if teleports_observed > 0:
-                        self.failures.append(f"{algo_name} ({signal_mode}/{scenario}): {teleports_observed} teleports!")
+                        self.failures.append(f"{topology}/{algo_name} ({scenario}): {teleports_observed} teleports!")
 
                     results_summary.append({
-                        "Algorithm": f"{algo_name} ({signal_mode})",
+                        "Topology": topology,
+                        "Algorithm": algo_name,
                         "Scenario": scenario,
                         "Steps": step_count,
                         "Time(s)": round(elapsed, 2),
                         "Mean Queue": round(float(mean_q), 2),
-                        "Throughput (veh)": throughput,
+                        "Throughput": throughput,
                         "CO2 (g)": round(float(total_co2), 1),
-                        "Collisions": collisions_observed,
-                        "Teleports": teleports_observed,
+                        "Col": collisions_observed,
+                        "Tel": teleports_observed,
                         "Status": "PASS" if collisions_observed == 0 and teleports_observed == 0 else "FAIL",
                     })
 
         print("\n" + "-" * 80)
-        print("SIMULATION REPRODUCIBILITY AUDIT RESULTS TABLE (5x3 40D, ALL 4 ALGORITHMS):")
+        print("SIMULATION REPRODUCIBILITY AUDIT RESULTS TABLE (3x3 & 5x3, 32D):")
         print("-" * 80)
-        df_audit = pd.DataFrame(results_summary)
-        print(df_audit.to_string(index=False))
+        print(pd.DataFrame(results_summary).to_string(index=False))
         print("-" * 80)
 
         return len(self.failures) == 0
 
     def run_full_audit(self) -> int:
         print("\n" + "#" * 80)
-        print("# SUMO MIXED TRAFFIC 5x3 RTOR: END-TO-END REPRODUCIBILITY AUDIT (40D)")
-        print("# Roles involved: qa_engineer, teamlead")
+        print("# SUMO MIXED TRAFFIC 3x3 -> 5x3 RTOR: END-TO-END REPRODUCIBILITY AUDIT (32D)")
         print("#" * 80)
 
         ok_artifacts = self.audit_artifacts()
@@ -420,18 +414,14 @@ class ReproducibilityAuditor:
         print("FINAL AUDIT SUMMARY")
         print("=" * 80)
         if ok_artifacts and ok_sim and len(self.failures) == 0:
-            print("[STATUS: SUCCESS] ALL 5x3 40D REPRODUCIBILITY CRITERIA SATISFIED!")
-            print("  - All 5x3 RTOR artifacts, 2 scenarios (normal, peak), 40D checkpoints, 80-run datasets & 8 figures valid.")
-            print("  - All 4 algorithms (Fixed-Time, Max-Pressure, Q-Learning, DQN) x (split, symmetric) x (normal, peak) passed 40D loop with 0 collisions/teleports.")
+            print("[STATUS: SUCCESS] ALL 3x3 -> 5x3 (32D) REPRODUCIBILITY CRITERIA SATISFIED!")
             return 0
-        else:
-            print(f"[STATUS: FAILED] Found {len(self.failures)} reproducibility issues:")
-            for idx, err in enumerate(self.failures, 1):
-                print(f"  {idx}. {err}")
-            return 1
+        print(f"[STATUS: FAILED] Found {len(self.failures)} reproducibility issues:")
+        for idx, err in enumerate(self.failures, 1):
+            print(f"  {idx}. {err}")
+        return 1
 
 
 if __name__ == "__main__":
     auditor = ReproducibilityAuditor()
-    exit_code = auditor.run_full_audit()
-    sys.exit(exit_code)
+    sys.exit(auditor.run_full_audit())

@@ -122,9 +122,10 @@ def save_and_sync_figure(fig: plt.Figure, filename: str) -> None:
     dest_latex = os.path.join(LATEX_IMG_DIR, filename)
 
     fig.savefig(dest_results, dpi=300, bbox_inches="tight")
-    shutil.copyfile(dest_results, dest_latex)
     if CURRENT_TOPOLOGY in ("3x3", "5x3_transfer"):
         shutil.copyfile(dest_results, os.path.join(LATEX_IMG_DIR, f"{CURRENT_TOPOLOGY}_{filename}"))
+    else:
+        shutil.copyfile(dest_results, dest_latex)
     plt.close(fig)
     print(f"[Visualization] Saved & Synced: {filename}")
 

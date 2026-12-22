@@ -321,12 +321,12 @@ class SumoIntersectionEnv(gym.Env):
         """Resolve a scenario name or file path to an absolute path."""
         if os.path.exists(scenario):
             return os.path.abspath(scenario)
-        candidates = []
-        if self.topology == "3x3":
-            candidates.append(os.path.join(self.project_dir, "scenarios", "3x3", f"scenario_{scenario}.rou.xml"))
-            candidates.append(os.path.join(self.project_dir, "scenarios", "3x3", scenario))
-        candidates.append(os.path.join(self.project_dir, "scenarios", f"scenario_{scenario}.rou.xml"))
-        candidates.append(os.path.join(self.project_dir, "scenarios", scenario))
+        candidates = [
+            os.path.join(self.project_dir, "scenarios", self.topology, f"scenario_{scenario}.rou.xml"),
+            os.path.join(self.project_dir, "scenarios", self.topology, scenario),
+            os.path.join(self.project_dir, "scenarios", f"scenario_{scenario}.rou.xml"),
+            os.path.join(self.project_dir, "scenarios", scenario),
+        ]
         for cand in candidates:
             if os.path.exists(cand):
                 return cand

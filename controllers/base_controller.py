@@ -114,8 +114,8 @@ class BaseTrafficController(ABC):
             },
         },
         "5x3": {
-            "net_file": "net/intersection.net.xml",
-            "default_route_file": "scenarios/scenario_normal.rou.xml",
+            "net_file": "net/5x3/intersection_5x3.net.xml",
+            "default_route_file": "scenarios/5x3/scenario_normal.rou.xml",
             "incoming_lanes": [
                 "N2J0_0", "N2J0_1", "N2J0_2", "N2J0_3", "N2J0_4",
                 "S2J0_0", "S2J0_1", "S2J0_2", "S2J0_3", "S2J0_4",
