@@ -27,16 +27,14 @@ class BaseTrafficController(ABC):
         "symmetric_4phase": "symmetric",
     }
 
-    # Unified 12-movement ordering for 32D observation vector (ATS 85m / RESCO 150m):
-    # obs[0:12]  = mean halting PCU per lane within 150m detector zone / 40.0
-    # obs[12:24] = mean effective PCU per lane (halting + 0.75 * running) within 85m ATS zone / 30.0
+    # Unified 12-movement ordering for 32D observation vector (full 400m incoming branch):
+    # obs[0:12]  = mean halting PCU per lane / 40.0
+    # obs[12:24] = mean lane occupancy (%) / 100.0
     # obs[24:28] = one-hot active green action (4)
     # obs[28:31] = fleet ratios [moto, car, bus]
     # obs[31]    = normalized time in current green phase (t / 120.0)
-    DETECTOR_RANGE_M: ClassVar[float] = 150.0
-    EFFECTIVE_RANGE_M: ClassVar[float] = 85.0
     OBS_QUEUE_PCU_SCALE: ClassVar[float] = 40.0
-    OBS_EFFECTIVE_PCU_SCALE: ClassVar[float] = 30.0
+    OBS_OCCUPANCY_SCALE: ClassVar[float] = 100.0
     OBS_PHASE_TIME_SCALE: ClassVar[float] = 120.0
 
     ORDERED_MOVEMENTS: ClassVar[tuple[str, ...]] = (
@@ -284,6 +282,13 @@ class BaseTrafficController(ABC):
         return int(fallback) % action_dim
 
     @classmethod
+    def infer_time_in_phase_from_obs(cls, obs: np.ndarray) -> float:
+        """Infer elapsed time in the current green phase (seconds) from obs[31]."""
+        if len(obs) >= 32:
+            return float(np.clip(obs[31], 0.0, 1.0)) * cls.OBS_PHASE_TIME_SCALE
+        return 0.0
+
+    @classmethod
     def extract_phase_demands_32d(
         cls,
         obs: np.ndarray,
@@ -292,12 +297,12 @@ class BaseTrafficController(ABC):
         curr_phase: int | None = None,
         per_lane: bool = False,
     ) -> list[float]:
-        """Extract phase PCU demand strictly from unified 32D obs + static topology metadata.
+        """Extract phase halting PCU demand uniformly from 32D obs[0:12].
 
-        For `curr_phase` (when provided), uses obs[12:24] (effective PCU within 85m ATS zone)
-        to protect active moving platoons; for red phases, uses obs[0:12] (stopped PCU within
-        150m detector zone). All 4 RTOR (_0) movements are excluded.
+        All 4 phases read stopped PCU per lane from obs[0:12] uniformly (no branching
+        on curr_phase into obs[12:24]). All 4 RTOR (_0) movements are excluded.
         """
+        del curr_phase
         mode = cls.normalize_signal_mode(signal_mode)
         topo = cls.normalize_topology(topology)
         topo_cfg = cls.TOPOLOGY_CONFIGS[topo]
@@ -307,18 +312,13 @@ class BaseTrafficController(ABC):
         if len(obs) < 12:
             return [0.0, 0.0, 0.0, 0.0]
 
-        has_eff = len(obs) >= 24
         demands: list[float] = []
         for p in range(4):
             total_pcu = 0.0
             total_lanes = 0
-            use_eff = has_eff and (curr_phase is not None) and (p == int(curr_phase))
             for idx in obs_indices[p]:
                 n_lanes = int(mov_counts[idx])
-                if use_eff:
-                    val_per_lane = float(np.clip(obs[12 + idx], 0.0, 1.0)) * cls.OBS_EFFECTIVE_PCU_SCALE
-                else:
-                    val_per_lane = float(np.clip(obs[idx], 0.0, 1.0)) * cls.OBS_QUEUE_PCU_SCALE
+                val_per_lane = float(np.clip(obs[idx], 0.0, 1.0)) * cls.OBS_QUEUE_PCU_SCALE
                 total_pcu += val_per_lane * float(n_lanes)
                 total_lanes += n_lanes
             if per_lane:

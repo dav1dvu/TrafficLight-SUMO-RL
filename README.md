@@ -194,15 +194,14 @@ TrafficLight-SUMO-RL/
 ├── models/saved_models/
 │   ├── 3x3/                        # dqn_symmetric.pt, q_learning_symmetric.npz (32D)
 │   └── 5x3_finetuned/              # dqn_symmetric.pt, q_learning_symmetric.npz (32D)
-├── experiments/                    # train_agents.py, run_benchmark.py, run_fundamental_diagram.py
-├── analysis/                       # select_best_signal_mode.py, export_tables_and_stats.py, visualize.py, fundamental_diagram.py
+├── experiments/                    # train_agents.py, run_benchmark.py
+├── analysis/                       # select_best_signal_mode.py, export_tables_and_stats.py, visualize.py
 ├── cloud/                          # merge_benchmark_shards.py
 ├── results/
 │   ├── 3x3/                        # Dữ liệu, kiểm định thống kê & figures/ (8 ảnh)
 │   ├── 5x3_finetuned/              # training_log.csv quá trình tinh chỉnh 5x3
 │   ├── 5x3_transfer/               # Dữ liệu, kiểm định thống kê & figures/ (8 ảnh)
-│   ├── fd/                         # Dữ liệu Fundamental Diagram (k-v-q)
-│   └── figures/                    # Biểu đồ Fundamental Diagram (fig_fd_*.png)
+│   ├── 3x3/                        # Kết quả & 5 biểu đồ cốt lõi trên 3x3
 ├── scripts/                        # run_gui.py, verify_reproducibility.py, quality_gate_eval.py, print_quality_report.py
 ├── tests/                          # Bộ kiểm thử pytest
 ├── latex/                          # DoAn.tex, DoAn.pdf, Bia.tex, *.bib, Chuong/, Hinhve/

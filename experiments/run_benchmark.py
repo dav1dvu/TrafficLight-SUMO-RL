@@ -128,6 +128,11 @@ RAW_FIELDNAMES = [
     "wait_s_s",
     "wait_e_s",
     "wait_w_s",
+    "mean_green_p0_s",
+    "mean_green_p1_s",
+    "mean_green_p2_s",
+    "mean_green_p3_s",
+    "mean_cycle_s",
     "phase_switch_count",
     "effective_green_ratio",
     "pending_vehicles_end",
@@ -460,6 +465,11 @@ def run_single_simulation(
     inference_time_max_ms = float(np.max(inf_arr)) if inf_arr.size > 0 else 0.0
 
     phase_switch_count = int(info.get("phase_switch_count", phase_switch_count))
+    mean_green_p0_s = float(info.get("mean_green_p0_s", 0.0))
+    mean_green_p1_s = float(info.get("mean_green_p1_s", 0.0))
+    mean_green_p2_s = float(info.get("mean_green_p2_s", 0.0))
+    mean_green_p3_s = float(info.get("mean_green_p3_s", 0.0))
+    mean_cycle_s = float(info.get("mean_cycle_s", 0.0))
     effective_green_ratio = float(
         info.get(
             "effective_green_ratio",
@@ -526,6 +536,11 @@ def run_single_simulation(
         "wait_s_s": round(dir_wait_map["S"], 2),
         "wait_e_s": round(dir_wait_map["E"], 2),
         "wait_w_s": round(dir_wait_map["W"], 2),
+        "mean_green_p0_s": round(mean_green_p0_s, 2),
+        "mean_green_p1_s": round(mean_green_p1_s, 2),
+        "mean_green_p2_s": round(mean_green_p2_s, 2),
+        "mean_green_p3_s": round(mean_green_p3_s, 2),
+        "mean_cycle_s": round(mean_cycle_s, 2),
         "phase_switch_count": int(phase_switch_count),
         "effective_green_ratio": round(effective_green_ratio, 4),
         "pending_vehicles_end": pending_vehicles_end,

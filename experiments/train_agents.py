@@ -152,55 +152,25 @@ def get_cached_route_file(
 
 @dataclass
 class EarlyStoppingMonitor:
-    """Two-branch Early Stopping Monitor for RL Traffic Signal Training.
+    """Honest Convergence-Based Early Stopping Monitor for RL Training.
 
-    Tracks both overall mean metrics and per-regime (`normal`, `peak`) metrics:
-    Branch 1 (EARLY_STOP_BAD):
-      - Immediate stop on NaN/Inf, collisions > 0, or teleports > 0.
-      - Post-warmup/post-epsilon-decay stop if agent fails to beat FixedTime
-        on overall mean OR on any tracked regime (`normal`/`peak`), or exhibits
-        starvation for `patience_bad` consecutive validations.
-    Branch 2 (EARLY_STOP_CONVERGED):
-      - Post-warmup/post-epsilon-decay stop if agent beats FixedTime on all
-        tracked regimes with zero_starvation=True, collisions=0, teleports=0 AND
-        validation wait plateaus (< `min_delta` improvement across mean and regimes)
-        for `patience_good` consecutive validations.
+    Completely independent of any Fixed-Time baseline:
+    - EARLY_STOP_BAD: triggers ONLY on technical/safety failures
+      (NaN/Inf, collisions > 0, or teleports > 0).
+    - During warmup (`cycle <= warmup_cycles` or `epsilon > min_epsilon_for_stop`):
+      updates `best_wait` and returns `("CONTINUE", "warmup_or_exploration")`.
+    - After exploration decay: tracks `plateau_streak` when validation `mean_wait`
+      fails to improve by >= `min_delta` over `best_wait`. Stops with
+      `EARLY_STOP_CONVERGED` once `plateau_streak >= patience_converged`.
     """
 
-    baseline_wait: float
-    baseline_thru: float
     warmup_cycles: int = 4
-    patience_bad: int = 4
-    patience_good: int = 3
+    patience_converged: int = 5
     min_delta: float = 1.5
     min_epsilon_for_stop: float = 0.15
-    regime_baselines: dict[str, dict[str, float]] | None = None
 
     best_wait: float | None = None
-    best_regime_waits: dict[str, float] | None = None
-    best_any_wait: float | None = None
-    best_any_regime_waits: dict[str, float] | None = None
-    bad_streak: int = 0
-    good_streak: int = 0
-
-    def __post_init__(self) -> None:
-        if self.best_regime_waits is None:
-            self.best_regime_waits = {}
-        if self.best_any_regime_waits is None:
-            self.best_any_regime_waits = {}
-
-    @staticmethod
-    def _format_regime_summary(by_regime: dict[str, dict[str, Any]]) -> str:
-        if not by_regime:
-            return "n/a"
-        parts = []
-        for scen in sorted(by_regime):
-            m = by_regime[scen]
-            parts.append(
-                f"{scen}(wait={float(m['mean_wait']):.2f}s, thru={float(m['mean_thru']):.1f}, "
-                f"zero_starve={bool(m['zero_starvation'])})"
-            )
-        return "; ".join(parts)
+    plateau_streak: int = 0
 
     def step(
         self,
@@ -211,11 +181,9 @@ class EarlyStoppingMonitor:
     ) -> tuple[str, str]:
         """Evaluate current validation metrics and return (decision, reason)."""
         mean_wait = float(val_metrics["mean_wait"])
-        mean_thru = float(val_metrics["mean_thru"])
-        zero_starvation = bool(val_metrics["zero_starvation"])
+        mean_thru = float(val_metrics.get("mean_thru", 0.0))
         collisions = int(val_metrics.get("collisions", 0))
         teleports = int(val_metrics.get("teleports", 0))
-        by_regime: dict[str, dict[str, Any]] = val_metrics.get("by_regime") or {}
 
         if has_nan or not math.isfinite(mean_wait) or not math.isfinite(mean_thru):
             return ("EARLY_STOP_BAD", "NaN/Inf detected in training or validation metrics.")
@@ -227,128 +195,23 @@ class EarlyStoppingMonitor:
             )
 
         if cycle <= self.warmup_cycles or epsilon > self.min_epsilon_for_stop:
-            if self.best_any_wait is None or mean_wait < self.best_any_wait:
-                self.best_any_wait = mean_wait
-            if zero_starvation and (self.best_wait is None or mean_wait < self.best_wait):
-                self.best_wait = mean_wait
-            if by_regime:
-                for scen, rm in by_regime.items():
-                    rw = float(rm["mean_wait"])
-                    if scen not in self.best_any_regime_waits or rw < self.best_any_regime_waits[scen]:
-                        self.best_any_regime_waits[scen] = rw
-                    if zero_starvation and bool(rm.get("zero_starvation", False)) and (
-                        scen not in self.best_regime_waits or rw < self.best_regime_waits[scen]
-                    ):
-                        self.best_regime_waits[scen] = rw
-            return ("CONTINUE", "warmup_or_exploration")
-
-        beats_overall = (
-            zero_starvation
-            and mean_wait < self.baseline_wait
-            and mean_thru >= self.baseline_thru * 0.99
-        )
-        beats_regimes = True
-        beats_regimes_for_bad = True
-        if self.regime_baselines and by_regime:
-            for scen, base in self.regime_baselines.items():
-                if scen not in by_regime:
-                    continue
-                rm = by_regime[scen]
-                r_zero = bool(rm.get("zero_starvation", False))
-                r_wait = float(rm["mean_wait"])
-                r_thru = float(rm["mean_thru"])
-                if not (
-                    r_zero
-                    and r_wait < float(base["mean_wait"])
-                    and r_thru >= float(base["mean_thru"]) * 0.99
-                ):
-                    beats_regimes = False
-                # Allow 5% tolerance on normal regime for EARLY_STOP_BAD only (never lowers CONVERGED bar)
-                bad_wait_tol = 1.05 if scen == "normal" else 1.0
-                bad_thru_tol = 0.98 if scen == "normal" else 0.99
-                if not (
-                    r_zero
-                    and r_wait <= float(base["mean_wait"]) * bad_wait_tol
-                    and r_thru >= float(base["mean_thru"]) * bad_thru_tol
-                ):
-                    beats_regimes_for_bad = False
-
-        beats_fixed_time = beats_overall and beats_regimes
-        acceptable_for_bad = beats_overall and beats_regimes_for_bad
-        regime_str = self._format_regime_summary(by_regime)
-
-        if not beats_fixed_time:
-            mean_still_improving = (
-                self.best_any_wait is not None and (self.best_any_wait - mean_wait) >= self.min_delta
-            )
-            regime_still_improving = False
-            if by_regime:
-                for scen, rm in by_regime.items():
-                    rw = float(rm["mean_wait"])
-                    prev_any = self.best_any_regime_waits.get(scen)
-                    if prev_any is not None and (prev_any - rw) >= self.min_delta:
-                        regime_still_improving = True
-                    if prev_any is None or rw < prev_any:
-                        self.best_any_regime_waits[scen] = rw
-            if self.best_any_wait is None or mean_wait < self.best_any_wait:
-                self.best_any_wait = mean_wait
-
-            self.good_streak = 0
-            if mean_still_improving or regime_still_improving:
-                self.bad_streak = 0
-                reason = "improving_within_normal_tolerance" if acceptable_for_bad else "improving_below_baseline"
-                return ("CONTINUE", reason)
-
-            self.bad_streak += 1
-            if self.bad_streak >= self.patience_bad:
-                scope_msg = (
-                    "plateau inside normal-regime tolerance band without beating strict FixedTime"
-                    if acceptable_for_bad
-                    else "Post-warmup failure to beat FixedTime"
-                )
-                return (
-                    "EARLY_STOP_BAD",
-                    (
-                        f"{scope_msg} (and no improvement >= {self.min_delta:.2f}s) "
-                        f"for {self.bad_streak} validations "
-                        f"(wait={mean_wait:.2f}s vs baseline={self.baseline_wait:.2f}s, "
-                        f"thru={mean_thru:.1f} vs baseline={self.baseline_thru:.1f}, "
-                        f"zero_starvation={zero_starvation}, regimes=[{regime_str}])."
-                    ),
-                )
-            streak_prefix = "within_normal_tolerance_streak" if acceptable_for_bad else "below_baseline_streak"
-            return ("CONTINUE", f"{streak_prefix}_{self.bad_streak}")
-
-        self.bad_streak = 0
-        mean_improved = self.best_wait is None or (self.best_wait - mean_wait) >= self.min_delta
-        regime_improved = False
-        if by_regime:
-            for scen, rm in by_regime.items():
-                rw = float(rm["mean_wait"])
-                prev_best = self.best_regime_waits.get(scen)
-                if prev_best is None or (prev_best - rw) >= self.min_delta:
-                    regime_improved = True
-                if prev_best is None or rw < prev_best:
-                    self.best_regime_waits[scen] = rw
-
-        if mean_improved or regime_improved:
             if self.best_wait is None or mean_wait < self.best_wait:
                 self.best_wait = mean_wait
-            self.good_streak = 0
-            return ("CONTINUE", "improving_above_baseline")
+            self.plateau_streak = 0
+            return ("CONTINUE", "warmup_or_exploration")
 
-        self.good_streak += 1
-        if self.good_streak >= self.patience_good:
+        if self.best_wait is None or (self.best_wait - mean_wait) >= self.min_delta:
+            self.best_wait = mean_wait
+            self.plateau_streak = 0
+            return ("CONTINUE", "improving")
+
+        self.plateau_streak += 1
+        if self.plateau_streak >= self.patience_converged:
             return (
                 "EARLY_STOP_CONVERGED",
-                (
-                    f"[EARLY_STOP_CONVERGED] Beats FixedTime (wait={mean_wait:.2f}s < {self.baseline_wait:.2f}s, "
-                    f"thru={mean_thru:.1f} >= {self.baseline_thru * 0.99:.1f}, regimes=[{regime_str}]) "
-                    f"with zero_starvation=True, collisions=0, teleports=0 and "
-                    f"{self.good_streak} consecutive validations < min_delta={self.min_delta:.2f}s."
-                ),
+                "Validation waiting time plateaued after exploration decay",
             )
-        return ("CONTINUE", f"converging_streak_{self.good_streak}")
+        return ("CONTINUE", f"plateau_streak_{self.plateau_streak}")
 
 
 def _write_agent_log(records: list[dict[str, Any]], path: str) -> None:
@@ -696,25 +559,17 @@ def _compute_eff_reward(
 
 def compute_unified_semi_mdp_reward(
     next_info: dict[str, Any],
-    action: int,
-    prev_phase: int,
-    switch_penalty: float = 120.0,
-    reward_scale: float = 0.01,
+    action: int = 0,
+    prev_phase: int = 0,
+    reward_scale: float = 0.1,
     fallback_reward: float = 0.0,
 ) -> float:
-    """Single source of truth Semi-MDP reward matching env.step() and controller.update().
-
-    Uses the environment's 1s-integrated discounted PressLight/LIT waiting rate
-    (`step_discounted_reward`, with controlled halting PCU + yellow + smooth starvation
-    penalty past 60s red wait, ZERO asymmetric unobservable pending penalty) minus
-    switching cost.
-    """
+    """Return environment LIT discounted step reward scaled by `reward_scale` (no switch_penalty)."""
+    del action, prev_phase
     if "step_discounted_reward" in next_info:
         raw_rew = float(next_info["step_discounted_reward"])
     else:
         raw_rew = float(fallback_reward)
-    if int(action) != int(prev_phase):
-        raw_rew -= max(0.0, float(switch_penalty))
     return float(raw_rew * reward_scale)
 
 
@@ -855,10 +710,10 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
                 epsilon=float(task["epsilon"]) if training else 0.0,
                 dt_stay=5.0,
                 dt_switch=18.0,
-                max_red_time=float(task["max_red_time"]),
                 training=training,
                 seed=seed,
                 signal_mode=signal_mode,
+                reward_scale=float(task.get("reward_scale", 0.1)),
                 topology=task_topo,
             )
             agent.q_table = np.array(task["q_table"], dtype=np.float32, copy=True)
@@ -889,21 +744,18 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
                 if not math.isfinite(float(reward)):
                     has_nan = True
 
-                if training and not agent.last_was_override:
-                    s, prev_phase, s_next = agent._resolve_transition_states(obs, next_obs, info, next_info)
-                    bin_act = QLearningController.Q_ACTION_KEEP if int(action) == int(prev_phase) else QLearningController.Q_ACTION_SWITCH
-                    dt = float(next_info.get("step_dt_s", 5.0 if bin_act == 0 else 18.0))
-                    # Exact Semi-MDP time-scaled discount matching sum_{k=0}^{dt-1} gamma_1s^k * r_k
-                    gamma_eff = float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
+                if training:
+                    s = agent.discretize_state(obs)
+                    s_next = agent.discretize_state(next_obs)
+                    prev_phase = agent._get_current_phase(obs)
+                    dt = float(next_info.get("step_dt_s", 5.0 if int(action) == int(prev_phase) else 18.0))
+                    gamma_eff = float(agent.gamma ** (max(dt, 1.0) / 5.0))
                     eff_reward = compute_unified_semi_mdp_reward(
                         next_info=next_info,
-                        action=int(action),
-                        prev_phase=int(prev_phase),
-                        switch_penalty=float(task.get("switch_penalty", 120.0)),
-                        reward_scale=float(task.get("reward_scale", 0.01)),
+                        reward_scale=float(task.get("reward_scale", 0.1)),
                         fallback_reward=float(reward),
                     )
-                    transitions.append((s, int(bin_act), eff_reward, s_next, bool(terminated), gamma_eff))
+                    transitions.append((s, int(action), eff_reward, s_next, bool(terminated), gamma_eff))
 
                 ep_reward += float(reward)
                 ep_waiting_times.append(float(next_info.get("total_waiting_time", 0.0)))
@@ -1019,7 +871,6 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
                 reward_scale=reward_scale,
                 dt_stay=5.0,
                 dt_switch=18.0,
-                max_red_time=float(task["max_red_time"]),
                 epsilon=float(task["epsilon"]) if training else 0.0,
                 training=training,
                 device="cpu",
@@ -1061,9 +912,6 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
                     gamma_eff = float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
                     scaled_reward = compute_unified_semi_mdp_reward(
                         next_info=next_info,
-                        action=int(action),
-                        prev_phase=prev_act,
-                        switch_penalty=float(task.get("switch_penalty", 120.0)),
                         reward_scale=reward_scale,
                         fallback_reward=float(reward),
                     )
@@ -1152,39 +1000,15 @@ def _score_validation(val_results: list[dict[str, Any]]) -> dict[str, Any]:
 def _is_better_checkpoint(
     cand: dict[str, Any],
     best: dict[str, Any] | None,
-    regime_baselines: dict[str, dict[str, float]] | None = None,
 ) -> bool:
-    """Prefer zero-starvation & zero-safety-issue across all regimes, then balanced wait/throughput."""
+    """Prefer safe checkpoints (0 collisions/teleports, no NaN), then lowest mean validation wait."""
     cand_safe = cand["collisions"] == 0 and cand["teleports"] == 0 and not cand["has_nan"]
     if best is None:
         return cand_safe
     best_safe = best["collisions"] == 0 and best["teleports"] == 0 and not best["has_nan"]
     if cand_safe != best_safe:
         return cand_safe
-    if cand["zero_starvation"] != best["zero_starvation"]:
-        return bool(cand["zero_starvation"])
-
-    cand_regimes = cand.get("by_regime") or {}
-    best_regimes = best.get("by_regime") or {}
-    if regime_baselines and cand_regimes and best_regimes:
-        cand_norm_waits = [
-            float(cand_regimes[s]["mean_wait"]) / max(float(regime_baselines[s]["mean_wait"]), 1e-6)
-            for s in regime_baselines
-            if s in cand_regimes
-        ]
-        best_norm_waits = [
-            float(best_regimes[s]["mean_wait"]) / max(float(regime_baselines[s]["mean_wait"]), 1e-6)
-            for s in regime_baselines
-            if s in best_regimes
-        ]
-        if cand_norm_waits and best_norm_waits and len(cand_norm_waits) == len(best_norm_waits):
-            cand_score = float(np.mean(cand_norm_waits)) - 0.0001 * cand["mean_thru"]
-            best_score = float(np.mean(best_norm_waits)) - 0.0001 * best["mean_thru"]
-            return cand_score < best_score
-
-    cand_score = cand["mean_wait"] - 0.005 * cand["mean_thru"]
-    best_score = best["mean_wait"] - 0.005 * best["mean_thru"]
-    return cand_score < best_score
+    return float(cand["mean_wait"]) < float(best["mean_wait"])
 
 
 def _is_fatal_early_stop(
@@ -1292,38 +1116,25 @@ def train_q_learning(
     if finetune and warmup_cycles == 3:
         warmup_cycles = 2
 
-    baseline = measure_fixed_time_baseline(
-        signal_mode=norm_mode,
-        scenarios=scenario_list,
-        sim_max_time=sim_max_time,
-        use_libsumo=use_libsumo,
-        workers=workers,
-        cache_dir=resolved_cache_dir,
-        topology=norm_topo,
-    )
     monitor = EarlyStoppingMonitor(
-        baseline_wait=baseline["mean_system_avg_wait_s"],
-        baseline_thru=baseline["mean_throughput_veh_h"],
         warmup_cycles=warmup_cycles,
-        patience_bad=patience_bad,
-        patience_good=patience_good,
+        patience_converged=5,
         min_delta=min_delta,
         min_epsilon_for_stop=0.15,
-        regime_baselines=baseline.get("by_regime"),
     )
 
     logger.info("=" * 68)
     logger.info(
         f"Starting Q-Learning ({norm_topo}/{norm_mode}) | finetune={finetune} | init_from={init_from or 'None'} | "
         f"scenarios={scenario_list} | max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | "
-        f"sim_time={sim_max_time}s | baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
+        f"sim_time={sim_max_time}s"
     )
     logger.info("=" * 68)
 
     agent = QLearningController(
         action_dim=4,
         obs_dim=32,
-        learning_rate=0.10 if finetune else 0.20,
+        learning_rate=0.10 if finetune else 0.15,
         min_learning_rate=0.01,
         lr_decay_rate=0.002,
         discount_factor=0.96,
@@ -1332,12 +1143,10 @@ def train_q_learning(
         epsilon_decay=0.85,
         dt_stay=5.0,
         dt_switch=18.0,
-        max_red_time=120.0,
-        switch_penalty=120.0,
         training=True,
         seed=seed,
         signal_mode=norm_mode,
-        reward_scale=0.01,
+        reward_scale=0.1,
         topology=norm_topo,
     )
     if init_from:
@@ -1396,8 +1205,6 @@ def train_q_learning(
                     "visit_counts": agent.visit_counts,
                     "epsilon": agent.epsilon,
                     "gamma": agent.gamma,
-                    "max_red_time": agent.max_red_time,
-                    "switch_penalty": agent.switch_penalty,
                     "reward_scale": agent.reward_scale,
                     "training": True,
                     "fast_train_mode": True,
@@ -1474,7 +1281,7 @@ def train_q_learning(
                         "visit_counts": agent.visit_counts,
                         "epsilon": 0.0,
                         "gamma": agent.gamma,
-                        "max_red_time": agent.max_red_time,
+                        "reward_scale": agent.reward_scale,
                         "training": False,
                         "fast_train_mode": True,
                     }
@@ -1484,14 +1291,14 @@ def train_q_learning(
                 val_batches = _pack_worker_batches(val_tasks, workers)
                 val_results = [r for batch in executor.map(_rollout_q_batch_worker, val_batches) for r in batch]
                 last_val = _score_validation(val_results)
-                if _is_better_checkpoint(last_val, best_val, regime_baselines=baseline.get("by_regime")):
+                if _is_better_checkpoint(last_val, best_val):
                     best_val = last_val
                     agent.save(output_model_path)
                     if compat_model_path:
                         shutil.copy2(output_model_path, compat_model_path)
                     logger.info(
                         f"  >>> Best Q-Learning ({norm_mode}) saved at Cycle {cycle} | "
-                        f"Val Wait: {last_val['mean_wait']:.2f}s (base {baseline['mean_system_avg_wait_s']:.2f}s) | "
+                        f"Val Wait: {last_val['mean_wait']:.2f}s | "
                         f"Val Thru: {last_val['mean_thru']:.0f} veh/h | ZeroStarve: {last_val['zero_starvation']}"
                     )
 
@@ -1542,7 +1349,7 @@ def train_q_learning(
                         context=f"Q-Learning training for `{norm_mode}` triggered fatal Branch 1 early stopping at cycle {cycle} (episode {ep_counter}).",
                         content=stop_reason,
                         artifacts=[q_log_file, log_file],
-                        evidence=f"Last validation: {last_val} vs FixedTime baseline: {baseline['mean_system_avg_wait_s']:.2f}s",
+                        evidence=f"Last validation: {last_val}",
                         next_steps="Investigate safety violation, NaN/Inf divergence, or phase starvation before retrying.",
                     )
                     raise RuntimeError(f"EARLY_STOP_BAD (Q-Learning/{norm_mode}): {stop_reason}")
@@ -1574,7 +1381,7 @@ def train_dqn(
     seed: int = 20000,
     workers: int = DEFAULT_WORKERS,
     replay_start_size: int = 512,
-    batch_size: int = 128,
+    batch_size: int = 64,
     grad_steps_per_transition: int = 1,
     use_libsumo: bool = True,
     output_model_path: str | None = None,
@@ -1587,7 +1394,7 @@ def train_dqn(
     min_delta: float = 1.5,
     warmup_cycles: int = 6,
     cache_dir: str | None = None,
-    buffer_capacity: int = 30000,
+    buffer_capacity: int = 50000,
     topology: str = "5x3",
     init_from: str | None = None,
     finetune: bool = False,
@@ -1618,36 +1425,23 @@ def train_dqn(
     if finetune and warmup_cycles == 6:
         warmup_cycles = 2
 
-    baseline = measure_fixed_time_baseline(
-        signal_mode=norm_mode,
-        scenarios=scenario_list,
-        sim_max_time=sim_max_time,
-        use_libsumo=use_libsumo,
-        workers=workers,
-        cache_dir=resolved_cache_dir,
-        topology=norm_topo,
-    )
     monitor = EarlyStoppingMonitor(
-        baseline_wait=baseline["mean_system_avg_wait_s"],
-        baseline_thru=baseline["mean_throughput_veh_h"],
         warmup_cycles=warmup_cycles,
-        patience_bad=patience_bad,
-        patience_good=patience_good,
+        patience_converged=5,
         min_delta=min_delta,
         min_epsilon_for_stop=0.15,
-        regime_baselines=baseline.get("by_regime"),
     )
 
     logger.info("=" * 68)
     logger.info(
-        f"Starting Dueling Double-DQN ({norm_topo}/{norm_mode}) | finetune={finetune} | init_from={init_from or 'None'} | "
+        f"Starting Standard MLP DQN ({norm_topo}/{norm_mode}) | finetune={finetune} | init_from={init_from or 'None'} | "
         f"scenarios={scenario_list} | max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | batch_size={batch_size} | "
-        f"sim_time={sim_max_time}s | baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
+        f"sim_time={sim_max_time}s"
     )
     logger.info("=" * 68)
 
-    init_lr = 5e-5 if finetune else 2e-4
-    init_eps = 0.35 if finetune else 1.0
+    init_lr = 1e-4 if finetune else 5e-4
+    init_eps = 0.25 if finetune else 1.0
     agent = DQNController(
         obs_dim=32,
         action_dim=4,
@@ -1658,13 +1452,9 @@ def train_dqn(
         replay_start_size=replay_start_size,
         target_update_freq=500,
         grad_clip_norm=1.0,
-        tau=0.005,
-        use_soft_update=True,
-        reward_scale=0.01,
-        switch_penalty=120.0,
+        reward_scale=0.1,
         dt_stay=5.0,
         dt_switch=18.0,
-        max_red_time=120.0,
         epsilon=init_eps,
         epsilon_min=0.05,
         epsilon_decay=1.0,
@@ -1683,12 +1473,6 @@ def train_dqn(
             epsilon=init_eps,
         )
         logger.info(f"Loaded pretrained DQN weights from {init_from} into {norm_topo} (lr={init_lr}, eps={init_eps})")
-    agent.buffer = BalancedReplayBuffer(
-        scenarios=scenario_list,
-        capacity=buffer_capacity,
-        obs_dim=32,
-        seed=seed,
-    )
 
     _ = agent.act(np.zeros(32, dtype=np.float32))
     os.makedirs(os.path.dirname(os.path.abspath(output_model_path)), exist_ok=True)
@@ -1729,9 +1513,7 @@ def train_dqn(
                     "policy_state_dict": cpu_state,
                     "epsilon": agent.epsilon,
                     "gamma": agent.gamma,
-                    "max_red_time": agent.max_red_time,
                     "reward_scale": agent.reward_scale,
-                    "switch_penalty": agent.switch_penalty,
                     "training": True,
                     "fast_train_mode": True,
                 })
@@ -1744,13 +1526,12 @@ def train_dqn(
 
             cycle_transitions = 0
             for res in results:
-                res_scen = str(res["scenario"])
                 for obs, action, scaled_reward, next_obs, done, gamma_eff in res["transitions"]:
-                    agent.buffer.push(obs, action, scaled_reward, next_obs, done, gamma_eff, scenario=res_scen)
+                    agent.buffer.push(obs, action, scaled_reward, next_obs, done, gamma_eff)
                     cycle_transitions += 1
 
             cycle_losses: list[float] = []
-            num_grad_steps = cycle_transitions * max(1, grad_steps_per_transition)
+            num_grad_steps = max(32, cycle_transitions // 4)
             loss_has_nan = False
             for _ in range(num_grad_steps):
                 opt_res = agent.optimize_step()
@@ -1795,7 +1576,6 @@ def train_dqn(
                         "policy_state_dict": val_state,
                         "epsilon": 0.0,
                         "gamma": agent.gamma,
-                        "max_red_time": agent.max_red_time,
                         "reward_scale": agent.reward_scale,
                         "training": False,
                         "fast_train_mode": True,
@@ -1806,14 +1586,14 @@ def train_dqn(
                 val_batches = _pack_worker_batches(val_tasks, workers)
                 val_results = [r for batch in executor.map(_rollout_dqn_batch_worker, val_batches) for r in batch]
                 last_val = _score_validation(val_results)
-                if _is_better_checkpoint(last_val, best_val, regime_baselines=baseline.get("by_regime")):
+                if _is_better_checkpoint(last_val, best_val):
                     best_val = last_val
                     agent.save(output_model_path)
                     if compat_model_path:
                         shutil.copy2(output_model_path, compat_model_path)
                     logger.info(
                         f"  >>> Best DQN ({norm_mode}) saved at Cycle {cycle} | "
-                        f"Val Wait: {last_val['mean_wait']:.2f}s (base {baseline['mean_system_avg_wait_s']:.2f}s) | "
+                        f"Val Wait: {last_val['mean_wait']:.2f}s | "
                         f"Val Thru: {last_val['mean_thru']:.0f} veh/h | GradSteps: {agent.total_steps}"
                     )
 
@@ -1865,7 +1645,7 @@ def train_dqn(
                         context=f"DQN training for `{norm_mode}` triggered fatal Branch 1 early stopping at cycle {cycle} (episode {ep_counter}).",
                         content=stop_reason,
                         artifacts=[dqn_log_file, log_file],
-                        evidence=f"Last validation: {last_val} vs FixedTime baseline: {baseline['mean_system_avg_wait_s']:.2f}s",
+                        evidence=f"Last validation: {last_val}",
                         next_steps="Investigate safety violation, NaN/Inf divergence, or phase starvation before retrying.",
                     )
                     raise RuntimeError(f"EARLY_STOP_BAD (DQN/{norm_mode}): {stop_reason}")
@@ -1993,8 +1773,8 @@ def main() -> None:
     parser.add_argument(
         "--batch-size",
         type=int,
-        default=128,
-        help="DQN mini-batch size (default: 128).",
+        default=64,
+        help="DQN mini-batch size (default: 64).",
     )
     parser.add_argument(
         "--use-libsumo",

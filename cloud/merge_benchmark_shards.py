@@ -1,10 +1,9 @@
-"""Merge Sharded Benchmark / Fundamental Diagram CSVs from GitHub Actions Matrix.
+"""Merge Sharded Benchmark CSVs from GitHub Actions Matrix.
 
 Supports merging:
   1. Benchmark raw shards (`--mode benchmark`): merges raw CSV shards, deduplicates,
      sorts deterministically, writes combined raw CSV and aggregated summary CSV.
   2. Peak dynamics shards (`--mode dynamics`): merges step-level peak_dynamics CSV shards.
-  3. Fundamental Diagram shards (`--mode fd`): merges fd_raw_*.csv shards cleanly.
 """
 
 from __future__ import annotations
@@ -53,6 +52,11 @@ SUMMARY_METRIC_COLS = [
     "wait_s_s",
     "wait_e_s",
     "wait_w_s",
+    "mean_green_p0_s",
+    "mean_green_p1_s",
+    "mean_green_p2_s",
+    "mean_green_p3_s",
+    "mean_cycle_s",
     "phase_switch_count",
     "effective_green_ratio",
     "pending_vehicles_end",
@@ -167,7 +171,7 @@ def merge_generic_shards(
     output_csv: str,
     sort_cols: list[str],
 ) -> pd.DataFrame:
-    """Merge dynamics or Fundamental Diagram CSV shards."""
+    """Merge peak dynamics CSV shards."""
     files = _collect_files(inputs)
     if not files:
         print(f"[Merge] No files matched {inputs}; skipping {output_csv}.")
@@ -193,7 +197,7 @@ def merge_generic_shards(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Merge sharded CSV outputs from GitHub Actions Matrix.")
-    parser.add_argument("--mode", choices=["benchmark", "dynamics", "fd"], default="benchmark")
+    parser.add_argument("--mode", choices=["benchmark", "dynamics"], default="benchmark")
     parser.add_argument("--inputs", nargs="+", required=True, help="Glob patterns or file paths of shard CSVs.")
     parser.add_argument("--output-raw", required=True, help="Output merged CSV path.")
     parser.add_argument("--output-summary", default=None, help="Optional output summary CSV path (benchmark mode).")
@@ -201,10 +205,8 @@ def main() -> None:
 
     if args.mode == "benchmark":
         merge_benchmark_shards(args.inputs, args.output_raw, args.output_summary)
-    elif args.mode == "dynamics":
-        merge_generic_shards(args.inputs, args.output_raw, ["signal_mode", "algorithm", "scenario", "seed", "step_time"])
     else:
-        merge_generic_shards(args.inputs, args.output_raw, ["topology", "algo", "signal_mode", "demand_veh_h", "seed", "window_t"])
+        merge_generic_shards(args.inputs, args.output_raw, ["signal_mode", "algorithm", "scenario", "seed", "step_time"])
 
 
 if __name__ == "__main__":

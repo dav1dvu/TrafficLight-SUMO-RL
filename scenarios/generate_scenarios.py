@@ -8,8 +8,6 @@ Supports two topologies:
      - scenario_normal.rou.xml (8,000 veh/h) -> scenarios/ & scenarios/5x3/
      - scenario_peak.rou.xml   (14,800 veh/h) -> scenarios/ & scenarios/5x3/
 
-Also supports generating multi-level demand sweep route files (`--fd-sweep`) for
-Fundamental Diagram (k-v-q) analysis across 10 load levels per topology.
 Simulates 3,600s with 3-class mixed fleet (70% motorcycle, 25% car, 5% bus).
 """
 
@@ -41,12 +39,6 @@ TOPOLOGY_SCENARIOS: dict[str, dict[str, dict[str, float]]] = {
 
 # Backward-compatible 5x3 alias
 SCENARIO_RATES: dict[str, dict[str, float]] = TOPOLOGY_SCENARIOS["5x3"]
-
-# Fundamental Diagram sweep levels (veh/h total across 4 approaches, low -> oversaturated)
-FD_DEMAND_LEVELS: dict[str, list[int]] = {
-    "3x3": [1500, 3000, 4500, 6000, 7500, 9000, 10500, 11100, 12300, 13500],
-    "5x3": [2000, 4000, 6000, 8000, 10000, 12000, 14000, 14800, 16400, 18000],
-}
 
 TOPOLOGY_AXIS_SHARES: dict[str, dict[str, float]] = {
     "3x3": {"N": 0.25, "S": 0.25, "E": 0.25, "W": 0.25},  # 50/50 BN-DT
@@ -289,34 +281,6 @@ def ensure_scenario_route_file(
     return variant_path
 
 
-def generate_fd_route_file(
-    topology: str,
-    demand_veh_h: float,
-    seed: int = 42,
-    base_dir: str | None = None,
-    duration: float = 3600.0,
-) -> str:
-    """Generate or reuse a route file for Fundamental Diagram demand sweep."""
-    topo = _normalize_topology(topology)
-    shares = TOPOLOGY_AXIS_SHARES[topo]
-    rates = {d: float(demand_veh_h) * share for d, share in shares.items()}
-    root_dir = base_dir if base_dir is not None else os.path.join(PROJECT_DIR, "scenarios")
-    fd_dir = os.path.join(root_dir, "fd", topo)
-    demand_int = int(round(float(demand_veh_h)))
-    filepath = os.path.join(fd_dir, f"fd_{topo}_{demand_int}vph_seed{int(seed)}.rou.xml")
-    if os.path.exists(filepath):
-        return filepath
-
-    vehicles = generate_scenario_vehicles(
-        rates_by_direction=rates,
-        duration=duration,
-        seed=int(seed) + demand_int,
-        topology=topo,
-    )
-    write_rou_file(filepath, vehicles)
-    return filepath
-
-
 def count_scenario_demand(route_file: str, sim_max_time: float = 3600.0) -> tuple[int, float]:
     """Count vehicles scheduled to depart within [0, sim_max_time) and return (count, veh/h)."""
     root = ET.parse(route_file).getroot()
@@ -331,7 +295,6 @@ def generate_all_scenarios(
     base_dir: str | None = None,
     seed: int = 42,
     topology: str = "5x3",
-    fd_sweep: bool = False,
 ) -> None:
     """Generate canonical seed=42 scenarios for the requested topology ('3x3' or '5x3')."""
     topo = _normalize_topology(topology)
@@ -361,11 +324,6 @@ def generate_all_scenarios(
         write_rou_file(filepath, vehicles)
         summarize_vehicles(label, vehicles)
 
-    if fd_sweep:
-        for level in FD_DEMAND_LEVELS[topo]:
-            fpath = generate_fd_route_file(topo, level, seed=seed, base_dir=base_dir)
-            print(f"[FD Sweep/{topo}] Generated {level} veh/h -> {fpath}")
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate SUMO traffic scenarios (3x3 and/or 5x3).")
@@ -376,15 +334,10 @@ def main() -> None:
         help="Topology to generate scenarios for (default: all).",
     )
     parser.add_argument("--seed", type=int, default=42, help="Base seed (default: 42).")
-    parser.add_argument(
-        "--fd-sweep",
-        action="store_true",
-        help="Also generate 10-level Fundamental Diagram demand sweep route files.",
-    )
     args = parser.parse_args()
     targets = ["3x3", "5x3"] if args.topology == "all" else [args.topology]
     for topo in targets:
-        generate_all_scenarios(seed=args.seed, topology=topo, fd_sweep=args.fd_sweep)
+        generate_all_scenarios(seed=args.seed, topology=topo)
 
 
 if __name__ == "__main__":

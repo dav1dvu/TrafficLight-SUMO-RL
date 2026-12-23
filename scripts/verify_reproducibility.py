@@ -89,7 +89,7 @@ class ReproducibilityAuditor:
         try:
             q_data = np.load(full_path)
             q_table = q_data["q_table"]
-            expected_shape = (QLearningController.NUM_STATES, 4)
+            expected_shape = (648, 4)
             if q_table.shape != expected_shape:
                 self.failures.append(f"{rel_path}: invalid q_table shape {q_table.shape}, expected {expected_shape}")
             if "visit_counts" not in q_data or q_data["visit_counts"].shape != expected_shape:
@@ -157,14 +157,11 @@ class ReproducibilityAuditor:
                 self.failures.append(f"Error parsing {base}/statistical_tests.json: {e}")
 
         fig_names = [
-            ("fig1_waiting_time_delay_comparison.png", "Fig 1: Waiting Time & Time Loss Delay"),
-            ("fig2_queue_length_comparison.png", "Fig 2: Queue Length (veh, m, PCU)"),
-            ("fig3_max_p95_waiting_time.png", "Fig 3: Max & P95 Waiting Time"),
-            ("fig4_throughput_co2_comparison.png", "Fig 4: Throughput & 3-Class CO2"),
-            ("fig5_peak_dynamics.png", "Fig 5: Peak Dynamics"),
-            ("fig6_rl_learning_curves_comparison.png", "Fig 6: QL vs DQN Learning Curves"),
-            ("fig7_rl_inference_time_comparison.png", "Fig 7: Inference Time (ms/decision)"),
-            ("fig8_radar_and_switching_tradeoff.png", "Fig 8: Radar & Switching Tradeoff"),
+            ("fig1_waiting_time_delay.png", "Fig 1: Waiting Time & Delay"),
+            ("fig2_queue_length.png", "Fig 2: Queue Length (veh, m, PCU)"),
+            ("fig3_throughput_and_peak_dynamics.png", "Fig 3: Throughput & Peak Dynamics"),
+            ("fig4_signal_timing_allocation.png", "Fig 4: Signal Timing Allocation"),
+            ("fig5_rl_learning_curves.png", "Fig 5: QL vs DQN Learning Curves"),
         ]
         for fname, desc in fig_names:
             rel = f"{base}/figures/{fname}"

@@ -62,6 +62,11 @@ def test_reset(env_fixture):
         "outflow_lane_pcu",
         "co2_bus_mg",
         "fuel_bus_ml",
+        "mean_green_p0_s",
+        "mean_green_p1_s",
+        "mean_green_p2_s",
+        "mean_green_p3_s",
+        "mean_cycle_s",
     ):
         assert key in info, f"Missing expected info key: {key}"
 
@@ -151,6 +156,10 @@ def test_phase_lock_past_38s_and_real_switch_metrics(env_fixture):
     assert info_sw["phase_switch_count"] == 2
     assert np.isclose(info_sw["total_yellow_time_s"], 6.0)
     assert 0.0 < info_sw["effective_green_ratio"] < 1.0
+    assert info_sw["mean_green_p0_s"] >= 50.0
+    assert info_sw["mean_green_p1_s"] >= 15.0
+    assert info_sw["mean_green_p2_s"] >= 15.0
+    assert info_sw["mean_cycle_s"] > 12.0
 
 
 def test_early_close_on_uninitialized_env():
@@ -397,7 +406,8 @@ def test_micro_reward_excludes_rtor_lanes():
     res_rtor_only = env._execute_micro_step()
     assert np.isclose(res_rtor_only[-1], 0.0, atol=1e-9)
 
-    # Case 2: 1 halted car on controlled lane N2J0_1 + 1 halted bus on RTOR N2J0_0 -> only N2J0_1 counted (-1.1)
+    # Case 2: 1 halted car on controlled lane N2J0_1 + 1 halted bus on RTOR N2J0_0
+    # LIT reward: -(halting_pcu / n_ctrl) where n_ctrl = 12 controlled lanes on 5x3
     mock_conn.vehicle.getAllSubscriptionResults.return_value = {
         "veh_ctrl_n": {
             tc.VAR_TYPE: "vType_car",
@@ -419,15 +429,17 @@ def test_micro_reward_excludes_rtor_lanes():
         },
     }
     res_mixed = env._execute_micro_step()
-    assert np.isclose(res_mixed[-1], -(1.0 + 0.1), atol=1e-9)
+    assert np.isclose(res_mixed[-1], -(1.0 / 12.0), atol=1e-9)
 
     # Fallback _compute_reward() must also ignore RTOR _0 lanes
-    mock_conn.lane.getLastStepHaltingNumber.side_effect = (
-        lambda lane: 5 if lane in rtor_lanes else 0
-    )
-    mock_conn.lane.getWaitingTime.side_effect = (
-        lambda lane: 20.0 if lane in rtor_lanes else 0.0
-    )
+    mock_conn.vehicle.getAllSubscriptionResults.return_value = {
+        "veh_rtor_n": {
+            tc.VAR_TYPE: "vType_bus",
+            tc.VAR_SPEED: 0.0,
+            tc.VAR_LANE_ID: "N2J0_0",
+        },
+    }
+    env._last_veh_subs = mock_conn.vehicle.getAllSubscriptionResults.return_value
     assert np.isclose(env._compute_reward(), 0.0, atol=1e-9)
 
 

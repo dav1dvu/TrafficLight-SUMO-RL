@@ -1,27 +1,17 @@
-"""FRAP-Based Dueling Double-DQN Controller for Mixed Traffic (Pure 32D, 3x3 & 5x3).
+"""Standard MLP Deep Q-Network (DQN) Controller (Mnih et al. 2015 / AndreaVidali / RESCO IDQN).
 
-Upgrades the internal QNetwork from a position-locked flat MLP to the symmetric
-phase-competition architecture FRAP (Zheng et al., CIKM 2019 — "Learning Phase
-Competition for Traffic Signal Control"):
-  - Takes the exact unified 32D movement-level observation vector:
-      * obs[0:12]:  halting PCU/lane in 150m detector zone (/ 40.0)
-      * obs[12:24]: effective PCU/lane in 85m ATS zone (/ 30.0)
-      * obs[24:28]: one-hot active green phase (4)
-      * obs[28:31]: fleet mix ratios [moto, car, bus]
-      * obs[31]:    normalized green elapsed time (t / 120.0)
-  - Shared movement embedding across all 8 controlled movements (parameter-efficient,
-    rotation-equivariant, includes non-persistent static lane-scale feature so 3x3
-    weights transfer 100% cleanly into asymmetric 5x3!).
-  - Pairwise phase-competition layer over all 4x3 = 12 ordered phase pairs with
-    symmetric relation embedding (same-axis / opposite vs cross-axis / perpendicular).
-  - Dueling Double-DQN output: V(s) + (A(s, p) - mean(A(s, .))).
-  - Unified Semi-MDP update consuming env's `step_discounted_reward` + `switch_penalty`.
-  - Pure 32D anti-starvation guard (zero TraCI `info` lane dict peeking).
+Architecture:
+  - Input: unified 32D movement-level observation vector (invariant across 3x3 and 5x3).
+  - Network: Linear(32, 128) -> ReLU -> Linear(128, 64) -> ReLU -> Linear(64, 4).
+  - ReplayBuffer: uniform circular buffer (capacity=50,000, batch_size=64).
+  - Target Network: hard synchronization every `target_update_freq = 500` gradient steps.
+  - Loss: Smooth L1 (Huber) with standard Bellman target:
+      y_t = r_t + gamma_eff * (1 - d_t) * max_{a'} Q(s_{t+1}, a'; theta^-).
+  - Mandatory operational constraint: min_green = 15.0s; no max_red_time override, no switch_penalty.
 """
 
 from __future__ import annotations
 
-import math
 import os
 import random
 from typing import Any
@@ -33,163 +23,29 @@ from torch import nn, optim
 from controllers.base_controller import BaseTrafficController
 
 
-class FRAPQNetwork(nn.Module):
-    """Symmetric FRAP Phase-Competition Dueling Q-Network consuming 32D observations."""
+class QNetwork(nn.Module):
+    """Standard MLP Q-Network: obs_dim -> 128 -> 64 -> action_dim."""
 
-    def __init__(
-        self,
-        obs_dim: int = 32,
-        action_dim: int = 4,
-        signal_mode: str = "symmetric",
-        topology: str = "5x3",
-        embed_dim: int = 32,
-        comp_dim: int = 16,
-    ) -> None:
-        """Initialize FRAP shared-weight phase competition layers."""
+    def __init__(self, obs_dim: int = 32, action_dim: int = 4) -> None:
         super().__init__()
         self.obs_dim = int(obs_dim)
         self.action_dim = int(action_dim)
-        self.signal_mode = BaseTrafficController.normalize_signal_mode(signal_mode)
-        self.topology = BaseTrafficController.normalize_topology(topology)
-
-        phase_mov_tuples = BaseTrafficController.PHASE_MOVEMENT_INDICES_32D[self.signal_mode]
-        # 8 controlled movement indices ordered by phase: [p0_m0, p0_m1, p1_m0, p1_m1, ...]
-        mov_indices = [idx for pair in phase_mov_tuples for idx in pair]
-        topo_mov_counts = BaseTrafficController.TOPOLOGY_CONFIGS[self.topology]["movement_lane_counts"]
-        lane_scales = [
-            math.log1p(float(topo_mov_counts[idx])) / math.log1p(3.0)
-            for idx in mov_indices
-        ]
-
-        # Non-persistent buffers: allow exact state_dict transfer across 3x3 <-> 5x3!
-        self.register_buffer(
-            "mov_indices",
-            torch.tensor(mov_indices, dtype=torch.long),
-            persistent=False,
-        )
-        self.register_buffer(
-            "lane_scales",
-            torch.tensor(lane_scales, dtype=torch.float32),
-            persistent=False,
-        )
-
-        # Pairwise phase competition mask (4 x 3 competitor indices & binary relation type)
-        # Relation 0: shares axis/opposite (symmetric: NS_S<->NS_L, EW_S<->EW_L; split: N<->S, E<->W)
-        # Relation 1: orthogonal/conflicting axis
-        comp_idx = []
-        comp_rel = []
-        for p in range(self.action_dim):
-            for q in range(self.action_dim):
-                if p == q:
-                    continue
-                comp_idx.append(q)
-                if self.signal_mode == "symmetric":
-                    same_group = (p // 2) == (q // 2)
-                else:
-                    same_group = (p % 2) == (q % 2)
-                comp_rel.append(0 if same_group else 1)
-
-        self.register_buffer(
-            "pair_self_idx",
-            torch.tensor([p for p in range(self.action_dim) for _ in range(self.action_dim - 1)], dtype=torch.long),
-            persistent=False,
-        )
-        self.register_buffer(
-            "pair_other_idx",
-            torch.tensor(comp_idx, dtype=torch.long),
-            persistent=False,
-        )
-        self.register_buffer(
-            "pair_rel_idx",
-            torch.tensor(comp_rel, dtype=torch.long),
-            persistent=False,
-        )
-
-        # Shared movement encoder: [halting_pcu, eff_pcu_85m, is_green, green_elapsed, lane_scale, p_moto, p_car, p_bus]
-        self.mov_encoder = nn.Sequential(
-            nn.Linear(8, embed_dim),
-            nn.LayerNorm(embed_dim),
+        self.net = nn.Sequential(
+            nn.Linear(self.obs_dim, 128),
             nn.ReLU(),
-            nn.Linear(embed_dim, embed_dim),
+            nn.Linear(128, 64),
             nn.ReLU(),
+            nn.Linear(64, self.action_dim),
         )
-        self.rel_embedding = nn.Embedding(2, 8)
-        self.pair_mlp = nn.Sequential(
-            nn.Linear(embed_dim * 2 + 8, embed_dim),
-            nn.LayerNorm(embed_dim),
-            nn.ReLU(),
-            nn.Linear(embed_dim, comp_dim),
-            nn.ReLU(),
-        )
-        self.advantage_head = nn.Linear(comp_dim, 1)
-        self.value_head = nn.Sequential(
-            nn.Linear(embed_dim, embed_dim),
-            nn.ReLU(),
-            nn.Linear(embed_dim, 1),
-        )
-
-    def set_topology(self, topology: str) -> None:
-        """Update non-persistent lane_scales buffer when transferring weights across topologies."""
-        self.topology = BaseTrafficController.normalize_topology(topology)
-        phase_mov_tuples = BaseTrafficController.PHASE_MOVEMENT_INDICES_32D[self.signal_mode]
-        mov_indices = [idx for pair in phase_mov_tuples for idx in pair]
-        topo_mov_counts = BaseTrafficController.TOPOLOGY_CONFIGS[self.topology]["movement_lane_counts"]
-        lane_scales = torch.tensor(
-            [math.log1p(float(topo_mov_counts[idx])) / math.log1p(3.0) for idx in mov_indices],
-            dtype=torch.float32,
-            device=self.lane_scales.device,
-        )
-        self.lane_scales.copy_(lane_scales)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Forward pass: (B, 32) -> (B, 4) Dueling FRAP Q-values."""
-        batch_size = x.size(0)
-        halting = x[:, self.mov_indices]          # (B, 8)
-        eff_85m = x[:, 12 + self.mov_indices]     # (B, 8)
-        phase_oh = x[:, 24:28]                    # (B, 4)
-        is_green = phase_oh.repeat_interleave(2, dim=1)  # (B, 8)
-        elapsed = x[:, 31:32].expand(batch_size, 8) * is_green  # (B, 8)
-        lane_scale = self.lane_scales.unsqueeze(0).expand(batch_size, 8)  # (B, 8)
-        fleet = x[:, 28:31].unsqueeze(1).expand(batch_size, 8, 3)  # (B, 8, 3)
-
-        mov_feat = torch.cat(
-            [
-                halting.unsqueeze(-1),
-                eff_85m.unsqueeze(-1),
-                is_green.unsqueeze(-1),
-                elapsed.unsqueeze(-1),
-                lane_scale.unsqueeze(-1),
-                fleet,
-            ],
-            dim=-1,
-        )  # (B, 8, 8)
-
-        mov_emb = self.mov_encoder(mov_feat)  # (B, 8, embed_dim)
-        # Aggregate 2 movements per phase (symmetric sum preserves capacity scaling)
-        phase_emb = mov_emb.view(batch_size, self.action_dim, 2, -1).sum(dim=2)  # (B, 4, embed_dim)
-
-        # Pairwise phase competition over 4 x 3 = 12 ordered pairs
-        h_self = phase_emb[:, self.pair_self_idx, :]   # (B, 12, embed_dim)
-        h_other = phase_emb[:, self.pair_other_idx, :]  # (B, 12, embed_dim)
-        rel_emb = self.rel_embedding(self.pair_rel_idx).unsqueeze(0).expand(batch_size, -1, -1)  # (B, 12, 8)
-        pair_in = torch.cat([h_self, h_other, rel_emb], dim=-1)  # (B, 12, 2*embed_dim + 8)
-        pair_out = self.pair_mlp(pair_in)  # (B, 12, comp_dim)
-
-        phase_comp = pair_out.view(batch_size, self.action_dim, self.action_dim - 1, -1).sum(dim=2)  # (B, 4, comp_dim)
-        advantage = self.advantage_head(phase_comp).squeeze(-1)  # (B, 4)
-        value = self.value_head(phase_emb.mean(dim=1))           # (B, 1)
-        return value + (advantage - advantage.mean(dim=1, keepdim=True))
-
-
-# Backward-compatible class alias
-QNetwork = FRAPQNetwork
+        return self.net(x)
 
 
 class ReplayBuffer:
-    """Vectorized Cyclic Experience Replay Buffer with preallocated NumPy arrays."""
+    """Uniform Circular Experience Replay Buffer backed by preallocated NumPy arrays."""
 
-    def __init__(self, capacity: int = 20000, obs_dim: int = 32, seed: int | None = None) -> None:
-        """Initialize preallocated replay buffer arrays."""
+    def __init__(self, capacity: int = 50000, obs_dim: int = 32, seed: int | None = None) -> None:
         self.capacity = int(capacity)
         self.obs_dim = int(obs_dim)
         self.obs = np.zeros((self.capacity, self.obs_dim), dtype=np.float32)
@@ -209,9 +65,8 @@ class ReplayBuffer:
         reward: float,
         next_obs: np.ndarray,
         done: bool,
-        gamma_eff: float = 0.95,
+        gamma_eff: float = 0.96,
     ) -> None:
-        """Store a single transition into preallocated NumPy ring buffers."""
         idx = self._ptr
         self.obs[idx] = np.asarray(obs, dtype=np.float32)
         self.actions[idx] = int(action)
@@ -226,7 +81,6 @@ class ReplayBuffer:
     def sample(
         self, batch_size: int, device: torch.device
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Sample a batch of transitions uniformly at random using vectorized NumPy indexing."""
         indices = self._rng.integers(0, self._size, size=batch_size)
         obs_t = torch.as_tensor(self.obs[indices], dtype=torch.float32, device=device)
         act_t = torch.as_tensor(self.actions[indices], dtype=torch.int64, device=device)
@@ -241,26 +95,25 @@ class ReplayBuffer:
 
 
 class DQNController(BaseTrafficController):
-    """Pure-32D FRAP Dueling Double-DQN Controller for Traffic Signal Control."""
+    """Standard MLP DQN Controller (32 -> 128 -> 64 -> 4) with hard target network sync."""
+
+    MIN_GREEN_TIME: float = 15.0
 
     def __init__(
         self,
         action_dim: int = 4,
         obs_dim: int = 32,
-        lr: float = 3e-4,
+        lr: float = 5e-4,
         gamma: float = 0.96,
-        buffer_capacity: int = 20000,
+        buffer_capacity: int = 50000,
         batch_size: int = 64,
         replay_start_size: int | None = None,
-        target_update_freq: int | None = 500,
+        target_update_freq: int = 500,
         grad_clip_norm: float = 1.0,
-        tau: float = 0.005,
-        use_soft_update: bool = True,
-        reward_scale: float = 0.01,
-        switch_penalty: float = 120.0,
+        reward_scale: float = 0.1,
         dt_stay: float = 5.0,
         dt_switch: float = 18.0,
-        max_red_time: float = 120.0,
+        min_green: float = 15.0,
         epsilon: float = 1.0,
         epsilon_min: float = 0.05,
         epsilon_decay: float = 0.9997,
@@ -270,7 +123,7 @@ class DQNController(BaseTrafficController):
         signal_mode: str = "split",
         topology: str = "5x3",
     ) -> None:
-        """Initialize FRAP Dueling Double-DQN Controller."""
+        """Initialize standard MLP DQN Controller."""
         super().__init__(action_dim=action_dim, obs_dim=obs_dim, topology=topology)
         self.signal_mode: str = self.normalize_signal_mode(signal_mode)
 
@@ -287,33 +140,22 @@ class DQNController(BaseTrafficController):
         self.lr = float(lr)
         self.gamma = float(gamma)
         self.batch_size = int(batch_size)
-        self.replay_start_size = int(replay_start_size) if replay_start_size is not None else self.batch_size
-        self.target_update_freq = int(target_update_freq) if target_update_freq is not None else None
+        self.replay_start_size = (
+            int(replay_start_size) if replay_start_size is not None else self.batch_size
+        )
+        self.target_update_freq = max(1, int(target_update_freq))
         self.grad_clip_norm = float(grad_clip_norm)
-        self.tau = float(tau)
-        self.use_soft_update = bool(use_soft_update)
         self.reward_scale = float(reward_scale)
-        self.switch_penalty = float(switch_penalty)
         self.dt_stay = float(dt_stay)
         self.dt_switch = float(dt_switch)
-        self.max_red_time = float(max_red_time)
+        self.min_green = max(float(min_green), self.MIN_GREEN_TIME)
         self.epsilon = float(epsilon)
         self.epsilon_min = float(epsilon_min)
         self.epsilon_decay = float(epsilon_decay)
         self.training = bool(training)
 
-        self.policy_net = FRAPQNetwork(
-            obs_dim=self.obs_dim,
-            action_dim=self.action_dim,
-            signal_mode=self.signal_mode,
-            topology=self.topology,
-        ).to(self.device)
-        self.target_net = FRAPQNetwork(
-            obs_dim=self.obs_dim,
-            action_dim=self.action_dim,
-            signal_mode=self.signal_mode,
-            topology=self.topology,
-        ).to(self.device)
+        self.policy_net = QNetwork(obs_dim=self.obs_dim, action_dim=self.action_dim).to(self.device)
+        self.target_net = QNetwork(obs_dim=self.obs_dim, action_dim=self.action_dim).to(self.device)
         self.target_net.load_state_dict(self.policy_net.state_dict())
         self.target_net.eval()
 
@@ -322,82 +164,69 @@ class DQNController(BaseTrafficController):
         self.buffer = ReplayBuffer(capacity=buffer_capacity, obs_dim=self.obs_dim, seed=seed)
 
         self.total_steps: int = 0
-        self.time_since_served: list[float] = [0.0] * self.action_dim
+        self.last_phase: int | None = None
+        self.time_in_phase: float = 0.0
         self.last_step_time: float = 0.0
 
     def reset(self) -> None:
         """Reset transient episode variables."""
-        self.time_since_served = [0.0] * self.action_dim
+        self.last_phase = None
+        self.time_in_phase = 0.0
         self.last_step_time = 0.0
 
     def update_target_network(self) -> None:
-        """Synchronize target network weights with policy network."""
+        """Hard-sync target network weights with policy network."""
         self.target_net.load_state_dict(self.policy_net.state_dict())
 
-    def _update_starvation_timers(
-        self, current_phase: int, info: dict[str, Any] | None
-    ) -> None:
-        """Update per-phase red-time starvation counters from timing scalars only."""
+    def _infer_prev_phase(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
+        del info
+        return self.infer_active_phase_from_obs(obs, self.action_dim, fallback=0)
+
+    def _update_phase_timer(
+        self,
+        curr_phase: int,
+        obs: np.ndarray,
+        info: dict[str, Any] | None,
+    ) -> float:
+        """Update and return effective elapsed green time in current phase."""
+        if self.last_phase is not None and curr_phase != self.last_phase:
+            self.time_in_phase = self.infer_time_in_phase_from_obs(obs)
+
         if info is not None and info.get("step_time") is not None:
             now = float(info["step_time"])
             dt = max(0.0, now - self.last_step_time)
             self.last_step_time = now
+            yellow_s = max(0.0, float(info.get("step_yellow_time_s", 0.0) or 0.0))
+            self.time_in_phase += max(0.0, dt - yellow_s)
+        elif info is not None:
+            self.time_in_phase = max(self.time_in_phase, self.infer_time_in_phase_from_obs(obs))
         else:
-            dt = self.dt_stay
-            self.last_step_time += dt
+            self.time_in_phase = self.infer_time_in_phase_from_obs(obs)
 
-        for p in range(self.action_dim):
-            if p == current_phase:
-                self.time_since_served[p] = 0.0
-            else:
-                self.time_since_served[p] += dt
-
-    def _get_phase_demands(
-        self, obs: np.ndarray, info: dict[str, Any] | None = None
-    ) -> list[float]:
-        """Extract per-phase demand strictly from 32D obs (zero info dict leakage)."""
-        del info
-        curr_ph = self._infer_prev_phase(obs, None)
-        return self.extract_phase_demands_32d(
-            obs=obs,
-            signal_mode=self.signal_mode,
-            topology=self.topology,
-            curr_phase=curr_ph,
-            per_lane=False,
-        )
-
-    def _infer_prev_phase(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
-        """Infer pre-step active green phase strictly from 32D obs[24:28]."""
-        del info
-        return self.infer_active_phase_from_obs(obs, self.action_dim, fallback=0)
+        if len(obs) >= 32:
+            return max(self.time_in_phase, self.infer_time_in_phase_from_obs(obs))
+        return self.time_in_phase
 
     def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
-        """Select action strictly from 32D obs via max_red_time guard and FRAP epsilon-greedy policy."""
+        """Select green phase a in {0, 1, 2, 3} with min_green=15s enforcement."""
         current_phase = self._infer_prev_phase(obs)
-        self._update_starvation_timers(current_phase, info)
-        phase_demands = self._get_phase_demands(obs)
+        elapsed_green = self._update_phase_timer(current_phase, obs, info)
 
-        starved_phase = -1
-        worst_red = self.max_red_time
-        for p in range(self.action_dim):
-            if p != current_phase and phase_demands[p] > 0.0 and self.time_since_served[p] >= worst_red:
-                worst_red = self.time_since_served[p]
-                starved_phase = p
-
-        if starved_phase >= 0:
-            return starved_phase
-
-        if self.training and random.random() < self.epsilon:
-            return random.randint(0, self.action_dim - 1)
-
-        obs_tensor = torch.as_tensor(obs, dtype=torch.float32, device=self.device).unsqueeze(0)
-        if not self.training and self.policy_net.training:
+        if elapsed_green < self.min_green:
+            action = current_phase
+        elif self.training and random.random() < self.epsilon:
+            action = random.randint(0, self.action_dim - 1)
+        else:
+            obs_tensor = torch.as_tensor(obs, dtype=torch.float32, device=self.device).unsqueeze(0)
             self.policy_net.eval()
-        # FRAPQNetwork uses LayerNorm (no Dropout/BatchNorm), so inference_mode matches eval semantics
-        # without toggling submodule modes on every training decision step.
-        with torch.inference_mode():
-            q_values = self.policy_net(obs_tensor)
-            return int(torch.argmax(q_values, dim=1).item())
+            with torch.inference_mode():
+                q_values = self.policy_net(obs_tensor)
+                action = int(torch.argmax(q_values, dim=1).item())
+
+        if action != current_phase:
+            self.time_in_phase = 0.0
+        self.last_phase = current_phase
+        return action
 
     def update(
         self,
@@ -409,7 +238,7 @@ class DQNController(BaseTrafficController):
         info: dict[str, Any] | None = None,
         next_info: dict[str, Any] | None = None,
     ) -> dict[str, Any] | None:
-        """Store transition in replay buffer and perform single Double-DQN Semi-MDP SGD step."""
+        """Store transition in replay buffer and perform one standard DQN SGD step."""
         prev_phase = self._infer_prev_phase(obs)
         is_switch = int(action) != prev_phase
         step_info = next_info if (next_info is not None and "step_dt_s" in next_info) else info
@@ -417,14 +246,12 @@ class DQNController(BaseTrafficController):
             dt = float(step_info["step_dt_s"])
         else:
             dt = self.dt_switch if is_switch else self.dt_stay
-        gamma_eff = float(self.gamma ** (max(dt, 1.0) / self.dt_stay))
+        gamma_eff = float(self.gamma ** (max(dt, 1.0) / 5.0))
 
         if step_info is not None and "step_discounted_reward" in step_info:
             effective_reward = float(step_info["step_discounted_reward"])
         else:
             effective_reward = float(reward)
-        if is_switch:
-            effective_reward -= self.switch_penalty
 
         scaled_reward = float(effective_reward * self.reward_scale)
         self.buffer.push(obs, action, scaled_reward, next_obs, done, gamma_eff)
@@ -432,7 +259,7 @@ class DQNController(BaseTrafficController):
         return self.optimize_step()
 
     def optimize_step(self) -> dict[str, Any] | None:
-        """Perform one Double-DQN Semi-MDP SGD step from the replay buffer."""
+        """Perform one standard DQN SGD step using uniform replay buffer and target_net."""
         if len(self.buffer) < self.replay_start_size:
             return None
 
@@ -444,9 +271,8 @@ class DQNController(BaseTrafficController):
         q_current = self.policy_net(states).gather(1, actions.unsqueeze(1)).squeeze(1)
 
         with torch.no_grad():
-            next_actions = self.policy_net(next_states).argmax(dim=1, keepdim=True)
-            next_q_max = self.target_net(next_states).gather(1, next_actions).squeeze(1)
-            q_target = rewards + (1.0 - dones) * gammas * next_q_max
+            next_q_max = self.target_net(next_states).max(dim=1)[0]
+            q_target = rewards + gammas * (1.0 - dones) * next_q_max
 
         loss = self.loss_fn(q_current, q_target)
 
@@ -456,12 +282,7 @@ class DQNController(BaseTrafficController):
         self.optimizer.step()
 
         self.total_steps += 1
-
-        if self.use_soft_update:
-            with torch.no_grad():
-                for param, target_param in zip(self.policy_net.parameters(), self.target_net.parameters()):
-                    target_param.data.copy_(self.tau * param.data + (1.0 - self.tau) * target_param.data)
-        elif self.target_update_freq is not None and self.target_update_freq > 0 and self.total_steps % self.target_update_freq == 0:
+        if self.total_steps % self.target_update_freq == 0:
             self.update_target_network()
 
         if self.training and self.epsilon > self.epsilon_min:
@@ -474,10 +295,10 @@ class DQNController(BaseTrafficController):
         }
 
     def save(self, filepath: str) -> None:
-        """Save FRAP network weights, signal_mode, and hyperparameters to checkpoint file."""
+        """Save MLP DQN weights, signal_mode, and hyperparameters to checkpoint file."""
         os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
         checkpoint = {
-            "arch": "FRAPQNetwork",
+            "arch": "MLP_32_128_64_4",
             "policy_net_state_dict": self.policy_net.state_dict(),
             "target_net_state_dict": self.target_net.state_dict(),
             "optimizer_state_dict": self.optimizer.state_dict(),
@@ -488,10 +309,10 @@ class DQNController(BaseTrafficController):
             "lr": self.lr,
             "gamma": self.gamma,
             "reward_scale": self.reward_scale,
-            "switch_penalty": self.switch_penalty,
             "dt_stay": self.dt_stay,
             "dt_switch": self.dt_switch,
-            "max_red_time": self.max_red_time,
+            "min_green": self.min_green,
+            "target_update_freq": self.target_update_freq,
             "action_dim": self.action_dim,
             "obs_dim": self.obs_dim,
         }
@@ -506,7 +327,7 @@ class DQNController(BaseTrafficController):
         reset_epsilon: float | None = None,
         preserve_topology: bool = True,
     ) -> None:
-        """Load FRAP weights and training state from checkpoint (supports 3x3 -> 5x3 transfer)."""
+        """Load MLP DQN weights from checkpoint (supports 3x3 -> 5x3 transfer)."""
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"Checkpoint file not found: {filepath}")
 
@@ -523,19 +344,8 @@ class DQNController(BaseTrafficController):
         if "signal_mode" in checkpoint:
             self.signal_mode = self.normalize_signal_mode(str(checkpoint["signal_mode"]))
 
-        # Rebuild network buffers if signal_mode/topology changed
-        self.policy_net = FRAPQNetwork(
-            obs_dim=ckpt_obs_dim,
-            action_dim=ckpt_action_dim,
-            signal_mode=self.signal_mode,
-            topology=self.topology,
-        ).to(self.device)
-        self.target_net = FRAPQNetwork(
-            obs_dim=ckpt_obs_dim,
-            action_dim=ckpt_action_dim,
-            signal_mode=self.signal_mode,
-            topology=self.topology,
-        ).to(self.device)
+        self.policy_net = QNetwork(obs_dim=ckpt_obs_dim, action_dim=ckpt_action_dim).to(self.device)
+        self.target_net = QNetwork(obs_dim=ckpt_obs_dim, action_dim=ckpt_action_dim).to(self.device)
         self.policy_net.load_state_dict(checkpoint["policy_net_state_dict"])
         self.target_net.load_state_dict(checkpoint["target_net_state_dict"])
 
@@ -547,14 +357,18 @@ class DQNController(BaseTrafficController):
                 for pg in self.optimizer.param_groups:
                     pg["lr"] = self.lr
 
-        self.epsilon = float(reset_epsilon if reset_epsilon is not None else checkpoint.get("epsilon", self.epsilon))
+        self.epsilon = float(
+            reset_epsilon if reset_epsilon is not None else checkpoint.get("epsilon", self.epsilon)
+        )
         self.total_steps = 0 if reset_optimizer else int(checkpoint.get("total_steps", self.total_steps))
         self.gamma = float(checkpoint.get("gamma", self.gamma))
         self.reward_scale = float(checkpoint.get("reward_scale", self.reward_scale))
-        self.switch_penalty = float(checkpoint.get("switch_penalty", self.switch_penalty))
         self.dt_stay = float(checkpoint.get("dt_stay", self.dt_stay))
         self.dt_switch = float(checkpoint.get("dt_switch", self.dt_switch))
-        self.max_red_time = float(checkpoint.get("max_red_time", self.max_red_time))
+        self.min_green = max(float(checkpoint.get("min_green", self.min_green)), self.MIN_GREEN_TIME)
+        self.target_update_freq = max(
+            1, int(checkpoint.get("target_update_freq", self.target_update_freq))
+        )
         self.action_dim = ckpt_action_dim
         self.obs_dim = ckpt_obs_dim
         self.policy_net.eval()
@@ -566,10 +380,10 @@ class DQNController(BaseTrafficController):
         *,
         training: bool = True,
         reset_optimizer: bool = True,
-        finetune_lr: float | None = 5e-5,
+        finetune_lr: float | None = 1e-4,
         epsilon: float | None = 0.25,
     ) -> None:
-        """Load pretrained 32D FRAP weights for zero-shot transfer or fine-tuning on target topology."""
+        """Load pretrained 32D MLP DQN weights for zero-shot transfer or fine-tuning."""
         self.load(
             filepath,
             reset_optimizer=reset_optimizer,

@@ -3,7 +3,6 @@
 Tài liệu này hướng dẫn từng bước cụ thể để chạy toàn bộ pipeline nghiên cứu trên **GitHub Actions** và **GitHub Codespaces** (hoàn toàn **miễn phí, không yêu cầu thẻ tín dụng/quốc tế**) theo đúng cấu trúc đồ án:
 1. **Bài toán gốc (Chương 3 — Ngã tư `3x3 RTOR`)**: Chọn tín hiệu đèn tốt hơn (`split` hay `symmetric`) bằng `Fixed-Time`, sau đó huấn luyện & đối chứng cả 4 thuật toán (`Fixed-Time`, `Max-Pressure`, `Q-Learning`, `DQN`).
 2. **Bài toán chuyển giao thực tế (Chương 4 — Ngã tư `5x3 RTOR`)**: Kế thừa `BEST_SIGNAL_MODE`, siêu tham số và trọng số `32D` từ `3x3` sang `5x3` để đánh giá **Zero-Shot Transfer** và **Fine-Tuned Transfer**.
-3. **Fundamental Diagram ($k - v - q$)**: Quét 10 mức lưu lượng trên cả `3x3` và `5x3` để tìm $v_f, k_c, q_{\max}, k_j$ và vẽ bộ biểu đồ 3-panel.
 
 ---
 
@@ -30,30 +29,26 @@ git push origin main
 
 ---
 
-## PHẦN 2: SƠ ĐỒ LUỒNG THỰC THI & THỨ TỰ CHẠY CHUẨN (BƯỚC 1 → BƯỚC 7)
+## PHẦN 2: SƠ ĐỒ LUỒNG THỰC THI & THỨ TỰ CHẠY CHUẨN
+
+> **Lưu ý:** Vì mạng `3x3` Mixed Traffic và `FixedTimeController` (Webster 1958) không đổi nên kết quả **Bước 1 (`results/3x3/best_signal_mode.json` $\rightarrow$ `symmetric`) vẫn giữ nguyên hiệu lực**. Bạn chỉ cần chạy lại **4 lượt GitHub Actions** (Bước 2 → Bước 5) rồi chạy Bước 6 (Local) để xuất bảng và 5 biểu đồ cốt lõi.
 
 ```text
-[Bước 1: GitHub Actions Matrix] Fixed-Time 3x3 (split vs symmetric, 20 runs)
-        │  Tải artifact -> đọc results/3x3/best_signal_mode.json -> chốt BEST_SIGNAL_MODE
+[Bước 1: Đã hoàn tất] Fixed-Time 3x3 -> results/3x3/best_signal_mode.json (symmetric)
         ▼
-[Bước 2: Chọn Cách A (GitHub Actions) HOẶC Cách B (GitHub Codespaces 8-core)]
-  Train Q-Learning & DQN trên 3x3 với BEST_SIGNAL_MODE
-        │  Lưu models/saved_models/3x3/* & results/3x3/* -> git push
+[Bước 2: GitHub Actions] train_agents.yml (task=train_3x3, signal_mode=symmetric, agents=all)
+        │  Lưu & push models/saved_models/3x3/ và results/3x3/
         ▼
-[Bước 3: GitHub Actions Matrix] Benchmark 4 thuật toán trên 3x3 (Số liệu Chương 3)
-        │
+[Bước 3: GitHub Actions] benchmark_matrix.yml (experiment=step2_3x3_all_algos, signal_mode=symmetric)
+        │  Lưu results/3x3/
         ▼
-[Bước 4: Chọn Cách A (GitHub Actions) HOẶC Cách B (GitHub Codespaces 8-core)]
-  Fine-tune Q-Learning & DQN trên 5x3 khởi tạo từ models/saved_models/3x3/
-        │  Lưu models/saved_models/5x3_finetuned/* & results/5x3_finetuned/* -> git push
+[Bước 4: GitHub Actions] train_agents.yml (task=finetune_5x3, signal_mode=symmetric, agents=all)
+        │  Lưu & push models/saved_models/5x3_finetuned/ và results/5x3_finetuned/
         ▼
-[Bước 5: GitHub Actions Matrix] Benchmark 5x3 Transfer (Chương 4: 6 cấu hình)
-        │
+[Bước 5: GitHub Actions] benchmark_matrix.yml (experiment=step3_5x3_transfer_benchmark, signal_mode=symmetric)
+        │  Lưu results/5x3_transfer/
         ▼
-[Bước 6: GitHub Actions Matrix] Quét Fundamental Diagram (k - v - q) cho 3x3 và 5x3
-        │
-        ▼
-[Bước 7: Local] Chạy script tổng hợp bảng LaTeX & vẽ biểu đồ cuối cùng
+[Bước 6: Local] Chạy script tổng hợp 2 bảng LaTeX & vẽ 5 biểu đồ cốt lõi (300 DPI)
 ```
 
 ---
@@ -168,39 +163,17 @@ So sánh 6 cấu hình: `Fixed-Time`, `Max-Pressure`, `Q-Learning (Zero-Shot)`, 
 
 ---
 
-### BƯỚC 6 — Quét Fundamental Diagram ($k - v - q$) trên cả `3x3` và `5x3` (GitHub Actions)
-Chạy 2 lần workflow **`Fundamental Diagram Sweep (k - v - q)`** (mỗi lần 20 jobs chạy song song ~5–8 phút):
-
-1. **Lần 1 — Quét trên `3x3`:**
-   - `topology`: `3x3`
-   - `signal_mode`: `<BEST_MODE>`
-   - `transfer_mode`: `native`
-   - `sim_time`: `3600`
-   - Tải Artifact `fd-results-3x3-<BEST_MODE>.zip` → giải nén `fd_raw_3x3.csv` vào `results/fd/`.
-
-2. **Lần 2 — Quét trên `5x3`:**
-   - `topology`: `5x3`
-   - `signal_mode`: `<BEST_MODE>`
-   - `transfer_mode`: `finetuned` *(hoặc chạy thêm 1 lượt `zeroshot` nếu muốn đối chứng)*
-   - `sim_time`: `3600`
-   - Tải Artifact `fd-results-5x3-<BEST_MODE>.zip` → giải nén `fd_raw_5x3.csv` vào `results/fd/`.
-
----
-
-### BƯỚC 7 — Tổng hợp bảng số liệu, kiểm định thống kê & vẽ biểu đồ cuối cùng (Local)
+### BƯỚC 6 — Tổng hợp bảng số liệu, kiểm định thống kê & vẽ 5 biểu đồ cốt lõi (Local)
 Sau khi giải nén đủ các Artifact về máy, chạy các lệnh sau tại thư mục dự án:
 
 ```powershell
-# 1. Tổng hợp bảng Markdown, LaTeX & kiểm định thống kê cho Chương 3 (3x3) và Chương 4 (5x3 Transfer)
+# 1. Tổng hợp bảng Markdown, LaTeX (2 bảng: Hiệu năng & Thời gian đèn) & kiểm định thống kê
 python analysis/export_tables_and_stats.py --topology 3x3
 python analysis/export_tables_and_stats.py --topology 5x3_transfer
 
-# 2. Vẽ lại toàn bộ biểu đồ so sánh 300 DPI & đồng bộ sang latex/Hinhve/
+# 2. Vẽ lại 5 biểu đồ cốt lõi 300 DPI (fig1..fig5) & đồng bộ sang latex/Hinhve/
 python analysis/visualize.py --topology 3x3
 python analysis/visualize.py --topology 5x3_transfer
-
-# 3. Khớp đường cong Greenshields / Triangular MFD & vẽ cả 3 hình Fundamental Diagram (3x3, 5x3, capacity_shift)
-python analysis/fundamental_diagram.py --inputs results/fd/fd_raw_3x3.csv results/fd/fd_raw_5x3.csv
 ```
 
 ---
