@@ -27,12 +27,18 @@ class BaseTrafficController(ABC):
         "symmetric_4phase": "symmetric",
     }
 
-    # Unified 12-movement ordering for 32D observation vector:
-    # obs[0:12]  = mean halting queue per lane / 60.0
-    # obs[12:24] = mean occupancy per lane / 100.0
+    # Unified 12-movement ordering for 32D observation vector (ATS 85m / RESCO 150m):
+    # obs[0:12]  = mean halting PCU per lane within 150m detector zone / 40.0
+    # obs[12:24] = mean effective PCU per lane (halting + 0.75 * running) within 85m ATS zone / 30.0
     # obs[24:28] = one-hot active green action (4)
     # obs[28:31] = fleet ratios [moto, car, bus]
     # obs[31]    = normalized time in current green phase (t / 120.0)
+    DETECTOR_RANGE_M: ClassVar[float] = 150.0
+    EFFECTIVE_RANGE_M: ClassVar[float] = 85.0
+    OBS_QUEUE_PCU_SCALE: ClassVar[float] = 40.0
+    OBS_EFFECTIVE_PCU_SCALE: ClassVar[float] = 30.0
+    OBS_PHASE_TIME_SCALE: ClassVar[float] = 120.0
+
     ORDERED_MOVEMENTS: ClassVar[tuple[str, ...]] = (
         "N_R", "N_S", "N_L",
         "S_R", "S_S", "S_L",
@@ -262,6 +268,66 @@ class BaseTrafficController(ABC):
         return 0.70 * motorcycle_pcu + 0.25 * car_pcu + 0.05 * bus_pcu
 
     @classmethod
+    def infer_active_phase_from_obs(
+        cls,
+        obs: np.ndarray,
+        action_dim: int = 4,
+        fallback: int = 0,
+    ) -> int:
+        """Infer active green phase index strictly from 32D obs[24:28] one-hot slice."""
+        if len(obs) == 32 and float(np.sum(obs[24:28])) > 0.5:
+            return int(np.argmax(obs[24:28])) % action_dim
+        if len(obs) >= 36 and float(np.sum(obs[32:36])) > 0.5:
+            return int(np.argmax(obs[32:36])) % action_dim
+        if len(obs) >= 28 and float(np.sum(obs[24:28])) > 0.5:
+            return int(np.argmax(obs[24:28])) % action_dim
+        return int(fallback) % action_dim
+
+    @classmethod
+    def extract_phase_demands_32d(
+        cls,
+        obs: np.ndarray,
+        signal_mode: str,
+        topology: str = "5x3",
+        curr_phase: int | None = None,
+        per_lane: bool = False,
+    ) -> list[float]:
+        """Extract phase PCU demand strictly from unified 32D obs + static topology metadata.
+
+        For `curr_phase` (when provided), uses obs[12:24] (effective PCU within 85m ATS zone)
+        to protect active moving platoons; for red phases, uses obs[0:12] (stopped PCU within
+        150m detector zone). All 4 RTOR (_0) movements are excluded.
+        """
+        mode = cls.normalize_signal_mode(signal_mode)
+        topo = cls.normalize_topology(topology)
+        topo_cfg = cls.TOPOLOGY_CONFIGS[topo]
+        obs_indices = cls.PHASE_MOVEMENT_INDICES_32D[mode]
+        mov_counts = topo_cfg["movement_lane_counts"]
+
+        if len(obs) < 12:
+            return [0.0, 0.0, 0.0, 0.0]
+
+        has_eff = len(obs) >= 24
+        demands: list[float] = []
+        for p in range(4):
+            total_pcu = 0.0
+            total_lanes = 0
+            use_eff = has_eff and (curr_phase is not None) and (p == int(curr_phase))
+            for idx in obs_indices[p]:
+                n_lanes = int(mov_counts[idx])
+                if use_eff:
+                    val_per_lane = float(np.clip(obs[12 + idx], 0.0, 1.0)) * cls.OBS_EFFECTIVE_PCU_SCALE
+                else:
+                    val_per_lane = float(np.clip(obs[idx], 0.0, 1.0)) * cls.OBS_QUEUE_PCU_SCALE
+                total_pcu += val_per_lane * float(n_lanes)
+                total_lanes += n_lanes
+            if per_lane:
+                demands.append(total_pcu / float(max(total_lanes, 1)))
+            else:
+                demands.append(total_pcu)
+        return demands
+
+    @classmethod
     def extract_phase_demands(
         cls,
         obs: np.ndarray,
@@ -272,47 +338,18 @@ class BaseTrafficController(ABC):
         car_pcu: float = 1.0,
         bus_pcu: float = 2.0,
         topology: str = "5x3",
+        curr_phase: int | None = None,
+        per_lane: bool = False,
     ) -> list[float]:
-        """Extract per-phase demand for 4 green phases excluding all 4 RTOR _0 lanes."""
-        mode = cls.normalize_signal_mode(signal_mode)
-        topo = cls.normalize_topology(topology)
-        topo_cfg = cls.TOPOLOGY_CONFIGS[topo]
-        in_lanes_by_phase = topo_cfg["phase_topologies"][mode]["incoming"]
-
-        if info is not None:
-            pcu_dict = info.get("lane_effective_pcu") or info.get("lane_queues_pcu")
-            if pcu_dict:
-                return [
-                    float(sum(pcu_dict.get(lane, 0.0) for lane in in_lanes_by_phase[p]))
-                    for p in range(4)
-                ]
-
-            lane_queues = info.get("lane_queues")
-            if lane_queues:
-                scale = (
-                    cls._compute_pcu_from_obs_or_info(obs, info, motorcycle_pcu, car_pcu, bus_pcu)
-                    if use_pcu
-                    else 1.0
-                )
-                return [
-                    float(sum(lane_queues.get(lane, 0.0) for lane in in_lanes_by_phase[p])) * scale
-                    for p in range(4)
-                ]
-
-        if len(obs) >= 12:
-            scale = (
-                60.0 * cls._compute_pcu_from_obs_or_info(obs, info, motorcycle_pcu, car_pcu, bus_pcu)
-                if use_pcu
-                else 1.0
-            )
-            obs_indices = cls.PHASE_MOVEMENT_INDICES_32D[mode]
-            mov_counts = topo_cfg["movement_lane_counts"]
-            return [
-                float(sum(obs[idx] * mov_counts[idx] for idx in obs_indices[p])) * scale
-                for p in range(4)
-            ]
-
-        return [0.0, 0.0, 0.0, 0.0]
+        """Extract per-phase demand strictly from 32D obs (no TraCI info dict leakage)."""
+        del info, use_pcu, motorcycle_pcu, car_pcu, bus_pcu
+        return cls.extract_phase_demands_32d(
+            obs=obs,
+            signal_mode=signal_mode,
+            topology=topology,
+            curr_phase=curr_phase,
+            per_lane=per_lane,
+        )
 
     @abstractmethod
     def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:

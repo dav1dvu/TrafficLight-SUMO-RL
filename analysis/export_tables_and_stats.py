@@ -406,7 +406,7 @@ def generate_markdown_summary_table(
         "",
         "> **Ghi chu & Footnotes**:",
         f"> - Ma tran thuc nghiem: ${n_algos} \\text{{ {algo_unit}}} \\times {n_modes} \\text{{ che do pha}} \\times {n_scens} \\text{{ kich ban}} \\times {n_seeds} \\text{{ seeds }} (42, 101, 202, 303, 404) = {total_runs}$ luot mo phong SUMO ($3,600\\text{{s/luot}}$, nut giao ${topo_math}$ nhanh $400\\text{{m}}$, RTOR `'s'`, `min_green=15s`, doi xe $70\\%$ xe may / $25\\%$ o to / $5\\%$ xe buyt).",
-        "> - **Quy tac in dam (Cell-level Bolding)**: In dam gia tri tot nhat theo tung o cua moi `(signal_mode, scenario)`.",
+        "> - **Quy tac in dam (Cell-level Bolding)**: In dam gia tri tot nhat theo tung o cua moi `(signal_mode, scenario)`. Doi voi cac chi so bi kiem duyet noi mang (`In-Net Wait`, `Wait Time`, `Delay`, `Mean Q`, `CO2`), chi xet in dam trong nhom thuat toan dat `completion_rate_pct` nam trong nguong 2.0% so voi muc cao nhat cua block (tranh vinh danh thuat toan chan xe ngoai bien).",
         f"> - **ANOVA tong hop**: Tren toan bo {anova_meta['stochastic_total']} phep kiem dinh ANOVA bien ngau nhien{det_clause}, **{anova_meta['sig_001']}/{anova_meta['stochastic_total']}** dat $p < 0.001$ va **{anova_meta['sig_005']}/{anova_meta['stochastic_total']}** dat $p < 0.05${exc_text}.",
         f"> - **Ty le hoan thanh chuyen (3,600s)**: Dat **{comp_range_txt}** so voi tong nhu cau sinh cua tung seed.",
         "",
@@ -423,19 +423,30 @@ def generate_markdown_summary_table(
             if sub.empty:
                 continue
 
+            # Guard against right-censoring / boundary-gating Goodhart artifacts:
+            # only consider algorithms within 2.0% of the block's max completion rate
+            # when bolding censored in-network wait, delay, queue, and CO2 columns.
+            if "completion_rate_pct_mean" in sub.columns:
+                max_comp = float(sub["completion_rate_pct_mean"].max())
+                eligible_in_net = sub[sub["completion_rate_pct_mean"] >= max_comp - 2.0]
+                if eligible_in_net.empty:
+                    eligible_in_net = sub
+            else:
+                eligible_in_net = sub
+
             best_sys_wait = sub["system_avg_wait_s_mean"].min()
-            best_in_net = sub["in_network_avg_wait_s_mean"].min()
-            best_wait = sub["avg_waiting_time_s_mean"].min()
+            best_in_net = eligible_in_net["in_network_avg_wait_s_mean"].min()
+            best_wait = eligible_in_net["avg_waiting_time_s_mean"].min()
             best_pending = sub["pending_vehicles_end_mean"].min()
             best_depart_delay = sub["mean_depart_delay_s_mean"].min()
-            best_p95 = sub["p95_waiting_time_s_mean"].min()
-            best_max = sub["max_waiting_time_s_mean"].min()
-            best_delay = sub["avg_delay_s_mean"].min()
-            best_mq_v = sub["mean_queue_veh_mean"].min()
-            best_mq_m = sub["mean_queue_m_mean"].min()
+            best_p95 = eligible_in_net["p95_waiting_time_s_mean"].min()
+            best_max = eligible_in_net["max_waiting_time_s_mean"].min()
+            best_delay = eligible_in_net["avg_delay_s_mean"].min()
+            best_mq_v = eligible_in_net["mean_queue_veh_mean"].min()
+            best_mq_m = eligible_in_net["mean_queue_m_mean"].min()
             best_thru = sub["throughput_veh_h_mean"].max()
-            best_co2_kg = sub["total_co2_kg_mean"].min()
-            best_co2_mg = sub["avg_co2_mg_per_veh_mean"].min()
+            best_co2_kg = eligible_in_net["total_co2_kg_mean"].min()
+            best_co2_mg = eligible_in_net["avg_co2_mg_per_veh_mean"].min()
             best_inf = sub["inference_time_mean_ms_mean"].min()
             best_fair = sub["fairness_index_s_mean"].min()
             non_deg = (
@@ -447,6 +458,10 @@ def generate_markdown_summary_table(
 
             for _, row in sub.iterrows():
                 algo = row["algorithm"]
+                is_comp_eligible = (
+                    "completion_rate_pct_mean" not in sub.columns
+                    or float(row["completion_rate_pct_mean"]) >= float(sub["completion_rate_pct_mean"].max()) - 2.0
+                )
                 is_best_eg = (
                     best_eg is not None
                     and float(row.get("phase_switch_count_mean", 1.0)) > 0.0
@@ -464,18 +479,18 @@ def generate_markdown_summary_table(
                         sc_display,
                         algo,
                         fmt(row["system_avg_wait_s_mean"], row["system_avg_wait_s_std"], np.isclose(row["system_avg_wait_s_mean"], best_sys_wait)),
-                        fmt(row["in_network_avg_wait_s_mean"], row["in_network_avg_wait_s_std"], np.isclose(row["in_network_avg_wait_s_mean"], best_in_net)),
-                        fmt(row["avg_waiting_time_s_mean"], row["avg_waiting_time_s_std"], np.isclose(row["avg_waiting_time_s_mean"], best_wait)),
+                        fmt(row["in_network_avg_wait_s_mean"], row["in_network_avg_wait_s_std"], is_comp_eligible and np.isclose(row["in_network_avg_wait_s_mean"], best_in_net)),
+                        fmt(row["avg_waiting_time_s_mean"], row["avg_waiting_time_s_std"], is_comp_eligible and np.isclose(row["avg_waiting_time_s_mean"], best_wait)),
                         fmt(row["pending_vehicles_end_mean"], row["pending_vehicles_end_std"], np.isclose(row["pending_vehicles_end_mean"], best_pending), precision=0),
                         fmt(row["mean_depart_delay_s_mean"], row["mean_depart_delay_s_std"], np.isclose(row["mean_depart_delay_s_mean"], best_depart_delay)),
-                        fmt(row["p95_waiting_time_s_mean"], row["p95_waiting_time_s_std"], np.isclose(row["p95_waiting_time_s_mean"], best_p95)),
-                        fmt(row["max_waiting_time_s_mean"], row["max_waiting_time_s_std"], np.isclose(row["max_waiting_time_s_mean"], best_max)),
-                        fmt(row["avg_delay_s_mean"], row["avg_delay_s_std"], np.isclose(row["avg_delay_s_mean"], best_delay)),
-                        fmt(row["mean_queue_veh_mean"], row["mean_queue_veh_std"], np.isclose(row["mean_queue_veh_mean"], best_mq_v)),
-                        fmt(row["mean_queue_m_mean"], row["mean_queue_m_std"], np.isclose(row["mean_queue_m_mean"], best_mq_m)),
+                        fmt(row["p95_waiting_time_s_mean"], row["p95_waiting_time_s_std"], is_comp_eligible and np.isclose(row["p95_waiting_time_s_mean"], best_p95)),
+                        fmt(row["max_waiting_time_s_mean"], row["max_waiting_time_s_std"], is_comp_eligible and np.isclose(row["max_waiting_time_s_mean"], best_max)),
+                        fmt(row["avg_delay_s_mean"], row["avg_delay_s_std"], is_comp_eligible and np.isclose(row["avg_delay_s_mean"], best_delay)),
+                        fmt(row["mean_queue_veh_mean"], row["mean_queue_veh_std"], is_comp_eligible and np.isclose(row["mean_queue_veh_mean"], best_mq_v)),
+                        fmt(row["mean_queue_m_mean"], row["mean_queue_m_std"], is_comp_eligible and np.isclose(row["mean_queue_m_mean"], best_mq_m)),
                         fmt(row["throughput_veh_h_mean"], row["throughput_veh_h_std"], np.isclose(row["throughput_veh_h_mean"], best_thru)),
-                        fmt(row["total_co2_kg_mean"], row["total_co2_kg_std"], np.isclose(row["total_co2_kg_mean"], best_co2_kg), precision=1),
-                        fmt(row["avg_co2_mg_per_veh_mean"], row["avg_co2_mg_per_veh_std"], np.isclose(row["avg_co2_mg_per_veh_mean"], best_co2_mg), precision=0),
+                        fmt(row["total_co2_kg_mean"], row["total_co2_kg_std"], is_comp_eligible and np.isclose(row["total_co2_kg_mean"], best_co2_kg), precision=1),
+                        fmt(row["avg_co2_mg_per_veh_mean"], row["avg_co2_mg_per_veh_std"], is_comp_eligible and np.isclose(row["avg_co2_mg_per_veh_mean"], best_co2_mg), precision=0),
                         fmt(row["inference_time_mean_ms_mean"], row["inference_time_mean_ms_std"], np.isclose(row["inference_time_mean_ms_mean"], best_inf), precision=4),
                         fmt(row["fairness_index_s_mean"], row["fairness_index_s_std"], np.isclose(row["fairness_index_s_mean"], best_fair)),
                         fmt(row["effective_green_ratio_mean"], row["effective_green_ratio_std"], is_best_eg, precision=3),
@@ -552,19 +567,27 @@ def generate_latex_table(
         if sub.empty:
             continue
 
+        if "completion_rate_pct_mean" in sub.columns:
+            max_comp = float(sub["completion_rate_pct_mean"].max())
+            eligible_in_net = sub[sub["completion_rate_pct_mean"] >= max_comp - 2.0]
+            if eligible_in_net.empty:
+                eligible_in_net = sub
+        else:
+            eligible_in_net = sub
+
         best_sys_wait = sub["system_avg_wait_s_mean"].min()
-        best_in_net = sub["in_network_avg_wait_s_mean"].min()
-        best_wait = sub["avg_waiting_time_s_mean"].min()
+        best_in_net = eligible_in_net["in_network_avg_wait_s_mean"].min()
+        best_wait = eligible_in_net["avg_waiting_time_s_mean"].min()
         best_pending = sub["pending_vehicles_end_mean"].min()
         best_depart_delay = sub["mean_depart_delay_s_mean"].min()
-        best_p95 = sub["p95_waiting_time_s_mean"].min()
-        best_max = sub["max_waiting_time_s_mean"].min()
-        best_delay = sub["avg_delay_s_mean"].min()
-        best_mq_v = sub["mean_queue_veh_mean"].min()
-        best_mq_m = sub["mean_queue_m_mean"].min()
+        best_p95 = eligible_in_net["p95_waiting_time_s_mean"].min()
+        best_max = eligible_in_net["max_waiting_time_s_mean"].min()
+        best_delay = eligible_in_net["avg_delay_s_mean"].min()
+        best_mq_v = eligible_in_net["mean_queue_veh_mean"].min()
+        best_mq_m = eligible_in_net["mean_queue_m_mean"].min()
         best_thru = sub["throughput_veh_h_mean"].max()
-        best_co2_kg = sub["total_co2_kg_mean"].min()
-        best_co2_mg = sub["avg_co2_mg_per_veh_mean"].min()
+        best_co2_kg = eligible_in_net["total_co2_kg_mean"].min()
+        best_co2_mg = eligible_in_net["avg_co2_mg_per_veh_mean"].min()
         best_inf = sub["inference_time_mean_ms_mean"].min()
         non_deg = (
             sub[sub["phase_switch_count_mean"] > 0]
@@ -576,6 +599,10 @@ def generate_latex_table(
         first_in_block = True
         for _, row in sub.iterrows():
             algo = row["algorithm"]
+            is_comp_eligible = (
+                "completion_rate_pct_mean" not in sub.columns
+                or float(row["completion_rate_pct_mean"]) >= float(sub["completion_rate_pct_mean"].max()) - 2.0
+            )
             m_col = mode_tex.get(mode, mode) if first_in_block else ""
             sc_col = sc_tex[sc] if first_in_block else ""
             first_in_block = False
@@ -594,18 +621,18 @@ def generate_latex_table(
                 sc_col,
                 algo,
                 fmt_tex(row["system_avg_wait_s_mean"], row["system_avg_wait_s_std"], np.isclose(row["system_avg_wait_s_mean"], best_sys_wait)),
-                fmt_tex(row["in_network_avg_wait_s_mean"], row["in_network_avg_wait_s_std"], np.isclose(row["in_network_avg_wait_s_mean"], best_in_net)),
-                fmt_tex(row["avg_waiting_time_s_mean"], row["avg_waiting_time_s_std"], np.isclose(row["avg_waiting_time_s_mean"], best_wait)),
+                fmt_tex(row["in_network_avg_wait_s_mean"], row["in_network_avg_wait_s_std"], is_comp_eligible and np.isclose(row["in_network_avg_wait_s_mean"], best_in_net)),
+                fmt_tex(row["avg_waiting_time_s_mean"], row["avg_waiting_time_s_std"], is_comp_eligible and np.isclose(row["avg_waiting_time_s_mean"], best_wait)),
                 fmt_tex(row["pending_vehicles_end_mean"], row["pending_vehicles_end_std"], np.isclose(row["pending_vehicles_end_mean"], best_pending), precision=0),
                 fmt_tex(row["mean_depart_delay_s_mean"], row["mean_depart_delay_s_std"], np.isclose(row["mean_depart_delay_s_mean"], best_depart_delay)),
-                fmt_tex(row["p95_waiting_time_s_mean"], row["p95_waiting_time_s_std"], np.isclose(row["p95_waiting_time_s_mean"], best_p95)),
-                fmt_tex(row["max_waiting_time_s_mean"], row["max_waiting_time_s_std"], np.isclose(row["max_waiting_time_s_mean"], best_max)),
-                fmt_tex(row["avg_delay_s_mean"], row["avg_delay_s_std"], np.isclose(row["avg_delay_s_mean"], best_delay)),
-                fmt_tex(row["mean_queue_veh_mean"], row["mean_queue_veh_std"], np.isclose(row["mean_queue_veh_mean"], best_mq_v)),
-                fmt_tex(row["mean_queue_m_mean"], row["mean_queue_m_std"], np.isclose(row["mean_queue_m_mean"], best_mq_m)),
+                fmt_tex(row["p95_waiting_time_s_mean"], row["p95_waiting_time_s_std"], is_comp_eligible and np.isclose(row["p95_waiting_time_s_mean"], best_p95)),
+                fmt_tex(row["max_waiting_time_s_mean"], row["max_waiting_time_s_std"], is_comp_eligible and np.isclose(row["max_waiting_time_s_mean"], best_max)),
+                fmt_tex(row["avg_delay_s_mean"], row["avg_delay_s_std"], is_comp_eligible and np.isclose(row["avg_delay_s_mean"], best_delay)),
+                fmt_tex(row["mean_queue_veh_mean"], row["mean_queue_veh_std"], is_comp_eligible and np.isclose(row["mean_queue_veh_mean"], best_mq_v)),
+                fmt_tex(row["mean_queue_m_mean"], row["mean_queue_m_std"], is_comp_eligible and np.isclose(row["mean_queue_m_mean"], best_mq_m)),
                 fmt_tex(row["throughput_veh_h_mean"], row["throughput_veh_h_std"], np.isclose(row["throughput_veh_h_mean"], best_thru)),
-                fmt_tex(row["total_co2_kg_mean"], row["total_co2_kg_std"], np.isclose(row["total_co2_kg_mean"], best_co2_kg), precision=1),
-                fmt_tex(row["avg_co2_mg_per_veh_mean"], row["avg_co2_mg_per_veh_std"], np.isclose(row["avg_co2_mg_per_veh_mean"], best_co2_mg), precision=0),
+                fmt_tex(row["total_co2_kg_mean"], row["total_co2_kg_std"], is_comp_eligible and np.isclose(row["total_co2_kg_mean"], best_co2_kg), precision=1),
+                fmt_tex(row["avg_co2_mg_per_veh_mean"], row["avg_co2_mg_per_veh_std"], is_comp_eligible and np.isclose(row["avg_co2_mg_per_veh_mean"], best_co2_mg), precision=0),
                 fmt_tex(row["inference_time_mean_ms_mean"], row["inference_time_mean_ms_std"], np.isclose(row["inference_time_mean_ms_mean"], best_inf), precision=4),
                 fmt_tex(row["effective_green_ratio_mean"], row["effective_green_ratio_std"], is_best_eg, precision=3),
             ]

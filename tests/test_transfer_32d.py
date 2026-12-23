@@ -68,9 +68,10 @@ def test_q_learning_transfer_3x3_to_5x3_zeroshot_and_finetune(tmp_path, signal_m
     assert np.isclose(ql_ft.epsilon, 0.30)
     assert ql_ft.training is True
 
-    # Verify normalized load_bin invariance: 8 lanes * 15 PCU/lane == 12 lanes * 15 PCU/lane -> both bin=1
-    assert ql_3x3._bin_load(8 * 15.0, n_controlled_lanes=8) == ql_ft._bin_load(12 * 15.0, n_controlled_lanes=12) == 1
-    assert ql_3x3._bin_load(8 * 10.0, n_controlled_lanes=8) == ql_ft._bin_load(12 * 10.0, n_controlled_lanes=12) == 0
+    # Verify normalized load_bin invariance (thresholds: <=3.0 -> 0, <=8.0 -> 1, >8.0 -> 2)
+    assert ql_3x3._bin_load(8 * 2.0, n_controlled_lanes=8) == ql_ft._bin_load(12 * 2.0, n_controlled_lanes=12) == 0
+    assert ql_3x3._bin_load(8 * 5.0, n_controlled_lanes=8) == ql_ft._bin_load(12 * 5.0, n_controlled_lanes=12) == 1
+    assert ql_3x3._bin_load(8 * 15.0, n_controlled_lanes=8) == ql_ft._bin_load(12 * 15.0, n_controlled_lanes=12) == 2
 
 
 @pytest.mark.parametrize("signal_mode", ["split", "symmetric"])
@@ -84,14 +85,21 @@ def test_dqn_transfer_3x3_to_5x3_zeroshot_and_finetune(tmp_path, signal_mode: st
     with torch.no_grad():
         q_3x3 = dqn_3x3.policy_net(torch.as_tensor(test_obs).unsqueeze(0))
 
-    # Zero-Shot on 5x3
+    # Zero-Shot on 5x3 loads 100% of learned weights identically while adapting non-persistent lane_scales
     dqn_zs = DQNController(obs_dim=32, topology="5x3", signal_mode=signal_mode, training=False, seed=42)
     dqn_zs.load_pretrained(ckpt, training=False, reset_optimizer=True, finetune_lr=5e-5, epsilon=0.0)
     assert dqn_zs.topology == "5x3"
     assert dqn_zs.training is False
+    for k, v in dqn_3x3.policy_net.state_dict().items():
+        assert torch.allclose(v, dqn_zs.policy_net.state_dict()[k], atol=1e-6)
     with torch.no_grad():
         q_zs = dqn_zs.policy_net(torch.as_tensor(test_obs).unsqueeze(0))
-    assert torch.allclose(q_3x3, q_zs, atol=1e-6)
+    assert q_zs.shape == (1, 4) and torch.all(torch.isfinite(q_zs))
+    # Restoring source topology reproduces exact 3x3 Q-values bit-for-bit
+    dqn_zs.policy_net.set_topology("3x3")
+    with torch.no_grad():
+        q_zs_3x3 = dqn_zs.policy_net(torch.as_tensor(test_obs).unsqueeze(0))
+    assert torch.allclose(q_3x3, q_zs_3x3, atol=1e-6)
 
     # Fine-Tune on 5x3 resets optimizer with lower lr and exploration epsilon=0.35
     dqn_ft = DQNController(obs_dim=32, topology="5x3", signal_mode=signal_mode, training=True, seed=42)

@@ -14,7 +14,7 @@ on:
       signal_mode:
         description: "Che do pha den (BEST_SIGNAL_MODE tu Buoc 1)"
         required: true
-        default: "split"
+        default: "symmetric"
         type: choice
         options:
           - split

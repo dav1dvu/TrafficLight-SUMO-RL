@@ -1,20 +1,21 @@
 """Fundamental Diagram (k - v - q) Fitting & Visualization for 3x3 & 5x3 RTOR Intersections.
 
+Uses Edie-consistent per-lane macroscopic variables (controlled lanes only, excluding RTOR _0):
+  - Density: k_pcu_km (PCU / km / controlled lane)
+  - Space-mean speed: v_pcu_kmh / v_kmh (km/h)
+  - Flow: q_edie_pcu_h = k_pcu_km * v_pcu_kmh (PCU / h / controlled lane),
+          and q_pcu_h (per-lane stop-line discharge, PCU / h / controlled lane).
+
 Fits both:
-  1. Greenshields (1935) macroscopic model: v(k) = v_f (1 - k/k_j), q(k) = v_f k (1 - k/k_j)
+  1. Greenshields (1935): v(k) = v_f (1 - k/k_j), q(k) = v_f k (1 - k/k_j)
   2. Triangular MFD (Daganzo / Newell): q(k) = min(v_f * k, w * (k_j - k))
 
-Extracts physical traffic stream parameters per (topology, algorithm):
-  - Free-flow speed v_f (km/h)
-  - Critical density k_c (PCU/km)
-  - Maximum capacity q_max (PCU/h & veh/h)
-  - Jam density k_j (PCU/km)
-  - R^2 goodness-of-fit
+Enforces physical road/fleet bounds:
+  - v_f <= 60.0 km/h (road/vehicle design speed limit 16.6 m/s = 59.76 km/h)
+  - k_j <= 280.0 PCU/km/lane (mixed SL2015 2-abreast motorcycles + cars + buses)
+  - w in [5.0, 30.0] km/h (backward congestion wave speed)
 
-Generates 300 DPI publication figures (saved to results/figures/ and latex/Hinhve/):
-  - fig_fd_3x3_kvq.png        (3-panel: q-k, v-k, v-q on 3x3)
-  - fig_fd_5x3_kvq.png        (3-panel: q-k, v-k, v-q on 5x3)
-  - fig_fd_capacity_shift.png (q_max and k_c shift from 3x3 to 5x3)
+Also exports intersection-total capacity estimates (`q_max_total_pcu_h`, `q_max_total_veh_h`).
 """
 
 from __future__ import annotations
@@ -56,6 +57,17 @@ ALGO_ORDER = [
     "DQN (Fine-Tuned)",
 ]
 
+CTRL_LANE_COUNTS: dict[str, int] = {
+    "3x3": 8,
+    "5x3": 12,
+}
+
+# Physical bounds matching net/mixed_vehicles.add.xml (maxSpeed = 16.6 m/s = 59.76 km/h)
+MAX_FREE_FLOW_SPEED_KMH: float = 60.0
+MAX_JAM_DENSITY_PCU_KM_LANE: float = 280.0
+MIN_WAVE_SPEED_KMH: float = 5.0
+MAX_WAVE_SPEED_KMH: float = 30.0
+
 FIGURES_DIR = os.path.join(PROJECT_ROOT, "results", "figures")
 LATEX_IMG_DIR = os.path.join(PROJECT_ROOT, "latex", "Hinhve")
 
@@ -69,7 +81,7 @@ def _r2_score(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 
 def fit_greenshields(k: np.ndarray, v: np.ndarray, q: np.ndarray) -> dict[str, float]:
-    """Fit Greenshields model q(k) = v_f * k * (1 - k / k_j) with physical bounds."""
+    """Fit Greenshields model q(k) = v_f * k * (1 - k / k_j) with physical per-lane bounds."""
     mask = np.isfinite(k) & np.isfinite(v) & np.isfinite(q) & (k > 0)
     k_clean = k[mask]
     v_clean = v[mask]
@@ -83,16 +95,24 @@ def fit_greenshields(k: np.ndarray, v: np.ndarray, q: np.ndarray) -> dict[str, f
             "r2_greenshields": 0.0,
         }
 
-    # Initial OLS estimate on v = a + b*k
     k_max = float(np.max(k_clean))
     v_max = float(np.max(v_clean))
     try:
         slope, intercept = np.polyfit(k_clean, v_clean, 1)
     except np.linalg.LinAlgError:
-        slope, intercept = -0.1, max(v_max, 40.0)
+        slope, intercept = -0.25, min(max(v_max, 25.0), MAX_FREE_FLOW_SPEED_KMH)
 
-    vf0 = float(np.clip(intercept, 15.0, 75.0))
-    kj0 = float(np.clip(-intercept / slope if slope < -1e-4 else k_max * 2.0, k_max * 1.05, 500.0))
+    vf_hi = MAX_FREE_FLOW_SPEED_KMH
+    kj_lo = max(k_max * 1.02, 20.0)
+    kj_hi = max(MAX_JAM_DENSITY_PCU_KM_LANE, kj_lo + 10.0)
+    vf0 = float(np.clip(intercept, 15.0, vf_hi))
+    kj0 = float(
+        np.clip(
+            -intercept / slope if slope < -1e-4 else k_max * 2.0,
+            kj_lo,
+            kj_hi,
+        )
+    )
 
     def _model_q(k_arr: np.ndarray, vf: float, kj: float) -> np.ndarray:
         return np.maximum(0.0, vf * k_arr * (1.0 - k_arr / kj))
@@ -103,8 +123,8 @@ def fit_greenshields(k: np.ndarray, v: np.ndarray, q: np.ndarray) -> dict[str, f
             k_clean,
             q_clean,
             p0=[vf0, kj0],
-            bounds=([10.0, max(k_max * 1.02, 20.0)], [80.0, 600.0]),
-            maxfev=5000,
+            bounds=([10.0, kj_lo], [vf_hi, kj_hi]),
+            maxfev=6000,
         )
         v_f, k_j = float(popt[0]), float(popt[1])
     except RuntimeError:
@@ -124,7 +144,7 @@ def fit_greenshields(k: np.ndarray, v: np.ndarray, q: np.ndarray) -> dict[str, f
 
 
 def fit_triangular_mfd(k: np.ndarray, q: np.ndarray) -> dict[str, float]:
-    """Fit Triangular MFD q(k) = min(v_f * k, w * (k_j - k)) via bounded least squares."""
+    """Fit Triangular MFD q(k) = min(v_f * k, w * (k_j - k)) with physical per-lane bounds."""
     mask = np.isfinite(k) & np.isfinite(q) & (k > 0)
     k_clean = k[mask]
     q_clean = q[mask]
@@ -140,10 +160,9 @@ def fit_triangular_mfd(k: np.ndarray, q: np.ndarray) -> dict[str, float]:
 
     k_max = float(np.max(k_clean))
     q_obs_max = float(np.max(q_clean))
-    kc_init = float(k_clean[int(np.argmax(q_clean))])
-    kc_init = float(np.clip(kc_init, 5.0, max(k_max * 0.9, 10.0)))
-    vf_init = float(np.clip(q_obs_max / max(kc_init, 1.0), 10.0, 65.0))
-    kj_init = max(k_max * 1.25, kc_init * 2.2)
+    kc_hi = max(k_max * 1.1, 20.0)
+    kc_init = float(np.clip(k_clean[int(np.argmax(q_clean))], 5.0, max(k_max * 0.9, 10.0)))
+    vf_init = float(np.clip(q_obs_max / max(kc_init, 1.0), 10.0, MAX_FREE_FLOW_SPEED_KMH))
 
     def _tri_q(k_arr: np.ndarray, vf: float, kc: float, w: float) -> np.ndarray:
         q_cap = vf * kc
@@ -155,15 +174,18 @@ def fit_triangular_mfd(k: np.ndarray, q: np.ndarray) -> dict[str, float]:
             k_clean,
             q_clean,
             p0=[vf_init, kc_init, 12.0],
-            bounds=([5.0, 3.0, 1.0], [80.0, max(k_max * 1.1, 20.0), 60.0]),
+            bounds=(
+                [5.0, 3.0, MIN_WAVE_SPEED_KMH],
+                [MAX_FREE_FLOW_SPEED_KMH, kc_hi, MAX_WAVE_SPEED_KMH],
+            ),
             maxfev=6000,
         )
         vf, kc, w = float(popt[0]), float(popt[1]), float(popt[2])
     except RuntimeError:
-        vf, kc, w = vf_init, kc_init, max(q_obs_max / max(kj_init - kc_init, 1.0), 5.0)
+        vf, kc, w = vf_init, kc_init, 12.0
 
     q_cap = vf * kc
-    kj = kc + (q_cap / max(w, 1e-6))
+    kj = min(MAX_JAM_DENSITY_PCU_KM_LANE, kc + (q_cap / max(w, 1e-6)))
     q_pred = _tri_q(k_clean, vf, kc, w)
     r2 = _r2_score(q_clean, q_pred)
     return {
@@ -177,7 +199,7 @@ def fit_triangular_mfd(k: np.ndarray, q: np.ndarray) -> dict[str, float]:
 
 
 def analyze_fundamental_diagram(raw_df: pd.DataFrame) -> pd.DataFrame:
-    """Fit Greenshields & Triangular MFD parameters for each (topology, algo) group."""
+    """Fit Greenshields & Triangular MFD parameters per (topology, algo) on Edie-consistent 60s windows."""
     if raw_df.empty:
         return pd.DataFrame()
 
@@ -186,35 +208,59 @@ def analyze_fundamental_diagram(raw_df: pd.DataFrame) -> pd.DataFrame:
     extra_algos = sorted(a for a in set(raw_df["algo"].astype(str)) if a not in ALGO_ORDER)
     ordered_algos = present_algos + extra_algos
 
+    has_edie = "q_edie_pcu_h" in raw_df.columns
+    has_v_pcu = "v_pcu_kmh" in raw_df.columns
+    has_q_total_pcu = "q_total_pcu_h" in raw_df.columns
+    has_q_total_veh = "q_total_veh_h" in raw_df.columns
+
     for topo in sorted(set(raw_df["topology"].astype(str))):
         topo_df = raw_df[raw_df["topology"] == topo]
+        n_ctrl = float(CTRL_LANE_COUNTS.get(topo, 8))
         for algo in ordered_algos:
             sub = topo_df[topo_df["algo"] == algo]
             if sub.empty:
                 continue
-            # Use demand-level means to reduce 60s stochastic noise while preserving regime shape
-            grp = sub.groupby("demand_veh_h", as_index=False).mean(numeric_only=True)
-            k = grp["k_pcu_km"].to_numpy(dtype=np.float64)
-            v = grp["v_kmh"].to_numpy(dtype=np.float64)
-            q_pcu = grp["q_pcu_h"].to_numpy(dtype=np.float64)
-            q_veh = grp["q_veh_h"].to_numpy(dtype=np.float64)
 
-            gs = fit_greenshields(k, v, q_pcu)
-            tri = fit_triangular_mfd(k, q_pcu)
+            # Fit directly on 60s space-time windows (Edie-consistent per-lane units)
+            k = sub["k_pcu_km"].to_numpy(dtype=np.float64)
+            v = (sub["v_pcu_kmh"] if has_v_pcu else sub["v_kmh"]).to_numpy(dtype=np.float64)
+            q_fit = (sub["q_edie_pcu_h"] if has_edie else sub["q_pcu_h"]).to_numpy(dtype=np.float64)
+            q_pcu_lane = sub["q_pcu_h"].to_numpy(dtype=np.float64)
+            q_veh_lane = sub["q_veh_h"].to_numpy(dtype=np.float64)
 
-            # Convert peak PCU/h to approximate veh/h via observed PCU/veh ratio at capacity
-            pcu_per_veh = float(np.median(q_pcu / np.maximum(q_veh, 1e-6))) if len(q_veh) else 0.525
+            gs = fit_greenshields(k, v, q_fit)
+            tri = fit_triangular_mfd(k, q_fit)
+
+            pcu_per_veh = (
+                float(np.median(q_pcu_lane / np.maximum(q_veh_lane, 1e-6)))
+                if len(q_veh_lane)
+                else 0.525
+            )
             q_max_veh_h = gs["q_max_pcu_h"] / max(pcu_per_veh, 1e-6)
+            obs_total_pcu = (
+                sub["q_total_pcu_h"].to_numpy(dtype=np.float64)
+                if has_q_total_pcu
+                else q_pcu_lane * n_ctrl
+            )
+            obs_total_veh = (
+                sub["q_total_veh_h"].to_numpy(dtype=np.float64)
+                if has_q_total_veh
+                else q_veh_lane * n_ctrl
+            )
 
             rows.append({
                 "topology": topo,
                 "algo": algo,
                 **gs,
                 "q_max_veh_h": round(q_max_veh_h, 2),
+                "q_max_total_pcu_h": round(gs["q_max_pcu_h"] * n_ctrl, 2),
+                "q_max_total_veh_h": round(q_max_veh_h * n_ctrl, 2),
                 **tri,
-                "max_observed_q_pcu_h": round(float(np.max(q_pcu)), 2),
-                "max_observed_q_veh_h": round(float(np.max(q_veh)), 2),
+                "max_observed_q_pcu_h": round(float(np.max(q_fit)), 2),
+                "max_observed_q_veh_h": round(float(np.max(obs_total_veh)), 2),
+                "max_observed_q_total_pcu_h": round(float(np.max(obs_total_pcu)), 2),
                 "samples": int(len(sub)),
+                "fit_flow_col": "q_edie_pcu_h" if has_edie else "q_pcu_h",
             })
 
     return pd.DataFrame(rows)
@@ -232,7 +278,7 @@ def _save_and_sync(fig: plt.Figure, filename: str, out_fig_dir: str) -> None:
 
 
 def plot_fd_3panel(raw_df: pd.DataFrame, params_df: pd.DataFrame, topology: str, out_fig_dir: str) -> None:
-    """Plot 3-panel Fundamental Diagram (q-k, v-k, v-q) for a topology."""
+    """Plot 3-panel Fundamental Diagram (q-k, v-k, v-q) in consistent per-lane Edie units."""
     sub_raw = raw_df[raw_df["topology"] == topology]
     sub_par = params_df[params_df["topology"] == topology]
     if sub_raw.empty:
@@ -241,6 +287,9 @@ def plot_fd_3panel(raw_df: pd.DataFrame, params_df: pd.DataFrame, topology: str,
     algos = [a for a in ALGO_ORDER if a in set(sub_raw["algo"].astype(str))]
     extra = sorted(a for a in set(sub_raw["algo"].astype(str)) if a not in ALGO_ORDER)
     algos += extra
+
+    q_col = "q_edie_pcu_h" if "q_edie_pcu_h" in sub_raw.columns else "q_pcu_h"
+    v_col = "v_pcu_kmh" if "v_pcu_kmh" in sub_raw.columns else "v_kmh"
 
     fig, (ax_qk, ax_vk, ax_vq) = plt.subplots(1, 3, figsize=(19.5, 5.8))
     k_max_plot = max(float(sub_raw["k_pcu_km"].max()) * 1.05, 40.0)
@@ -251,14 +300,14 @@ def plot_fd_3panel(raw_df: pd.DataFrame, params_df: pd.DataFrame, topology: str,
         df_a = sub_raw[sub_raw["algo"] == algo]
         grp = df_a.groupby("demand_veh_h", as_index=False).mean(numeric_only=True).sort_values("k_pcu_km")
 
-        ax_qk.scatter(df_a["k_pcu_km"], df_a["q_pcu_h"], color=color, alpha=0.16, s=14)
-        ax_qk.plot(grp["k_pcu_km"], grp["q_pcu_h"], color=color, marker="o", markersize=4.5, linewidth=1.8, label=algo)
+        ax_qk.scatter(df_a["k_pcu_km"], df_a[q_col], color=color, alpha=0.16, s=14)
+        ax_qk.plot(grp["k_pcu_km"], grp[q_col], color=color, marker="o", markersize=4.5, linewidth=1.8, label=algo)
 
-        ax_vk.scatter(df_a["k_pcu_km"], df_a["v_kmh"], color=color, alpha=0.16, s=14)
-        ax_vk.plot(grp["k_pcu_km"], grp["v_kmh"], color=color, marker="o", markersize=4.5, linewidth=1.8, label=algo)
+        ax_vk.scatter(df_a["k_pcu_km"], df_a[v_col], color=color, alpha=0.16, s=14)
+        ax_vk.plot(grp["k_pcu_km"], grp[v_col], color=color, marker="o", markersize=4.5, linewidth=1.8, label=algo)
 
-        ax_vq.scatter(df_a["q_pcu_h"], df_a["v_kmh"], color=color, alpha=0.16, s=14)
-        ax_vq.plot(grp["q_pcu_h"], grp["v_kmh"], color=color, marker="o", markersize=4.5, linewidth=1.8, label=algo)
+        ax_vq.scatter(df_a[q_col], df_a[v_col], color=color, alpha=0.16, s=14)
+        ax_vq.plot(grp[q_col], grp[v_col], color=color, marker="o", markersize=4.5, linewidth=1.8, label=algo)
 
         par_row = sub_par[sub_par["algo"] == algo]
         if not par_row.empty:
@@ -271,32 +320,32 @@ def plot_fd_3panel(raw_df: pd.DataFrame, params_df: pd.DataFrame, topology: str,
                 ax_vk.plot(k_grid, v_gs, color=color, linestyle="--", linewidth=1.1, alpha=0.7)
                 ax_vq.plot(q_gs, v_gs, color=color, linestyle="--", linewidth=1.1, alpha=0.7)
 
-    ax_qk.set_xlabel("Mật độ dòng xe k (PCU/km)")
-    ax_qk.set_ylabel("Lưu lượng thoát q (PCU/h)")
+    ax_qk.set_xlabel("Mật độ dòng xe k (PCU/km/làn)")
+    ax_qk.set_ylabel("Lưu lượng Edie q (PCU/h/làn)")
     ax_qk.set_title(f"(a) Biểu đồ cơ bản q(k) — {topology}", fontweight="bold")
     ax_qk.set_xlim(left=0)
     ax_qk.set_ylim(bottom=0)
     ax_qk.grid(True, linestyle="--", alpha=0.35)
     ax_qk.legend(loc="best", frameon=True)
 
-    ax_vk.set_xlabel("Mật độ dòng xe k (PCU/km)")
+    ax_vk.set_xlabel("Mật độ dòng xe k (PCU/km/làn)")
     ax_vk.set_ylabel("Vận tốc không gian TB v (km/h)")
     ax_vk.set_title(f"(b) Quan hệ v(k) — {topology}", fontweight="bold")
     ax_vk.set_xlim(left=0)
-    ax_vk.set_ylim(bottom=0)
+    ax_vk.set_ylim(bottom=0, top=65)
     ax_vk.grid(True, linestyle="--", alpha=0.35)
     ax_vk.legend(loc="best", frameon=True)
 
-    ax_vq.set_xlabel("Lưu lượng thoát q (PCU/h)")
+    ax_vq.set_xlabel("Lưu lượng Edie q (PCU/h/làn)")
     ax_vq.set_ylabel("Vận tốc không gian TB v (km/h)")
     ax_vq.set_title(f"(c) Đường cong v(q) — {topology}", fontweight="bold")
     ax_vq.set_xlim(left=0)
-    ax_vq.set_ylim(bottom=0)
+    ax_vq.set_ylim(bottom=0, top=65)
     ax_vq.grid(True, linestyle="--", alpha=0.35)
     ax_vq.legend(loc="best", frameon=True)
 
     fig.suptitle(
-        f"Fundamental Diagram (k - v - q) trên ngã tư {topology} RTOR (nét đứt = Greenshields fit)",
+        f"Fundamental Diagram Edie (k - v - q/làn) trên ngã tư {topology} RTOR (nét đứt = Greenshields fit)",
         fontweight="bold",
         y=1.02,
     )
@@ -305,7 +354,7 @@ def plot_fd_3panel(raw_df: pd.DataFrame, params_df: pd.DataFrame, topology: str,
 
 
 def plot_capacity_shift(params_df: pd.DataFrame, out_fig_dir: str) -> None:
-    """Plot q_max and critical density k_c shift between 3x3 and 5x3 across algorithms."""
+    """Plot q_max (PCU/h/lane) and critical density k_c (PCU/km/lane) shift between 3x3 and 5x3."""
     if params_df.empty or set(params_df["topology"]) < {"3x3", "5x3"}:
         return
 
@@ -315,8 +364,8 @@ def plot_capacity_shift(params_df: pd.DataFrame, out_fig_dir: str) -> None:
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.5))
     for ax, col, ylabel, title in [
-        (ax1, "q_max_pcu_h", "Năng lực thông hành cực đại q_max (PCU/h)", "(a) Dịch chuyển năng lực thông hành q_max (3x3 → 5x3)"),
-        (ax2, "k_c_pcu_km", "Mật độ tới hạn k_c (PCU/km)", "(b) Dịch chuyển ngưỡng mật độ tới hạn k_c (3x3 → 5x3)"),
+        (ax1, "q_max_pcu_h", "Năng lực thông hành cực đại q_max (PCU/h/làn)", "(a) Dịch chuyển q_max theo làn (3x3 → 5x3)"),
+        (ax2, "k_c_pcu_km", "Mật độ tới hạn k_c (PCU/km/làn)", "(b) Dịch chuyển ngưỡng mật độ tới hạn k_c (3x3 → 5x3)"),
     ]:
         v_3x3 = [
             float(params_df[(params_df["topology"] == "3x3") & (params_df["algo"] == a)][col].mean())

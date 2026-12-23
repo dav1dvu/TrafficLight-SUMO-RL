@@ -39,6 +39,7 @@ _VEHICLE_SUB_VARS: list[int] = [
     tc.VAR_SPEED,
     tc.VAR_TYPE,
     tc.VAR_LANE_ID,
+    tc.VAR_LANEPOSITION,
 ]
 
 _FAST_TRAIN_VEHICLE_SUB_VARS: list[int] = [
@@ -46,6 +47,7 @@ _FAST_TRAIN_VEHICLE_SUB_VARS: list[int] = [
     tc.VAR_SPEED,
     tc.VAR_TYPE,
     tc.VAR_LANE_ID,
+    tc.VAR_LANEPOSITION,
 ]
 
 _LANE_SUB_VARS: list[int] = [
@@ -212,6 +214,11 @@ class SumoIntersectionEnv(gym.Env):
         self.MOVEMENT_LANE_GROUPS: dict[str, tuple[str, ...]] = dict(
             topo_cfg["movement_lane_groups"]
         )
+        self.DETECTOR_RANGE_M: float = BaseTrafficController.DETECTOR_RANGE_M
+        self.EFFECTIVE_RANGE_M: float = BaseTrafficController.EFFECTIVE_RANGE_M
+        self.OBS_QUEUE_PCU_SCALE: float = BaseTrafficController.OBS_QUEUE_PCU_SCALE
+        self.OBS_EFFECTIVE_PCU_SCALE: float = BaseTrafficController.OBS_EFFECTIVE_PCU_SCALE
+        self._lane_lengths: dict[str, float] = {lane: 400.0 for lane in self.INCOMING_LANES}
 
         mode_key = signal_mode.strip().lower()
         if mode_key not in self.SIGNAL_MODE_ALIASES:
@@ -221,6 +228,12 @@ class SumoIntersectionEnv(gym.Env):
         self.signal_mode: str = self.SIGNAL_MODE_ALIASES[mode_key]
         self.program_id: str = self.SIGNAL_MODE_PROGRAMS[self.signal_mode]
         self.phase_names: dict[int, str] = self.SIGNAL_MODE_PHASE_NAMES[self.signal_mode]
+        self._lane_to_phase: dict[str, int] = {}
+        phase_in_map = topo_cfg["phase_topologies"][self.signal_mode]["incoming"]
+        for p_idx, lanes_tuple in phase_in_map.items():
+            for lane in lanes_tuple:
+                self._lane_to_phase[lane] = int(p_idx)
+        self._phase_red_wait_s: list[float] = [0.0] * 4
 
         resolved_net = net_file if net_file is not None else str(topo_cfg["net_file"])
         resolved_route = route_file if route_file is not None else str(topo_cfg["default_route_file"])
@@ -246,11 +259,12 @@ class SumoIntersectionEnv(gym.Env):
             _FAST_TRAIN_VEHICLE_SUB_VARS if self.fast_train_mode else _VEHICLE_SUB_VARS
         )
 
-        # Fundamental Diagram (k-v-q) telemetry settings
+        # Fundamental Diagram (k-v-q) telemetry settings (controlled lanes, Edie-consistent per-lane units)
         self.collect_fd_series: bool = bool(collect_fd_series)
         self.fd_window_s: int = max(1, int(fd_window_s))
         self.fd_warmup_s: int = max(0, int(fd_warmup_s))
-        self._fd_total_lane_km: float = len(self.INCOMING_LANES) * 0.4
+        self._fd_ctrl_lanes_count: int = max(1, len(self.CONTROLLED_INCOMING_LANES))
+        self._fd_total_lane_km: float = float(self._fd_ctrl_lanes_count) * 0.4
         self._fd_records: list[dict[str, Any]] = []
         self._fd_prev_in_vehs: dict[str, float] = {}
         self._fd_acc: dict[str, float] = {
@@ -282,8 +296,8 @@ class SumoIntersectionEnv(gym.Env):
         self.action_space = spaces.Discrete(4)
 
         # Unified 32D Movement-Level Observation Space (Box of shape 32, bounded in [0, 1]):
-        # - 12 normalized mean halting queues per lane across 12 movements (queue / 60.0)
-        # - 12 normalized mean lane occupancies across 12 movements (occupancy / 100.0)
+        # - 12 normalized mean halting PCU/lane within 150m detector zone (pcu / 40.0)
+        # - 12 normalized mean effective PCU/lane (halting + 0.75 * running) within 85m ATS zone (pcu / 30.0)
         # - 4 one-hot encoded vector of current active green phase
         # - 3 fleet ratios [moto_ratio, car_ratio, bus_ratio]
         # - 1 normalized time in current green phase (time / 120.0)
@@ -440,6 +454,7 @@ class SumoIntersectionEnv(gym.Env):
         self.phase_switch_count = 0
         self.total_yellow_time_s = 0.0
         self._last_sumo_phase = None
+        self._phase_red_wait_s = [0.0] * 4
         self._vehicle_type_cache.clear()
         self._latest_veh_telemetry.clear()
         self._micro_vehicle_records.clear()
@@ -451,6 +466,14 @@ class SumoIntersectionEnv(gym.Env):
 
         for lane in self.INCOMING_LANES:
             self.traci_conn.lane.subscribe(lane, _LANE_SUB_VARS)
+            try:
+                self._lane_lengths[lane] = float(self.traci_conn.lane.getLength(lane))
+            except traci.exceptions.TraCIException as exc:
+                logger.debug("Using default 400m lane length for %s: %s", lane, exc)
+                self._lane_lengths[lane] = 400.0
+        self._fd_total_lane_km = sum(
+            self._lane_lengths.get(lane, 400.0) for lane in self.CONTROLLED_INCOMING_LANES
+        ) / 1000.0
 
         self.traci_conn.trafficlight.setProgram(self.tls_id, self.program_id)
         self.traci_conn.trafficlight.setPhase(
@@ -535,7 +558,7 @@ class SumoIntersectionEnv(gym.Env):
             if not vals:
                 continue
             lane_id = str(vals.get(tc.VAR_LANE_ID, ""))
-            if lane_id not in self.INCOMING_LANE_SET:
+            if lane_id not in self.CONTROLLED_INCOMING_LANE_SET:
                 continue
             vtype = vals.get(tc.VAR_TYPE) or self._get_vehicle_vtype(vid)
             cls = _classify_vtype(vtype)
@@ -573,6 +596,7 @@ class SumoIntersectionEnv(gym.Env):
 
         if acc["steps"] >= float(self.fd_window_s):
             dt = acc["steps"]
+            n_ctrl = float(max(self._fd_ctrl_lanes_count, 1))
             k_veh_km = (acc["sum_in_veh"] / dt) / max(self._fd_total_lane_km, 1e-6)
             k_pcu_km = (acc["sum_in_pcu"] / dt) / max(self._fd_total_lane_km, 1e-6)
             v_kmh = (
@@ -585,8 +609,11 @@ class SumoIntersectionEnv(gym.Env):
                 if acc["sum_in_pcu"] > 0.0
                 else 0.0
             )
-            q_veh_h = (acc["discharge_veh"] / dt) * 3600.0
-            q_pcu_h = (acc["discharge_pcu"] / dt) * 3600.0
+            q_total_veh_h = (acc["discharge_veh"] / dt) * 3600.0
+            q_total_pcu_h = (acc["discharge_pcu"] / dt) * 3600.0
+            # Edie-consistent per-lane discharge flow (matches k_veh_km / k_pcu_km unit: per controlled lane)
+            q_veh_h = q_total_veh_h / n_ctrl
+            q_pcu_h = q_total_pcu_h / n_ctrl
             q_edie_veh_h = k_veh_km * v_kmh
             q_edie_pcu_h = k_pcu_km * v_pcu_kmh
             avg_wait_s = (
@@ -603,6 +630,8 @@ class SumoIntersectionEnv(gym.Env):
                 "v_pcu_kmh": round(v_pcu_kmh, 4),
                 "q_veh_h": round(q_veh_h, 2),
                 "q_pcu_h": round(q_pcu_h, 2),
+                "q_total_veh_h": round(q_total_veh_h, 2),
+                "q_total_pcu_h": round(q_total_pcu_h, 2),
                 "q_edie_veh_h": round(q_edie_veh_h, 2),
                 "q_edie_pcu_h": round(q_edie_pcu_h, 2),
                 "avg_wait_s": round(avg_wait_s, 2),
@@ -646,6 +675,15 @@ class SumoIntersectionEnv(gym.Env):
         step_yellow = 1.0 if is_yellow else 0.0
         if is_yellow:
             self.total_yellow_time_s += 1.0
+            for p_idx in range(4):
+                self._phase_red_wait_s[p_idx] += 1.0
+        elif sumo_phase in self.GREEN_PHASE_TO_ACTION:
+            active_green_act = self.GREEN_PHASE_TO_ACTION[sumo_phase]
+            for p_idx in range(4):
+                if p_idx == active_green_act:
+                    self._phase_red_wait_s[p_idx] = 0.0
+                else:
+                    self._phase_red_wait_s[p_idx] += 1.0
         if (
             self._last_sumo_phase is not None
             and sumo_phase != self._last_sumo_phase
@@ -719,6 +757,7 @@ class SumoIntersectionEnv(gym.Env):
         fuel_bus_ml = 0.0
         halting_pcu = 0.0
         halting_veh = 0
+        phase_halting_pcu = [0.0, 0.0, 0.0, 0.0]
 
         sub_results = self.traci_conn.vehicle.getAllSubscriptionResults()
         self._last_veh_subs = sub_results
@@ -738,8 +777,12 @@ class SumoIntersectionEnv(gym.Env):
             cls = _classify_vtype(vtype)
             # Exclude unsignalized RTOR (_0) lanes so reward only penalizes signal-controlled demand
             if speed < 0.1 and lane_id in self.CONTROLLED_INCOMING_LANE_SET:
-                halting_pcu += _PCU_WEIGHTS[cls]
+                pcu_w = _PCU_WEIGHTS[cls]
+                halting_pcu += pcu_w
                 halting_veh += 1
+                p_owner = self._lane_to_phase.get(lane_id)
+                if p_owner is not None:
+                    phase_halting_pcu[p_owner] += pcu_w
 
             rec = self._micro_vehicle_records.get(vid)
             if rec is None:
@@ -793,15 +836,14 @@ class SumoIntersectionEnv(gym.Env):
                 fuel_car_mg += fuel_val_mg
                 fuel_car_ml += fuel_val_ml
 
-        # Little's Law 1s instantaneous waiting rate (halting PCU + backlog + yellow transition),
-        # avoiding SUMO lane.getWaitingTime()'s O(T^2) integration and virtual-reset bias.
-        pending_backlog = float(len(self._due_not_departed))
-        micro_reward = -(
-            halting_pcu
-            + 0.1 * float(halting_veh)
-            + 0.25 * pending_backlog
-            + 0.5 * step_yellow
-        )
+        # Unified PressLight / LIT 1s instantaneous waiting rate on controlled lanes:
+        # eliminates boundary reward-hacking (no asymmetric unobservable pending penalty)
+        # while smoothly penalizing minor-approach starvation past 60s red wait.
+        starvation_pen = 0.0
+        for p_idx in range(4):
+            if phase_halting_pcu[p_idx] > 0.0 and self._phase_red_wait_s[p_idx] > 60.0:
+                starvation_pen += 0.15 * (self._phase_red_wait_s[p_idx] - 60.0)
+        micro_reward = -(halting_pcu + 0.5 * step_yellow + starvation_pen)
 
         return (
             arrived,
@@ -980,65 +1022,86 @@ class SumoIntersectionEnv(gym.Env):
         return obs, reward, terminated, truncated, info
 
     def _compute_observation(self) -> np.ndarray:
-        """Construct unified 32-dim movement-level observation vector (invariant across 3x3 & 5x3)."""
-        lane_subs = self._last_lane_subs
-        lane_halting: dict[str, float] = {}
-        lane_occ: dict[str, float] = {}
-        for lane in self.INCOMING_LANES:
-            lsub = lane_subs.get(lane)
-            if lsub is not None:
-                lane_halting[lane] = float(lsub.get(tc.LAST_STEP_VEHICLE_HALTING_NUMBER, 0))
-                lane_occ[lane] = float(lsub.get(tc.LAST_STEP_OCCUPANCY, 0.0))
-            else:
-                lane_halting[lane] = float(self.traci_conn.lane.getLastStepHaltingNumber(lane))
-                lane_occ[lane] = float(self.traci_conn.lane.getLastStepOccupancy(lane))
+        """Construct unified 32-dim movement-level observation vector (ATS 85m & RESCO 150m).
 
-        queues: list[float] = []
-        densities: list[float] = []
-        for movement in BaseTrafficController.ORDERED_MOVEMENTS:
-            group = self.MOVEMENT_LANE_GROUPS[movement]
-            n_lanes = max(len(group), 1)
-            mean_halting = sum(lane_halting.get(lane, 0.0) for lane in group) / float(n_lanes)
-            mean_occ = sum(lane_occ.get(lane, 0.0) for lane in group) / float(n_lanes)
-            queues.append(mean_halting / 60.0)
-            densities.append(mean_occ / 100.0)
+        Layout (invariant across 3x3 & 5x3):
+          - obs[0:12]:  mean halting PCU per lane within 150m detector zone / 40.0
+          - obs[12:24]: mean effective PCU per lane (halting + 0.75 * running) within 85m ATS zone / 30.0
+          - obs[24:28]: one-hot active green action (4)
+          - obs[28:31]: fleet ratios [moto_ratio, car_ratio, bus_ratio]
+          - obs[31]:    normalized time in current green phase (t / 120.0)
+        """
+        lane_halting_pcu_det: dict[str, float] = {lane: 0.0 for lane in self.INCOMING_LANES}
+        lane_eff_pcu_ats: dict[str, float] = {lane: 0.0 for lane in self.INCOMING_LANES}
 
-        # 24..27: One-hot vector of current active green action (size 4)
-        one_hot_phase = [0.0] * 4
-        one_hot_phase[self.current_action] = 1.0
-
-        # 28..30: Fleet ratios [moto_ratio, car_ratio, bus_ratio]
         moto_count = 0
         car_count = 0
         bus_count = 0
         total_veh = 0
+
         if self._last_veh_subs:
             for vid, vals in self._last_veh_subs.items():
                 if not vals:
                     continue
-                if str(vals.get(tc.VAR_LANE_ID, "")) not in self.INCOMING_LANE_SET:
+                lane_id = str(vals.get(tc.VAR_LANE_ID, ""))
+                if lane_id not in self.INCOMING_LANE_SET:
                     continue
                 total_veh += 1
                 vtype = vals.get(tc.VAR_TYPE) or self._get_vehicle_vtype(vid)
                 cls = _classify_vtype(vtype)
+                pcu = _PCU_WEIGHTS[cls]
                 if cls == "motorcycle":
                     moto_count += 1
                 elif cls == "bus":
                     bus_count += 1
                 else:
                     car_count += 1
+
+                speed = float(vals.get(tc.VAR_SPEED, 0.0))
+                lane_pos = float(vals.get(tc.VAR_LANEPOSITION, 0.0))
+                lane_len = self._lane_lengths.get(lane_id, 400.0)
+                dist_to_stop = max(0.0, lane_len - lane_pos)
+
+                if dist_to_stop <= self.DETECTOR_RANGE_M and speed < 0.1:
+                    lane_halting_pcu_det[lane_id] += pcu
+                if dist_to_stop <= self.EFFECTIVE_RANGE_M:
+                    lane_eff_pcu_ats[lane_id] += pcu if speed < 0.1 else 0.75 * pcu
         elif self.sim_step > 0:
-            for lane in self.INCOMING_LANES:
-                for vid in self.traci_conn.lane.getLastStepVehicleIDs(lane):
+            for lane_id in self.INCOMING_LANES:
+                lane_len = self._lane_lengths.get(lane_id, 400.0)
+                for vid in self.traci_conn.lane.getLastStepVehicleIDs(lane_id):
                     total_veh += 1
                     cls = _classify_vtype(self._get_vehicle_vtype(vid))
+                    pcu = _PCU_WEIGHTS[cls]
                     if cls == "motorcycle":
                         moto_count += 1
                     elif cls == "bus":
                         bus_count += 1
                     else:
                         car_count += 1
+                    speed = float(self.traci_conn.vehicle.getSpeed(vid))
+                    lane_pos = float(self.traci_conn.vehicle.getLanePosition(vid))
+                    dist_to_stop = max(0.0, lane_len - lane_pos)
+                    if dist_to_stop <= self.DETECTOR_RANGE_M and speed < 0.1:
+                        lane_halting_pcu_det[lane_id] += pcu
+                    if dist_to_stop <= self.EFFECTIVE_RANGE_M:
+                        lane_eff_pcu_ats[lane_id] += pcu if speed < 0.1 else 0.75 * pcu
 
+        queues: list[float] = []
+        eff_demands: list[float] = []
+        for movement in BaseTrafficController.ORDERED_MOVEMENTS:
+            group = self.MOVEMENT_LANE_GROUPS[movement]
+            n_lanes = float(max(len(group), 1))
+            mean_q_pcu = sum(lane_halting_pcu_det.get(lane, 0.0) for lane in group) / n_lanes
+            mean_eff_pcu = sum(lane_eff_pcu_ats.get(lane, 0.0) for lane in group) / n_lanes
+            queues.append(mean_q_pcu / self.OBS_QUEUE_PCU_SCALE)
+            eff_demands.append(mean_eff_pcu / self.OBS_EFFECTIVE_PCU_SCALE)
+
+        # 24..27: One-hot vector of current active green action (size 4)
+        one_hot_phase = [0.0] * 4
+        one_hot_phase[self.current_action] = 1.0
+
+        # 28..30: Fleet ratios [moto_ratio, car_ratio, bus_ratio]
         if total_veh > 0:
             moto_ratio = float(moto_count / total_veh)
             car_ratio = float(car_count / total_veh)
@@ -1051,7 +1114,7 @@ class SumoIntersectionEnv(gym.Env):
 
         features = (
             queues
-            + densities
+            + eff_demands
             + one_hot_phase
             + [moto_ratio, car_ratio, bus_ratio, phase_time_norm]
         )
@@ -1147,13 +1210,16 @@ class SumoIntersectionEnv(gym.Env):
 
                 lane_incoming_counts[lane_id] += 1
                 lane_total_pcu[lane_id] += pcu
+                lane_pos = float(vals.get(tc.VAR_LANEPOSITION, 0.0))
+                dist_to_stop = max(0.0, self._lane_lengths.get(lane_id, 400.0) - lane_pos)
                 if speed < 0.1:
                     lane_queues_pcu[lane_id] += pcu
-                    lane_effective_pcu[lane_id] += pcu
+                    if dist_to_stop <= self.EFFECTIVE_RANGE_M:
+                        lane_effective_pcu[lane_id] += pcu
                     if not fast_mode:
                         length, min_gap = self._get_vtype_dimensions(vid, vtype)
                         lane_queue_lengths_m[lane_id] += length + min_gap
-                else:
+                elif dist_to_stop <= self.EFFECTIVE_RANGE_M:
                     lane_effective_pcu[lane_id] += 0.75 * pcu
             elif not fast_mode and lane_id in self.OUTGOING_LANE_SET:
                 outflow_lane_counts[lane_id] += 1
@@ -1201,6 +1267,10 @@ class SumoIntersectionEnv(gym.Env):
                 float(rec.get("accum_wait", 0.0))
                 for rec in self._micro_vehicle_records.values()
             )
+            departed_time_loss = sum(
+                float(rec.get("time_loss", 0.0))
+                for rec in self._micro_vehicle_records.values()
+            )
             backlog_delay = sum(
                 max(0.0, sim_time_now - d) for d in self._due_not_departed.values()
             )
@@ -1208,9 +1278,13 @@ class SumoIntersectionEnv(gym.Env):
             system_avg_wait_s = (
                 departed_accum_wait + departed_depart_delay + backlog_delay
             ) / float(total_due_count)
+            system_total_delay_s = (
+                departed_time_loss + departed_depart_delay + backlog_delay
+            ) / float(total_due_count)
         else:
             mean_depart_delay_s = 0.0
             system_avg_wait_s = 0.0
+            system_total_delay_s = 0.0
 
         effective_green_ratio = (
             max(0.0, 1.0 - (self.total_yellow_time_s / float(self.sim_step)))
@@ -1286,6 +1360,8 @@ class SumoIntersectionEnv(gym.Env):
             "pending_vehicles_end": pending_vehicles_end,
             "mean_depart_delay_s": round(mean_depart_delay_s, 2),
             "system_avg_wait_s": round(system_avg_wait_s, 2),
+            "system_total_delay_s": round(system_total_delay_s, 2),
+            "phase_red_wait_s": [round(x, 1) for x in self._phase_red_wait_s],
             "step_arrived": step_arrived,
             "throughput": self.total_completed_trips,
             "arrived_vehicles": self.total_completed_trips,

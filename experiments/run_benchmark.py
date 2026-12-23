@@ -133,6 +133,8 @@ RAW_FIELDNAMES = [
     "pending_vehicles_end",
     "mean_depart_delay_s",
     "system_avg_wait_s",
+    "system_total_delay_s",
+    "system_mean_queue_veh",
     "collisions",
     "teleports",
 ]
@@ -311,6 +313,7 @@ def run_single_simulation(
     controller.reset()
 
     queues_veh: list[int] = []
+    sys_queues_veh: list[int] = []
     queues_m: list[float] = []
     queues_pcu: list[float] = []
     inference_times_ms: list[float] = []
@@ -357,6 +360,7 @@ def run_single_simulation(
             q_pcu = float(info.get("total_queue_pcu", 0.0))
 
             queues_veh.append(q_veh)
+            sys_queues_veh.append(q_veh + int(info.get("pending_vehicles_end", 0)))
             queues_m.append(q_m)
             queues_pcu.append(q_pcu)
 
@@ -428,6 +432,7 @@ def run_single_simulation(
     avg_delay_s = float(np.mean(all_delays)) if all_delays else 0.0
 
     mean_queue_veh = float(np.mean(queues_veh)) if queues_veh else 0.0
+    system_mean_queue_veh = float(np.mean(sys_queues_veh)) if sys_queues_veh else 0.0
     peak_queue_veh = int(np.max(queues_veh)) if queues_veh else 0
     mean_queue_m = float(np.mean(queues_m)) if queues_m else 0.0
     peak_queue_m = float(np.max(queues_m)) if queues_m else 0.0
@@ -464,6 +469,7 @@ def run_single_simulation(
     pending_vehicles_end = int(info.get("pending_vehicles_end", 0))
     mean_depart_delay_s = float(info.get("mean_depart_delay_s", 0.0))
     system_avg_wait_s = float(info.get("system_avg_wait_s", 0.0))
+    system_total_delay_s = float(info.get("system_total_delay_s", 0.0))
 
     dir_wait_map: dict[str, float] = {}
     for d in ("N", "S", "E", "W"):
@@ -525,6 +531,8 @@ def run_single_simulation(
         "pending_vehicles_end": pending_vehicles_end,
         "mean_depart_delay_s": round(mean_depart_delay_s, 2),
         "system_avg_wait_s": round(system_avg_wait_s, 2),
+        "system_total_delay_s": round(system_total_delay_s, 2),
+        "system_mean_queue_veh": round(system_mean_queue_veh, 2),
         "collisions": int(info.get("collisions", 0)),
         "teleports": int(info.get("teleports", 0)),
     }

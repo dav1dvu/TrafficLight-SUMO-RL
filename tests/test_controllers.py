@@ -107,21 +107,22 @@ def test_controllers_initialization_and_actions(dummy_obs, dummy_info, signal_mo
 
 
 def test_fixed_time_webster_default_durations():
-    """Verify FixedTimeController 32D defaults and 5x3 signal_mode/traffic_regime presets."""
+    """Verify FixedTimeController 32D defaults match transparent Webster (1958) calibration."""
     ctrl = FixedTimeController()
     assert ctrl.obs_dim == 32
     assert ctrl.signal_mode == "split"
     assert ctrl.traffic_regime == "normal"
-    assert ctrl.phase_durations == {0: 30.0, 1: 40.0, 2: 30.0, 3: 40.0}
+    assert ctrl.webster_plan is not None
+    assert ctrl.phase_durations == {0: 24.0, 1: 45.0, 2: 24.0, 3: 45.0}
 
     assert FixedTimeController(signal_mode="split_4phase", traffic_regime="peak").phase_durations == {
-        0: 45.0, 1: 35.0, 2: 45.0, 3: 35.0,
+        0: 24.0, 1: 45.0, 2: 24.0, 3: 45.0,
     }
     assert FixedTimeController(signal_mode="symmetric", traffic_regime="normal").phase_durations == {
-        0: 25.0, 1: 20.0, 2: 15.0, 3: 50.0,
+        0: 34.0, 1: 22.0, 2: 15.0, 3: 61.0,
     }
     assert FixedTimeController(signal_mode="symmetric_4phase", traffic_regime="peak").phase_durations == {
-        0: 45.0, 1: 20.0, 2: 15.0, 3: 55.0,
+        0: 35.0, 1: 23.0, 2: 15.0, 3: 65.0,
     }
 
     compat = FixedTimeController(green_times=[10.0, 20.0, 25.0, 30.0], min_green=15.0)
@@ -237,7 +238,7 @@ def test_fixed_time_save_load_and_sumo_env_dual_mode(tmp_path):
     assert ft_loaded.obs_dim == 32
     assert ft_loaded.signal_mode == "symmetric"
     assert ft_loaded.traffic_regime == "peak"
-    assert ft_loaded.phase_durations == {0: 45.0, 1: 20.0, 2: 15.0, 3: 55.0}
+    assert ft_loaded.phase_durations == {0: 35.0, 1: 23.0, 2: 15.0, 3: 65.0}
 
     for mode in ("split", "symmetric"):
         env = SumoIntersectionEnv(
@@ -290,135 +291,97 @@ def test_max_pressure_topology_links():
         assert ctrl.bus_pcu == 2.0
 
 
-def test_max_pressure_logic_and_min_green_15s(dummy_obs):
-    """Verify MaxPressureController enforces min_green=15s (including yellow subtraction) on 5x3."""
+def test_max_pressure_logic_and_min_green_15s():
+    """Verify MaxPressureController enforces min_green=15s strictly from 32D obs (no info peeking)."""
     ctrl = MaxPressureController(min_green=15.0, default_delta_time=5.0, signal_mode="split")
     ctrl.reset()
 
-    high_east_queues_pcu = {lane: 0.0 for lane in SumoIntersectionEnv.INCOMING_LANES}
-    high_east_queues_pcu["E2J0_1"] = 25.0
-    high_east_queues_pcu["E2J0_2"] = 25.0
+    obs_east = np.zeros(32, dtype=np.float32)
+    obs_east[24] = 1.0  # current phase 0 (NORTH_ALL)
+    obs_east[7] = 0.65  # E_S halting PCU/ln in 150m zone
+    obs_east[8] = 0.65  # E_L halting PCU/ln in 150m zone
 
     # t=0: starts at phase 0
-    assert ctrl.act(dummy_obs, {"step_time": 0.0, "lane_queues_pcu": high_east_queues_pcu, "outflow_lane_pcu": {}}) == 0
+    assert ctrl.act(obs_east, {"step_time": 0.0}) == 0
     # t=5s (< 15s): must hold phase 0
-    assert ctrl.act(dummy_obs, {"step_time": 5.0, "lane_queues_pcu": high_east_queues_pcu, "outflow_lane_pcu": {}}) == 0
+    assert ctrl.act(obs_east, {"step_time": 5.0}) == 0
     # t=15s with 3s yellow -> only 12s effective green (< 15s): must STILL hold phase 0
-    assert ctrl.act(
-        dummy_obs,
-        {"step_time": 15.0, "step_yellow_time_s": 3.0, "lane_queues_pcu": high_east_queues_pcu, "outflow_lane_pcu": {}},
-    ) == 0
+    assert ctrl.act(obs_east, {"step_time": 15.0, "step_yellow_time_s": 3.0}) == 0
     # t=20s (17s effective green >= 15s): switches to phase 1 (EAST_ALL in split mode)
-    assert ctrl.act(
-        dummy_obs,
-        {"step_time": 20.0, "step_yellow_time_s": 0.0, "lane_queues_pcu": high_east_queues_pcu, "outflow_lane_pcu": {}},
-    ) == 1
+    assert ctrl.act(obs_east, {"step_time": 20.0, "step_yellow_time_s": 0.0}) == 1
 
 
 def test_q_learning_discretization_and_update(dummy_obs, dummy_info):
-    """Verify QLearningController 32D 864-state discretization (split & symmetric), dur_bin, load_bin, and Bellman update."""
+    """Verify QLearningController pure-32D 720x2 binary Semi-MDP discretization and Bellman update."""
     ctrl = QLearningController(learning_rate=0.2, discount_factor=0.98, epsilon=0.5, seed=42, signal_mode="split")
     ctrl.reset()
 
     assert ctrl.obs_dim == 32
     assert ctrl.bus_pcu == 2.0
-    assert ctrl.NUM_STATES == 864
+    assert ctrl.NUM_STATES == 720
+    assert ctrl.q_table.shape == (720, 2)
+    assert ctrl.visit_counts.shape == (720, 2)
 
     state_idx = ctrl.discretize_state(dummy_obs, dummy_info)
-    assert 0 <= state_idx < 864, f"State index {state_idx} out of range [0, 863]"
+    assert 0 <= state_idx < 720
 
-    # Low boundary: phase 0, zero queues, short green (obs[31]=0.0 -> dur_bin=0), normal load -> state 0
+    # Zero queues -> curr_bin=0, other_bin=0, gap_bin=1 (gap=0), dur_bin=0, load_bin=0
     obs_low = np.zeros(32, dtype=np.float32)
-    obs_low[24] = 1.0  # curr_ph = 0
+    obs_low[24] = 1.0
     obs_low[28:31] = [0.70, 0.25, 0.05]
-    assert ctrl.discretize_state(obs_low) == 0
+    s_low = ctrl.discretize_state(obs_low)
+    assert 0 <= s_low < 720
 
-    # High boundary: phase 3 (WEST_ALL), massive NORTH_ALL demand, high WEST_ALL demand, 100% buses (pcu=2.0) -> load_bin=1
-    obs_high = np.zeros(32, dtype=np.float32)
-    obs_high[27] = 1.0  # curr_ph = 3 (WEST_ALL)
-    obs_high[1:3] = 1.0  # massive N_S (3 lanes) + N_L demand -> max_ph = 0 (total > 144 PCU -> load_bin=1)
-    obs_high[10:12] = 0.8  # massive W_S + W_L demand -> curr_bin = 2
-    obs_high[30] = 1.0  # 100% buses (pcu=2.0)
-    assert ctrl.discretize_state(obs_high) == 697  # ((116 * 3 + 0) * 2) + load_bin=1
-    obs_high[31] = 0.25  # 30s green -> medium green (dur_bin=1)
-    assert ctrl.discretize_state(obs_high) == 699
-    obs_high[31] = 0.50  # 60s green -> long green (dur_bin=2)
-    assert ctrl.discretize_state(obs_high) == 701
+    # Rotation invariance: same relative queues rotated from phase 0 -> phase 2 give IDENTICAL state!
+    obs_p0 = np.zeros(32, dtype=np.float32)
+    obs_p0[24] = 1.0  # N active (idx 1, 2)
+    obs_p0[12 + 1] = 0.2
+    obs_p0[7] = 0.5   # E waiting
+    obs_p0[31] = 0.25
+    obs_p2 = np.zeros(32, dtype=np.float32)
+    obs_p2[26] = 1.0  # S active (idx 4, 5)
+    obs_p2[12 + 4] = 0.2
+    obs_p2[10] = 0.5  # W waiting
+    obs_p2[31] = 0.25
+    assert ctrl.discretize_state(obs_p0) == ctrl.discretize_state(obs_p2)
 
-    # Verify load_bin separates normal vs peak congestion even with identical phase/curr/gap/dur
-    obs_norm_load = np.zeros(32, dtype=np.float32)
-    obs_norm_load[24] = 1.0
-    obs_norm_load[29] = 1.0  # cars (pcu=1.0)
-    info_norm_load = {
-        "current_action": 0,
-        "lane_queues_pcu": {"N2J0_1": 24.0, "N2J0_2": 24.0, "N2J0_3": 24.0, "N2J0_4": 24.0, "E2J0_1": 10.0},
-    }  # total = 106.0 / 12 <= 12.0 -> load_bin = 0
-    info_peak_load = {
-        "current_action": 0,
-        "lane_queues_pcu": {"N2J0_1": 30.0, "N2J0_2": 30.0, "N2J0_3": 30.0, "N2J0_4": 30.0, "E2J0_1": 60.0},
-    }  # total = 180.0 / 12 > 12.0 -> load_bin = 1
-    assert ctrl.discretize_state(obs_norm_load, info_norm_load) != ctrl.discretize_state(obs_norm_load, info_peak_load)
+    # Duration bin separates short vs medium vs long green
+    obs_short = obs_p0.copy(); obs_short[31] = 0.10
+    obs_med = obs_p0.copy(); obs_med[31] = 0.25
+    obs_long = obs_p0.copy(); obs_long[31] = 0.50
+    assert len({ctrl.discretize_state(obs_short), ctrl.discretize_state(obs_med), ctrl.discretize_state(obs_long)}) == 3
 
-    # Symmetric mode discretization check
+    # Symmetric mode check
     ctrl_sym = QLearningController(signal_mode="symmetric", seed=42)
     assert ctrl_sym.phase_lane_counts == (6, 2, 2, 2)
-    assert 0 <= ctrl_sym.discretize_state(dummy_obs, dummy_info) < 864
+    assert 0 <= ctrl_sym.discretize_state(dummy_obs) < 720
 
     next_obs = dummy_obs * 0.8
     next_obs[24:28] = dummy_obs[24:28]
     next_obs[28:31] = dummy_obs[28:31]
-    res = ctrl.update(
-        obs=dummy_obs,
-        action=0,
-        reward=-5.0,
-        next_obs=next_obs,
-        done=False,
-        info=dummy_info,
-    )
+    res = ctrl.update(obs=dummy_obs, action=0, reward=-5.0, next_obs=next_obs, done=False, info=dummy_info)
     assert res is not None
-    assert "td_error" in res
-    assert "new_q" in res
-    assert "alpha_eff" in res
-    assert "gamma_eff" in res
-    assert ctrl.q_table.shape == (864, 4)
-    assert ctrl.visit_counts.shape == (864, 4)
+    assert res["action"] == QLearningController.Q_ACTION_KEEP
     assert ctrl.visit_counts[state_idx, 0] == 1
     assert ctrl.q_table[state_idx, 0] != 0.0
 
 
 def test_q_learning_pre_post_state_separation_and_compat():
-    """Verify pre-step and post-step states remain distinct across 7/6/5-arg update calls at 32D."""
+    """Verify pre-step and post-step states remain distinct strictly from 32D obs."""
     pre_obs = np.zeros(32, dtype=np.float32)
-    pre_obs[24] = 1.0  # phase 0 (NORTH_ALL in split)
-    pre_obs[29] = 1.0  # cars
-    pre_info = {
-        "current_action": 0,
-        "lane_queues_pcu": {"E2J0_1": 20.0, "E2J0_2": 20.0},
-    }
+    pre_obs[24] = 1.0  # phase 0 active
+    pre_obs[7:9] = 0.5  # high EAST waiting queue
 
     post_obs = np.zeros(32, dtype=np.float32)
-    post_obs[25] = 1.0  # switched to phase 1 (EAST_ALL in split)
-    post_obs[29] = 1.0
-    post_info = {
-        "current_action": 1,
-        "lane_queues_pcu": {"N2J0_1": 15.0, "N2J0_2": 15.0},
-    }
+    post_obs[25] = 1.0  # switched to phase 1 active
+    post_obs[12 + 7] = 0.5  # EAST platoon now discharging in 85m zone
+    post_obs[1] = 0.05
 
-    ctrl7 = QLearningController(training=True, seed=42, signal_mode="split")
-    res7 = ctrl7.update(pre_obs, 1, -10.0, post_obs, False, pre_info, post_info)
-    assert res7 is not None
-    assert res7["state"] != res7["next_state"]
-
-    ctrl6 = QLearningController(training=False, seed=42, signal_mode="split")
-    _ = ctrl6.act(pre_obs, pre_info)
-    res6 = ctrl6.update(pre_obs, 1, -10.0, post_obs, False, post_info)
-    assert res6 is not None
-    assert res6["state"] == res7["state"]
-    assert res6["next_state"] == res7["next_state"]
-
-    ctrl5 = QLearningController(training=True, seed=42, signal_mode="split")
-    res5 = ctrl5.update(pre_obs, 1, -10.0, post_obs, False)
-    assert res5 is not None
+    ctrl = QLearningController(training=True, seed=42, signal_mode="split")
+    res = ctrl.update(pre_obs, 1, -10.0, post_obs, False)
+    assert res is not None
+    assert res["action"] == QLearningController.Q_ACTION_SWITCH
+    assert res["state"] != res["next_state"]
 
 
 def test_q_learning_visit_counts_masking_and_fallback():
@@ -428,6 +391,8 @@ def test_q_learning_visit_counts_masking_and_fallback():
         min_learning_rate=0.02,
         lr_decay_rate=0.005,
         discount_factor=0.98,
+        reward_scale=1.0,
+        switch_penalty=0.0,
         training=False,
         seed=42,
         signal_mode="split",
@@ -435,36 +400,31 @@ def test_q_learning_visit_counts_masking_and_fallback():
 
     obs = np.zeros(32, dtype=np.float32)
     obs[24] = 1.0  # current_phase = 0
-    obs[29] = 1.0  # cars
-    info_high_east = {
-        "current_action": 0,
-        "lane_queues_pcu": {"E2J0_1": 15.0, "E2J0_2": 15.0},
-    }
+    obs[7] = 0.4   # high E_S demand -> phase 1 (EAST_ALL)
+    obs[8] = 0.4   # high E_L demand
 
-    # Unvisited state -> heuristic fallback chooses phase 1 (EAST_ALL in split)
-    assert ctrl.act(obs, info_high_east) == 1
+    # Unvisited state -> safe Advanced-MP fallback switches to phase 1
+    assert ctrl.act(obs) == 1
 
-    s = ctrl.discretize_state(obs, info_high_east)
-    ctrl.q_table[s, 0] = -15.0
-    ctrl.visit_counts[s, 0] = 5
-    assert ctrl.act(obs, info_high_east) == 0
+    s = ctrl.discretize_state(obs)
+    ctrl.q_table[s, QLearningController.Q_ACTION_KEEP] = -15.0
+    ctrl.visit_counts[s, QLearningController.Q_ACTION_KEEP] = 5
+    assert ctrl.act(obs) == 0
 
-    ctrl.q_table[s, 1] = -5.0
-    ctrl.visit_counts[s, 1] = 3
-    assert ctrl.act(obs, info_high_east) == 1
+    ctrl.q_table[s, QLearningController.Q_ACTION_SWITCH] = -5.0
+    ctrl.visit_counts[s, QLearningController.Q_ACTION_SWITCH] = 3
+    assert ctrl.act(obs) == 1
 
     next_obs = obs.copy()
     next_obs[24] = 0.0
     next_obs[25] = 1.0  # phase 1
-    info_next = {
-        "current_action": 1,
-        "lane_queues_pcu": {"N2J0_1": 15.0, "N2J0_2": 10.0},
-    }
-    s_next = ctrl.discretize_state(next_obs, info_next)
-    ctrl.q_table[s_next, 1] = -20.0
-    ctrl.visit_counts[s_next, 1] = 4
+    next_obs[1] = 0.4
+    s_next = ctrl.discretize_state(next_obs)
+    ctrl.q_table[s_next, QLearningController.Q_ACTION_SWITCH] = -20.0
+    ctrl.visit_counts[s_next, QLearningController.Q_ACTION_SWITCH] = 4
 
-    res = ctrl.update(obs, 0, -2.0, next_obs, False, info_high_east, info_next)
+    ctrl.last_was_override = False
+    res = ctrl.update(obs, 0, -2.0, next_obs, False)
     assert res is not None
     expected_gamma = 0.98
     expected_target = -2.0 + expected_gamma * (-20.0)
@@ -715,57 +675,46 @@ def test_compute_eff_reward_non_positive_and_semi_mdp_scaling():
     assert r_switch < r_stay < 0.0
 
 
-def test_compute_q_learning_reward_pending_and_holding():
-    """Verify Q-Learning Semi-MDP reward penalizes pending_vehicles_end growth and dt holding cost."""
+def test_compute_q_learning_reward_unified_anti_hacking():
+    """Verify unified Semi-MDP reward uses env step_discounted_reward and ignores unobservable pending_vehicles_end."""
     prev_info = {"total_queue_pcu": 40.0, "total_queue": 40, "pending_vehicles_end": 10}
-    next_stay_clear = {
+    next_stay = {
         "total_queue_pcu": 40.0,
         "total_queue": 40,
         "pending_vehicles_end": 10,
+        "step_discounted_reward": -200.0,
         "step_yellow_time_s": 0.0,
         "step_dt_s": 5.0,
     }
-    next_stay_backlog = {
-        **next_stay_clear,
-        "pending_vehicles_end": 30,
-    }
-    r_clean = _compute_q_learning_reward(prev_info, next_stay_clear, action=0, prev_phase=0, dt=5.0)
-    r_backlog = _compute_q_learning_reward(prev_info, next_stay_backlog, action=0, prev_phase=0, dt=5.0)
-    assert r_backlog < r_clean < 0.0
+    next_stay_pending_jump = {**next_stay, "pending_vehicles_end": 500}
+    r_clean = _compute_q_learning_reward(prev_info, next_stay, action=0, prev_phase=0, switch_penalty=120.0, reward_scale=0.01)
+    r_pending = _compute_q_learning_reward(prev_info, next_stay_pending_jump, action=0, prev_phase=0, switch_penalty=120.0, reward_scale=0.01)
+    assert np.isclose(r_clean, -2.0, atol=1e-6)
+    assert np.isclose(r_pending, r_clean, atol=1e-9)
 
-    # Equal queue snapshot: 18s switch pays holding over 18s + yellow + switch penalty vs 5s stay
-    next_switch_same = {
-        **next_stay_clear,
-        "step_yellow_time_s": 3.0,
-        "step_dt_s": 18.0,
-    }
-    r_switch = _compute_q_learning_reward(prev_info, next_switch_same, action=1, prev_phase=0, dt=18.0)
+    r_switch = _compute_q_learning_reward(prev_info, next_stay, action=1, prev_phase=0, switch_penalty=120.0, reward_scale=0.01)
+    assert np.isclose(r_switch, -3.2, atol=1e-6)
     assert r_switch < r_clean < 0.0
 
 
 def test_q_learning_restricts_actions_to_stay_or_target_phase():
-    """Verify QLearningController never switches to empty/non-max phases during training or eval."""
+    """Verify binary Semi-MDP QLearningController only ever emits {stay, target_phase} strictly from 32D obs."""
     obs = np.zeros(32, dtype=np.float32)
-    obs[24] = 1.0  # current phase = 0
-    obs[29] = 1.0
-    info = {
-        "current_action": 0,
-        "lane_queues_pcu": {"N2J0_1": 2.0, "E2J0_1": 20.0, "E2J0_2": 20.0, "S2J0_1": 0.0, "W2J0_1": 0.0},
-    }  # max_ph = 1
+    obs[24] = 1.0  # current phase = 0 (NORTH_ALL)
+    obs[7] = 0.5   # EAST waiting -> target_ph = 1
+    obs[8] = 0.5
 
     ctrl_train = QLearningController(epsilon=1.0, training=True, seed=42, signal_mode="split")
-    sampled = {ctrl_train.act(obs, info) for _ in range(40)}
-    assert sampled.issubset({0, 1}), f"Training sampled invalid non-max actions: {sampled}"
+    sampled = {ctrl_train.act(obs) for _ in range(40)}
+    assert sampled.issubset({0, 1}), f"Training sampled invalid non-target actions: {sampled}"
 
     ctrl_eval = QLearningController(training=False, seed=42, signal_mode="split")
-    s = ctrl_eval.discretize_state(obs, info)
-    ctrl_eval.q_table[s, 2] = 999.0  # Poisoned non-target action
-    ctrl_eval.visit_counts[s, 2] = 50
-    ctrl_eval.q_table[s, 0] = -1.0
-    ctrl_eval.visit_counts[s, 0] = 5
-    ctrl_eval.q_table[s, 1] = -0.5
-    ctrl_eval.visit_counts[s, 1] = 5
-    assert ctrl_eval.act(obs, info) == 1
+    s = ctrl_eval.discretize_state(obs)
+    ctrl_eval.q_table[s, QLearningController.Q_ACTION_KEEP] = -1.0
+    ctrl_eval.visit_counts[s, QLearningController.Q_ACTION_KEEP] = 5
+    ctrl_eval.q_table[s, QLearningController.Q_ACTION_SWITCH] = -0.5
+    ctrl_eval.visit_counts[s, QLearningController.Q_ACTION_SWITCH] = 5
+    assert ctrl_eval.act(obs) == 1
 
 
 def test_compute_eff_reward_excludes_rtor_lanes():
@@ -833,16 +782,16 @@ def test_save_and_load_controllers(tmp_path, dummy_obs, signal_mode):
     assert mp_loaded.bus_pcu == 2.5
 
     ql_ctrl = QLearningController(signal_mode=signal_mode, learning_rate=0.2, epsilon=0.42, seed=42)
-    ql_ctrl.q_table[10, 2] = 42.5
-    ql_ctrl.visit_counts[10, 2] = 7
+    ql_ctrl.q_table[10, 1] = 42.5
+    ql_ctrl.visit_counts[10, 1] = 7
     ql_file = str(tmp_path / f"q_table_{signal_mode}.npz")
     ql_ctrl.save(ql_file)
     ql_loaded = QLearningController()
     ql_loaded.load(ql_file)
     assert ql_loaded.obs_dim == 32
     assert ql_loaded.signal_mode == signal_mode
-    assert np.isclose(ql_loaded.q_table[10, 2], 42.5)
-    assert ql_loaded.visit_counts[10, 2] == 7
+    assert np.isclose(ql_loaded.q_table[10, 1], 42.5)
+    assert ql_loaded.visit_counts[10, 1] == 7
 
     dqn_ctrl = DQNController(obs_dim=32, signal_mode=signal_mode, lr=2e-3, epsilon=0.33, seed=42)
     dqn_file = str(tmp_path / f"dqn_checkpoint_{signal_mode}.pt")
@@ -984,59 +933,55 @@ def test_dqn_semi_mdp_gamma_eff_and_finite_update(dummy_obs):
 
 
 def test_max_pressure_total_pcu_and_approaching_vehicles():
-    """MaxPressure 1A weights 6-lane symmetric NS_STRAIGHT, protects green platoon, and ignores red moving vehicles."""
-    ctrl = MaxPressureController(min_green=15.0, hysteresis=1.0, signal_mode="symmetric")
+    """Efficient-MP / Advanced-MP normalizes per-lane pressure and uses pure 32D ATS 85m zone."""
+    ctrl = MaxPressureController(min_green=15.0, hysteresis=1.0, signal_mode="symmetric", lane_norm_exp=1.0)
     ctrl.reset()
 
     in_pcu = {lane: 0.0 for lane in SumoIntersectionEnv.INCOMING_LANES}
     for lane in ["N2J0_1", "N2J0_2", "N2J0_3", "S2J0_1", "S2J0_2", "S2J0_3"]:
-        in_pcu[lane] = 2.0  # 12.0 total PCU
+        in_pcu[lane] = 2.0  # 12.0 total / 6 lanes = 2.0 PCU/ln
     for lane in ["E2J0_1", "W2J0_1"]:
-        in_pcu[lane] = 3.0  # 6.0 total PCU
+        in_pcu[lane] = 3.0  # 6.0 total / 2 lanes = 3.0 PCU/ln
     out_pcu = {lane: 0.0 for lane in SumoIntersectionEnv.OUTGOING_LANES}
 
     p0 = ctrl.compute_phase_pressure(0, in_pcu, out_pcu, 1.0)
     p2 = ctrl.compute_phase_pressure(2, in_pcu, out_pcu, 1.0)
-    assert p0 > p2, f"6-lane NS_STRAIGHT total PCU pressure ({p0}) must exceed 2-lane EW_STRAIGHT ({p2})"
+    assert p2 > p0, f"Efficient-MP per-lane EW pressure ({p2}) must exceed NS ({p0})"
 
-    # Advanced-MP: RED phases ignore moving-only vehicles in lane_effective_pcu when lane_queues_pcu is 0
+    # Advanced-MP: RED phase ignores running-only vehicles in obs[12:24] when halting obs[0:12] is 0
     ctrl.reset()
-    obs = np.zeros(32, dtype=np.float32)
-    obs[24] = 1.0
-    zero_q = {lane: 0.0 for lane in SumoIntersectionEnv.INCOMING_LANES}
-    eff_pcu = {lane: 0.0 for lane in SumoIntersectionEnv.INCOMING_LANES}
-    eff_pcu["E2J0_1"] = 10.0
-    eff_pcu["W2J0_1"] = 10.0
-    info_moving = {
-        "step_time": 0.0,
-        "lane_queues_pcu": zero_q,
-        "lane_effective_pcu": eff_pcu,
-        "outflow_lane_pcu": out_pcu,
-    }
-    assert ctrl.act(obs, info_moving) == 0
-    info_moving["step_time"] = 20.0
-    assert ctrl.act(obs, info_moving) == 0, "RED phase moving vehicles alone must not trigger switch under Advanced-MP"
+    obs_moving = np.zeros(32, dtype=np.float32)
+    obs_moving[24] = 1.0
+    obs_moving[12 + 7] = 0.5  # E_S moving in 85m zone, red
+    obs_moving[12 + 10] = 0.5 # W_S moving in 85m zone, red
+    assert ctrl.act(obs_moving, {"step_time": 0.0}) == 0
+    assert ctrl.act(obs_moving, {"step_time": 20.0}) == 0
 
-    # Green platoon protection: GREEN phase uses lane_effective_pcu, RED phase uses lane_queues_pcu
+    # Green platoon protection via max(h_150, e_85) in 32D obs
     ctrl.reset()
-    green_eff = {lane: 0.0 for lane in SumoIntersectionEnv.INCOMING_LANES}
-    green_eff["N2J0_1"] = 10.0
-    red_q = {lane: 0.0 for lane in SumoIntersectionEnv.INCOMING_LANES}
-    red_q["E2J0_1"] = 3.0
-    red_q["W2J0_1"] = 3.0  # 6.0 <= 10.0 + 1.0
-    info_platoon = {
-        "step_time": 0.0,
-        "lane_queues_pcu": red_q,
-        "lane_effective_pcu": green_eff,
-        "outflow_lane_pcu": {"J02E_1": 100.0, "J02W_1": 100.0},  # border_sink_exit=True ignores outflow
-    }
-    assert ctrl.act(obs, info_platoon) == 0
-    info_platoon["step_time"] = 20.0
-    assert ctrl.act(obs, info_platoon) == 0, "Green platoon eff_pcu=10 must hold against red_q=6"
-    red_q["E2J0_1"] = 8.0
-    red_q["W2J0_1"] = 8.0  # 16.0 > 10.0 + 1.0
-    info_platoon["step_time"] = 25.0
-    assert ctrl.act(obs, info_platoon) == 2, "Halting red queue exceeding green eff_pcu + hysteresis must switch"
+    obs_platoon = np.zeros(32, dtype=np.float32)
+    obs_platoon[24] = 1.0
+    obs_platoon[12 + 1] = 0.4  # N_S green eff = 12 PCU/ln
+    obs_platoon[12 + 4] = 0.4  # S_S green eff = 12 PCU/ln
+    obs_platoon[7] = 0.2       # E_S red halting = 8 PCU/ln (<= 12 + 1)
+    obs_platoon[10] = 0.2      # W_S red halting = 8 PCU/ln
+    assert ctrl.act(obs_platoon, {"step_time": 0.0}) == 0
+    assert ctrl.act(obs_platoon, {"step_time": 20.0}) == 0
+    obs_platoon[7] = 0.45      # E_S red halting = 18 PCU/ln (> 12 + 1)
+    obs_platoon[10] = 0.45     # W_S red halting = 18 PCU/ln
+    assert ctrl.act(obs_platoon, {"step_time": 25.0}) == 2
+
+    # Same-range max(h_150, e_85): green halting queue at 150m is NEVER truncated by empty 85m zone
+    ctrl_sr = MaxPressureController(min_green=15.0, hysteresis=6.0, lane_norm_exp=0.5, signal_mode="symmetric", topology="5x3")
+    ctrl_sr.reset()
+    assert ctrl_sr.hysteresis == 6.0 and ctrl_sr.lane_norm_exp == 0.5
+    obs_sr = np.zeros(32, dtype=np.float32)
+    obs_sr[24] = 1.0
+    obs_sr[1] = 0.5; obs_sr[4] = 0.5  # N_S, S_S = 20 PCU/ln (6 lanes -> 120 / sqrt(6) = 48.99)
+    obs_sr[12 + 1] = 0.0; obs_sr[12 + 4] = 0.0  # empty 85m zone must NOT erase 150m halting queue
+    obs_sr[8] = 0.5; obs_sr[11] = 0.5  # E_L, W_L = 20 PCU/ln (2 lanes -> 40 / sqrt(2) = 28.28)
+    assert ctrl_sr.act(obs_sr, {"step_time": 0.0}) == 0
+    assert ctrl_sr.act(obs_sr, {"step_time": 20.0}) == 0
 
 
 def test_dqn_anti_starvation_and_no_switch_collapse(dummy_obs):
@@ -1061,39 +1006,26 @@ def test_dqn_anti_starvation_and_no_switch_collapse(dummy_obs):
 
 
 def test_q_learning_excludes_rtor_and_resolves_6lane_vs_2lane_demand():
-    """QLearningController excludes all 4 RTOR _0 lanes and distinguishes medium vs overloaded demand."""
+    """QLearningController excludes all 4 RTOR _0 movements and distinguishes medium vs overloaded 32D demand."""
     for mode in ("split", "symmetric"):
         ctrl = QLearningController(training=False, seed=42, signal_mode=mode)
         ctrl.reset()
         obs_rtor = np.zeros(32, dtype=np.float32)
         obs_rtor[24] = 1.0
-        for idx in (0, 3, 6, 9):  # N_R, S_R, E_R, W_R
+        for idx in (0, 3, 6, 9, 12, 15, 18, 21):  # N_R, S_R, E_R, W_R (halting + eff)
             obs_rtor[idx] = 0.5
-        info_rtor = {
-            "current_action": 0,
-            "lane_queues_pcu": {"N2J0_0": 20.0, "S2J0_0": 20.0, "E2J0_0": 20.0, "W2J0_0": 20.0},
-        }
-        assert all(d == 0.0 for d in ctrl._get_phase_demands(obs_rtor, info_rtor))
         assert all(d == 0.0 for d in ctrl._get_phase_demands(obs_rtor, None))
 
     ctrl_sym = QLearningController(training=False, seed=42, signal_mode="symmetric")
-    obs_p0 = np.zeros(32, dtype=np.float32)
-    obs_p0[24] = 1.0
-    info_med = {
-        "current_action": 0,
-        "lane_queues_pcu": {lane: 2.5 for lane in ["N2J0_1", "N2J0_2", "N2J0_3", "S2J0_1", "S2J0_2", "S2J0_3"]},
-    }
-    info_over = {
-        "current_action": 0,
-        "lane_queues_pcu": {lane: 10.0 for lane in ["N2J0_1", "N2J0_2", "N2J0_3", "S2J0_1", "S2J0_2", "S2J0_3"]},
-    }
-    assert ctrl_sym.discretize_state(obs_p0, info_med) != ctrl_sym.discretize_state(obs_p0, info_over)
-
-    obs_p2 = np.zeros(32, dtype=np.float32)
-    obs_p2[26] = 1.0
-    s2_med = ctrl_sym.discretize_state(obs_p2, {"current_action": 2, "lane_queues_pcu": {"E2J0_1": 3.0, "W2J0_1": 3.0}})
-    s2_over = ctrl_sym.discretize_state(obs_p2, {"current_action": 2, "lane_queues_pcu": {"E2J0_1": 12.0, "W2J0_1": 12.0}})
-    assert s2_med != s2_over
+    obs_med = np.zeros(32, dtype=np.float32)
+    obs_med[24] = 1.0
+    obs_med[12 + 1] = 0.08  # ~2.4 PCU/ln effective
+    obs_med[12 + 4] = 0.08
+    obs_over = np.zeros(32, dtype=np.float32)
+    obs_over[24] = 1.0
+    obs_over[12 + 1] = 0.50  # 15 PCU/ln effective
+    obs_over[12 + 4] = 0.50
+    assert ctrl_sym.discretize_state(obs_med) != ctrl_sym.discretize_state(obs_over)
 
 
 def test_bellman_multi_sweep_propagates_and_preserves_visits():
@@ -1307,13 +1239,7 @@ def test_rollout_dqn_batch_worker_semi_mdp_and_balanced_schedule(monkeypatch):
     tr_stay, tr_switch = results[0]["transitions"]
     assert np.isclose(tr_stay[5], 0.92, atol=1e-6)
     assert np.isclose(tr_switch[5], 0.92 ** (18.0 / 5.0), atol=1e-6)
-    expected_stay_rew = _compute_q_learning_reward(
-        info0, info1, action=0, prev_phase=0, switch_penalty=6.0, reward_scale=0.05, dt=5.0, gamma=0.92, dt_stay=5.0
-    )
-    expected_switch_rew = _compute_q_learning_reward(
-        info1, info2, action=1, prev_phase=0, switch_penalty=6.0, reward_scale=0.05, dt=18.0, gamma=0.92, dt_stay=5.0
-    )
-    assert np.isclose(tr_stay[2], expected_stay_rew, atol=1e-6)
-    assert np.isclose(tr_switch[2], expected_switch_rew, atol=1e-6)
+    assert np.isclose(tr_stay[2], -1.0 * 0.05, atol=1e-6)
+    assert np.isclose(tr_switch[2], (-2.0 - 6.0) * 0.05, atol=1e-6)
 
 

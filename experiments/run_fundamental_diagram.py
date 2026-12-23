@@ -62,10 +62,27 @@ FD_FIELDNAMES = [
     "v_pcu_kmh",
     "q_veh_h",
     "q_pcu_h",
+    "q_total_veh_h",
+    "q_total_pcu_h",
     "q_edie_veh_h",
     "q_edie_pcu_h",
     "avg_wait_s",
 ]
+
+
+def _resolve_best_signal_mode(default_mode: str = "symmetric") -> str:
+    """Read best_signal_mode from results/3x3/best_signal_mode.json if available."""
+    import json
+
+    best_path = os.path.join(PROJECT_ROOT, "results", "3x3", "best_signal_mode.json")
+    if os.path.exists(best_path):
+        try:
+            with open(best_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return str(data.get("best_signal_mode", default_mode))
+        except (OSError, ValueError):
+            pass
+    return default_mode
 
 
 def _run_fd_single(task: tuple[str, str, str, int, int, int, int, int, bool, str]) -> list[dict[str, Any]]:
@@ -134,7 +151,7 @@ def _run_fd_single(task: tuple[str, str, str, int, int, int, int, int, bool, str
 
 def run_fundamental_diagram_sweep(
     topology: str = "3x3",
-    signal_mode: str = "split",
+    signal_mode: str | None = None,
     algos: list[str] | None = None,
     demand_levels: list[int] | None = None,
     seed: int = 42,
@@ -148,7 +165,8 @@ def run_fundamental_diagram_sweep(
 ) -> list[dict[str, Any]]:
     """Execute Fundamental Diagram demand sweep across algorithms and demand levels."""
     norm_topo = BaseTrafficController.normalize_topology(topology)
-    norm_program = _normalize_signal_mode_program(signal_mode)
+    resolved_mode = signal_mode if signal_mode else _resolve_best_signal_mode("symmetric")
+    norm_program = _normalize_signal_mode_program(resolved_mode)
     resolved_algos = list(algos or ALGORITHMS)
     resolved_demands = list(demand_levels or FD_DEMAND_LEVELS[norm_topo])
     out_path = output_csv or os.path.join("results", "fd", f"fd_raw_{norm_topo}.csv")
@@ -208,7 +226,7 @@ def _parse_demand_levels(raw: str | None) -> list[int] | None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Fundamental Diagram (k-v-q) sweep.")
     parser.add_argument("--topology", choices=["3x3", "5x3"], default="3x3")
-    parser.add_argument("--signal-mode", type=str, default="split")
+    parser.add_argument("--signal-mode", type=str, default=None, help="Defaults to results/3x3/best_signal_mode.json (symmetric).")
     parser.add_argument("--algos", "--algo", dest="algos", type=str, default=None, help="Comma-separated algorithms.")
     parser.add_argument("--demand-levels", "--demand-level", dest="demand_levels", type=str, default=None, help="Comma-separated demand levels (veh/h).")
     parser.add_argument("--demand-indices", type=str, default=None, help="Comma-separated 0-based indices into FD_DEMAND_LEVELS[topology].")

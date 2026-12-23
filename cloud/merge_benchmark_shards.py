@@ -58,6 +58,8 @@ SUMMARY_METRIC_COLS = [
     "pending_vehicles_end",
     "mean_depart_delay_s",
     "system_avg_wait_s",
+    "system_total_delay_s",
+    "system_mean_queue_veh",
     "collisions",
     "teleports",
 ]
@@ -83,6 +85,8 @@ def _aggregate_summary_df(
         row: dict[str, Any] = dict(zip(group_cols, key_tuple))
         row["runs"] = len(group)
         for m in metric_cols:
+            if m not in group.columns:
+                continue
             mean_val = float(group[m].mean())
             std_val = float(group[m].std(ddof=1)) if len(group) > 1 else 0.0
             prec = 4 if m in high_prec_cols else 2

@@ -1,16 +1,21 @@
-"""Fixed-Time Traffic Signal Controller.
+"""Fixed-Time Traffic Signal Controller with Transparent Webster (1958) Calibration.
 
-Implements baseline cyclic fixed-time control switching sequentially through
-4 green phases with Webster-calibrated durations for both 3x3 and 5x3 RTOR
-intersections:
-  - 3x3 (50/50 N-S/E-W axis split, 60/20/20 turns, RTOR 's'):
-      * split:     normal={0:25,1:25,2:25,3:25}, peak={0:35,1:35,2:35,3:35}
-      * symmetric: normal={0:35,1:15,2:35,3:15}, peak={0:45,1:20,2:45,3:20}
-  - 5x3 (60/40 N-S/E-W axis split, N/S 70/15/15, E/W 15/20/65, RTOR 's'):
-      * split:     normal={0:30,1:40,2:30,3:40}, peak={0:45,1:35,2:45,3:35}
-      * symmetric: normal={0:25,1:20,2:15,3:50}, peak={0:45,1:20,2:15,3:55}
+Implements Time-of-Day (TOD) cyclic fixed-time control switching sequentially
+through 4 green phases for both 3x3 and 5x3 RTOR intersections.
 
-Yellow safety clearance (3s) is automatically handled by SumoIntersectionEnv.
+All default presets are derived deterministically from F. V. Webster (1958):
+    y_p = max_{m in p} (q_m / S_m),   Y = sum_p y_p
+    C_0 = (1.5 * L + 5) / (1 - Y)    (capped at C_max = 150s when Y >= 0.90)
+    G   = C_0 - 4 * t_yellow
+    g_p = max(min_green=15s, (y_p / Y) * G)  (water-filled redistribution)
+
+Empirical saturation flow rates S_m (PCU/h-green/lane) were measured directly in
+SUMO SL2015 (70% motorcycle / 25% car / 5% bus, mean PCU = 0.525) via sustained
+queue discharges (>= 4 queued vehicles/lane, skipping initial 4s startup lost time):
+  - 3x3: straight = 1464.6 PCU/h-g/ln, left = 1057.7 PCU/h-g/ln
+  - 5x3: straight = 1446.0 PCU/h-g/ln, left = 1444.8 PCU/h-g/ln
+
+Yellow safety clearance (3s) is handled by SumoIntersectionEnv.
 Minimum green hold (>= 15.0s) is strictly enforced before any phase switch.
 """
 
@@ -25,9 +30,180 @@ import numpy as np
 
 from controllers.base_controller import BaseTrafficController
 
+# Empirical SL2015 saturation flow rates measured from SUMO (PCU/h-green/lane)
+EMPIRICAL_SATURATION_FLOW_PCU_H: dict[str, dict[str, float]] = {
+    "3x3": {"straight": 1464.6, "left": 1057.7},
+    "5x3": {"straight": 1446.0, "left": 1444.8},
+}
+
+DEFAULT_APPROACH_RATES_VEH_H: dict[str, dict[str, dict[str, float]]] = {
+    "3x3": {
+        "normal": {"N": 1500.0, "S": 1500.0, "E": 1500.0, "W": 1500.0},
+        "peak": {"N": 2775.0, "S": 2775.0, "E": 2775.0, "W": 2775.0},
+    },
+    "5x3": {
+        "normal": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},
+        "peak": {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0},
+    },
+}
+
+DEFAULT_TURN_SHARES: dict[str, dict[str, dict[str, float]]] = {
+    "3x3": {
+        "N": {"straight": 0.60, "left": 0.20},
+        "S": {"straight": 0.60, "left": 0.20},
+        "E": {"straight": 0.60, "left": 0.20},
+        "W": {"straight": 0.60, "left": 0.20},
+    },
+    "5x3": {
+        "N": {"straight": 0.70, "left": 0.15},
+        "S": {"straight": 0.70, "left": 0.15},
+        "E": {"straight": 0.15, "left": 0.65},
+        "W": {"straight": 0.15, "left": 0.65},
+    },
+}
+
+DEFAULT_MOVEMENT_LANES: dict[str, dict[str, dict[str, int]]] = {
+    "3x3": {d: {"straight": 1, "left": 1} for d in ("N", "S", "E", "W")},
+    "5x3": {
+        "N": {"straight": 3, "left": 1},
+        "S": {"straight": 3, "left": 1},
+        "E": {"straight": 1, "left": 1},
+        "W": {"straight": 1, "left": 1},
+    },
+}
+
+
+def compute_webster_plan(
+    topology: str,
+    signal_mode: str,
+    traffic_regime: str,
+    *,
+    approach_rates_veh_h: dict[str, float] | None = None,
+    turn_shares: dict[str, dict[str, float]] | None = None,
+    lane_counts: dict[str, dict[str, int]] | None = None,
+    saturation_flows_pcu_h: dict[str, float] | None = None,
+    mean_pcu: float = 0.525,
+    lost_time_per_phase_s: float = 4.0,
+    yellow_time_s: float = 3.0,
+    min_green_s: float = 15.0,
+    c_min_s: float = 68.0,
+    c_max_s: float = 150.0,
+) -> dict[str, Any]:
+    """Compute transparent Webster (1958) signal timing plan and audit metadata."""
+    topo = BaseTrafficController.normalize_topology(topology)
+    mode = BaseTrafficController.normalize_signal_mode(signal_mode)
+    regime = traffic_regime.strip().lower()
+    if regime not in ("normal", "peak"):
+        raise ValueError(f"Invalid traffic_regime {traffic_regime!r}. Expected 'normal' or 'peak'.")
+
+    rates = approach_rates_veh_h or DEFAULT_APPROACH_RATES_VEH_H[topo][regime]
+    turns = turn_shares or DEFAULT_TURN_SHARES[topo]
+    lanes = lane_counts or DEFAULT_MOVEMENT_LANES[topo]
+    sat_flows = saturation_flows_pcu_h or EMPIRICAL_SATURATION_FLOW_PCU_H[topo]
+
+    if mode == "symmetric":
+        phase_movs: list[list[tuple[str, str]]] = [
+            [("N", "straight"), ("S", "straight")],
+            [("N", "left"), ("S", "left")],
+            [("E", "straight"), ("W", "straight")],
+            [("E", "left"), ("W", "left")],
+        ]
+    else:
+        phase_movs = [
+            [("N", "straight"), ("N", "left")],
+            [("E", "straight"), ("E", "left")],
+            [("S", "straight"), ("S", "left")],
+            [("W", "straight"), ("W", "left")],
+        ]
+
+    q_by_phase: dict[int, list[float]] = {}
+    s_by_phase: dict[int, list[float]] = {}
+    y_phase: list[float] = []
+    for p_idx, movs in enumerate(phase_movs):
+        q_list: list[float] = []
+        s_list: list[float] = []
+        y_list: list[float] = []
+        for approach, mtype in movs:
+            q_lane = float(rates[approach]) * float(turns[approach][mtype]) * float(mean_pcu) / float(
+                max(lanes[approach][mtype], 1)
+            )
+            s_lane = float(sat_flows[mtype])
+            q_list.append(round(q_lane, 2))
+            s_list.append(round(s_lane, 2))
+            y_list.append(q_lane / max(s_lane, 1e-6))
+        q_by_phase[p_idx] = q_list
+        s_by_phase[p_idx] = s_list
+        y_phase.append(max(y_list))
+
+    y_total = sum(y_phase)
+    total_lost_s = 4.0 * float(lost_time_per_phase_s)
+    saturated = y_total >= 0.90
+    c_raw = float(c_max_s) if saturated else (1.5 * total_lost_s + 5.0) / (1.0 - y_total)
+    c_applied = float(min(c_max_s, max(c_min_s, c_raw)))
+    avail_green = max(4.0 * float(min_green_s), c_applied - 4.0 * float(yellow_time_s))
+
+    # Water-filling green allocation enforcing min_green_s
+    alloc: list[float] = [0.0] * 4
+    free = [0, 1, 2, 3]
+    rem_green = avail_green
+    while free:
+        rem_y = sum(y_phase[i] for i in free)
+        clamped = False
+        for i in list(free):
+            cand = (y_phase[i] / rem_y) * rem_green if rem_y > 1e-9 else rem_green / len(free)
+            if cand < min_green_s:
+                alloc[i] = float(min_green_s)
+                rem_green -= float(min_green_s)
+                free.remove(i)
+                clamped = True
+        if not clamped:
+            for i in free:
+                alloc[i] = (y_phase[i] / rem_y) * rem_green if rem_y > 1e-9 else rem_green / len(free)
+            break
+
+    # Round to integer seconds and absorb rounding residual into highest-y phase
+    int_greens = [max(int(round(min_green_s)), int(round(g))) for g in alloc]
+    target_sum = int(round(avail_green))
+    residual = target_sum - sum(int_greens)
+    if residual != 0:
+        idx_max_y = int(np.argmax(y_phase))
+        int_greens[idx_max_y] = max(int(round(min_green_s)), int_greens[idx_max_y] + residual)
+
+    phase_durations = {p_idx: float(int_greens[p_idx]) for p_idx in range(4)}
+    return {
+        "topology": topo,
+        "signal_mode": mode,
+        "traffic_regime": regime,
+        "mean_pcu": float(mean_pcu),
+        "saturation_flows_pcu_h": dict(sat_flows),
+        "q_pcu_h_per_lane": q_by_phase,
+        "s_pcu_h_per_lane": s_by_phase,
+        "y_phase": [round(y, 4) for y in y_phase],
+        "Y_total": round(y_total, 4),
+        "L_s": round(total_lost_s, 2),
+        "C_opt_raw_s": round(c_raw, 2),
+        "C_applied_s": round(float(sum(int_greens)) + 4.0 * float(yellow_time_s), 2),
+        "available_green_s": round(float(sum(int_greens)), 2),
+        "saturated": saturated,
+        "phase_durations": phase_durations,
+    }
+
+
+def build_webster_preset_table() -> dict[str, dict[str, dict[str, dict[int, float]]]]:
+    """Generate all 8 canonical TOD Webster presets for (topology x signal_mode x regime)."""
+    table: dict[str, dict[str, dict[str, dict[int, float]]]] = {}
+    for topo in ("3x3", "5x3"):
+        table[topo] = {}
+        for mode in ("split", "symmetric"):
+            table[topo][mode] = {}
+            for regime in ("normal", "peak"):
+                plan = compute_webster_plan(topo, mode, regime)
+                table[topo][mode][regime] = plan["phase_durations"]
+    return table
+
 
 class FixedTimeController(BaseTrafficController):
-    """Cyclic Fixed-Time Traffic Signal Controller."""
+    """Cyclic Fixed-Time TOD Traffic Signal Controller calibrated by Webster (1958)."""
 
     SIGNAL_MODE_ALIASES: ClassVar[dict[str, str]] = {
         "split": "split",
@@ -36,49 +212,9 @@ class FixedTimeController(BaseTrafficController):
         "symmetric_4phase": "symmetric",
     }
 
-    PRESET_PHASE_DURATIONS_BY_TOPO: ClassVar[dict[str, dict[str, dict[str, dict[int, float]]]]] = {
-        "3x3": {
-            "split": {
-                "normal": {0: 25.0, 1: 25.0, 2: 25.0, 3: 25.0},
-                "peak": {0: 35.0, 1: 35.0, 2: 35.0, 3: 35.0},
-            },
-            "symmetric": {
-                "normal": {0: 35.0, 1: 15.0, 2: 35.0, 3: 15.0},
-                "peak": {0: 45.0, 1: 20.0, 2: 45.0, 3: 20.0},
-            },
-        },
-        "5x3": {
-            "split": {
-                "normal": {
-                    0: 30.0,  # NORTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360)
-                    1: 40.0,  # EAST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln)
-                    2: 30.0,  # SOUTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360)
-                    3: 40.0,  # WEST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln)
-                },
-                "peak": {
-                    0: 45.0,
-                    1: 35.0,
-                    2: 45.0,
-                    3: 35.0,
-                },
-            },
-            "symmetric": {
-                "normal": {
-                    0: 25.0,  # NS_STRAIGHT
-                    1: 20.0,  # NS_LEFT
-                    2: 15.0,  # EW_STRAIGHT
-                    3: 50.0,  # EW_LEFT
-                },
-                "peak": {
-                    0: 45.0,
-                    1: 20.0,
-                    2: 15.0,
-                    3: 55.0,
-                },
-            },
-        },
-    }
-
+    PRESET_PHASE_DURATIONS_BY_TOPO: ClassVar[dict[str, dict[str, dict[str, dict[int, float]]]]] = (
+        build_webster_preset_table()
+    )
     PRESET_PHASE_DURATIONS: ClassVar[dict[str, dict[str, dict[int, float]]]] = (
         PRESET_PHASE_DURATIONS_BY_TOPO["5x3"]
     )
@@ -113,7 +249,7 @@ class FixedTimeController(BaseTrafficController):
         traffic_regime: str = "normal",
         topology: str = "5x3",
     ) -> dict[int, float]:
-        """Return a fresh copy of the green-duration preset for the given topology, mode, and regime."""
+        """Return a fresh copy of the Webster-calibrated green-duration preset."""
         norm_topo = cls.normalize_topology(topology)
         norm_mode = cls.normalize_signal_mode(signal_mode)
         norm_regime = cls.normalize_traffic_regime(traffic_regime)
@@ -142,19 +278,7 @@ class FixedTimeController(BaseTrafficController):
         green_times: dict[int, float] | Sequence[float] | None = None,
         min_green: float | None = None,
     ) -> None:
-        """Initialize Fixed-Time Controller.
-
-        Args:
-            action_dim: Number of discrete green phase actions.
-            obs_dim: Dimension of observation vector (default 32 unified movement-level).
-            phase_durations: Mapping or sequence of green durations in seconds.
-            default_delta_time: Fallback step duration if info['step_time'] is missing.
-            signal_mode: 'split' / 'split_4phase' or 'symmetric' / 'symmetric_4phase'.
-            traffic_regime: 'normal' or 'peak'.
-            topology: Intersection topology ('3x3' or '5x3').
-            green_times: Backward-compatible alias for phase_durations.
-            min_green: Minimum green hold in seconds (enforced >= 15.0s).
-        """
+        """Initialize Webster Fixed-Time Controller."""
         super().__init__(action_dim=action_dim, obs_dim=obs_dim, topology=topology)
         self.signal_mode: str = self.normalize_signal_mode(signal_mode)
         self.traffic_regime: str = self.normalize_traffic_regime(traffic_regime)
@@ -167,10 +291,15 @@ class FixedTimeController(BaseTrafficController):
             self.phase_durations: dict[int, float] = self._coerce_durations(
                 custom_durations, self.min_green
             )
+            self.webster_plan: dict[str, Any] | None = None
         else:
-            self.phase_durations = self.get_preset_durations(
-                self.signal_mode, self.traffic_regime, topology=self.topology
+            self.webster_plan = compute_webster_plan(
+                self.topology,
+                self.signal_mode,
+                self.traffic_regime,
+                min_green_s=self.min_green,
             )
+            self.phase_durations = dict(self.webster_plan["phase_durations"])
 
         self.default_delta_time: float = float(default_delta_time)
 
@@ -186,7 +315,8 @@ class FixedTimeController(BaseTrafficController):
         self.last_step_time = 0.0
 
     def act(self, obs: np.ndarray, info: dict[str, Any] | None = None) -> int:
-        """Select action based on fixed cycle progression."""
+        """Select action based on fixed Webster cycle progression (no TraCI queue peeking)."""
+        del obs
         current_step_time: float | None = None
         if info is not None and info.get("step_time") is not None:
             current_step_time = float(info["step_time"])
@@ -212,7 +342,7 @@ class FixedTimeController(BaseTrafficController):
         return self.current_phase
 
     def save(self, filepath: str) -> None:
-        """Serialize controller configuration to disk as JSON."""
+        """Serialize controller configuration and Webster audit metadata to JSON."""
         os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
         payload = {
             "controller_type": "FixedTimeController",
@@ -224,12 +354,13 @@ class FixedTimeController(BaseTrafficController):
             "min_green": self.min_green,
             "phase_durations": {str(k): v for k, v in self.phase_durations.items()},
             "default_delta_time": self.default_delta_time,
+            "webster_plan": self.webster_plan,
         }
         with open(filepath, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
 
     def load(self, filepath: str) -> None:
-        """Load controller configuration from disk."""
+        """Load controller configuration from JSON file."""
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"Configuration file not found: {filepath}")
         with open(filepath, "r", encoding="utf-8") as f:
@@ -251,4 +382,5 @@ class FixedTimeController(BaseTrafficController):
             int(k): max(self.min_green, float(v)) for k, v in raw_durations.items()
         }
         self.default_delta_time = float(payload.get("default_delta_time", self.default_delta_time))
+        self.webster_plan = payload.get("webster_plan")
         self.reset()

@@ -694,52 +694,60 @@ def _compute_eff_reward(
     return float(raw_reward * reward_scale)
 
 
+def compute_unified_semi_mdp_reward(
+    next_info: dict[str, Any],
+    action: int,
+    prev_phase: int,
+    switch_penalty: float = 120.0,
+    reward_scale: float = 0.01,
+    fallback_reward: float = 0.0,
+) -> float:
+    """Single source of truth Semi-MDP reward matching env.step() and controller.update().
+
+    Uses the environment's 1s-integrated discounted PressLight/LIT waiting rate
+    (`step_discounted_reward`, with controlled halting PCU + yellow + smooth starvation
+    penalty past 60s red wait, ZERO asymmetric unobservable pending penalty) minus
+    switching cost.
+    """
+    if "step_discounted_reward" in next_info:
+        raw_rew = float(next_info["step_discounted_reward"])
+    else:
+        raw_rew = float(fallback_reward)
+    if int(action) != int(prev_phase):
+        raw_rew -= max(0.0, float(switch_penalty))
+    return float(raw_rew * reward_scale)
+
+
 def _compute_semi_mdp_reward(
     info: dict[str, Any],
     next_info: dict[str, Any],
     action: int,
     prev_phase: int,
-    switch_penalty: float = 6.0,
-    reward_scale: float = 0.05,
+    switch_penalty: float = 120.0,
+    reward_scale: float = 0.01,
     dt: float = 5.0,
-    gamma: float = 0.92,
+    gamma: float = 0.96,
     dt_stay: float = 5.0,
-    pending_weight: float = 0.25,
-    holding_weight: float = 0.015,
+    pending_weight: float = 0.0,
+    holding_weight: float = 0.0,
 ) -> float:
-    """Compute backlog-aware Semi-MDP reward for RL controllers (Q-Learning & DQN).
-
-    Combines:
-      - Net reduction in controlled halting queue + pending external backlog,
-        preventing agents from hiding congestion outside the network.
-      - Semi-MDP discounted Little's Law holding penalty: integrates the queue
-        cost using `(1 - gamma_eff) / (1 - gamma) * dt_stay` so 18s switch and
-        multiple 5s stay steps share identical baseline valuation on steady queues.
-    """
+    """Unified Semi-MDP reward wrapper (delegates to env's step_discounted_reward when present)."""
+    del dt, gamma, dt_stay, pending_weight, holding_weight
+    if "step_discounted_reward" in next_info:
+        return compute_unified_semi_mdp_reward(
+            next_info=next_info,
+            action=action,
+            prev_phase=prev_phase,
+            switch_penalty=switch_penalty,
+            reward_scale=reward_scale,
+        )
+    # Fallback for synthetic unit tests lacking step_discounted_reward
     prev_ctrl_q = _controlled_queue_penalty(info)
     next_ctrl_q = _controlled_queue_penalty(next_info)
-    prev_pending = max(0.0, float(info.get("pending_vehicles_end", 0.0)))
-    next_pending = max(0.0, float(next_info.get("pending_vehicles_end", 0.0)))
-
-    prev_total = prev_ctrl_q + max(0.0, float(pending_weight)) * prev_pending
-    next_total = next_ctrl_q + max(0.0, float(pending_weight)) * next_pending
-    avg_ctrl_q = 0.5 * (prev_ctrl_q + next_ctrl_q)
-
     is_switch = int(action) != int(prev_phase)
     yellow_s = max(0.0, float(next_info.get("step_yellow_time_s", 0.0)))
     switch_pen = max(0.0, float(switch_penalty)) if is_switch else 0.0
-    yellow_pen = 0.5 * yellow_s
-
-    dt_pos = max(1.0, float(dt))
-    dt_base = max(1.0, float(dt_stay))
-    if 0.0 < float(gamma) < 1.0:
-        gamma_eff = float(gamma) ** (dt_pos / dt_base)
-        holding_dur = ((1.0 - gamma_eff) / (1.0 - float(gamma))) * dt_base
-    else:
-        holding_dur = dt_pos
-    holding_pen = max(0.0, float(holding_weight)) * holding_dur * avg_ctrl_q
-
-    raw_reward = (prev_total - next_total) - holding_pen - yellow_pen - switch_pen
+    raw_reward = (prev_ctrl_q - next_ctrl_q) - 0.5 * yellow_s - switch_pen
     return float(raw_reward * reward_scale)
 
 
@@ -823,6 +831,8 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
         use_libsumo=bool(first["use_libsumo"]),
         seed=int(first["seed"]),
         signal_mode=str(first["signal_mode"]),
+        # Match environment's 1s discount rate so step_discounted_reward aligns with gamma_eff
+        semi_mdp_gamma=float(first["gamma"]),
         fast_train_mode=bool(first.get("fast_train_mode", True)),
         topology=topology,
     )
@@ -879,24 +889,21 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
                 if not math.isfinite(float(reward)):
                     has_nan = True
 
-                if training:
+                if training and not agent.last_was_override:
                     s, prev_phase, s_next = agent._resolve_transition_states(obs, next_obs, info, next_info)
-                    dt = float(next_info.get("step_dt_s", 5.0 if action == prev_phase else 18.0))
-                    # True Semi-MDP time-scaled discount prevents 18s switch from pulling
-                    # future rewards forward artificially relative to 5s stay steps.
+                    bin_act = QLearningController.Q_ACTION_KEEP if int(action) == int(prev_phase) else QLearningController.Q_ACTION_SWITCH
+                    dt = float(next_info.get("step_dt_s", 5.0 if bin_act == 0 else 18.0))
+                    # Exact Semi-MDP time-scaled discount matching sum_{k=0}^{dt-1} gamma_1s^k * r_k
                     gamma_eff = float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
-                    eff_reward = _compute_semi_mdp_reward(
-                        info=info,
+                    eff_reward = compute_unified_semi_mdp_reward(
                         next_info=next_info,
                         action=int(action),
                         prev_phase=int(prev_phase),
-                        switch_penalty=float(task.get("switch_penalty", 6.0)),
-                        reward_scale=float(task.get("reward_scale", 0.05)),
-                        dt=dt,
-                        gamma=agent.gamma,
-                        dt_stay=agent.dt_stay,
+                        switch_penalty=float(task.get("switch_penalty", 120.0)),
+                        reward_scale=float(task.get("reward_scale", 0.01)),
+                        fallback_reward=float(reward),
                     )
-                    transitions.append((s, int(action), eff_reward, s_next, bool(terminated), gamma_eff))
+                    transitions.append((s, int(bin_act), eff_reward, s_next, bool(terminated), gamma_eff))
 
                 ep_reward += float(reward)
                 ep_waiting_times.append(float(next_info.get("total_waiting_time", 0.0)))
@@ -987,6 +994,8 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
         use_libsumo=bool(first["use_libsumo"]),
         seed=int(first["seed"]),
         signal_mode=str(first["signal_mode"]),
+        # Match environment's 1s discount rate so step_discounted_reward aligns with gamma_eff
+        semi_mdp_gamma=float(first["gamma"]),
         fast_train_mode=bool(first.get("fast_train_mode", True)),
         topology=topology,
     )
@@ -1049,19 +1058,14 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
                 if training:
                     prev_act = agent._infer_prev_phase(obs, info)
                     dt = float(next_info.get("step_dt_s", 5.0 if action == prev_act else 18.0))
-                    # True Semi-MDP time-scaled discount prevents 18s switch from pulling
-                    # future rewards forward artificially relative to 5s stay steps.
                     gamma_eff = float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
-                    scaled_reward = _compute_semi_mdp_reward(
-                        info=info,
+                    scaled_reward = compute_unified_semi_mdp_reward(
                         next_info=next_info,
                         action=int(action),
                         prev_phase=prev_act,
-                        switch_penalty=float(task.get("switch_penalty", 6.0)),
+                        switch_penalty=float(task.get("switch_penalty", 120.0)),
                         reward_scale=reward_scale,
-                        dt=dt,
-                        gamma=agent.gamma,
-                        dt_stay=agent.dt_stay,
+                        fallback_reward=float(reward),
                     )
                     transitions.append((
                         np.array(obs, dtype=np.float32, copy=True),
@@ -1320,19 +1324,20 @@ def train_q_learning(
         action_dim=4,
         obs_dim=32,
         learning_rate=0.10 if finetune else 0.20,
-        min_learning_rate=0.005,
+        min_learning_rate=0.01,
         lr_decay_rate=0.002,
-        discount_factor=0.92,
-        epsilon=0.30 if finetune else 1.0,
+        discount_factor=0.96,
+        epsilon=0.25 if finetune else 1.0,
         epsilon_min=0.05,
         epsilon_decay=0.85,
         dt_stay=5.0,
         dt_switch=18.0,
         max_red_time=120.0,
+        switch_penalty=120.0,
         training=True,
         seed=seed,
         signal_mode=norm_mode,
-        reward_scale=0.05,
+        reward_scale=0.01,
         topology=norm_topo,
     )
     if init_from:
@@ -1392,6 +1397,7 @@ def train_q_learning(
                     "epsilon": agent.epsilon,
                     "gamma": agent.gamma,
                     "max_red_time": agent.max_red_time,
+                    "switch_penalty": agent.switch_penalty,
                     "reward_scale": agent.reward_scale,
                     "training": True,
                     "fast_train_mode": True,
@@ -1646,7 +1652,7 @@ def train_dqn(
         obs_dim=32,
         action_dim=4,
         lr=init_lr,
-        gamma=0.92,
+        gamma=0.96,
         buffer_capacity=buffer_capacity,
         batch_size=batch_size,
         replay_start_size=replay_start_size,
@@ -1654,7 +1660,8 @@ def train_dqn(
         grad_clip_norm=1.0,
         tau=0.005,
         use_soft_update=True,
-        reward_scale=0.05,
+        reward_scale=0.01,
+        switch_penalty=120.0,
         dt_stay=5.0,
         dt_switch=18.0,
         max_red_time=120.0,
@@ -1724,7 +1731,7 @@ def train_dqn(
                     "gamma": agent.gamma,
                     "max_red_time": agent.max_red_time,
                     "reward_scale": agent.reward_scale,
-                    "switch_penalty": 6.0,
+                    "switch_penalty": agent.switch_penalty,
                     "training": True,
                     "fast_train_mode": True,
                 })
