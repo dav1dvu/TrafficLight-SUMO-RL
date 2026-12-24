@@ -27,7 +27,7 @@ Nếu đưa trực tiếp số lượng xe trên từng làn vật lý vào mạ
 \end{enumerate}
 
 \subsection{Kết quả đạt được}
-Khi chuyển giao từ \texttt{3x3} sang \texttt{5x3}, việc tinh chỉnh DQN giảm $67,6\%$ thời gian chờ hệ thống ở \texttt{S1 Normal} ($225,3$s xuống $72,9$s) và $7,3\%$ ở \texttt{S2 Peak} ($493,6$s xuống $457,3$s) so với đánh giá Zero-Shot, đồng thời cắt giảm $38,7\%$ chiều dài hàng đợi và $24,5\%$ tổng phát thải $\text{CO}_2$ so với Fixed Time ở giờ cao điểm.
+Khi chuyển giao từ \texttt{3x3} sang \texttt{5x3}, tinh chỉnh DQN giảm $67,6\%$ thời gian chờ hệ thống ở \texttt{S1 Normal} ($225,3$s xuống $72,9$s) và $7,3\%$ ở \texttt{S2 Peak} ($493,6$s xuống $457,3$s) so với Zero-Shot, đồng thời rút $38,7\%$ chiều dài hàng đợi so với Fixed Time ở giờ cao điểm.
 
 \section{Quy trình đánh giá 2 giai đoạn và kiểm định thống kê}
 \label{section:5.3}
@@ -35,10 +35,10 @@ Khi chuyển giao từ \texttt{3x3} sang \texttt{5x3}, việc tinh chỉnh DQN g
 Thay vì thử nghiệm đơn lẻ trên một chế độ pha hoặc một kích thước nút giao, đồ án thiết lập quy trình chuẩn hóa gồm:
 \begin{enumerate}
     \item \textbf{Bước sàng lọc pha đèn (20 lượt)}: Dùng kiểm định ghép cặp trên \texttt{3x3} để chọn khách quan chế độ \path{symmetric_4phase} ($371,38$s so với $562,11$s của \path{split_4phase}, $p = 7,23 \times 10^{-5}$).
-    \item \textbf{Đối chứng gốc \texttt{3x3} (40 lượt) và chuyển giao \texttt{5x3} (60 lượt)}: Đo đầy đủ 16 chỉ tiêu vận hành, phân rã $\text{CO}_2$ theo 3 nhóm xe, tốc độ suy luận đến mức nanosecond và thực hiện kiểm định ANOVA, Paired Student's t-test, Cohen's $d$.
+    \item \textbf{Đối chứng gốc \texttt{3x3} (40 lượt), chuyển giao \texttt{5x3} (60 lượt) và quét biểu đồ cơ bản}: Đánh giá thống nhất qua 6 chỉ số chính (thời gian chờ hệ thống, độ trễ hành trình, thông lượng, hàng đợi, $\text{CO}_2$ bình quân và thời gian suy luận), kèm kiểm định ANOVA, Paired Student's t-test và Cohen's $d$.
 \end{enumerate}
 
-Kết quả kiểm định ANOVA khẳng định sự khác biệt có ý nghĩa thống kê trên 33/36 phép thử tại \texttt{3x3} ($p < 0,05$) và toàn bộ 36/36 phép thử tại \texttt{5x3} ($p < 0,001$).
+Kiểm định ANOVA trên 6 chỉ số chính xác nhận sự khác biệt có ý nghĩa thống kê ở 11/12 phép thử tại \texttt{3x3} ($p < 0,05$) và cả 12/12 phép thử tại \texttt{5x3} ($p < 0,001$).
 
 \section{Đối chiếu đặc tính kỹ thuật giữa Q-Learning, DQN và Max Pressure}
 \label{section:5.4}
@@ -46,8 +46,8 @@ Kết quả kiểm định ANOVA khẳng định sự khác biệt có ý nghĩa
 Kết quả thực nghiệm trên hai cấu hình làm rõ sự đánh đổi giữa ba thuật toán thích nghi:
 \begin{itemize}
     \item \textbf{Hiệu năng chuyển giao hai chế độ tải}: DQN kết hợp \texttt{BalancedReplayBuffer} thích nghi đồng đều cả tải bình thường và cao điểm sau tinh chỉnh, tránh được hiện tượng quên thảm họa ở tải bình thường của Q-Learning dạng bảng 864 trạng thái (vốn tăng chờ hệ thống từ $74,3$s lên $217,6$s ở \texttt{S1 Normal}).
-    \item \textbf{Hiệu quả giờ cao điểm bất đối xứng}: Khi chỉ xét riêng tải cao điểm \texttt{S2 Peak} trên \texttt{5x3}, Q-Learning sau tinh chỉnh đạt thông lượng cao nhất ($11.023,4$ xe/giờ) và độ trễ thấp nhất ($193,0$s), Max Pressure đạt chờ hệ thống thấp nhất ($417,8$s) mà không cần huấn luyện trước, còn DQN sau tinh chỉnh giữ hàng đợi ngắn nhất ($438,5$ xe) và tổng phát thải $\text{CO}_2$ thấp nhất ($6.510,9$ kg).
-    \item \textbf{Chi phí suy luận thời gian thực}: Tra bảng Q-Learning ($0,0624$--$0,0812$ ms) và Max Pressure ($0,0259$--$0,0355$ ms) nhanh gấp 5 đến 12 lần so với truyền thẳng mạng nơ-ron DQN ($0,3712$--$0,4327$ ms, cực đại $1,36$ ms), nhưng tất cả đều đáp ứng dư dả chu kỳ ra quyết định 5.000 ms ngoài thực tế.
+    \item \textbf{Hiệu quả giờ cao điểm bất đối xứng}: Ở tải cao điểm \texttt{S2 Peak} trên \texttt{5x3}, Q-Learning sau tinh chỉnh đạt thông lượng cao nhất ($11.023,4$ xe/giờ), độ trễ thấp nhất ($193,0$s) và $\text{CO}_2$ bình quân thấp nhất ($562.011$ mg/xe); Max Pressure đạt chờ hệ thống thấp nhất ($417,8$s) mà không cần huấn luyện trước; DQN sau tinh chỉnh giữ hàng đợi ngắn nhất ($438,5$ xe).
+    \item \textbf{Chi phí suy luận thời gian thực}: Tra bảng Q-Learning ($0,0624$--$0,0812$ ms) và Max Pressure ($0,0259$--$0,0355$ ms) nhanh hơn mạng nơ-ron DQN ($0,3712$--$0,4327$ ms), nhưng cả ba đều thấp hơn nhiều so với chu kỳ quyết định 5.000 ms.
 \end{itemize}
 
 \end{document}

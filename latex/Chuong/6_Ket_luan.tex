@@ -12,8 +12,9 @@
     \item \textbf{Làm rõ điều kiện phát huy hiệu quả của thuật toán thích nghi và học tăng cường}:
     \begin{itemize}
         \item Trên nút giao đối xứng \texttt{3x3} (50/50 BN-ĐT), \path{symmetric_4phase} vượt \path{split_4phase} ($p = 7,23 \times 10^{-5}$). Max Pressure dẫn đầu ở tải bình thường ($127,2$s chờ hệ thống; $5.497,6$ xe/giờ), còn Fixed Time giữ ưu thế ở tải cao điểm ($611,7$s; $7.010,8$ xe/giờ) nhờ chu kỳ đối xứng ít tổn thất chuyển pha.
-        \item Khi chuyển giao sang nút giao bất đối xứng \texttt{5x3} ở giờ cao điểm \texttt{S2 Peak} ($14.800$ xe/giờ), cả ba thuật toán thích nghi đều vượt Fixed Time ($466,0$s chờ hệ thống): Max Pressure đạt chờ hệ thống thấp nhất ($417,8$s, $-10,3\%$), Q-Learning sau tinh chỉnh đạt thông lượng cao nhất ($11.023,4$ xe/giờ) và độ trễ thấp nhất ($193,0$s), còn DQN sau tinh chỉnh giữ hàng đợi ngắn nhất ($438,5$ xe; $1.726,4$m) và tổng $\text{CO}_2$ thấp nhất ($6.510,9$ kg).
-        \item Tinh chỉnh DQN từ \texttt{3x3} sang \texttt{5x3} cải thiện đồng thời cả \texttt{S1 Normal} ($-67,6\%$ chờ hệ thống) lẫn \texttt{S2 Peak} ($-7,3\%$) so với Zero-Shot, tránh được hiện tượng quên tải bình thường của bảng Q rời rạc.
+        \item Khi chuyển giao sang nút giao bất đối xứng \texttt{5x3} ở giờ cao điểm \texttt{S2 Peak} ($14.800$ xe/giờ), cả ba thuật toán thích nghi đều vượt Fixed Time ($466,0$s chờ hệ thống): Max Pressure đạt chờ hệ thống thấp nhất ($417,8$s, $-10,3\%$), Q-Learning sau tinh chỉnh đạt thông lượng cao nhất ($11.023,4$ xe/giờ), độ trễ thấp nhất ($193,0$s) và $\text{CO}_2$ bình quân thấp nhất ($562.011$ mg/xe), còn DQN sau tinh chỉnh giữ hàng đợi ngắn nhất ($438,5$ xe).
+        \item Tinh chỉnh DQN từ \texttt{3x3} sang \texttt{5x3} cải thiện đồng thời cả \texttt{S1 Normal} ($-67,6\%$ chờ hệ thống) lẫn \texttt{S2 Peak} ($-7,3\%$) so với Zero-Shot, tránh hiện tượng quên tải bình thường của bảng Q rời rạc.
+        \item Phân tích biểu đồ cơ bản dòng giao thông cho thấy trên \texttt{3x3} ($13.500$ xe/giờ), Fixed Time đạt lưu lượng thoát thực quan sát cao nhất ($4.037,73$ PCU/giờ); trên \texttt{5x3} ($18.000$ xe/giờ), Q-Learning dẫn đầu ($6.914,45$ PCU/giờ, tăng $16,5\%$ so với Fixed Time).
     \end{itemize}
 \end{enumerate}
 
@@ -23,8 +24,8 @@
 Qua quá trình thực nghiệm và đối chiếu số liệu, đề tài vẫn còn bốn hạn chế cần tiếp tục khắc phục:
 
 \begin{enumerate}
-    \item \textbf{Hiện tượng quên tải bình thường ở Q-Learning khi tinh chỉnh}: Do bảng $Q$ chỉ phân biệt 2 mức tải ($> 12$ PCU/làn), việc tinh chỉnh sâu trên các tập cao điểm của \texttt{5x3} làm suy giảm hiệu năng ở tải bình thường \texttt{S1 Normal} ($217,6$s so với $74,3$s khi đánh giá Zero-Shot).
-    \item \textbf{Đánh đổi công bằng giữa hai trục ở giờ cao điểm}: Để tối đa hóa thoát xe trục chính Bắc - Nam trên \texttt{5x3}, bản tinh chỉnh của DQN và Max Pressure đẩy thời gian chờ nhánh Đông - Tây lên cao hơn (chỉ số công bằng $171,7$s và $102,6$s ở \texttt{S2 Peak}, so với $24,1$s của Fixed Time và Q-Learning ở chế độ Zero-Shot).
+    \item \textbf{Hiện tượng quên tải bình thường ở Q-Learning khi tinh chỉnh}: Do bảng $Q$ chỉ phân biệt 2 mức tải ($> 12$ PCU/làn), việc tinh chỉnh trên các tập cao điểm của \texttt{5x3} làm tăng thời gian chờ ở tải bình thường \texttt{S1 Normal} ($217,6$s so với $74,3$s ở Zero-Shot).
+    \item \textbf{Chạm biên khi khớp mô hình biểu đồ cơ bản}: Trong dữ liệu \texttt{5x3}, các thuật toán thích nghi chưa đi vào nhánh suy giảm ở mức cầu $18.000$ xe/giờ và phép khớp Greenshields chưa ràng buộc đồng thời chuỗi $v(k)$, làm một số tham số chạm trần/sàn thiết lập. Do đó báo cáo ưu tiên dùng các giá trị thực quan sát để đánh giá năng lực thông hành.
     \item \textbf{Phạm vi nút giao đơn lập}: Hệ thống mới tối ưu tại một nút giao độc lập, chưa xét hiệu ứng phối hợp làn sóng xanh và nghẽn ngược giữa nhiều ngã tư kế cận.
     \item \textbf{Trạng thái đầu vào lý tưởng}: Vector quan sát 32 chiều thu thập chính xác trực tiếp từ SUMO, chưa đưa vào nhiễu đo đếm hay độ trễ truyền tin từ cảm biến camera ngoài thực tế.
 \end{enumerate}

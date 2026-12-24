@@ -63,7 +63,33 @@ Genders và Razavi (2016) \cite{genders2016using}, Zheng và cộng sự (2019) 
 
 SUMO (Simulation of Urban MObility) do Trung tâm Hàng không Vũ trụ Đức (DLR) phát triển là công cụ mô phỏng giao thông vi mô mã nguồn mở được sử dụng rộng rãi trong nghiên cứu học thuật \cite{lopez2018microscopic, krajzewicz2012recent}. Nền tảng này cung cấp mô hình bám đuôi Krauss, mô hình chuyển làn và giao diện điều khiển TraCI hoặc thư viện nhúng \texttt{libsumo}. Để chuẩn hóa môi trường cho học tăng cường, thư viện \texttt{sumo-rl} \cite{alegre2020sumo} đóng gói SUMO theo chuẩn Gymnasium API, trong khi bộ benchmark RESCO (NeurIPS 2021) \cite{ault2021resco} cung cấp các kịch bản đối chứng chuẩn hóa cho Fixed Time, Max Pressure và IDQN. Về mặt môi trường, mô hình phát thải HBEFA tích hợp trong SUMO tính toán lượng $\text{CO}_2$ và nhiên liệu tiêu thụ theo từng nhóm xe dựa trên vận tốc và gia tốc tức thời \cite{hausberger2009hbefa}.
 
-\section{Phân tích khoảng trống nghiên cứu (Research Gap)}
+\section{Biểu đồ cơ bản dòng giao thông}
+\label{section:2.fd}
+
+Trong kỹ thuật giao thông vĩ mô, biểu đồ cơ bản (\textit{Fundamental Diagram} -- FD) mô tả mối quan hệ trạng thái dừng giữa ba đại lượng đặc trưng của dòng xe: lưu lượng thoát $q$, mật độ dòng xe $k$ và vận tốc trung bình không gian $v$ theo đồng nhất thức cơ bản (được tổng quát hóa theo định nghĩa vùng không--thời gian của Edie \cite{edie1963discussion}):
+\begin{equation}
+    q = k \cdot v
+    \label{eq:fd_identity}
+\end{equation}
+
+Để tham số hóa các đặc trưng vật lý gồm vận tốc dòng tự do $v_f$, mật độ kẹt cứng $k_j$, mật độ tới hạn $k_c$ và năng lực thông hành cực đại $q_{\max}$, đồ án tham chiếu hai mô hình kinh điển:
+\begin{enumerate}
+    \item \textbf{Mô hình Greenshields (1935)} \cite{greenshields1935study}: Giả định vận tốc giảm tuyến tính theo mật độ, dẫn đến đường cong lưu lượng--mật độ dạng parabol đối xứng:
+    \begin{equation}
+        v(k) = v_f \left(1 - \frac{k}{k_j}\right), \qquad q(k) = v_f \, k \left(1 - \frac{k}{k_j}\right)
+        \label{eq:greenshields}
+    \end{equation}
+    Trong đó cực đại năng lực thông hành đạt tại $k_c = \frac{1}{2}k_j$ với $q_{\max} = \frac{1}{4} v_f k_j$.
+    \item \textbf{Mô hình biểu đồ cơ bản vĩ mô dạng tam giác (Triangular MFD)} \cite{daganzo2008analytical}: Phân tách dòng xe thành nhánh tự do (độ dốc $v_f$) và nhánh ùn tắc (tốc độ lan truyền sóng kẹt $w$):
+    \begin{equation}
+        q(k) = \min\Big(v_f \, k,\; w\,(k_j - k)\Big), \qquad q_{\max} = v_f \, k_c, \qquad k_j = k_c + \frac{q_{\max}}{w}
+        \label{eq:triangular_mfd}
+    \end{equation}
+\end{enumerate}
+
+Đối với nút giao có đèn tín hiệu và dòng xe hỗn hợp mật độ cao, phân tích FD giúp nhận diện trực quan ranh giới chuyển pha từ chế độ thông thoáng ($k < k_c$) sang bão hòa/ùn tắc ($k \ge k_c$), đồng thời cho phép đối chiếu khả năng duy trì lưu lượng thoát thực tế giữa các chiến lược điều khiển khi nhu cầu đầu vào tăng dần.
+
+\section{Phân tích khoảng trống nghiên cứu}
 \label{section:2.4}
 
 Đối chiếu với bối cảnh giao thông đô thị tại Việt Nam, các nghiên cứu và bộ benchmark hiện hành vẫn còn ba khoảng trống rõ rệt:

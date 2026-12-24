@@ -201,4 +201,27 @@ Nhờ biểu diễn 32 chiều và bảng $Q$ 864 trạng thái đồng nhất, 
     \item \textbf{Fine-Tuned}: Khởi tạo tác tử trên \texttt{5x3} từ checkpoint \texttt{3x3}, đặt tốc độ học nhỏ hơn ($\alpha = 0,10$ cho Q-Learning, $\text{lr} = 5 \times 10^{-5}$ cho DQN) và độ thăm dò khởi đầu thấp ($\epsilon = 0,30$ cho Q-Learning, $0,35$ cho DQN) để thích nghi nhanh với lưu lượng bất đối xứng 60/40 và tỷ lệ rẽ trái 65\% trên trục Đông - Tây.
 \end{enumerate}
 
+\section{Quy trình thu thập dữ liệu và khớp mô hình biểu đồ cơ bản}
+\label{section:3.7}
+
+Để định lượng đặc trưng dòng xe vĩ mô dưới tác động của các bộ điều khiển, hệ thống tích hợp bộ thu thập chuỗi thời gian trong môi trường \path{env/sumo_env.py} (khi bật cờ \path{collect_fd_series=True}) kết hợp kịch bản quét nhu cầu \path{experiments/run_fundamental_diagram.py}:
+
+\begin{enumerate}
+    \item \textbf{Thiết kế dải nhu cầu quét (\path{FD_DEMAND_LEVELS})}: Mỗi cấu hình mạng lưới được quét qua $10$ mức lưu lượng đầu vào từ thông thoáng đến quá tải với cùng chế độ pha \path{symmetric_4phase}, hạt giống \path{seed = 42} và thời lượng $T_{\text{sim}} = 3.600$ giây/lượt:
+    \begin{itemize}
+        \item Cấu hình \texttt{3x3} ($12$ làn vào, tổng chiều dài làn $L_{\text{lane}} = 12 \times 0,4 = 4,8$ làn-km): $\{1.500;\; 3.000;\; 4.500;\; 6.000;\; 7.500;\; 9.000;\; 10.500;\; 11.100;\; 12.300;\; 13.500\}$ xe/giờ.
+        \item Cấu hình \texttt{5x3} ($16$ làn vào, tổng chiều dài làn $L_{\text{lane}} = 16 \times 0,4 = 6,4$ làn-km): $\{2.000;\; 4.000;\; 6.000;\; 8.000;\; 10.000;\; 12.000;\; 14.000;\; 14.800;\; 16.400;\; 18.000\}$ xe/giờ.
+    \end{itemize}
+    Với \path{warmup_s = 300} giây và cửa sổ tổng hợp \path{window_s = 60} giây, mỗi lượt mô phỏng sinh $55$ mẫu đo, tương ứng $550$ mẫu/thuật toán ($2.200$ mẫu/cấu hình, tổng cộng $4.400$ mẫu cho cả hai mạng lưới).
+
+    \item \textbf{Định nghĩa đo lường theo cửa sổ 60 giây}: Trong mỗi cửa sổ thời gian $\Delta t = 60$ giây, môi trường ghi nhận mật độ trung bình chuẩn hóa theo làn $k_{\text{PCU}}$ (PCU/làn-km), vận tốc trung bình không gian $v$ (km/h) và tổng lưu lượng thoát khỏi các nhánh vào của nút giao $q_{\text{PCU}}$ (PCU/giờ), cùng đại lượng đối chiếu theo Edie $q_{\text{Edie}} = k \cdot v$. Lưu ý rằng $k_{\text{PCU}}$ được chia cho tổng số làn-km ($4,8$ hoặc $6,4$), trong khi $q_{\text{PCU}}$ là tổng lưu lượng thoát qua toàn bộ nút giao.
+
+    \item \textbf{Phương pháp khớp đường cong (\path{analysis/fundamental_diagram.py})}: Để giảm nhiễu ngẫu nhiên của từng cửa sổ $60$ giây, dữ liệu được lấy trung bình theo từng mức nhu cầu trước khi khớp bình phương tối thiểu có ràng buộc (\path{scipy.optimize.curve_fit}) cho cả hai mô hình:
+    \begin{itemize}
+        \item \textbf{Greenshields}: Khớp hàm $q(k) = v_f k (1 - k/k_j)$ với biên $v_f \in [10,0;\; 80,0]$ km/h và $k_j \in [\max(1,02\,k_{\max},\; 20,0);\; 600,0]$ PCU/km.
+        \item \textbf{Triangular MFD}: Khớp hàm $q(k) = \min(v_f k,\; v_f k_c - w(k - k_c))$ với biên $v_f \in [5,0;\; 80,0]$ km/h, $k_c \in [3,0;\; \max(1,1\,k_{\max},\; 20,0)]$ PCU/km và $w \in [1,0;\; 60,0]$ km/h.
+    \end{itemize}
+    Độ phù hợp của mô hình được đánh giá bằng hệ số xác định $R^2$. Do các tham số khớp phụ thuộc vào phạm vi dữ liệu quan sát và ràng buộc biên, kết quả thực nghiệm ở Chương 4 sẽ báo cáo song song cả lưu lượng cực đại thực quan sát ($q_{\text{obs},\max}$) lẫn tham số khớp mô hình.
+\end{enumerate}
+
 \end{document}

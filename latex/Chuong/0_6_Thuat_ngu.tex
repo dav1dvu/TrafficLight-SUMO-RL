@@ -17,10 +17,13 @@
     \textbf{Fixed Time} & Phương pháp điều khiển đèn tín hiệu theo chu kỳ và thời lượng pha cố định tính toán trước dựa trên công thức Webster. \\
     \textbf{Max Pressure} & Thuật toán điều khiển thích nghi chọn pha đèn có áp lực chênh lệch phương tiện lớn nhất giữa các làn vào và làn thoát của nút giao. \\
     \textbf{Passenger Car Unit (PCU)} & Hệ số quy đổi tương đương xe con dùng để chuẩn hóa diện tích chiếm dụng của xe máy (0,25), ô tô con (1,0) và xe buýt (2,0). \\
-    \textbf{System Avg Wait} & Thời gian chờ trung bình toàn hệ thống, cộng gộp cả thời gian chờ phát sinh trước khi phương tiện vào được đầu nhánh lẫn thời gian dừng chờ trong mạng lưới. \\
-    \textbf{Completed-Trip Wait} & Thời gian dừng chờ tích lũy trung bình của các phương tiện đã hoàn thành lộ trình thoát khỏi nút giao trong cửa sổ mô phỏng. \\
+    \textbf{System Avg Wait} & Thời gian chờ trung bình toàn hệ thống, cộng thời gian chờ trước khi vào đầu nhánh và thời gian dừng chờ trong mạng lưới. \\
     \textbf{Travel Delay} & Độ trễ hành trình thực tế, đo bằng thuộc tính \texttt{timeLoss} do sự chênh lệch giữa vận tốc thực tế và vận tốc tự do mong muốn. \\
-    \textbf{Fairness Index} & Chỉ số công bằng theo hướng, đo bằng độ lệch chuẩn thời gian chờ trung bình giữa 4 nhánh tiếp cận (Bắc, Nam, Đông, Tây). \\
+    \textbf{Throughput} & Thông lượng giải tỏa, là tổng số chuyến đi hoàn thành quy đổi về đơn vị xe mỗi giờ (xe/h). \\
+    \textbf{Mean Queue Length} & Chiều dài hàng đợi trung bình tính theo số xe dừng ($v < 0,1$ m/s) trên các nhánh vào qua các bước ra quyết định. \\
+    \textbf{CO$_2$ per Vehicle} & Phát thải $\text{CO}_2$ trung bình mỗi xe (mg/xe) theo mô hình HBEFA tích lũy trong toàn bộ lượt mô phỏng. \\
+    \textbf{Inference Time} & Thời gian suy luận trung bình (ms) cho mỗi quyết định chọn pha của thuật toán điều khiển. \\
+    \textbf{Fundamental Diagram} & Biểu đồ cơ bản dòng giao thông mô tả quan hệ trạng thái dừng giữa lưu lượng $q$, mật độ $k$ và vận tốc không gian $v$. \\
     \textbf{Zero-Shot Transfer} & Đánh giá trực tiếp mô hình học tăng cường đã huấn luyện trên cấu hình \texttt{3x3} sang cấu hình \texttt{5x3} mà không cập nhật lại trọng số hoặc bảng giá trị Q. \\
     \textbf{Fine-Tuned Transfer} & Tiếp tục huấn luyện tinh chỉnh mô hình khởi tạo từ trọng số \texttt{3x3} trên dữ liệu mô phỏng của cấu hình đích \texttt{5x3}. \\
     \bottomrule
