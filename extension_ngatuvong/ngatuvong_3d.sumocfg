@@ -1,0 +1,28 @@
+<configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/sumoConfiguration.xsd">
+    <input>
+        <net-file value="net/ngatuvong_3d.net.xml"/>
+        <route-files value="scenarios/ngatuvong_demo.rou.xml"/>
+        <additional-files value="net/vehicles_ngatuvong.add.xml,net/tls_ngatuvong_160s.add.xml,net/ngatuvong_landscape.poly.xml"/>
+        <load-state value="scenarios/ngatuvong_warmstart_t100.xml"/>
+    </input>
+
+    <time>
+        <begin value="100"/>
+        <end value="1800"/>
+        <step-length value="1.0"/>
+    </time>
+
+    <processing>
+        <!-- Aligned with Thesis II Sublane model (SL2015, 0.8m lateral strip on 3.2m ground lanes) -->
+        <lateral-resolution value="0.8"/>
+        <collision.action value="warn"/>
+        <collision.mingap-factor value="0.0"/>
+        <time-to-teleport value="300"/>
+        <ignore-route-errors value="false"/>
+    </processing>
+
+    <gui_only>
+        <gui-settings-file value="gui_2d_satellite.xml"/>
+        <delay value="40"/>
+    </gui_only>
+</configuration>

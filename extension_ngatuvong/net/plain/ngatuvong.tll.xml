@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-12-27T22:47:13.071860+07:00 by Eclipse SUMO netconvert 1.28.0
+<netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
+
+    <input>
+        <type-files value="C:\Users\Admin\AppData\Local\Programs\Python\Python314\Lib\site-packages\sumo\data\typemap\osmNetconvert.typ.xml"/>
+        <osm-files value="C:\DATA\01_Projects\da2\turn-3\extension_ngatuvong\data\ngatuvong_clean.osm.xml"/>
+    </input>
+
+    <output>
+        <output-file value="C:\DATA\01_Projects\da2\turn-3\extension_ngatuvong\net\plain\stage1_raw.net.xml"/>
+        <plain-output-prefix value="C:\DATA\01_Projects\da2\turn-3\extension_ngatuvong\net\plain\ngatuvong"/>
+    </output>
+
+    <projection>
+        <proj.utm value="true"/>
+    </projection>
+
+    <processing>
+        <geometry.remove value="true"/>
+    </processing>
+
+    <tls_building>
+        <tls.discard-simple value="true"/>
+        <tls.join value="true"/>
+        <tls.join-dist value="25"/>
+        <tls.guess-signals value="true"/>
+        <tls.default-type value="static"/>
+    </tls_building>
+
+    <ramp_guessing>
+        <ramps.guess value="true"/>
+    </ramp_guessing>
+
+    <junctions>
+        <junctions.join value="true"/>
+        <junctions.join-dist value="12"/>
+    </junctions>
+
+    <railway>
+        <railway.topology.repair value="true"/>
+        <railway.topology.all-bidi value="true"/>
+    </railway>
+
+    <formats>
+        <osm.turn-lanes value="true"/>
+    </formats>
+
+    <report>
+        <no-warnings value="true"/>
+    </report>
+
+</netconvertConfiguration>
+-->
+
+<tlLogics version="1.20" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/tllogic_file.xsd">
+    <tlLogic id="GS_642960803" type="static" programID="0" offset="0">
+        <phase duration="39" state="GGggrrrrGGggrrrr"/>
+        <phase duration="6"  state="yyyyrrrryyyyrrrr"/>
+        <phase duration="39" state="rrrrGGggrrrrGGgg"/>
+        <phase duration="6"  state="rrrryyyyrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="GS_6601041475" type="static" programID="0" offset="0">
+        <phase duration="39" state="gG"/>
+        <phase duration="6"  state="yG"/>
+        <phase duration="45" state="rG"/>
+    </tlLogic>
+
+    <connection from="-590133008#1" to="-590133008#0" fromLane="0" toLane="0" tl="7199335715" linkIndex="-1"/>
+    <connection from="-590133008#2" to="-590133008#1" fromLane="0" toLane="0" tl="5689263043" linkIndex="-1"/>
+    <connection from="-590133008#3" to="-590133008#2" fromLane="0" toLane="0" tl="5689263044" linkIndex="-1"/>
+    <connection from="-685021651" to="-590133008#3" fromLane="0" toLane="0" tl="1954877826" linkIndex="-1"/>
+    <connection from="-708533143#1" to="-946030627#1" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="8"/>
+    <connection from="-708533143#1" to="-946030639#1" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="9"/>
+    <connection from="-708533143#1" to="-37731777#3" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="10"/>
+    <connection from="-708533143#1" to="708533143#0" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="11"/>
+    <connection from="-838419184#1" to="838419184#0" fromLane="0" toLane="0" tl="GS_6601041475" linkIndex="0"/>
+    <connection from="178101905" to="709260529" fromLane="0" toLane="0" tl="1954877826" linkIndex="0"/>
+    <connection from="37731777#0" to="708533143#0" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="12"/>
+    <connection from="37731777#0" to="-946030627#1" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="13"/>
+    <connection from="37731777#0" to="-946030639#1" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="14"/>
+    <connection from="37731777#0" to="-37731777#3" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="15"/>
+    <connection from="590133008#1" to="590133008#2" fromLane="0" toLane="0" tl="5689263043" linkIndex="-1"/>
+    <connection from="590133008#2" to="590133008#3" fromLane="0" toLane="0" tl="5689263044" linkIndex="-1"/>
+    <connection from="590133008#3" to="590133008#4" fromLane="0" toLane="0" tl="1954877826" linkIndex="-1"/>
+    <connection from="685021659" to="590133008#1" fromLane="0" toLane="0" tl="7199335715" linkIndex="-1"/>
+    <connection from="771209161#0" to="771209161#1" fromLane="0" toLane="0" tl="7199335715" linkIndex="0"/>
+    <connection from="944894014#0" to="944894014#1" fromLane="0" toLane="0" tl="5689263043" linkIndex="0"/>
+    <connection from="944894014#0" to="944894014#1" fromLane="1" toLane="1" tl="5689263043" linkIndex="1"/>
+    <connection from="944894014#0" to="944894014#1" fromLane="2" toLane="2" tl="5689263043" linkIndex="2"/>
+    <connection from="944894014#0" to="944894014#1" fromLane="3" toLane="3" tl="5689263043" linkIndex="3"/>
+    <connection from="944894014#0" to="944894014#1" fromLane="4" toLane="4" tl="5689263043" linkIndex="4"/>
+    <connection from="946030627#0" to="-946030639#1" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="4"/>
+    <connection from="946030627#0" to="-37731777#3" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="5"/>
+    <connection from="946030627#0" to="708533143#0" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="6"/>
+    <connection from="946030627#0" to="-946030627#1" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="7"/>
+    <connection from="946030639#0" to="-37731777#3" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="0"/>
+    <connection from="946030639#0" to="708533143#0" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="1"/>
+    <connection from="946030639#0" to="-946030627#1" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="2"/>
+    <connection from="946030639#0" to="-946030639#1" fromLane="0" toLane="0" tl="GS_642960803" linkIndex="3"/>
+    <connection from="952211060#0" to="952211060#3" fromLane="0" toLane="0" tl="5689263044" linkIndex="0"/>
+    <connection from="952211060#0" to="952211060#3" fromLane="1" toLane="1" tl="5689263044" linkIndex="1"/>
+    <connection from="952211060#0" to="952211060#3" fromLane="2" toLane="2" tl="5689263044" linkIndex="2"/>
+    <connection from="952211060#0" to="952211060#3" fromLane="3" toLane="3" tl="5689263044" linkIndex="3"/>
+    <connection from="953227387#0" to="838419184#0" fromLane="0" toLane="0" tl="GS_6601041475" linkIndex="1"/>
+</tlLogics>

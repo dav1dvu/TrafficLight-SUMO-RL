@@ -1,0 +1,16 @@
+CC0 1.0 Universal (Public Domain) 3D Vehicle Models Attribution
+===============================================================
+
+1. Passenger Cars, Taxi, SUV, Van, Trucks & Police:
+   - Source: Kenney Car Kit (v3.1) by Kenney (https://kenney.nl/assets/car-kit)
+   - Files: sedan.glb, sedan-sports.glb, hatchback.glb, suv.glb, suv-luxury.glb,
+            taxi.glb, van.glb, delivery.glb, truck.glb, police.glb
+   - License: Creative Commons Zero (CC0 1.0 Universal)
+
+2. Diesel Locomotive & Passenger Rail Coaches:
+   - Source: Kenney Train Kit / Public Domain Low-Poly Collection (CC0 1.0 Universal)
+   - Files: train-loco.glb, train-coach.glb
+   - License: Creative Commons Zero (CC0 1.0 Universal)
+
+3. Vietnamese Motorbike + Rider & Hanoi Transerco Urban Bus:
+   - Procedural multi-part Three.js geometry built directly in viewer3d/app.js.

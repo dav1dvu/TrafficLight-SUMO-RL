@@ -1,0 +1,44 @@
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+    <!--
+      Coordinated 160-second Conflict-Free Signal Program for Ngã tư Vọng Ground Level (TLS_NGATUVONG, 39 links).
+      Real-world guarantee: NO vehicle gets trapped/stopped inside the 31m under-bridge pocket (706507802 & 1031913854).
+      - External left-turn lanes wait OUTSIDE the intersection behind the external stop-bar.
+      - Every phase that sends vehicles under the bridge provides a full 7-8s internal flush window AFTER
+        external red so every vehicle traversing the 32m underpass clears completely before switching.
+      Cycle = 56 + 24 + 24 + 28 + 28 = 160s (matches VOV Giao thông ~160s).
+    -->
+    <tlLogic id="TLS_NGATUVONG" type="static" programID="vov_160s" offset="0">
+        <!-- Phase 0 (56s): E-W Trường Chinh <-> Đại La STRAIGHT ONLY (42s green + 3s ext-Y + 7s flush + 2s int-Y + 2s AR) -->
+        <phase duration="42" state="GGGGrrssssrrrrrGGGGGGrrrrGGGGrrrGGGGrrr"/>
+        <phase duration="3"  state="syyyrrssssrrrrrGGGGGGrrrrGGGGrrrsyyyrrr"/>
+        <phase duration="7"  state="srrrrrssssrrrrrGGGGGGrrrrGGGGrrrsrrrrrr"/>
+        <phase duration="2"  state="srrrrrssssrrrrryyyyyyrrrryyyyrrrsrrrrrr"/>
+        <phase duration="2"  state="srrrrrssssrrrrrrrrrrrrrrrrrrrrrrsrrrrrr"/>
+
+        <!-- Phase 2A (24s): Đại La LEFT -> Giải Phóng Nam (11s green + 3s ext-Y + 6s flush + 2s int-Y + 2s AR) -->
+        <phase duration="11" state="srrrGGssssrrrrrrrrrrrrrrrrrrrGGGsrrrrrr"/>
+        <phase duration="3"  state="srrryyssssrrrrrrrrrrrrrrrrrrrGGGsrrrrrr"/>
+        <phase duration="6"  state="srrrrrssssrrrrrrrrrrrrrrrrrrrGGGsrrrrrr"/>
+        <phase duration="2"  state="srrrrrssssrrrrrrrrrrrrrrrrrrryyysrrrrrr"/>
+        <phase duration="2"  state="srrrrrssssrrrrrrrrrrrrrrrrrrrrrrsrrrrrr"/>
+
+        <!-- Phase 2B (24s): Trường Chinh lane 3 LEFT -> Giải Phóng Bắc (11s green + 3s ext-Y + 6s flush + 2s int-Y + 2s AR) -->
+        <phase duration="11" state="srrrrrssssrrrrrrrrGGGGGrrrrrrrrrsrrrGGG"/>
+        <phase duration="3"  state="srrrrrssssrrrrrrrrGGGGGrrrrrrrrrsrrryyy"/>
+        <phase duration="6"  state="srrrrrssssrrrrrrrrGGGGGrrrrrrrrrsrrrrrr"/>
+        <phase duration="2"  state="srrrrrssssrrrrrrrryyyyyrrrrrrrrrsrrrrrr"/>
+        <phase duration="2"  state="srrrrrssssrrrrrrrrrrrrrrrrrrrrrrsrrrrrr"/>
+
+        <!-- Phase 4 (28s): N-S Giải Phóng ground straight + right (23s green + 3s Y + 2s AR) -->
+        <phase duration="23" state="srrrrrGGGGGGrrrrrrrrrrrGrrrrrrrrsrrrrrr"/>
+        <phase duration="3"  state="srrrrrssssyyrrrrrrrrrrryrrrrrrrrsrrrrrr"/>
+        <phase duration="2"  state="srrrrrssssrrrrrrrrrrrrrrrrrrrrrrsrrrrrr"/>
+
+        <!-- Phase 6 (28s): N-S Giải Phóng LEFT -> Trường Chinh / Đại La (14s green + 3s ext-Y + 7s flush + 2s int-Y + 2s AR) -->
+        <phase duration="14" state="srrrrrssssrrGGGGGGGGGrrrGGGGGrrrsrrrrrr"/>
+        <phase duration="3"  state="srrrrrssssrryyyGGGGGGrrryGGGGrrrsrrrrrr"/>
+        <phase duration="7"  state="srrrrrssssrrrrrGGGGGGrrrrGGGGrrrsrrrrrr"/>
+        <phase duration="2"  state="srrrrrssssrrrrryyyyyyrrrryyyyrrrsrrrrrr"/>
+        <phase duration="2"  state="srrrrrssssrrrrrrrrrrrrrrrrrrrrrrsrrrrrr"/>
+    </tlLogic>
+</additional>

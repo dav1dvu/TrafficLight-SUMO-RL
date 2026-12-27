@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-12-27T22:35:41.397538+07:00 by Eclipse SUMO sumo 1.28.0
+<sumoConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/sumoConfiguration.xsd">
+
+    <input>
+        <net-file value="C:\DATA\01_Projects\da2\turn-3\extension_ngatuvong\net/ngatuvong_3d.net.xml"/>
+        <route-files value="C:\DATA\01_Projects\da2\turn-3\extension_ngatuvong\scenarios/ngatuvong_demo.rou.xml"/>
+        <additional-files value="C:\DATA\01_Projects\da2\turn-3\extension_ngatuvong\net/vehicles_ngatuvong.add.xml,C:\DATA\01_Projects\da2\turn-3\extension_ngatuvong\net/tls_ngatuvong_160s.add.xml,C:\DATA\01_Projects\da2\turn-3\extension_ngatuvong\net/ngatuvong_landscape.poly.xml"/>
+    </input>
+
+    <output>
+        <statistic-output value="C:\DATA\01_Projects\da2\turn-3\extension_ngatuvong\results_verify_stats.xml"/>
+    </output>
+
+    <time>
+        <begin value="0"/>
+        <end value="1800"/>
+        <step-length value="1.0"/>
+    </time>
+
+    <processing>
+        <lateral-resolution value="0.8"/>
+        <ignore-route-errors value="false"/>
+        <collision.action value="warn"/>
+        <collision.mingap-factor value="0.0"/>
+        <time-to-teleport value="300"/>
+    </processing>
+
+    <report>
+        <duration-log.statistics value="true"/>
+        <no-step-log value="true"/>
+    </report>
+
+    <gui_only>
+        <gui-settings-file value="C:\DATA\01_Projects\da2\turn-3\extension_ngatuvong\gui_2d_satellite.xml"/>
+        <delay value="40"/>
+    </gui_only>
+
+</sumoConfiguration>
+-->
+
+<statistics xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/statistic_file.xsd">
+    <performance clockBegin="6766.13" clockEnd="6806.36" clockDuration="40.23" traciDuration="1.54" realTimeFactor="44.74" vehicleUpdatesPerSecond="34700.44" personUpdatesPerSecond="0.00" begin="0.00" end="1800.00" duration="1800.00"/>
+    <vehicles loaded="3985" inserted="3984" running="1416" waiting="0"/>
+    <teleports total="28" jam="17" yield="11" wrongLane="0"/>
+    <safety collisions="3" emergencyStops="0" emergencyBraking="7"/>
+    <persons loaded="0" running="0" jammed="0"/>
+    <personTeleports total="0" abortWait="0" wrongDest="0"/>
+    <vehicleTripStatistics count="2568" routeLength="2312.44" speed="12.37" duration="255.06" waitingTime="88.32" timeLoss="125.35" departDelay="0.53" departDelayWaiting="-1.00" totalTravelTime="655000.00" totalDepartDelay="1353.22"/>
+    <pedestrianStatistics number="0" routeLength="0.00" duration="0.00" timeLoss="0.00"/>
+    <rideStatistics number="0"/>
+    <transportStatistics number="0"/>
+</statistics>

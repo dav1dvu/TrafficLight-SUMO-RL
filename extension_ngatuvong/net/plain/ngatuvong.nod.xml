@@ -1,0 +1,136 @@
+<?xml version='1.0' encoding='utf-8'?>
+<nodes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.20" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/nodes_file.xsd">
+    <location netOffset="-585921.00,-2320959.08" convBoundary="0.00,0.00,4119.76,2215.69" origBoundary="105.826716,20.987210,105.866332,21.007202" projParameter="+proj=utm +zone=48 +ellps=WGS84 +datum=WGS84 +units=m +no_defs" />
+
+    <node id="10055880853" x="2371.93" y="998.60" type="dead_end" z="0.00" />
+    <node id="10108025400" x="1529.67" y="1077.06" type="priority" z="0.00" />
+    <node id="104782500" x="968.74" y="1793.60" type="priority" z="0.00" />
+    <node id="104791990" x="2479.94" y="1493.97" type="priority" z="0.00" />
+    <node id="104792185" x="2209.13" y="1782.59" type="dead_end" z="0.00" />
+    <node id="1117717293-AddedOffRampNode" x="2179.18" y="1022.52" type="priority" z="0.00" />
+    <node id="11726650952" x="1874.57" y="1056.78" type="priority" z="0.00" />
+    <node id="11993550617" x="1115.32" y="1267.76" type="priority" z="0.00" />
+    <node id="12229029743" x="1518.05" y="910.59" type="priority" z="1.90" />
+    <node id="12229029744" x="1505.42" y="911.43" type="priority" z="2.98" />
+    <node id="12400250621" x="1665.96" y="1113.11" type="priority" z="0.00" />
+    <node id="13529557110" x="1947.31" y="915.23" type="priority" z="0.00" />
+    <node id="14078587597" x="2369.35" y="968.34" type="dead_end" z="0.00" />
+    <node id="1494034249" x="1531.81" y="1809.83" type="dead_end" z="0.00" />
+    <node id="1494176954" x="1710.39" y="695.92" type="priority" z="0.00" />
+    <node id="1494176956" x="1607.83" y="774.34" type="priority" z="0.00" />
+    <node id="1495022753" x="1502.05" y="2215.69" type="priority" z="0.00">
+        <param key="crossing:barrier" value="full" />
+        <param key="crossing:light" value="yes" />
+    </node>
+    <node id="1495022984" x="840.77" y="1552.41" type="priority" z="0.00" />
+    <node id="150350260" x="1529.74" y="1626.15" type="priority" z="0.00" />
+    <node id="1884805093" x="1433.23" y="1178.52" type="priority" z="0.00" />
+    <node id="1884807071" x="1497.10" y="839.89" type="priority" z="0.00" />
+    <node id="1884807186" x="1523.10" y="818.04" type="priority" z="0.00" />
+    <node id="1884807231" x="1528.42" y="1511.15" type="priority" z="0.00" />
+    <node id="1884807237" x="1508.88" y="1515.20" type="priority" z="0.00" />
+    <node id="1954877826" x="1492.16" y="1097.07" type="rail_crossing" z="0.00">
+        <param key="crossing:barrier" value="full" />
+        <param key="crossing:light" value="yes" />
+    </node>
+    <node id="2294400839" x="1520.28" y="528.70" type="dead_end" z="0.00" />
+    <node id="2294400842" x="1730.75" y="666.26" type="priority" z="0.00" />
+    <node id="2294405613" x="1951.76" y="956.66" type="priority" z="0.00" />
+    <node id="283127795" x="1965.86" y="1978.09" type="priority" z="0.00" />
+    <node id="283131195" x="935.98" y="1296.51" type="priority" z="0.00" />
+    <node id="317969208" x="2030.79" y="1623.75" type="priority" z="0.00" />
+    <node id="436170722" x="1508.31" y="1882.31" type="dead_end" z="0.00" />
+    <node id="436170724" x="1497.46" y="879.79" type="priority" z="0.00" />
+    <node id="444195877" x="1018.97" y="4.42" type="priority" z="0.00" />
+    <node id="444195916" x="942.31" y="0.00" type="priority" z="0.00" />
+    <node id="4599745013" x="1016.66" y="1318.31" type="priority" z="0.00" />
+    <node id="4600895543" x="989.62" y="1286.94" type="priority" z="0.00" />
+    <node id="4608169674" x="967.27" y="1326.31" type="priority" z="0.00" />
+    <node id="4707733245" x="675.27" y="1681.66" type="priority" z="0.00" />
+    <node id="5285531239" x="1151.18" y="1289.24" type="priority" z="0.00" />
+    <node id="5485653484" x="1532.80" y="1446.08" type="priority" z="0.00" />
+    <node id="5637193549" x="1546.76" y="1149.62" type="priority" z="0.00" />
+    <node id="5662889815" x="1986.15" y="1072.07" type="priority" z="0.00" />
+    <node id="5686502528" x="1529.91" y="1648.25" type="priority" z="0.00" />
+    <node id="5689263043" x="1493.11" y="1194.48" type="rail_crossing" z="0.00">
+        <param key="crossing:barrier" value="full" />
+        <param key="crossing:light" value="yes" />
+    </node>
+    <node id="5689263044" x="1493.07" y="1163.44" type="rail_crossing" z="0.00">
+        <param key="crossing:barrier" value="full" />
+        <param key="crossing:light" value="yes" />
+    </node>
+    <node id="5689263059" x="1523.75" y="856.55" type="priority" z="0.00" />
+    <node id="5689302946" x="1633.09" y="1158.64" type="priority" z="0.00" />
+    <node id="5689555720" x="1002.83" y="908.71" type="priority" z="0.00" />
+    <node id="5689681196" x="1929.56" y="923.46" type="priority" z="0.00" />
+    <node id="5698121967" x="1691.33" y="546.44" type="priority" z="0.00" />
+    <node id="5698121968" x="1663.02" y="541.24" type="priority" z="0.00" />
+    <node id="5698696496" x="2010.44" y="196.08" type="priority" z="0.00" />
+    <node id="5700934798" x="1494.72" y="528.07" type="dead_end" z="0.00" />
+    <node id="597550107-AddedOffRampNode" x="1525.89" y="967.11" type="priority" z="0.00" />
+    <node id="6415691012" x="1017.30" y="1281.51" type="priority" z="0.00" />
+    <node id="6418622244" x="1485.68" y="566.25" type="priority" z="0.00" />
+    <node id="642960782" x="1975.15" y="1027.60" type="priority" z="0.00" />
+    <node id="642960803" x="1898.75" y="1621.04" type="traffic_light" tl="GS_642960803" z="0.00" />
+    <node id="6601041474" x="2227.78" y="1789.43" type="dead_end" z="0.00" />
+    <node id="6601041475" x="2213.97" y="1778.15" type="traffic_light" tl="GS_6601041475" z="0.00" />
+    <node id="6601072988" x="2223.66" y="1768.20" type="priority" z="0.00" />
+    <node id="6616925146" x="1522.45" y="769.51" type="priority" z="0.00" />
+    <node id="6617022180" x="1666.36" y="1622.12" type="priority" z="0.00" />
+    <node id="6617022182" x="1529.51" y="1618.24" type="priority" z="0.00" />
+    <node id="6624722023" x="1850.62" y="800.52" type="priority" z="0.00" />
+    <node id="6661738534" x="1528.60" y="1588.58" type="priority" z="0.00" />
+    <node id="6665950222" x="1527.84" y="1067.09" type="priority" z="0.00" />
+    <node id="6666357206" x="1560.31" y="1618.30" type="priority" z="0.00" />
+    <node id="6666493210" x="1556.29" y="1625.81" type="priority" z="0.00" />
+    <node id="6688326497" x="1501.42" y="1228.39" type="priority" z="0.00" />
+    <node id="704595021-AddedOnRampNode" x="1496.24" y="739.89" type="priority" z="0.00" />
+    <node id="704606544-AddedOffRampNode" x="1656.26" y="1624.40" type="priority" z="0.00" />
+    <node id="708607650#0-AddedOffRampNode" x="1777.98" y="1082.69" type="priority" z="0.00" />
+    <node id="7119373782" x="888.38" y="1317.31" type="priority" z="14.00" />
+    <node id="7119384389" x="889.50" y="1329.18" type="priority" z="14.00" />
+    <node id="7144483000" x="1391.49" y="1222.06" type="priority" z="0.00" />
+    <node id="7144483007" x="1120.35" y="1289.73" type="priority" z="0.00" />
+    <node id="7144483009" x="1353.70" y="1198.41" type="priority" z="0.00" />
+    <node id="7199335713" x="1501.81" y="1255.84" type="priority" z="0.00" />
+    <node id="7199335714" x="1431.31" y="1211.37" type="priority" z="0.00" />
+    <node id="7199335715" x="1492.84" y="1250.94" type="rail_crossing" z="0.00">
+        <param key="crossing:barrier" value="full" />
+        <param key="crossing:light" value="yes" />
+    </node>
+    <node id="761985293-AddedOffRampNode" x="2241.08" y="1005.29" type="priority" z="14.00" />
+    <node id="7771967122" x="0.00" y="1566.05" type="dead_end" z="14.00" />
+    <node id="7771967127" x="2.19" y="1576.53" type="dead_end" z="14.00" />
+    <node id="7920618647" x="269.62" y="1491.14" type="dead_end" z="0.00" />
+    <node id="7920620922" x="4117.16" y="1189.09" type="dead_end" z="14.00" />
+    <node id="7920620925" x="4119.76" y="1179.27" type="dead_end" z="14.00" />
+    <node id="7985603138" x="268.58" y="1463.20" type="dead_end" z="0.00" />
+    <node id="8194657992" x="1662.52" y="1150.52" type="priority" z="0.00" />
+    <node id="8194657995" x="1577.61" y="1172.63" type="priority" z="0.00" />
+    <node id="8194657997" x="1612.90" y="1131.79" type="priority" z="0.00" />
+    <node id="8315715713" x="2142.05" y="1019.10" type="priority" z="14.00" />
+    <node id="8315856649" x="2139.97" y="1007.27" type="priority" z="14.00" />
+    <node id="8359805796" x="1045.23" y="788.70" type="priority" z="0.00" />
+    <node id="838425490#0-AddedOnRampNode" x="1530.57" y="1748.25" type="priority" z="0.00" />
+    <node id="8432307745" x="2071.13" y="1011.85" type="priority" z="0.00" />
+    <node id="8432307748" x="1651.29" y="1121.58" type="priority" z="0.00" />
+    <node id="84828834" x="1521.24" y="626.48" type="priority" z="0.00" />
+    <node id="856460790-AddedOffRampNode" x="789.61" y="1332.92" type="priority" z="14.00" />
+    <node id="856460791-AddedOnRampNode" x="790.53" y="1343.42" type="priority" z="14.00" />
+    <node id="856460792-AddedOnRampNode" x="2239.33" y="995.96" type="priority" z="14.00" />
+    <node id="8757875255" x="1951.09" y="1371.22" type="priority" z="0.00" />
+    <node id="946030629#2-AddedOnRampNode" x="1787.39" y="1125.26" type="priority" z="0.00" />
+    <node id="9878572063" x="1883.99" y="1099.40" type="priority" z="0.00" />
+    <node id="9878572064" x="2080.74" y="1039.69" type="priority" z="0.00" />
+    <node id="9878572066" x="1982.99" y="1060.01" type="priority" z="0.00" />
+    <node id="9878572067" x="1888.07" y="1086.01" type="priority" z="0.00" />
+    <node id="9878572074" x="1888.31" y="1065.03" type="priority" z="0.00" />
+    <node id="9878572075" x="1978.27" y="1040.77" type="priority" z="0.00" />
+    <node id="cluster_10284859756_10284859757" x="1918.75" y="1067.25" type="priority" z="0.00" />
+    <node id="cluster_5689263056_8432307741" x="1531.46" y="1168.72" type="traffic_light" z="0.00" tl="TLS_NGATUVONG" tlType="static" />
+    <node id="cluster_5689263057_5689263058" x="1500.69" y="1176.84" type="traffic_light" z="0.00" tl="TLS_NGATUVONG" tlType="static" />
+    <node id="cluster_5689263069_6665950221" x="1499.32" y="1082.37" type="priority" z="0.00" />
+    <node id="cluster_6666357217_6666357218" x="1542.78" y="1395.23" type="priority" z="0.00" />
+    <node id="cluster_6688326491_8194657994" x="1531.75" y="1232.82" type="priority" z="0.00" />
+</nodes>
