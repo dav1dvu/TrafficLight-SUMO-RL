@@ -1,11 +1,12 @@
 <additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
     <!--
-      Mixed Traffic Vehicle Definitions (3-Class Fleet: 70% / 25% / 5%):
-      1. vType_motorcycle (70%, 0.25 PCU): Length 1.9m, Width 0.85m, minGap 0.5m, minGapLat 0.6m, maxSpeed 16.6m/s (~60 km/h)
-         Sublane model activated with latAlignment="nice", lcSublane="1.0", lcSpeedGain="1.5" (2-abreast filtering/queuing on 3.2m lane; 3-abreast blocked: 3*0.85+2*0.6=3.75m > 3.2m and width > 0.8m strip).
-      2. vType_car (25%, 1.0 PCU): Length 4.5m, Width 1.8m, minGap 1.5m, maxSpeed 16.6m/s (~60 km/h)
+      Mixed Traffic Vehicle Definitions (3-Class Fleet: nominal 70% / 25% / 5%, ±5 pp per scenario/seed with bus >= 1%):
+      1. vType_motorcycle (~70% ± 5%, 0.25 PCU): Length 1.9m, Width 0.85m, minGap 0.5m, minGapLat 0.6m, maxSpeed 16.6m/s (~60 km/h)
+         Sublane model SL2015 (lateral-resolution=0.75, 5 strips on 3.75m lane) with latAlignment="nice", lcSublane="1.0", lcSpeedGain="1.5"
+         (up to 3-abreast motorcycles: 3*0.85+2*0.6=3.75m <= 3.75m; or 1 car + 1 motorcycle: 1.80+0.6+0.85=3.25m <= 3.75m).
+      2. vType_car (~25% ± 5%, 1.0 PCU): Length 4.5m, Width 1.8m, minGap 1.5m, maxSpeed 16.6m/s (~60 km/h)
          Standard passenger car behavior with latAlignment="center".
-      3. vType_bus (5%, 2.0 PCU): Length 10.5m, Width 2.5m, minGap 2.0m, maxSpeed 13.89m/s (~50 km/h)
+      3. vType_bus (~5% ± 5%, floored at >= 1%, 2.0 PCU): Length 10.5m, Width 2.5m, minGap 2.0m, maxSpeed 13.89m/s (~50 km/h)
          Urban bus with latAlignment="center" and HBEFA3/Bus emissions.
     -->
     <vType id="vType_motorcycle"

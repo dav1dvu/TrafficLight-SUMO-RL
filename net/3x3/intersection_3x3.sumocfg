@@ -12,8 +12,8 @@
     </time>
 
     <processing>
-        <!-- Sublane model activation -->
-        <lateral-resolution value="0.8"/>
+        <!-- Sublane model activation (5 exact 0.75m strips across 3.75m lane) -->
+        <lateral-resolution value="0.75"/>
         <!-- Safety and telemetry parameters -->
         <collision.action value="warn"/>
         <collision.check-junctions value="true"/>

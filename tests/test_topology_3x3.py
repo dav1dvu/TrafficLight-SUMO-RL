@@ -11,6 +11,7 @@ Verifies:
 from __future__ import annotations
 
 import os
+import random
 import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -25,6 +26,7 @@ if PROJECT_ROOT not in sys.path:
 from controllers.fixed_time import FixedTimeController
 from controllers.max_pressure import MaxPressureController
 from env.sumo_env import SumoIntersectionEnv
+from scenarios.generate_scenarios import SCENARIO_SEED_OFFSETS, sample_fleet_mix
 
 NET_3X3 = os.path.join(PROJECT_ROOT, "net", "3x3", "intersection_3x3.net.xml")
 
@@ -35,11 +37,14 @@ def test_3x3_network_topology_and_signal_links():
     tree = ET.parse(NET_3X3)
     root = tree.getroot()
 
-    edge_lanes = {
-        edge.get("id", ""): len(edge.findall("lane"))
-        for edge in root.findall("edge")
-        if not edge.get("id", "").startswith(":")
-    }
+    edge_lanes = {}
+    for edge in root.findall("edge"):
+        eid = edge.get("id", "")
+        if not eid.startswith(":"):
+            lanes = edge.findall("lane")
+            edge_lanes[eid] = len(lanes)
+            for lane in lanes:
+                assert float(lane.get("width", "0")) == pytest.approx(3.75, abs=1e-3)
     for eid in ("N2J0", "S2J0", "E2J0", "W2J0", "J02N", "J02S", "J02E", "J02W"):
         assert edge_lanes.get(eid) == 3, f"{eid} expected 3 lanes, got {edge_lanes.get(eid)}"
 
@@ -99,7 +104,15 @@ def test_3x3_scenarios_fleet_and_turn_ratios(scenario: str, expected_total: int,
     assert abs((turns["straight"] / total) - 0.60) <= 0.025
     assert abs((turns["right"] / total) - 0.20) <= 0.025
     assert abs((turns["left"] / total) - 0.20) <= 0.025
-    assert abs((vtypes["vType_motorcycle"] / total) - 0.70) <= 0.02
+    target_moto, target_car, target_bus = sample_fleet_mix(
+        random.Random(42 + SCENARIO_SEED_OFFSETS[scenario])
+    )
+    assert 0.65 <= target_moto <= 0.75
+    assert 0.20 <= target_car <= 0.30
+    assert 0.01 <= target_bus <= 0.10
+    assert abs((vtypes["vType_motorcycle"] / total) - target_moto) <= 0.02
+    assert abs((vtypes["vType_car"] / total) - target_car) <= 0.02
+    assert abs((vtypes["vType_bus"] / total) - target_bus) <= 0.02
 
 
 @pytest.mark.parametrize("signal_mode", ["split", "symmetric"])

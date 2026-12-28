@@ -6,9 +6,9 @@ intersections:
   - 3x3 (50/50 N-S/E-W axis split, 60/20/20 turns, RTOR 's'):
       * split:     normal={0:25,1:25,2:25,3:25}, peak={0:35,1:35,2:35,3:35}
       * symmetric: normal={0:35,1:15,2:35,3:15}, peak={0:45,1:20,2:45,3:20}
-  - 5x3 (60/40 N-S/E-W axis split, N/S 70/15/15, E/W 15/20/65, RTOR 's'):
-      * split:     normal={0:30,1:40,2:30,3:40}, peak={0:45,1:35,2:45,3:35}
-      * symmetric: normal={0:25,1:20,2:15,3:50}, peak={0:45,1:20,2:15,3:55}
+  - 5x3 (60/40 N-S/E-W axis split, N/S 60/20/20, E/W 20/20/60, RTOR 's'):
+      * split:     normal={0:25,1:45,2:25,3:45}, peak={0:30,1:50,2:30,3:50}
+      * symmetric: normal={0:25,1:25,2:15,3:45}, peak={0:30,1:30,2:20,3:60}
 
 Yellow safety clearance (3s) is automatically handled by SumoIntersectionEnv.
 Minimum green hold (>= 15.0s) is strictly enforced before any phase switch.
@@ -50,30 +50,30 @@ class FixedTimeController(BaseTrafficController):
         "5x3": {
             "split": {
                 "normal": {
-                    0: 30.0,  # NORTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360)
-                    1: 40.0,  # EAST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln)
-                    2: 30.0,  # SOUTH_ALL (5 lanes: 3 straight @ 560 veh/h/ln, 1 left @ 360)
-                    3: 40.0,  # WEST_ALL (3 lanes: 1 left @ 1,040 veh/h/ln)
+                    0: 25.0,  # NORTH_ALL (5 lanes: 3 straight @ 480 veh/h/ln, 1 left @ 480)
+                    1: 45.0,  # EAST_ALL (3 lanes: 1 straight @ 320, 1 left @ 960 veh/h/ln)
+                    2: 25.0,  # SOUTH_ALL (5 lanes: 3 straight @ 480 veh/h/ln, 1 left @ 480)
+                    3: 45.0,  # WEST_ALL (3 lanes: 1 straight @ 320, 1 left @ 960 veh/h/ln)
                 },
                 "peak": {
-                    0: 45.0,
-                    1: 35.0,
-                    2: 45.0,
-                    3: 35.0,
+                    0: 30.0,  # NORTH_ALL (critical lane 888 veh/h/ln)
+                    1: 50.0,  # EAST_ALL  (critical lane 1,776 veh/h/ln)
+                    2: 30.0,  # SOUTH_ALL (critical lane 888 veh/h/ln)
+                    3: 50.0,  # WEST_ALL  (critical lane 1,776 veh/h/ln)
                 },
             },
             "symmetric": {
                 "normal": {
-                    0: 25.0,  # NS_STRAIGHT
-                    1: 20.0,  # NS_LEFT
-                    2: 15.0,  # EW_STRAIGHT
-                    3: 50.0,  # EW_LEFT
+                    0: 25.0,  # NS_STRAIGHT (480 veh/h/ln, 3/14 share)
+                    1: 25.0,  # NS_LEFT     (480 veh/h/ln, 3/14 share)
+                    2: 15.0,  # EW_STRAIGHT (320 veh/h/ln, 2/14 share)
+                    3: 45.0,  # EW_LEFT     (960 veh/h/ln, 6/14 share)
                 },
                 "peak": {
-                    0: 45.0,
-                    1: 20.0,
-                    2: 15.0,
-                    3: 55.0,
+                    0: 30.0,  # NS_STRAIGHT (888 veh/h/ln, exact 3:3:2:6 on 140s green)
+                    1: 30.0,  # NS_LEFT     (888 veh/h/ln)
+                    2: 20.0,  # EW_STRAIGHT (592 veh/h/ln)
+                    3: 60.0,  # EW_LEFT     (1,776 veh/h/ln)
                 },
             },
         },

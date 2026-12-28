@@ -222,7 +222,7 @@ def run_single_mode(
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
-        lateral_resolution=0.8,
+        lateral_resolution=0.75,
         seed=seed,
         gui_delay=float(delay) if use_gui else None,
         signal_mode=canonical_mode,

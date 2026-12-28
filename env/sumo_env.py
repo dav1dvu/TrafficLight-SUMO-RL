@@ -182,7 +182,7 @@ class SumoIntersectionEnv(gym.Env):
         delta_time: int = 5,
         yellow_time: int = 3,
         min_green_time: int = 15,
-        lateral_resolution: float = 0.8,
+        lateral_resolution: float = 0.75,
         seed: int | None = 42,
         gui_delay: float | None = None,
         semi_mdp_gamma: float = 0.98,

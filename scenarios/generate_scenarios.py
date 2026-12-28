@@ -4,13 +4,14 @@ Supports two topologies:
   1. `3x3` (Base Chapter 3 intersection, symmetric 50/50 BN-DT, 60% straight / 20% right / 20% left):
      - scenario_normal.rou.xml (6,000 veh/h) -> scenarios/3x3/
      - scenario_peak.rou.xml   (11,100 veh/h) -> scenarios/3x3/
-  2. `5x3` (Transfer Chapter 4 arterial-collector, 60/40 BN-DT, N/S 70/15/15, E/W 15/20/65):
-     - scenario_normal.rou.xml (8,000 veh/h) -> scenarios/ & scenarios/5x3/
-     - scenario_peak.rou.xml   (14,800 veh/h) -> scenarios/ & scenarios/5x3/
+  2. `5x3` (Transfer Chapter 4 arterial-collector, 60/40 BN-DT, N/S 60/20/20, E/W 20/20/60):
+     - scenario_normal.rou.xml (8,000 veh/h) -> scenarios/5x3/
+     - scenario_peak.rou.xml   (14,800 veh/h) -> scenarios/5x3/
 
 Also supports generating multi-level demand sweep route files (`--fd-sweep`) for
 Fundamental Diagram (k-v-q) analysis across 10 load levels per topology.
-Simulates 3,600s with 3-class mixed fleet (70% motorcycle, 25% car, 5% bus).
+Simulates 3,600s with 3-class mixed fleet around nominal 70% motorcycle / 25% car / 5% bus
+with per-scenario/seed perturbation of +-5 percentage points (bus floored at >= 1%, sum = 100%).
 """
 
 from __future__ import annotations
@@ -59,10 +60,20 @@ TOPOLOGY_TURN_PROBS: dict[str, dict[str, tuple[float, float, float]]] = {
         "EW": (0.60, 0.20, 0.20),
     },
     "5x3": {
-        "NS": (0.70, 0.15, 0.15),
-        "EW": (0.15, 0.20, 0.65),
+        "NS": (0.60, 0.20, 0.20),
+        "EW": (0.20, 0.20, 0.60),
     },
 }
+
+# Nominal 3-class fleet mix and per-scenario/seed +-5 percentage-point bounds
+BASE_FLEET_MIX: tuple[float, float, float] = (0.70, 0.25, 0.05)  # (motorcycle, car, bus)
+FLEET_MIX_DELTA: float = 0.05
+MIN_BUS_RATIO: float = 0.01
+FLEET_MIX_BOUNDS: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = (
+    (BASE_FLEET_MIX[0] - FLEET_MIX_DELTA, BASE_FLEET_MIX[0] + FLEET_MIX_DELTA),  # [0.65, 0.75]
+    (BASE_FLEET_MIX[1] - FLEET_MIX_DELTA, BASE_FLEET_MIX[1] + FLEET_MIX_DELTA),  # [0.20, 0.30]
+    (max(MIN_BUS_RATIO, BASE_FLEET_MIX[2] - FLEET_MIX_DELTA), BASE_FLEET_MIX[2] + FLEET_MIX_DELTA),  # [0.01, 0.10]
+)
 
 
 ROUTES: dict[str, dict[str, str]] = {
@@ -130,12 +141,42 @@ def sample_turn_route(origin: str, rng: random.Random, topology: str = "5x3") ->
     return ROUTES[origin]["left"]
 
 
-def sample_vtype(rng: random.Random) -> str:
-    """Sample vehicle type: 70% motorcycle, 25% car, 5% bus."""
+def sample_fleet_mix(rng: random.Random) -> tuple[float, float, float]:
+    """Sample a per-scenario/seed fleet mix uniformly on the constrained +-5 pp simplex.
+
+    Bounds (sum = 1.0 exactly):
+      - motorcycle: [0.65, 0.75]
+      - car:        [0.20, 0.30]
+      - bus:        [0.01, 0.10] (floored at >= 1% so bus class is always represented)
+    """
+    (m_lo, m_hi), (c_lo, c_hi), (b_lo, b_hi) = FLEET_MIX_BOUNDS
+    for _ in range(1000):
+        p_moto = rng.uniform(m_lo, m_hi)
+        p_car = rng.uniform(c_lo, c_hi)
+        p_bus = 1.0 - p_moto - p_car
+        if b_lo <= p_bus <= b_hi:
+            return (p_moto, p_car, p_bus)
+
+    # Analytic fallback guaranteed to satisfy all bounds and sum == 1.0
+    p_moto = rng.uniform(m_lo, m_hi)
+    rem = 1.0 - p_moto
+    c_min = max(c_lo, rem - b_hi)
+    c_max = min(c_hi, rem - b_lo)
+    p_car = rng.uniform(c_min, c_max)
+    p_bus = 1.0 - p_moto - p_car
+    return (p_moto, p_car, p_bus)
+
+
+def sample_vtype(
+    rng: random.Random,
+    fleet_mix: tuple[float, float, float] = BASE_FLEET_MIX,
+) -> str:
+    """Sample vehicle type from a (motorcycle, car, bus) probability triple."""
+    p_moto, p_car, _p_bus = fleet_mix
     r = rng.random()
-    if r < 0.70:
+    if r < p_moto:
         return "vType_motorcycle"
-    if r < 0.95:
+    if r < p_moto + p_car:
         return "vType_car"
     return "vType_bus"
 
@@ -145,10 +186,16 @@ def generate_scenario_vehicles(
     duration: float = 3600.0,
     seed: int = 42,
     topology: str = "5x3",
+    fleet_mix: tuple[float, float, float] | None = None,
 ) -> list[dict]:
-    """Generate vehicles using a Poisson arrival process with dt >= 0.1s headway."""
+    """Generate vehicles using a Poisson arrival process with dt >= 0.1s headway.
+
+    When `fleet_mix` is None, samples a deterministic per-scenario/seed fleet mix
+    within +-5 percentage points of (70%, 25%, 5%) with bus >= 1% and sum = 100%.
+    """
     topo = _normalize_topology(topology)
     rng = random.Random(seed)
+    resolved_mix = sample_fleet_mix(rng) if fleet_mix is None else fleet_mix
     vehicles: list[dict] = []
     veh_counter = 0
 
@@ -165,7 +212,7 @@ def generate_scenario_vehicles(
 
             if t < duration:
                 veh_counter += 1
-                vtype = sample_vtype(rng)
+                vtype = sample_vtype(rng, fleet_mix=resolved_mix)
                 route = sample_turn_route(direction, rng, topology=topo)
                 vehicles.append(
                     {
@@ -181,12 +228,21 @@ def generate_scenario_vehicles(
     return vehicles
 
 
-def write_rou_file(filepath: str, vehicles: list[dict]) -> None:
+def write_rou_file(
+    filepath: str,
+    vehicles: list[dict],
+    fleet_mix: tuple[float, float, float] | None = None,
+) -> None:
     """Write vehicles to a SUMO .rou.xml file."""
     os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n')
         f.write('<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">\n')
+        if fleet_mix is not None:
+            f.write(
+                f"    <!-- Target fleet mix (moto/car/bus): "
+                f"{fleet_mix[0] * 100:.2f}% / {fleet_mix[1] * 100:.2f}% / {fleet_mix[2] * 100:.2f}% -->\n"
+            )
         f.write(ROUTE_DEFINITIONS)
         f.write("\n")
 
@@ -265,13 +321,15 @@ def ensure_scenario_route_file(
         canonical = os.path.join(scenarios_dir, f"scenario_{scenario}.rou.xml")
         if os.path.exists(canonical):
             return canonical
+        mix = sample_fleet_mix(random.Random(effective_seed))
         vehicles = generate_scenario_vehicles(
             rates_map[scenario],
             duration=duration,
             seed=effective_seed,
             topology=topo,
+            fleet_mix=mix,
         )
-        write_rou_file(canonical, vehicles)
+        write_rou_file(canonical, vehicles, fleet_mix=mix)
         return canonical
 
     variant_dir = os.path.join(scenarios_dir, "seed_variants")
@@ -279,13 +337,15 @@ def ensure_scenario_route_file(
     if os.path.exists(variant_path):
         return variant_path
 
+    mix = sample_fleet_mix(random.Random(effective_seed))
     vehicles = generate_scenario_vehicles(
         rates_map[scenario],
         duration=duration,
         seed=effective_seed,
         topology=topo,
+        fleet_mix=mix,
     )
-    write_rou_file(variant_path, vehicles)
+    write_rou_file(variant_path, vehicles, fleet_mix=mix)
     return variant_path
 
 
@@ -307,13 +367,16 @@ def generate_fd_route_file(
     if os.path.exists(filepath):
         return filepath
 
+    eff_seed = int(seed) + demand_int
+    mix = sample_fleet_mix(random.Random(eff_seed))
     vehicles = generate_scenario_vehicles(
         rates_by_direction=rates,
         duration=duration,
-        seed=int(seed) + demand_int,
+        seed=eff_seed,
         topology=topo,
+        fleet_mix=mix,
     )
-    write_rou_file(filepath, vehicles)
+    write_rou_file(filepath, vehicles, fleet_mix=mix)
     return filepath
 
 
@@ -345,20 +408,22 @@ def generate_all_scenarios(
         ]
     else:
         specs = [
-            ("normal", "5x3 Scenario 1: Normal (8,000 veh/h, 60% NS / 40% EW)"),
-            ("peak", "5x3 Scenario 2: Peak (14,800 veh/h, 60% NS / 40% EW)"),
+            ("normal", "5x3 Scenario 1: Normal (8,000 veh/h, 60% NS / 40% EW, NS 60/20/20, EW 20/20/60)"),
+            ("peak", "5x3 Scenario 2: Peak (14,800 veh/h, 60% NS / 40% EW, NS 60/20/20, EW 20/20/60)"),
         ]
 
     for name, label in specs:
         eff_seed = seed + SCENARIO_SEED_OFFSETS[name]
+        mix = sample_fleet_mix(random.Random(eff_seed))
         vehicles = generate_scenario_vehicles(
             rates_map[name],
             duration=3600.0,
             seed=eff_seed,
             topology=topo,
+            fleet_mix=mix,
         )
         filepath = os.path.join(out_dir, f"scenario_{name}.rou.xml")
-        write_rou_file(filepath, vehicles)
+        write_rou_file(filepath, vehicles, fleet_mix=mix)
         summarize_vehicles(label, vehicles)
 
     if fd_sweep:

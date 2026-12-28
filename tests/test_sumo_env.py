@@ -23,7 +23,7 @@ def env_fixture():
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
-        lateral_resolution=0.8,
+        lateral_resolution=0.75,
         seed=42,
     )
     yield env
@@ -170,12 +170,12 @@ def test_semi_mdp_reward_integration_prevents_switch_bias():
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
-        lateral_resolution=0.8,
+        lateral_resolution=0.75,
         seed=42,
     )
     gamma_1s = 0.98 ** (1.0 / 5.0)
     try:
-        # Policy A: continuous thrashing switch (18s per step -> 10 steps = 180s, 30s lost in yellow)
+        # Policy A: continuous 18s switch thrashing between two phases (10 steps = 180s, 30s lost in yellow)
         _obs_a, _ = env.reset(seed=42, options={"scenario": "peak"})
         sum_reward_a = 0.0
         sum_step_reward_a = 0.0
@@ -183,7 +183,7 @@ def test_semi_mdp_reward_integration_prevents_switch_bias():
         t_a = 0
         step_idx = 0
         while True:
-            action = (step_idx + 1) % 4
+            action = (step_idx + 1) % 2
             _, r, term, trunc, info = env.step(action)
             assert "step_dt_s" in info, "Missing step_dt_s in info"
             assert "step_reward_sum" in info, "Missing step_reward_sum in info"
@@ -198,7 +198,7 @@ def test_semi_mdp_reward_integration_prevents_switch_bias():
             if term or trunc:
                 break
 
-        # Policy B: hold N/S phases longer with fewer yellow losses
+        # Policy B: balanced 4-phase cycle holding phases with fewer yellow losses
         _obs_b, _ = env.reset(seed=42, options={"scenario": "peak"})
         sum_step_reward_b = 0.0
         disc_return_b = 0.0
@@ -270,7 +270,7 @@ def _run_seed_rollout(signal_mode: str, seed: int, n_steps: int = 15) -> tuple[l
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
-        lateral_resolution=0.8,
+        lateral_resolution=0.75,
         seed=seed,
         signal_mode=signal_mode,
     )
@@ -325,7 +325,7 @@ def test_symmetric_signal_mode_phases():
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
-        lateral_resolution=0.8,
+        lateral_resolution=0.75,
         seed=42,
         signal_mode="symmetric",
     )
@@ -443,7 +443,7 @@ def test_fast_train_mode_matches_full_mode():
         "delta_time": 5,
         "yellow_time": 3,
         "min_green_time": 15,
-        "lateral_resolution": 0.8,
+        "lateral_resolution": 0.75,
         "seed": 42,
         "signal_mode": "split",
     }
@@ -498,7 +498,7 @@ def test_time_limit_sets_truncated_not_terminated():
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
-        lateral_resolution=0.8,
+        lateral_resolution=0.75,
         seed=42,
         fast_train_mode=True,
     )

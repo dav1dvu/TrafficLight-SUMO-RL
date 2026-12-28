@@ -23,7 +23,7 @@
 
 ## Tóm Tắt Đề Tài
 
-Ùn tắc giao thông đô thị tại Việt Nam mang đặc thù dòng xe hỗn hợp (Mixed Traffic) gồm **70% xe máy** (`0.25 PCU`), **25% ô tô con** (`1.0 PCU`) và **5% xe buýt** (`2.0 PCU`, dài 10,5m). Mô phỏng áp dụng mô hình **Sublane SL2015** (`--lateral-resolution 0.8`) với bề rộng làn 3,2m (nhánh dài 400m) cho phép tối đa **2 xe máy chạy/xếp hàng song song trong cùng một làn**.
+Ùn tắc giao thông đô thị tại Việt Nam mang đặc thù dòng xe hỗn hợp (Mixed Traffic) quanh mốc chuẩn **70% xe máy** (`0.25 PCU`), **25% ô tô con** (`1.0 PCU`) và **5% xe buýt** (`2.0 PCU`, dài 10,5m) với **sai số ±5 điểm phần trăm** theo từng kịch bản/seed (xe máy `65–75%`, ô tô `20–30%`, buýt `1–10%`, tổng = `100%`). Mô phỏng áp dụng mô hình **Sublane SL2015** (`--lateral-resolution 0.75`) với bề rộng làn **3,75m** (5 sublane/làn, nhánh dài 400m) cho phép tối đa **3 xe máy** hoặc **1 ô tô + 1 xe máy chạy/xếp hàng song song trong cùng một làn**.
 
 Quy trình thực nghiệm gồm **2 giai đoạn liên thông** trên không gian quan sát thống nhất **`obs_dim = 32`** (mức hướng di chuyển cho 12 luồng `N/S/E/W × {R, S, L}`):
 
@@ -32,7 +32,7 @@ Quy trình thực nghiệm gồm **2 giai đoạn liên thông** trên không gi
    - **Bước 1 (chọn chế độ pha đèn trên `Fixed-Time`, 20 lượt):** `symmetric_4phase` thắng có ý nghĩa thống kê trước `split_4phase` (`System Avg Wait` TB toàn cục `371.38s` vs `562.11s`, `t = -6.8802`, `p = 7.23e-5`, Cohen's `d = -2.176`).
    - **Bước 2 (benchmark 4 thuật toán trên `symmetric_4phase`, 40 lượt):** `Fixed-Time`, `Max-Pressure`, `Q-Learning`, `DQN` (`5 seeds = [42, 101, 202, 303, 404]`).
 2. **Bài toán chuyển giao bất đối xứng `5x3` (`net/5x3/`, 16 làn vào/ra, 16 signal links, RTOR `'s'` tại `[0, 5, 8, 13]`):**
-   - Trục chính Bắc–Nam 5 làn/hướng, trục phụ Đông–Tây 3 làn/hướng; lưu lượng 60/40 BN–ĐT, 2 kịch bản 3.600s: **`normal` = 8.000 veh/h**, **`peak` = 14.800 veh/h**.
+   - Trục chính Bắc–Nam 5 làn/hướng (đi thẳng `60%`, rẽ phải `20%`, rẽ trái `20%`), trục phụ Đông–Tây 3 làn/hướng (đi thẳng `20%`, rẽ phải `20%`, rẽ trái `60%`); lưu lượng 60/40 BN–ĐT, 2 kịch bản 3.600s: **`normal` = 8.000 veh/h**, **`peak` = 14.800 veh/h**.
    - Đánh giá **6 cấu hình** (`Fixed-Time`, `Max-Pressure`, `Q-Learning Zero-Shot/Fine-Tuned`, `DQN Zero-Shot/Fine-Tuned`) trên `symmetric_4phase` × `2 kịch bản` × `5 seeds` = **60 lượt mô phỏng**.
 
 ### Không Gian Quan Sát Thống Nhất 32D (`Unified 32D Movement-Level Observation`)
@@ -51,7 +51,7 @@ flowchart TD
     subgraph SUMO_Engine["Lõi Mô Phỏng Giao Thông (Eclipse SUMO 1.21+)"]
         Net3["Mạng Gốc Đối Xứng 3x3 (12 làn)<br/>net/3x3/intersection_3x3.net.xml"]
         Net5["Mạng Chuyển Giao Bất Đối Xứng 5x3 (16 làn)<br/>net/5x3/intersection_5x3.net.xml"]
-        Sublane["Sublane SL2015 (--lateral-resolution 0.8)<br/>70% Xe máy | 25% Ô tô | 5% Xe buýt"]
+        Sublane["Sublane SL2015 (--lateral-resolution 0.75, làn 3.75m)<br/>70% Xe máy | 25% Ô tô | 5% Xe buýt (±5%, buýt >= 1%)"]
         Scenarios["Kịch bản 3,600s (normal & peak, 5 seeds)<br/>scenarios/3x3/ & scenarios/5x3/"]
     end
 

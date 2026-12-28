@@ -5,8 +5,8 @@ Validates:
      N/S 5-lane rules (0:R, 1..3:S, 4:L), E/W 3-lane rules (0:R, 1:S, 2:L),
      and RTOR 's' states on links [0, 5, 8, 13] in both split_4phase and symmetric_4phase.
   2. 2 canonical scenarios (normal, peak) with 3-class fleet
-     (70% motorcycle, 25% car, 5% bus), 60/40 N-S/E-W axis split,
-     and N/S (70/15/15) + E/W (15/20/65) turn ratios.
+     (nominal 70% motorcycle, 25% car, 5% bus with +-5 pp per-scenario perturbation & bus >= 1%),
+     60/40 N-S/E-W axis split, and N/S (60/20/20) + E/W (20/20/60) turn ratios.
   3. RTOR 's' behavior: right-turning vehicles proceed on red when clear and
      yield when blocked by a stopped vehicle ahead on the right-turn lane.
   4. 300s simulation execution on SumoIntersectionEnv with 0 collisions,
@@ -16,6 +16,7 @@ Validates:
 from __future__ import annotations
 
 import os
+import random
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
@@ -31,6 +32,10 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from env.sumo_env import SumoIntersectionEnv
+from scenarios.generate_scenarios import (
+    SCENARIO_SEED_OFFSETS,
+    sample_fleet_mix,
+)
 
 CANONICAL_SCENARIOS = ["normal", "peak"]
 NET_FILE = os.path.join(PROJECT_ROOT, "net", "5x3", "intersection_5x3.net.xml")
@@ -46,7 +51,12 @@ def test_network_topology_and_signal_links():
     for edge in root.findall("edge"):
         eid = edge.get("id", "")
         if not eid.startswith(":"):
-            edge_lanes[eid] = len(edge.findall("lane"))
+            lanes = edge.findall("lane")
+            edge_lanes[eid] = len(lanes)
+            for lane in lanes:
+                assert float(lane.get("width", "0")) == pytest.approx(3.75, abs=1e-3), (
+                    f"{lane.get('id')} expected width 3.75m, got {lane.get('width')}"
+                )
 
     expected_incoming = {"N2J0": 5, "S2J0": 5, "E2J0": 3, "W2J0": 3}
     expected_outgoing = {"J02N": 5, "J02S": 5, "J02E": 3, "J02W": 3}
@@ -199,9 +209,15 @@ def test_scenario_fleet_and_turn_ratios(scenario: str):
     moto_pct = vtype_counts["vType_motorcycle"] / total
     car_pct = vtype_counts["vType_car"] / total
     bus_pct = vtype_counts["vType_bus"] / total
-    assert abs(moto_pct - 0.70) <= 0.02, f"{scenario} moto_pct={moto_pct:.4f}"
-    assert abs(car_pct - 0.25) <= 0.02, f"{scenario} car_pct={car_pct:.4f}"
-    assert abs(bus_pct - 0.05) <= 0.02, f"{scenario} bus_pct={bus_pct:.4f}"
+    target_moto, target_car, target_bus = sample_fleet_mix(
+        random.Random(42 + SCENARIO_SEED_OFFSETS[scenario])
+    )
+    assert 0.65 <= target_moto <= 0.75
+    assert 0.20 <= target_car <= 0.30
+    assert 0.01 <= target_bus <= 0.10
+    assert abs(moto_pct - target_moto) <= 0.02, f"{scenario} moto_pct={moto_pct:.4f} vs target={target_moto:.4f}"
+    assert abs(car_pct - target_car) <= 0.02, f"{scenario} car_pct={car_pct:.4f} vs target={target_car:.4f}"
+    assert abs(bus_pct - target_bus) <= 0.02, f"{scenario} bus_pct={bus_pct:.4f} vs target={target_bus:.4f}"
 
     ns_total = sum(ns_turns.values())
     ew_total = sum(ew_turns.values())
@@ -212,15 +228,26 @@ def test_scenario_fleet_and_turn_ratios(scenario: str):
     elif scenario == "peak":
         assert abs(total - 14800) <= 400, f"peak expected ~14800 veh/h, got {total}"
 
-    # N/S: 70% straight / 15% right / 15% left
-    assert abs((ns_turns["straight"] / ns_total) - 0.70) <= 0.025
-    assert abs((ns_turns["right"] / ns_total) - 0.15) <= 0.025
-    assert abs((ns_turns["left"] / ns_total) - 0.15) <= 0.025
+    # N/S: 60% straight / 20% right / 20% left
+    assert abs((ns_turns["straight"] / ns_total) - 0.60) <= 0.025
+    assert abs((ns_turns["right"] / ns_total) - 0.20) <= 0.025
+    assert abs((ns_turns["left"] / ns_total) - 0.20) <= 0.025
 
-    # E/W: 15% straight / 20% right / 65% left
-    assert abs((ew_turns["straight"] / ew_total) - 0.15) <= 0.025
+    # E/W: 20% straight / 20% right / 60% left
+    assert abs((ew_turns["straight"] / ew_total) - 0.20) <= 0.025
     assert abs((ew_turns["right"] / ew_total) - 0.20) <= 0.025
-    assert abs((ew_turns["left"] / ew_total) - 0.65) <= 0.025
+    assert abs((ew_turns["left"] / ew_total) - 0.60) <= 0.025
+
+
+def test_fleet_mix_perturbation_bounds_and_non_fixed():
+    """Verify +-5 pp per-scenario/seed fleet mix stays within bounds, sums to 1, and varies across seeds."""
+    samples = [sample_fleet_mix(random.Random(s)) for s in range(200)]
+    for m, c, b in samples:
+        assert 0.65 <= m <= 0.75
+        assert 0.20 <= c <= 0.30
+        assert 0.01 <= b <= 0.10
+        assert abs((m + c + b) - 1.0) < 1e-12
+    assert len({round(m, 4) for m, _, _ in samples}) > 50, "Fleet mix must vary across seeds"
 
 
 @pytest.mark.parametrize(
@@ -249,7 +276,7 @@ def test_rtor_proceeds_when_clear_and_yields_when_blocked(signal_mode: str, prog
             "-n", NET_FILE,
             "-r", rou_file,
             "-a", ADD_FILE,
-            "--lateral-resolution", "0.8",
+            "--lateral-resolution", "0.75",
             "--no-warnings", "true",
         ]
         label = f"rtor_test_{signal_mode}_{os.getpid()}"
@@ -293,7 +320,7 @@ def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
-        lateral_resolution=0.8,
+        lateral_resolution=0.75,
         seed=42,
         signal_mode=signal_mode,
     )
@@ -332,14 +359,14 @@ def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
 
 
 def test_motorcycles_two_abreast_in_single_lane():
-    """Verify 2-abreast (and <=2) in-lane motorcycles on both N-S and E-W axes over 300s with 0 collisions/teleports."""
+    """Verify multi-abreast (up to 3-abreast on 3.75m lane) motorcycles on both axes over 300s with 0 collisions/teleports."""
     rou_file = os.path.join(PROJECT_ROOT, "scenarios", "5x3", "scenario_normal.rou.xml")
     cmd = [
         sumolib.checkBinary("sumo"),
         "-n", NET_FILE,
         "-r", rou_file,
         "-a", ADD_FILE,
-        "--lateral-resolution", "0.8",
+        "--lateral-resolution", "0.75",
         "--no-warnings", "true",
     ]
     label = f"moto_abreast_test_{os.getpid()}"
@@ -367,7 +394,7 @@ def test_motorcycles_two_abreast_in_single_lane():
                         if conn.vehicle.getTypeID(vid) != "vType_motorcycle":
                             continue
                         lat = conn.vehicle.getLateralLanePosition(vid)
-                        if abs(lat) <= 1.25:
+                        if abs(lat) <= 1.50:
                             long_pos = conn.vehicle.getLanePosition(vid)
                             in_lane.append((long_pos, lat))
 
@@ -389,9 +416,9 @@ def test_motorcycles_two_abreast_in_single_lane():
 
         assert total_collisions == 0, f"Unexpected collisions: {total_collisions}"
         assert total_teleports == 0, f"Unexpected teleports: {total_teleports}"
-        assert ns_abreast, "Expected genuine in-lane 2-abreast motorcycles on N-S axis"
-        assert ew_abreast, "Expected genuine in-lane 2-abreast motorcycles on E-W axis"
-        assert max_in_slice <= 2, f"Expected <=2 in-lane motorcycles within <1.9m slice, got {max_in_slice}"
+        assert ns_abreast, "Expected genuine in-lane abreast motorcycles on N-S axis"
+        assert ew_abreast, "Expected genuine in-lane abreast motorcycles on E-W axis"
+        assert max_in_slice <= 3, f"Expected <=3 in-lane motorcycles within <1.9m slice on 3.75m lane, got {max_in_slice}"
     finally:
         conn.close()
 

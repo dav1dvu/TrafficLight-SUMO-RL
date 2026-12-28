@@ -285,7 +285,7 @@ def run_single_simulation(
         delta_time=5,
         yellow_time=3,
         min_green_time=15,
-        lateral_resolution=0.8,
+        lateral_resolution=0.75,
         seed=seed,
         use_libsumo=use_libsumo,
         signal_mode=norm_program,

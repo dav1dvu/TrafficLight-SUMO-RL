@@ -57,36 +57,36 @@ def generate_edges(topology: str = "5x3") -> str:
     """Generate edge definitions for the requested topology ('3x3' or '5x3')."""
     if topology == "3x3":
         return """<edges xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/edges_file.xsd">
-    <!-- Symmetric 3-lane Inflow edges (length 400m, speed 16.67 m/s, width 3.2m) -->
-    <edge id="N2J0" from="N" to="J0" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="S2J0" from="S" to="J0" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="E2J0" from="E" to="J0" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="W2J0" from="W" to="J0" numLanes="3" speed="16.67" width="3.2"/>
+    <!-- Symmetric 3-lane Inflow edges (length 400m, speed 16.67 m/s, width 3.75m) -->
+    <edge id="N2J0" from="N" to="J0" numLanes="3" speed="16.67" width="3.75"/>
+    <edge id="S2J0" from="S" to="J0" numLanes="3" speed="16.67" width="3.75"/>
+    <edge id="E2J0" from="E" to="J0" numLanes="3" speed="16.67" width="3.75"/>
+    <edge id="W2J0" from="W" to="J0" numLanes="3" speed="16.67" width="3.75"/>
 
-    <!-- Symmetric 3-lane Outflow edges (length 400m, speed 16.67 m/s, width 3.2m) -->
-    <edge id="J02N" from="J0" to="N" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="J02S" from="J0" to="S" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="J02E" from="J0" to="E" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="J02W" from="J0" to="W" numLanes="3" speed="16.67" width="3.2"/>
+    <!-- Symmetric 3-lane Outflow edges (length 400m, speed 16.67 m/s, width 3.75m) -->
+    <edge id="J02N" from="J0" to="N" numLanes="3" speed="16.67" width="3.75"/>
+    <edge id="J02S" from="J0" to="S" numLanes="3" speed="16.67" width="3.75"/>
+    <edge id="J02E" from="J0" to="E" numLanes="3" speed="16.67" width="3.75"/>
+    <edge id="J02W" from="J0" to="W" numLanes="3" speed="16.67" width="3.75"/>
 </edges>
 """
     if topology == "5x3":
         return """<edges xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/edges_file.xsd">
-    <!-- Major Arterial Inflow edges (5 lanes, length 400m, speed 16.67 m/s, width 3.2m) -->
-    <edge id="N2J0" from="N" to="J0" numLanes="5" speed="16.67" width="3.2"/>
-    <edge id="S2J0" from="S" to="J0" numLanes="5" speed="16.67" width="3.2"/>
+    <!-- Major Arterial Inflow edges (5 lanes, length 400m, speed 16.67 m/s, width 3.75m) -->
+    <edge id="N2J0" from="N" to="J0" numLanes="5" speed="16.67" width="3.75"/>
+    <edge id="S2J0" from="S" to="J0" numLanes="5" speed="16.67" width="3.75"/>
 
-    <!-- Minor Collector Inflow edges (3 lanes, length 400m, speed 16.67 m/s, width 3.2m) -->
-    <edge id="E2J0" from="E" to="J0" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="W2J0" from="W" to="J0" numLanes="3" speed="16.67" width="3.2"/>
+    <!-- Minor Collector Inflow edges (3 lanes, length 400m, speed 16.67 m/s, width 3.75m) -->
+    <edge id="E2J0" from="E" to="J0" numLanes="3" speed="16.67" width="3.75"/>
+    <edge id="W2J0" from="W" to="J0" numLanes="3" speed="16.67" width="3.75"/>
 
-    <!-- Major Arterial Outflow edges (5 lanes, length 400m, speed 16.67 m/s, width 3.2m) -->
-    <edge id="J02N" from="J0" to="N" numLanes="5" speed="16.67" width="3.2"/>
-    <edge id="J02S" from="J0" to="S" numLanes="5" speed="16.67" width="3.2"/>
+    <!-- Major Arterial Outflow edges (5 lanes, length 400m, speed 16.67 m/s, width 3.75m) -->
+    <edge id="J02N" from="J0" to="N" numLanes="5" speed="16.67" width="3.75"/>
+    <edge id="J02S" from="J0" to="S" numLanes="5" speed="16.67" width="3.75"/>
 
-    <!-- Minor Collector Outflow edges (3 lanes, length 400m, speed 16.67 m/s, width 3.2m) -->
-    <edge id="J02E" from="J0" to="E" numLanes="3" speed="16.67" width="3.2"/>
-    <edge id="J02W" from="J0" to="W" numLanes="3" speed="16.67" width="3.2"/>
+    <!-- Minor Collector Outflow edges (3 lanes, length 400m, speed 16.67 m/s, width 3.75m) -->
+    <edge id="J02E" from="J0" to="E" numLanes="3" speed="16.67" width="3.75"/>
+    <edge id="J02W" from="J0" to="W" numLanes="3" speed="16.67" width="3.75"/>
 </edges>
 """
     raise ValueError(f"Unsupported topology: {topology!r}")
@@ -193,19 +193,19 @@ def generate_tllogic(topology: str = "5x3") -> str:
         return """<tlLogics xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/tllogic_file.xsd">
     <tlLogic id="J0" type="static" programID="split_4phase" offset="0">
         <!-- Action 0: NORTH_ALL Green (G at 0..4, s at 5,8,13) -->
-        <phase duration="30" state="GGGGGsrrsrrrrsrr"/>
+        <phase duration="25" state="GGGGGsrrsrrrrsrr"/>
         <!-- Action 0: NORTH_ALL Yellow (3s) -->
         <phase duration="3"  state="yyyyysrrsrrrrsrr"/>
         <!-- Action 1: EAST_ALL Green (G at 5..7, s at 0,8,13) -->
-        <phase duration="40" state="srrrrGGGsrrrrsrr"/>
+        <phase duration="45" state="srrrrGGGsrrrrsrr"/>
         <!-- Action 1: EAST_ALL Yellow (3s) -->
         <phase duration="3"  state="srrrryyysrrrrsrr"/>
         <!-- Action 2: SOUTH_ALL Green (G at 8..12, s at 0,5,13) -->
-        <phase duration="30" state="srrrrsrrGGGGGsrr"/>
+        <phase duration="25" state="srrrrsrrGGGGGsrr"/>
         <!-- Action 2: SOUTH_ALL Yellow (3s) -->
         <phase duration="3"  state="srrrrsrryyyyysrr"/>
         <!-- Action 3: WEST_ALL Green (G at 13..15, s at 0,5,8) -->
-        <phase duration="40" state="srrrrsrrsrrrrGGG"/>
+        <phase duration="45" state="srrrrsrrsrrrrGGG"/>
         <!-- Action 3: WEST_ALL Yellow (3s) -->
         <phase duration="3"  state="srrrrsrrsrrrryyy"/>
     </tlLogic>
@@ -215,7 +215,7 @@ def generate_tllogic(topology: str = "5x3") -> str:
         <!-- Action 0: NS_STRAIGHT Yellow (3s) -->
         <phase duration="3"  state="yyyyrsrryyyyrsrr"/>
         <!-- Action 1: NS_LEFT Green (G at 4,12, s at 0,5,8,13) -->
-        <phase duration="20" state="srrrGsrrsrrrGsrr"/>
+        <phase duration="25" state="srrrGsrrsrrrGsrr"/>
         <!-- Action 1: NS_LEFT Yellow (3s) -->
         <phase duration="3"  state="srrrysrrsrrrysrr"/>
         <!-- Action 2: EW_STRAIGHT Green (G at 5,6,13,14, s at 0,8) -->
@@ -223,7 +223,7 @@ def generate_tllogic(topology: str = "5x3") -> str:
         <!-- Action 2: EW_STRAIGHT Yellow (3s) -->
         <phase duration="3"  state="srrrryyrsrrrryyr"/>
         <!-- Action 3: EW_LEFT Green (G at 7,15, s at 0,5,8,13) -->
-        <phase duration="50" state="srrrrsrGsrrrrsrG"/>
+        <phase duration="45" state="srrrrsrGsrrrrsrG"/>
         <!-- Action 3: EW_LEFT Yellow (3s) -->
         <phase duration="3"  state="srrrrsrysrrrrsry"/>
     </tlLogic>
@@ -248,8 +248,8 @@ def generate_sumocfg(net_rel: str, route_rel: str, add_rel: str, gui_rel: str) -
     </time>
 
     <processing>
-        <!-- Sublane model activation -->
-        <lateral-resolution value="0.8"/>
+        <!-- Sublane model activation (5 exact 0.75m strips across 3.75m lane) -->
+        <lateral-resolution value="0.75"/>
         <!-- Safety and telemetry parameters -->
         <collision.action value="warn"/>
         <collision.check-junctions value="true"/>
