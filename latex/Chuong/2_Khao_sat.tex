@@ -58,10 +58,44 @@ Năm 2015, Mnih và cộng sự giới thiệu kiến trúc DQN \cite{mnih2015hu
 
 Genders và Razavi (2016) \cite{genders2016using}, Zheng và cộng sự (2019) \cite{zheng2019diagnosing}, Chen và cộng sự (2020) \cite{chen2020toward} cùng Vidali (2021) \cite{vidali2021deep} đều ghi nhận DQN rút ngắn đáng kể thời gian chờ và chiều dài hàng đợi tại nút giao 4 hướng so với điều khiển chu kỳ cố định. Trong các biến thể cải tiến, nhánh giá trị trạng thái $V(s)$ và nhánh lợi thế hành động $A(s, a)$ được tách riêng (kiến trúc Dueling), kết hợp cập nhật kép (Double) để giảm sai lệch đánh giá quá cao giá trị $Q$.
 
-\section{Các nền tảng mô phỏng và bộ benchmark chuẩn quốc tế}
+\section{Các nền tảng mô phỏng, tiêu chí lựa chọn SUMO và bộ benchmark quốc tế}
 \label{section:2.3}
 
-SUMO (Simulation of Urban MObility) do Trung tâm Hàng không Vũ trụ Đức (DLR) phát triển là công cụ mô phỏng giao thông vi mô mã nguồn mở được sử dụng rộng rãi trong nghiên cứu học thuật \cite{lopez2018microscopic, krajzewicz2012recent}. Nền tảng này cung cấp mô hình bám đuôi Krauss, mô hình chuyển làn và giao diện điều khiển TraCI hoặc thư viện nhúng \texttt{libsumo}. Để chuẩn hóa môi trường cho học tăng cường, thư viện \texttt{sumo-rl} \cite{alegre2020sumo} đóng gói SUMO theo chuẩn Gymnasium API, trong khi bộ benchmark RESCO (NeurIPS 2021) \cite{ault2021resco} cung cấp các kịch bản đối chứng chuẩn hóa cho Fixed Time, Max Pressure và IDQN. Về mặt môi trường, mô hình phát thải HBEFA tích hợp trong SUMO tính toán lượng $\text{CO}_2$ và nhiên liệu tiêu thụ theo từng nhóm xe dựa trên vận tốc và gia tốc tức thời \cite{hausberger2009hbefa}.
+Việc đánh giá thuật toán điều khiển tín hiệu cho dòng xe hỗn hợp đòi hỏi một môi trường mô phỏng tái hiện đúng động học vi mô của xe máy len lỏi, đồng thời đạt tốc độ đủ nhanh để huấn luyện học tăng cường qua hàng trăm tập mô phỏng. Hiện nay có năm nhóm nền tảng phổ biến trong nghiên cứu giao thông đô thị gồm SUMO \cite{lopez2018microscopic, krajzewicz2012recent}, PTV VISSIM/Aimsun \cite{fellendorf2010vissim}, CityFlow \cite{zhang2019cityflow}, MATSim \cite{horni2016matsim} và GAMA \cite{taillandier2019gama}. Bảng \ref{tab:sim_platform_comparison} đối chiếu năm nền tảng này theo các yêu cầu kỹ thuật trực tiếp của Đồ án 2.
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh SUMO với các nền tảng mô phỏng giao thông phổ biến theo yêu cầu của Đồ án 2}
+\label{tab:sim_platform_comparison}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{3.0cm}}
+\toprule
+\textbf{Nền tảng} & \textbf{Giấy phép \& tái lập} & \textbf{Vi mô \& xe máy hỗn hợp} & \textbf{Tích hợp RL \& tốc độ} & \textbf{Phát thải \& RTOR} & \textbf{OSM \& mạng 3D/đường sắt} \\
+\midrule
+\textbf{SUMO} \cite{lopez2018microscopic} & Mã nguồn mở (EPL-2.0), chạy đa nền tảng và CI đám mây & Vi mô 1 Hz, có Sublane SL2015 \cite{erdmann2015sumo} cho xe máy len lỏi và xếp song song & \texttt{libsumo} C++ tốc độ cao, chuẩn \texttt{sumo-rl} \cite{alegre2020sumo} và RESCO \cite{ault2021resco} & Tích hợp HBEFA3 \cite{hausberger2009hbefa} và trạng thái RTOR \texttt{'s'} & Hỗ trợ \texttt{netconvert} từ OSM, cao độ $z$, hầm, cầu vượt và đường sắt \\
+\midrule
+\textbf{PTV VISSIM / Aimsun} \cite{fellendorf2010vissim} & Thương mại, bản quyền đóng, khó tái lập mở & Vi mô mạnh, hỗ trợ dòng xe hỗn hợp không theo làn & API COM trên Windows chậm khi huấn luyện hàng trăm tập RL & Có mô-đun phát thải và RTOR (cấu hình thủ công) & Hỗ trợ bản đồ 3D tốt nhưng khó tự động hóa pipeline CI Linux \\
+\midrule
+\textbf{CityFlow} \cite{zhang2019cityflow} & Mã nguồn mở (Apache-2.0) & Vi mô tối giản, chỉ bám tâm làn thuần ô tô, thiếu Sublane & C++ rất nhanh cho MARL quy mô lớn & Thiếu mô hình phát thải HBEFA3, hạn chế RTOR hỗn hợp & Chủ yếu dùng lưới đường 2D, chưa hỗ trợ 3D đa tầng và đường sắt \\
+\midrule
+\textbf{MATSim} \cite{horni2016matsim} & Mã nguồn mở (GPL-2.0) & Trung mô hàng đợi theo tác tử toàn ngày, không mô tả len lỏi ngang & Không tối ưu cho điều khiển pha đèn RL ở tần số 1 Hz & Có mô-đun phát thải vĩ mô, không có RTOR vi mô & Nhập OSM quy mô vùng, thiên về quy hoạch nhu cầu đi lại \\
+\midrule
+\textbf{GAMA} \cite{taillandier2019gama} & Mã nguồn mở (GPL-3.0) & Đa tác tử không gian linh hoạt, phải tự viết luật di chuyển và đèn & Không có thư viện nhúng C++ kiểu \texttt{libsumo} hay benchmark RL chuẩn & Tự xây dựng công thức, thiếu chuẩn HBEFA3 tích hợp & Đọc dữ liệu GIS tốt nhưng thiếu bộ định tuyến \texttt{duarouter} giao thông \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\FloatBarrier
+
+Đối chiếu từng phương án cho thấy các giới hạn cụ thể khi áp dụng vào bài toán giao thông đô thị Việt Nam:
+\begin{itemize}
+    \item \textbf{PTV VISSIM và Aimsun} \cite{fellendorf2010vissim} mô phỏng tốt hành vi vi mô của dòng xe hỗn hợp, song bản quyền thương mại cản trở việc chia sẻ mã nguồn mở và triển khai huấn luyện song song trên hạ tầng Linux miễn phí như GitHub Actions hay Codespaces. Ngoài ra, giao diện COM phát sinh độ trễ đáng kể khi lặp qua hàng chục nghìn bước quyết định của tác tử RL.
+    \item \textbf{CityFlow} \cite{zhang2019cityflow} có tốc độ thực thi cao trong các bài toán học tăng cường đa tác tử, nhưng giả định phương tiện bám cứng theo tâm làn dành cho ô tô. Nền tảng này thiếu cơ chế phân làn phụ cho xe máy len lỏi và xếp hai hàng song song, đồng thời chưa tích hợp sẵn mô hình tính phát thải $\text{CO}_2$ hay cấu trúc đa tầng thực tế.
+    \item \textbf{MATSim} \cite{horni2016matsim} phục vụ tốt quy hoạch giao thông quy mô toàn thành phố theo mô hình hàng đợi trung mô, nhưng lược bỏ động học ngang giữa các nhóm xe tại vạch dừng nên không phù hợp để đo độ trễ khởi hành của xe buýt hay hiệu ứng RTOR từng giây.
+    \item \textbf{GAMA} \cite{taillandier2019gama} cho phép lập trình tác tử linh hoạt trên dữ liệu GIS (nhóm nghiên cứu từng xây dựng một kịch bản nút giao thử nghiệm ban đầu bằng ngôn ngữ GAML), nhưng người dùng phải tự cài đặt hầu hết luật bám đuôi, điều khiển pha đèn, định tuyến mạng và tính phát thải, khiến việc đối chiếu công bằng với các bộ chuẩn quốc tế gặp nhiều trở ngại.
+\end{itemize}
+
+Từ phân tích trên, đồ án lựa chọn \textbf{SUMO (Simulation of Urban MObility)} do Trung tâm Hàng không Vũ trụ Đức (DLR) phát triển \cite{lopez2018microscopic, krajzewicz2012recent}. SUMO đáp ứng trọn vẹn các yêu cầu thực nghiệm của đề tài: cung cấp sẵn mô hình bám đuôi Krauss, mô hình phân làn phụ SL2015 cho xe máy \cite{erdmann2015sumo}, trạng thái tín hiệu rẽ phải khi đèn đỏ \texttt{'s'} và bộ tính phát thải HBEFA3 theo vận tốc, gia tốc tức thời của từng loại xe \cite{hausberger2009hbefa}. Về mặt học tăng cường, hệ sinh thái mở quanh SUMO có thư viện \texttt{sumo-rl} \cite{alegre2020sumo} chuẩn Gymnasium API, bộ benchmark đối chứng RESCO (NeurIPS 2021) \cite{ault2021resco} cho Fixed Time, Max Pressure và IDQN, cùng thư viện nhúng C++ \texttt{libsumo} giúp tăng tốc huấn luyện và chạy 120 lượt benchmark trên môi trường đám mây. Chuỗi công cụ \texttt{netconvert} và \texttt{duarouter} của SUMO cũng cho phép chuyển tiếp trực tiếp từ nút giao đơn lập chuẩn hóa sang mạng đô thị nhiều nút giao có cao độ 3D và đường sắt nhập từ OpenStreetMap.
 
 \section{Biểu đồ cơ bản dòng giao thông}
 \label{section:2.fd}

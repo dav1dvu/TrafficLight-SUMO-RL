@@ -16,6 +16,7 @@
         \item Tinh chỉnh DQN từ \texttt{3x3} sang \texttt{5x3} cải thiện đồng thời cả \texttt{S1 Normal} ($-67,6\%$ chờ hệ thống) lẫn \texttt{S2 Peak} ($-7,3\%$) so với Zero-Shot, tránh hiện tượng quên tải bình thường của bảng Q rời rạc.
         \item Phân tích biểu đồ cơ bản dòng giao thông cho thấy trên \texttt{3x3} ($13.500$ xe/giờ), Fixed Time đạt lưu lượng thoát thực quan sát cao nhất ($4.037,73$ PCU/giờ); trên \texttt{5x3} ($18.000$ xe/giờ), Q-Learning dẫn đầu ($6.914,45$ PCU/giờ, tăng $16,5\%$ so với Fixed Time).
     \end{itemize}
+    \item \textbf{Hoàn thiện nguyên mẫu mở rộng mạng lưới 5 nút giao 4 tầng 3D quanh Ngã tư Vọng}: Phân hệ độc lập trong \path{extension_ngatuvong/} tái hiện tỷ lệ 1:1 khu vực thực tế từ OpenStreetMap kèm ảnh vệ tinh Esri, 4 tầng cao độ ($-6\text{ m}$ đến $+14\text{ m}$), Đường sắt Bắc - Nam, $17$ bộ đèn tín hiệu và trình xem WebGL 3D Three.js ngoại tuyến, đạt tỷ lệ nhập mạng $99,96\%$ ($6.944 / 6.947$ xe) trong kiểm định $1.700$ giây mà vẫn bảo toàn $97/97$ kiểm thử của đồ án chính.
 \end{enumerate}
 
 \section{Những hạn chế còn tồn tại}
@@ -26,7 +27,7 @@ Qua quá trình thực nghiệm và đối chiếu số liệu, đề tài vẫn
 \begin{enumerate}
     \item \textbf{Hiện tượng quên tải bình thường ở Q-Learning khi tinh chỉnh}: Do bảng $Q$ chỉ phân biệt 2 mức tải ($> 12$ PCU/làn), việc tinh chỉnh trên các tập cao điểm của \texttt{5x3} làm tăng thời gian chờ ở tải bình thường \texttt{S1 Normal} ($217,6$s so với $74,3$s ở Zero-Shot).
     \item \textbf{Chạm biên khi khớp mô hình biểu đồ cơ bản}: Trong dữ liệu \texttt{5x3}, các thuật toán thích nghi chưa đi vào nhánh suy giảm ở mức cầu $18.000$ xe/giờ và phép khớp Greenshields chưa ràng buộc đồng thời chuỗi $v(k)$, làm một số tham số chạm trần/sàn thiết lập. Do đó báo cáo ưu tiên dùng các giá trị thực quan sát để đánh giá năng lực thông hành.
-    \item \textbf{Phạm vi nút giao đơn lập}: Hệ thống mới tối ưu tại một nút giao độc lập, chưa xét hiệu ứng phối hợp làn sóng xanh và nghẽn ngược giữa nhiều ngã tư kế cận.
+    \item \textbf{Phạm vi điều khiển RL mới ở mức nút giao đơn lập}: Các thuật toán học tăng cường mới dừng ở tối ưu tại từng nút giao độc lập (\texttt{3x3} và \texttt{5x3}); mạng lưới mở rộng 5 nút giao quanh Ngã tư Vọng hiện sử dụng chương trình đèn tĩnh nên chưa khai thác phối hợp làn sóng xanh hay chống nghẽn ngược liên nút.
     \item \textbf{Trạng thái đầu vào lý tưởng}: Vector quan sát 32 chiều thu thập chính xác trực tiếp từ SUMO, chưa đưa vào nhiễu đo đếm hay độ trễ truyền tin từ cảm biến camera ngoài thực tế.
 \end{enumerate}
 
@@ -37,7 +38,7 @@ Từ các giới hạn trên, hướng phát triển tiếp theo của đề tà
 
 \begin{enumerate}
     \item \textbf{Bổ sung phạt công bằng nhánh phụ vào hàm thưởng}: Đưa thành phần chênh lệch thời gian chờ giữa các hướng hoặc ngưỡng phạt theo phân vị đuôi (P95) để hạn chế dồn trễ về nhánh phụ Đông - Tây ở tải cao điểm.
-    \item \textbf{Mở rộng sang mạng lưới đa nút giao bằng Học tăng cường đa tác tử (MARL)}: Kết hợp biểu diễn luồng chuyển động 32 chiều với mạng đồ thị hoặc các thuật toán hợp tác (MAPPO, QMIX, CoLight) để điều phối đồng bộ tuyến hành lang.
+    \item \textbf{Triển khai Học tăng cường đa tác tử (MARL) trên mạng lưới 5 nút giao Ngã tư Vọng}: Kết hợp biểu diễn luồng chuyển động 32 chiều với mạng đồ thị hoặc các thuật toán hợp tác (MAPPO, QMIX, CoLight) trực tiếp trên hạ tầng mô phỏng \path{extension_ngatuvong/} đã dựng sẵn để điều phối đồng bộ cả năm nút giao theo hành lang.
     \item \textbf{Tích hợp ưu tiên xe buýt (TSP) và mô phỏng nhiễu cảm biến}: Bổ sung tín hiệu ưu tiên cho xe buýt vận tải công cộng, pha người đi bộ, đồng thời kiểm thử tính bền vững của DQN dưới nhiễu nhận diện từ mô hình thị giác máy tính.
 \end{enumerate}
 

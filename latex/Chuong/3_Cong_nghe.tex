@@ -4,7 +4,7 @@
 \section{Nền tảng mô phỏng vi mô SUMO, TraCI và libsumo}
 \label{section:3.1}
 
-Đồ án sử dụng phần mềm SUMO (Simulation of Urban MObility) phiên bản 1.21+ \cite{lopez2018microscopic} để mô phỏng vi mô từng phương tiện theo bước thời gian $\Delta t = 1,0$ giây. Hệ thống Python kết nối với lõi mô phỏng qua hai giao diện song song: giao thức TCP socket TraCI phục vụ hiển thị trực quan (\texttt{sumo-gui}) và kiểm thử tương tác, cùng thư viện nhúng C++ \texttt{libsumo} (theo chuẩn \texttt{sumo-rl} \cite{alegre2020sumo}) giúp loại bỏ độ trễ truyền thông liên tiến trình khi chạy huấn luyện và benchmark song song nhiều luồng.
+Trên cơ sở so sánh các nền tảng mô phỏng ở Mục \ref{section:2.3}, đồ án sử dụng Eclipse SUMO phiên bản 1.21+ \cite{lopez2018microscopic} để mô phỏng vi mô từng phương tiện theo bước thời gian $\Delta t = 1,0$ giây, vừa bảo đảm mô hình hóa phân làn phụ cho xe máy, vừa duy trì tốc độ huấn luyện cao và khả năng tái lập trên hạ tầng mã nguồn mở. Hệ thống Python kết nối với lõi mô phỏng qua hai giao diện song song: giao thức TCP socket TraCI phục vụ hiển thị trực quan (\texttt{sumo-gui}) và kiểm thử tương tác, cùng thư viện nhúng C++ \texttt{libsumo} (theo chuẩn \texttt{sumo-rl} \cite{alegre2020sumo}) giúp loại bỏ độ trễ truyền thông liên tiến trình khi chạy huấn luyện và benchmark song song nhiều luồng.
 
 Trong mỗi chu kỳ điều khiển, môi trường \texttt{SumoIntersectionEnv} thực hiện ba bước:
 \begin{enumerate}
