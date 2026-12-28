@@ -1,30 +1,35 @@
-# Phần Mở Rộng Đồ Án II — Mô Phỏng SUMO 3D 3 Tầng Nút Giao Ngã Tư Vọng (Đại La – Giải Phóng – Trường Chinh)
+# Phần Mở Rộng Đồ Án II — Mạng Lưới 5 Nút Giao 4 Tầng 3D (Tâm Ngã Tư Vọng, Hà Nội)
 
-> **Cam kết cách ly tuyệt đối:** Toàn bộ mã nguồn, dữ liệu OSM, ảnh nền vệ tinh, cấu hình mô phỏng và tài liệu của phần Mở rộng nằm độc lập trong thư mục `extension_ngatuvong/`, **không chỉnh sửa hay tác động** tới bất kỳ tệp nào của Đồ án chính (`net/`, `scenarios/`, `controllers/`, `env/`, `models/`, `results/`, `tests/`, `latex/`).
+> **Cam kết cách ly tuyệt đối:** Toàn bộ mã nguồn, dữ liệu OSM, ảnh nền vệ tinh, cấu hình mô phỏng và trình xem WebGL 3D của phần Mở rộng nằm độc lập trong thư mục `extension_ngatuvong/`, **không chỉnh sửa hay tác động** tới bất kỳ tệp nào của Đồ án chính (`net/`, `scenarios/`, `controllers/`, `env/`, `models/`, `results/`, `tests/`, `latex/`).
 
 ---
 
-## 1. Tổng Quan Mô Hình 3 Tầng (Tỷ Lệ 1:1 Theo Tọa Độ Thực Tế)
+## 1. Tổng Quan Mạng Lưới 5 Nút Giao 4 Tầng (Tỷ Lệ 1:1 Theo Tọa Độ Thực Tế)
 
-Mô hình được xây dựng theo kiến trúc **Lai (OSM 1:1 + Chuẩn hóa kỹ thuật + Cao độ 3D + Tòa nhà 3D + Nền vệ tinh)** trên phạm vi **~1,6 km (Đông–Tây) × 1,2 km (Bắc–Nam)** xoay quanh tâm Ngã tư Vọng (`20.99780°N, 105.84130°E`, hệ chiếu UTM Zone 48N WGS84):
+Mô hình được nâng cấp từ 1 nút giao đơn lẻ lên **mạng lưới đô thị liên thông gồm 5 nút giao chính** xoay quanh tâm **Ngã tư Vọng (`20.99780°N, 105.84130°E`, UTM Zone 48N WGS84)** trên phạm vi **`~2,6 km (Đông–Tây) × 3,4 km (Bắc–Nam)`** (ảnh vệ tinh phủ `2,87 km × 3,67 km`):
 
-| Tầng | Hạng mục | Cao độ `z` | Số làn & Bề rộng làn | Nguồn dữ liệu / Quy ước |
+| Vị trí (Tâm nhìn về Trường Chinh) | Nút giao & Tọa độ OSM | Khoảng cách từ tâm | Tầng cao độ (`z`) & Thông số công khai + OSM | Tổ chức giao thông thực tế |
 | :--- | :--- | :---: | :--- | :--- |
-| **Tầng 3** | **Đường Vành đai 2 trên cao** (Trường Chinh – Đại La) | `14.0 m` | `2` làn/chiều (`4` làn tổng), **`3.75 m/làn`** (tốc độ `80 km/h`, chỉ ô tô & xe khách/buýt) | **Thông số thực tế công khai** (mặt cầu `19 m`, thông xe `11/01/2023`, Wikipedia / Báo Nhân Dân / VnExpress) |
-| **Tầng 3 ↔ 1** | **4 nhánh cầu dẫn Vành đai 2** (Tây lên/xuống, Đông lên/xuống) | Chuyển tiếp cong mượt `0.0 m ↔ 14.0 m` (~`467–514 m`/nhánh) | `1` làn/nhánh, **`6.0 m/làn`** (tốc độ `60 km/h`, cấm xe máy/thô sơ) | **Thông số thực tế công khai** (mặt cầu dẫn `7 m` = làn `6 m` + dải an toàn `0.5 m × 2`) + đường cong cao độ mượt kỹ thuật |
-| **Tầng 2** | **Cầu vượt Ngã tư Vọng** (trục Giải Phóng Bắc–Nam) | Lên/xuống mượt ~`145 m` hai đầu, đỉnh **`6.0 m`** (tổng dài `619–676 m`) | `2` làn/chiều (`4` làn cơ giới), **`3.5 m/làn`** (tốc độ `60 km/h`, cấm đi bộ/xe đạp) | Tổng chiều dài (~`680 m`), bề rộng mặt cầu (`16 m`, đo polygon OSM `15.4–15.9 m`) & `4` làn là **thực tế công khai** (thông xe `10/10/2002`); bề rộng `3.5 m/làn` là **quy ước kỹ thuật** |
-| **Tầng 1** | **Mặt đất** (Giải Phóng, Trường Chinh, Đại La, Phố Vọng, Trần Đại Nghĩa, Lê Thanh Nghị, 4 nhánh tách phải) | `0.0 m` | Theo hình học & số làn OSM đã sửa lỗi bất nhất tag; **`3.2 m/làn`** | Hình học, tọa độ & góc giao từ **OpenStreetMap trực tiếp** (đã lọc bỏ các tuyến quy hoạch `construction/proposed` như QL1A 90 m, Metro số 1/8); bề rộng `3.2 m/làn` là **quy ước kỹ thuật** đồng bộ Sublane `SL2015` (`--lateral-resolution 0.8`) của Đồ án II |
-| **Tầng 1 (Đường sắt)** | **Đường sắt Bắc–Nam** (sát phía Tây đường Giải Phóng) | `0.0 m` | 1 đường đơn khai thác **2 chiều** qua **4 đường ngang có gác chắn (`rail_crossing`)** | Vị trí đường ray & 4 đường ngang từ **OpenStreetMap trực tiếp**; lịch tàu Thống Nhất `240 s/chuyến` là **kịch bản demo** |
-| **Cảnh quan 3D** | **607 tòa nhà 3D + 36 trụ cầu bê tông + 130 mảnh ảnh vệ tinh** | Tòa nhà `9.5–45+ m`, trụ cầu `5.5 m` & `13.4 m`, nền vệ tinh `z = -0.3 m` | Khớp UTM 48N với sai số chiếu đã kiểm chứng **`0.011 m` (`1.1 cm`)** | Footprint & `building:levels`/`height` (43 công trình có độ cao thật trên OSM, phần còn lại gán mặc định theo loại công trình đô thị Hà Nội) + ảnh vệ tinh Esri World Imagery zoom 18 |
+| **Tâm** | **Ngã tư Vọng** (Đại La – Giải Phóng – Trường Chinh)<br>`(20.99780, 105.84130)` | `0 m` | **3 tầng:** Mặt đất + đường sắt (`0.0m`), Cầu vượt Ngã tư Vọng (`+6.0m`, `4` làn `3.5m`, dài `~676m`), Vành đai 2 trên cao (`+14.0m`, `4` làn `3.75m`, `80 km/h`) + `4` cầu dẫn `6.0m/làn` | `TLS_NGATUVONG` chu kỳ `160s` tích hợp RTOR `'s'` + xả khoang gầm cầu chống khóa nút. |
+| **Phía trước (Tây)** | **Trường Chinh – Lê Trọng Tấn – Tôn Thất Tùng**<br>`(21.00075, 105.82867)` | `~1.350 m` | **2 tầng:** Mặt đất (`0.0m`) + Vành đai 2 trên cao (`+14.0m`) & `2` nhánh cầu dẫn phía Ngã Tư Sở (`761985292`, `856460789`) | Áp dụng các quan hệ cấm rẽ thực tế từ OSM (`63` turn restrictions toàn mạng), gồm cấm rẽ trái từ Trường Chinh vào Tôn Thất Tùng / Lê Trọng Tấn (đi thẳng quay đầu). |
+| **Phía sau (Đông)** | **Đại La – Trần Đại Nghĩa**<br>`(20.99665, 105.84575)` | `~479 m` | **2 tầng:** Mặt đất (`0.0m`, Đại La mở rộng + Trần Đại Nghĩa + Lê Thanh Nghị) + Vành đai 2 trên cao (`+14.0m`) & cầu dẫn Đông | Điều tiết đèn tín hiệu chu pha đồng mức dưới gầm Vành đai 2. |
+| **Bên phải (Bắc)** | **Nút giao Kim Liên** (Giải Phóng – Đại Cồ Việt – Lê Duẩn – Xã Đàn)<br>`(21.00770, 105.84142)` | `~1.100 m` | **2 tầng ngầm–mặt đất:** **Hầm chui Kim Liên** (`z = 0.0 ↔ -6.0m`, công khai: dài `644m` = `140m` kín + `405m` hở + `99m` đường dẫn, rộng `18.5m`, `4` làn `3.5m/làn`, tĩnh không `4.7m`, OSM `37862082`/`163843395`) + mặt đất (`0.0m`) + Đường sắt Bắc–Nam | Hầm chui chạy ngầm 2 chiều **Xã Đàn ↔ Đại Cồ Việt** (Vành đai 1); mặt đất điều tiết đèn tín hiệu Giải Phóng – Lê Duẩn – Đại Cồ Việt – Xã Đàn. |
+| **Bên trái (Nam)** | **Nút giao Kim Đồng – Giải Phóng – Định Công** (Vành đai 2,5)<br>`(20.98370, 105.84142)` | `~1.568 m` | **2 tầng ngầm–mặt đất:** **Hầm chui Kim Đồng – Giải Phóng** (thông xe kỹ thuật `10/02/2026`; công khai: tổng `890m`, hầm `460m` = `140m` kín + `320m` hở, `4` làn `3.5m/làn`, tĩnh không `4.75m`, OSM `1102892139`/`1102892141`) + mặt đất **ngã tư 4 hướng chuẩn hóa** (Giải Phóng `3` làn/chiều, Kim Đồng & VĐ 2,5 `2` làn/chiều nối thẳng qua Đường sắt Bắc–Nam kèm `2` điểm giao cắt + cụm đèn `TLS_KIMDONG`) | Hầm chui chạy ngầm 2 chiều **Kim Đồng ↔ Định Công**; mặt đất trên hầm nối thẳng 4 hướng điều tiết bằng `TLS_KIMDONG` (`90s`, `32` links) kết hợp nhánh rẽ phải riêng `1` làn. |
+
+### 4 Tầng Cao Độ 3D & Cảnh Quan
+- **Tầng 0 (Ngầm, `z = -6.0 m`):** Hầm chui Kim Liên & Hầm chui Kim Đồng (`3.50 m/làn`, `50 km/h`, ô tô + xe máy + xe buýt).
+- **Tầng 1 (Mặt đất, `z = 0.0 m`):** Toàn bộ trục Giải Phóng – Lê Duẩn, Trường Chinh – Đại La, Đại Cồ Việt – Xã Đàn, Kim Đồng – Định Công, Tôn Thất Tùng – Lê Trọng Tấn, Trần Đại Nghĩa (`3.20 m/làn`, Sublane `SL2015 --lateral-resolution 0.8`) + **Đường sắt Bắc–Nam** dài `4,83 km` liên tục 2 chiều qua `10` đường ngang có gác chắn (`rail_crossing`).
+- **Tầng 2 (Cầu vượt, `z = +5.5 đến +6.0 m`):** Cầu vượt Ngã tư Vọng (`+6.0 m`, `3.50 m/làn`, `60 km/h`) + Cầu vượt Chùa Bộc – Phạm Ngọc Thạch & Cầu vượt Tây Sơn (`+5.5 m` ở góc Tây Bắc) — có **lan can bê tông + tay vịn thép bảo vệ 3D** dọc hai mép cầu.
+- **Tầng 3 (Trên cao, `z = +14.0 m`):** Vành đai 2 trên cao (`3.75 m/làn`, `80 km/h`, chỉ ô tô & xe buýt) + `6` nhánh cầu dẫn (`6.00 m/làn`, `60 km/h`) — có **lan can bê tông + tay vịn thép dọc 2 mép và dải phân cách giữa VĐ2** trong WebGL 3D.
+- **Cảnh quan 3D:** **`4.774` tòa nhà 3D** (`302` công trình có chiều cao/số tầng thực từ OSM), **`99` trụ cầu bê tông 3D** và **`130` mảnh ảnh vệ tinh Esri zoom 17** ghép thành 1 ảnh chuẩn UTM 48N (sai số chiếu đã kiểm chứng **`0.011 m` = `1.1 cm`**).
 
 ---
 
-## 2. Minh Bạch Các Giả Định Kỹ Thuật (Tránh Nhầm Với Số Đo Thực Địa)
+## 2. Minh Bạch Các Giả Định Kỹ Thuật
 
-Do không có bản vẽ hoàn công CAD hoặc dữ liệu khảo sát đếm xe thực địa, các thông số sau được ghi nhận tường minh là **giả định kỹ thuật** phục vụ mô phỏng Mở rộng Đồ án II:
-1. **Bề rộng từng làn mặt đất (`3.2 m`) và cầu vượt Giải Phóng (`3.5 m`):** đồng bộ với mô hình Sublane `SL2015` (`--lateral-resolution 0.8`) của Đồ án II (cho phép tối đa 2 xe máy chạy/xếp hàng song song trên làn mặt đất `3.2 m`).
-2. **Chương trình đèn tín hiệu `TLS_NGATUVONG` (`net/tls_ngatuvong_160s.add.xml`):** chu kỳ tổng **`160 giây`** tham chiếu phản ánh thực tế trên VOV Giao thông (~`160 s`, ưu tiên hướng Trường Chinh ↔ Đại La `60 s` xanh, rẽ trái có bảo vệ `25 s`, Giải Phóng mặt đất đi thẳng `30 s`, Giải Phóng rẽ trái `25 s`, chuyển pha vàng `3 s` + đỏ toàn phần `2 s`, tích hợp RTOR `'s'` trên các nhánh rẽ phải).
-3. **Kịch bản lưu lượng demo (`scenarios/ngatuvong_demo.rou.xml`):** sử dụng cơ cấu dòng xe hỗn hợp của Đồ án II (**70% xe máy / 25% ô tô / 5% xe buýt** ở mặt đất; **92% ô tô + 8% xe buýt** trên VĐ2 trên cao; **55% xe máy + 40% ô tô + 5% xe buýt** trên Cầu vượt Ngã tư Vọng) kèm đoàn tàu Thống Nhất chạy định kỳ 2 chiều.
+1. **Bề rộng làn mặt đất (`3.2 m`):** đồng bộ mô hình Sublane `SL2015` (`--lateral-resolution 0.8`) của Đồ án II.
+2. **Đèn tín hiệu 15 cụm nút (`15 TLS`):** Nút tâm `TLS_NGATUVONG` dùng chương trình `160s` (`net/tls_ngatuvong_160s.add.xml`); `TLS_KIMDONG` (`90s`, `32` links) và `13` cụm đèn còn lại trên mạng (gồm Trường Chinh–LTT–TTT, Đại La–Trần Đại Nghĩa, Kim Liên mặt đất và các nút trung gian) sử dụng chương trình chu pha tĩnh không xung đột sinh từ `netconvert` kết hợp `63` quan hệ cấm rẽ thực tế từ OSM.
+3. **Kịch bản lưu lượng 5 nút mật độ cao (`scenarios/ngatuvong_demo.rou.xml`, `scale=0.675`, +50% so với bản gốc):** `54` luồng O–D phủ đủ 4 tầng và 5 nút giao (gồm cả 2 luồng mặt đất đi thẳng trên đỉnh Hầm Kim Đồng) theo cơ cấu hỗn hợp Đồ án II (**70% xe máy / 25% ô tô / 5% xe buýt** mặt đất; **92% ô tô / 8% xe buýt** VĐ2; **55% xe máy / 40% ô tô / 5% xe buýt** cầu vượt & hầm chui) kèm `6` đoàn tàu Thống Nhất 2 chiều cách nhau `340s` trên tuyến `4,83 km`.
 
 ---
 
@@ -33,20 +38,20 @@ Do không có bản vẽ hoàn công CAD hoặc dữ liệu khảo sát đếm x
 Mọi lệnh chạy từ thư mục gốc `C:\DATA\01_Projects\da2\turn-3`:
 
 ```powershell
-# 1. (Khuyên dùng) Mở trình xem Web 3D (Three.js/WebGL — chạy 100% offline, dữ liệu thật từ SUMO)
-#    Lăn chuột = Zoom In/Out | Chuột trái + kéo = Xoay 360° | Chuột phải + kéo = Pan | Phím 1-5 = Góc cam nhanh
+# 1. (Khuyên dùng) Mở trình xem Web 3D (Three.js/WebGL offline — dữ liệu thật từ SUMO)
+#    Phím 1-7 = Chuyển nhanh giữa 5 nút giao | Phím X = Xuyên hầm (-6m) | Chuột trái = Xoay | Phải = Pan | Lăn = Zoom
 python extension_ngatuvong/run_viewer3d.py
 
-# 2. Mở SUMO-GUI 2D phủ ảnh vệ tinh thực tế 1:1 (tự chạy từ warm-start t=100s, thấy xe ngay lập tức)
+# 2. Mở SUMO-GUI 2D phủ ảnh vệ tinh thực tế 1:1 (tự chạy từ warm-start t=100s)
 python extension_ngatuvong/run_ngatuvong_gui.py --mode 2d
 
-# 3. Mở SUMO-GUI 3D OpenSceneGraph gốc (Chuột giữa kéo = xoay, Chuột phải kéo = zoom, Chuột trái kéo = pan)
+# 3. Mở SUMO-GUI 3D OpenSceneGraph gốc
 python extension_ngatuvong/run_ngatuvong_gui.py --mode 3d
 
 # 4. Mở SUMO-GUI 2D nền sạch (không ảnh vệ tinh)
 python extension_ngatuvong/run_ngatuvong_gui.py --mode 2d --no-bg
 
-# 5. Chạy kiểm định không giao diện (1.800 giây, báo cáo va chạm / teleport / thông lượng)
+# 5. Chạy kiểm định không giao diện (1.800 giây toàn mạng 5 nút giao)
 python extension_ngatuvong/run_ngatuvong_gui.py --headless --end 1800
 ```
 
@@ -55,41 +60,17 @@ python extension_ngatuvong/run_ngatuvong_gui.py --headless --end 1800
 ```powershell
 python extension_ngatuvong/build_ngatuvong_network.py
 python extension_ngatuvong/fetch_satellite_tiles.py
-python extension_ngatuvong/generate_traffic.py --duration 1800 --scale 0.55 --seed 42
+python extension_ngatuvong/generate_traffic.py --duration 1800 --scale 0.675 --seed 42
 python extension_ngatuvong/run_ngatuvong_gui.py --presets-only
-python extension_ngatuvong/export_viewer_data.py --start 100 --end 420
+python extension_ngatuvong/export_viewer_data.py --start 100 --end 360
 ```
 
 ---
 
-## 5. Kết Quả Kiểm Định Tự Động (Đã Xác Minh)
+## 4. Kết Quả Kiểm Định Tự Động (Đã Xác Minh — Mức Tải +50%)
 
-- **Kiểm định mô phỏng SUMO không giao diện (`1.800 giây`, `step-length 1.0s`, `SL2015 --lateral-resolution 0.8`, `scale=0.55`):**
-  - Tổng phương tiện nhập mạng: **`3.984 / 3.985`** (`waiting = 0`, gồm **`7` đoàn tàu Thống Nhất 2 chiều** chạy mượt qua 4 đường ngang với `wait = 0.00 s`).
-  - Hoàn tất trong `1.800 s`: **`2.568` chuyến**, tốc độ trung bình **`12.37 m/s` (`~44.5 km/h`)**, thời gian chờ TB **`88.32 s`**.
-  - An toàn & ổn định: **`0` emergency stops**, **`0` wrong-lane teleports**, **`0` teleports trong suốt `703 giây` đầu (~12 phút demo)**; cả chu kỳ `1.800 s` còn `3` cảnh báo chạm biên nhẹ (`collisions=3`) và `28` teleport cục bộ ở cuối giai đoạn dồn tải cao (chủ yếu ở nhánh xuống VĐ2 nhập vào Trường Chinh khi có tàu hỏa đóng chắn).
-- **Kiểm định hình học 3 tầng tại tâm Ngã tư Vọng (`1516, 1173`):**
-  - Tầng 1 mặt đất & Đường sắt Bắc–Nam: **`z = 0.00 m`** (`3.20 m/làn`, đường sắt `3.00 m`).
-  - Tầng 2 Cầu vượt Ngã tư Vọng (`40–41` đỉnh cong mượt): **`z = 6.00 m`** (`3.50 m/làn`).
-  - Tầng 3 Vành đai 2 trên cao: **`z = 14.00 m`** (`3.75 m/làn`), 4 nhánh cầu dẫn `6.00 m` nối mượt `0.00 m ↔ 14.00 m`.
-  - Độ lệch chiếu 130 mảnh ảnh vệ tinh Esri zoom 18 so với tọa độ mạng UTM 48N: **`0.011 m` (`1.1 cm`)**.
-- **Kiểm định cách ly tuyệt đối với Đồ án gốc:** `git status -s` chỉ hiển thị duy nhất thư mục mới `?? extension_ngatuvong/`, toàn bộ **`97/97` bài kiểm thử `pytest`** của đồ án chính (`3x3` & `5x3`) chạy qua **100% không lỗi**.
-
----
-
-## 4. Cấu Trúc Thư Mục Độc Lập
-
-```text
-extension_ngatuvong/
-├── build_ngatuvong_network.py   # Tải/lọc OSM, dựng cao độ 3D 3 tầng, tòa nhà 3D & 36 trụ cầu
-├── fetch_satellite_tiles.py     # Tải 130 mảnh ảnh vệ tinh Esri zoom 18 khớp UTM 48N (sai số 1.1cm)
-├── generate_traffic.py          # Sinh & kiểm định (duarouter) lưu lượng 3 tầng + tàu hỏa Bắc–Nam
-├── run_ngatuvong_gui.py         # Tạo preset 2D/3D OSG, mở SUMO-GUI hoặc chạy kiểm định headless
-├── ngatuvong_3d.sumocfg         # Cấu hình mô phỏng SUMO tổng hợp (SL2015, step-length 0.5s)
-├── gui_2d_satellite.xml         # Preset hiển thị 2D phủ ảnh vệ tinh 1:1
-├── gui_3d_osg.xml               # Preset hiển thị 3D OpenSceneGraph (camera góc Tây Nam nhìn 3 tầng)
-├── data/                        # Dữ liệu OSM thô và OSM đã làm sạch
-├── bg/                          # 130 mảnh ảnh vệ tinh + bg_decals.xml
-├── net/                         # Mạng ngatuvong_3d.net.xml, vehicles, tls_160s, landscape 3D
-└── scenarios/                   # Tuyến đường đã kiểm định (ngatuvong_demo.rou.xml)
-```
+- **Kiểm định mô phỏng SUMO không giao diện (`1.800 giây`, `SL2015 --lateral-resolution 0.8`, `scale=0.675`, toàn mạng 5 nút):**
+  - Tổng phương tiện nhập mạng: **`6.900 / 6.948` (`99,3%`)** (`waiting = 45`, `departDelay = 0,67 s` — **không tràn mạng**), gồm **`6` đoàn tàu Thống Nhất 2 chiều** chạy xuyên `4,83 km`.
+  - Hoàn tất trong `1.800 s`: **`4.025` chuyến**, quãng đường TB **`3.037 m`**, tốc độ TB **`10.37 m/s` (`~37.3 km/h`)**, thời gian chờ TB **`110.27 s`**.
+  - An toàn & ổn định: **`0` va chạm (`collisions=0`)**, **`0` emergency stops**, **`0` wrong-lane teleports**, chỉ **`26` teleport cục bộ** trên toàn chu kỳ `1.800 s` (giảm `72%` so với trước khi sửa nút Kim Đồng dù mật độ xe tăng `+50%`).
+- **Kiểm định cách ly tuyệt đối với Đồ án chính:** toàn bộ **`97/97` bài kiểm thử `pytest`** của đồ án chính (`3x3` & `5x3`) chạy qua **100% không lỗi**.

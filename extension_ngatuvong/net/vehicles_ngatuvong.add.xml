@@ -57,7 +57,7 @@
            lcImpatience="0.0"
            lcStrategic="2.0"
            lcCooperative="1.0"
-           lcSpeedGain="0.0"
+           lcSpeedGain="0.5"
            lcKeepRight="0.0"
            color="0.95,0.28,0.28"
            emissionClass="HBEFA3/PC_G_EU4"/>
@@ -113,7 +113,7 @@
            lcImpatience="0.0"
            lcStrategic="2.0"
            lcCooperative="1.0"
-           lcSpeedGain="0.0"
+           lcSpeedGain="0.3"
            color="1.0,0.80,0.05"
            emissionClass="HBEFA3/Bus"/>
 

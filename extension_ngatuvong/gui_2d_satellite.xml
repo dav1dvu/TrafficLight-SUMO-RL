@@ -1,7 +1,7 @@
 <viewsettings>
     <scheme name="real world"/>
     <delay value="40"/>
-    <viewport zoom="600" x="1516.0" y="1173.0"/>
-    <decal file="bg/ngatuvong_sat_merged.jpg" centerX="1549.28" centerY="1124.68" width="1863.07" height="1409.28" layer="-10.00" />
+    <viewport zoom="350" x="2029.8" y="2813.5"/>
+    <decal file="bg/ngatuvong_sat_merged.jpg" centerX="1562.41" centerY="2618.44" width="2874.10" height="3674.62" layer="-10.00" />
 
 </viewsettings>

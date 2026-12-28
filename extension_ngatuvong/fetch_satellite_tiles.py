@@ -1,8 +1,7 @@
 """Download high-resolution public Esri World Imagery satellite tiles aligned 1:1 with ngatuvong_3d.net.xml.
 
-Uses exact WGS84 -> UTM Zone 48N (same projection parameter as SUMO netconvert) and verifies
-sub-meter alignment against actual network junction coordinates before writing `<decal>` XML.
-Zero external packages required (pure Python stdlib).
+Covers the full 5-intersection network (~2.8 km E-W x 3.6 km N-S: Ngã tư Vọng, Trường Chinh - LTT - TTT,
+Đại La - Trần Đại Nghĩa, Hầm chui Kim Liên, Hầm chui Kim Đồng) using exact WGS84 -> UTM Zone 48N projection.
 """
 
 from __future__ import annotations
@@ -17,9 +16,9 @@ NET_PATH = BASE_DIR / "net" / "ngatuvong_3d.net.xml"
 BG_DIR = BASE_DIR / "bg"
 DECALS_PATH = BG_DIR / "bg_decals.xml"
 
-# Focused core area around Ngã tư Vọng (covers all 3 levels + ramps + railway + Phố Vọng)
-TILE_BBOX = (105.8330, 20.9920, 105.8495, 21.0036)  # west, south, east, north
-TILE_ZOOM = 18  # ~0.55 m/pixel (crisp road markings & roofs)
+# Full 5-intersection area (west, south, east, north)
+TILE_BBOX = (105.8235, 20.9795, 105.8502, 21.0120)
+TILE_ZOOM = 17  # ~1.1 m/pixel (~130 tiles -> crisp 2048x2650 stitched mosaic)
 TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 
 
@@ -30,7 +29,7 @@ def wgs84_to_utm48n(lon_deg: float, lat_deg: float) -> tuple[float, float]:
     e2 = f * (2.0 - f)
     ep2 = e2 / (1.0 - e2)
     k0 = 0.9996
-    lon0 = math.radians(105.0)  # UTM Zone 48 central meridian = 105E
+    lon0 = math.radians(105.0)
 
     lat = math.radians(lat_deg)
     lon = math.radians(lon_deg)
@@ -99,7 +98,6 @@ def main() -> None:
         return e + off_x, n + off_y
 
     # Verify projection accuracy against Ngã tư Vọng known railway crossing node 5689263043
-    # OSM coords: (20.997976, 105.841062)
     j5689 = next((j for j in root.findall("junction") if j.attrib["id"] == "5689263043"), None)
     if j5689 is not None:
         px, py = lonlat_to_net_xy(105.841062, 20.997976)
@@ -109,13 +107,16 @@ def main() -> None:
         if err > 1.0:
             raise RuntimeError(f"Projection mismatch too large: {err:.2f}m")
 
+    # Clean old zoom-18 single-node tiles so bg/ stays lightweight
+    for stale in BG_DIR.glob("sat_z18_*.jpg"):
+        stale.unlink(missing_ok=True)
+
     west, south, east, north = TILE_BBOX
     x_min, y_min = lonlat_to_tile(west, north, TILE_ZOOM)
     x_max, y_max = lonlat_to_tile(east, south, TILE_ZOOM)
     total = (x_max - x_min + 1) * (y_max - y_min + 1)
     print(f"Fetching {total} Esri World Imagery tiles at zoom={TILE_ZOOM} (x={x_min}..{x_max}, y={y_min}..{y_max}) ...")
 
-    decal_lines: list[str] = ["<viewsettings>"]
     downloaded = 0
     for x in range(x_min, x_max + 1):
         for y in range(y_min, y_max + 1):
@@ -123,13 +124,11 @@ def main() -> None:
             fpath = BG_DIR / fname
             if not fpath.exists() or fpath.stat().st_size < 1000:
                 url = TILE_URL.format(z=TILE_ZOOM, x=x, y=y)
-                req = urllib.request.Request(url, headers={"User-Agent": "AntigravitySUMOExtension/1.0"})
+                req = urllib.request.Request(url, headers={"User-Agent": "AntigravitySUMOExtension/2.0"})
                 with urllib.request.urlopen(req, timeout=20) as resp:
                     fpath.write_bytes(resp.read())
                 downloaded += 1
 
-    # Stitch all tiles into ONE single high-res JPEG (<= 2048px wide) to avoid OpenGL multi-decal
-    # texture corruption and keep 2D SUMO-GUI rendering instantaneous & crisp.
     from PIL import Image
 
     cols = x_max - x_min + 1
@@ -140,7 +139,7 @@ def main() -> None:
             tile_im = Image.open(BG_DIR / f"sat_z{TILE_ZOOM}_{x}_{y}.jpg")
             mosaic.paste(tile_im, ((x - x_min) * 256, (y - y_min) * 256))
 
-    # Resize gently to max 2048px width (safe for every OpenGL GPU texture limit while still <0.9m/px)
+    # Resize gently to max 2048px width (safe for every WebGL/OpenGL GPU texture limit)
     max_w = 2048
     if mosaic.width > max_w:
         new_h = int(round(mosaic.height * (max_w / mosaic.width)))
@@ -148,7 +147,7 @@ def main() -> None:
 
     merged_name = "ngatuvong_sat_merged.jpg"
     merged_path = BG_DIR / merged_name
-    mosaic.save(merged_path, format="JPEG", quality=92)
+    mosaic.save(merged_path, format="JPEG", quality=90)
 
     lon_nw, lat_nw = tile_to_lonlat(x_min, y_min, TILE_ZOOM)
     lon_se, lat_se = tile_to_lonlat(x_max + 1, y_max + 1, TILE_ZOOM)
@@ -159,15 +158,16 @@ def main() -> None:
     w = abs(x_se - x_nw)
     h = abs(y_nw - y_se)
 
-    decal_lines.append(
+    decal_lines = [
+        "<viewsettings>",
         f'    <decal file="bg/{merged_name}" centerX="{cx:.2f}" centerY="{cy:.2f}" '
-        f'width="{w:.2f}" height="{h:.2f}" layer="-10.00"/>'
-    )
-    decal_lines.append("</viewsettings>\n")
+        f'width="{w:.2f}" height="{h:.2f}" layer="-10.00"/>',
+        "</viewsettings>\n",
+    ]
     DECALS_PATH.write_text("\n".join(decal_lines), encoding="utf-8")
     print(
-        f"Done! Stitched {total} tiles into 1 image {merged_name} ({mosaic.width}x{mosaic.height}) "
-        f"covering {w:.1f}m x {h:.1f}m -> {DECALS_PATH.name}"
+        f"Done! Downloaded {downloaded} new tiles, stitched {total} tiles into {merged_name} "
+        f"({mosaic.width}x{mosaic.height}) covering {w:.1f}m x {h:.1f}m -> {DECALS_PATH.name}"
     )
 
 

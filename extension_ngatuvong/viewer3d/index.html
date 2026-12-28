@@ -3,27 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ngã tư Vọng 3D — SUMO Digital Twin (Mở rộng Đồ án II)</title>
+  <title>Mạng Lưới 5 Nút Giao 4 Tầng 3D — Tâm Ngã Tư Vọng (SUMO Digital Twin)</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="canvas-container" aria-label="Khung mô phỏng giao thông 3D nút giao Ngã tư Vọng"></div>
+  <div id="canvas-container" aria-label="Khung mô phỏng giao thông 3D mạng lưới 5 nút giao quanh Ngã tư Vọng"></div>
 
   <div id="overlay-state" class="overlay-state">
     <div class="overlay-card">
       <div class="spinner" id="overlay-spinner"></div>
-      <h2 id="overlay-title">Đang nạp mô hình 3D Ngã tư Vọng...</h2>
-      <p id="overlay-msg">Đọc dữ liệu 3 tầng đường, 584 tòa nhà, ảnh vệ tinh và quỹ đạo SUMO thực tế.</p>
+      <h2 id="overlay-title">Đang nạp mạng lưới 5 nút giao 4 tầng 3D...</h2>
+      <p id="overlay-msg">Đọc dữ liệu 4 tầng (-6m / 0m / +6m / +14m), tòa nhà 3D, ảnh vệ tinh và quỹ đạo SUMO thực tế.</p>
     </div>
   </div>
 
   <!-- Top-Left: Telemetry & Signal Status -->
   <section id="hud-info" class="hud-panel" aria-label="Thông số mô phỏng trực tiếp">
     <div class="title-row">
-      <h1>Ngã tư Vọng — 3 Tầng 3D</h1>
+      <h1>Mạng 5 Nút Giao — 4 Tầng 3D</h1>
       <span class="badge-live">SUMO REAL DATA</span>
     </div>
-    <p class="subtitle">Đại La – Giải Phóng – Trường Chinh • VĐ2 (14m) / Cầu vượt (6m) / Mặt đất (0m)</p>
+    <p class="subtitle">Tâm Ngã tư Vọng • Hầm Kim Liên/Kim Đồng (-6m) / Mặt đất (0m) / Cầu vượt (+6m) / VĐ2 (+14m)</p>
 
     <div class="tls-box">
       <span id="tls-dot" class="tls-dot"></span>
@@ -55,18 +55,21 @@
 
   <!-- Top-Right: Camera Presets & Layer Visibility -->
   <section id="hud-controls" class="hud-panel" aria-label="Điều khiển góc camera và lớp hiển thị">
-    <div class="section-hdr">Góc camera nhanh (Phím 1–5)</div>
+    <div class="section-hdr">Góc camera 5 nút giao (Phím 1–7)</div>
     <div class="cam-grid">
-      <button class="cam-btn active" data-cam="overview">1. Toàn cảnh 3 tầng</button>
-      <button class="cam-btn" data-cam="underpass">2. Gầm cầu & Đèn</button>
-      <button class="cam-btn" data-cam="vd2">3. Vành đai 2 (14m)</button>
-      <button class="cam-btn" data-cam="rail">4. Đường sắt B-N</button>
-      <button class="cam-btn full-span" data-cam="topdown">5. Nhìn thẳng từ trên (2D Vệ tinh)</button>
+      <button class="cam-btn active" data-cam="ngatuvong">1. Tâm: Ngã tư Vọng</button>
+      <button class="cam-btn" data-cam="truongchinh">2. Trước: TC – LTT – TTT</button>
+      <button class="cam-btn" data-cam="daila">3. Sau: Đại La – TĐN</button>
+      <button class="cam-btn" data-cam="kimlien">4. Phải: Hầm Kim Liên</button>
+      <button class="cam-btn" data-cam="kimdong">5. Trái: Hầm Kim Đồng</button>
+      <button class="cam-btn" data-cam="underpass">6. Gầm cầu & Đèn 160s</button>
+      <button class="cam-btn full-span" data-cam="topdown">7. Toàn mạng 5 nút (2D Vệ tinh)</button>
     </div>
 
     <div class="section-hdr">Lớp hiển thị</div>
     <div class="toggle-list">
       <label class="toggle-item"><input type="checkbox" id="chk-sat" checked />Ảnh vệ tinh</label>
+      <label class="toggle-item"><input type="checkbox" id="chk-xray" />Xuyên hầm (-6m)</label>
       <label class="toggle-item"><input type="checkbox" id="chk-bldg" checked />Tòa nhà 3D</label>
       <label class="toggle-item"><input type="checkbox" id="chk-piers" checked />Trụ cầu 3D</label>
       <label class="toggle-item"><input type="checkbox" id="chk-tls" checked />Cột đèn 160s</label>
@@ -83,14 +86,16 @@
         <button class="spd-btn" data-spd="2" type="button">2×</button>
         <button class="spd-btn" data-spd="4" type="button">4×</button>
       </div>
-      <input id="time-slider" type="range" min="100" max="420" step="0.1" value="100" aria-label="Thanh thời gian mô phỏng" />
+      <input id="time-slider" type="range" min="100" max="360" step="0.1" value="100" aria-label="Thanh thời gian mô phỏng" />
       <div id="time-readout" class="time-readout">t = 100.0s</div>
     </div>
     <div class="hint-row">
       <span class="hint-keys">
         <kbd>Lăn chuột</kbd> Zoom In/Out &nbsp;•&nbsp;
-        <kbd>Chuột trái + kéo</kbd> Xoay góc cam 360° &nbsp;•&nbsp;
-        <kbd>Chuột phải + kéo</kbd> Di chuyển (Pan) &nbsp;•&nbsp;
+        <kbd>Chuột trái + kéo</kbd> Xoay 360° &nbsp;•&nbsp;
+        <kbd>Chuột phải + kéo</kbd> Pan &nbsp;•&nbsp;
+        <kbd>1–7</kbd> Chuyển nút giao &nbsp;•&nbsp;
+        <kbd>X</kbd> Xuyên hầm &nbsp;•&nbsp;
         <kbd>Space</kbd> Phát/Dừng
       </span>
       <span id="fps-readout" style="font-family:var(--font-mono)">60 FPS</span>

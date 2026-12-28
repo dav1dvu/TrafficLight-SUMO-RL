@@ -1,13 +1,13 @@
-"""Build GUI viewsettings (2D Satellite & 3D OSG) and launch Ngã tư Vọng 3-level SUMO simulation.
+"""Build GUI viewsettings (2D Satellite & 3D OSG) and launch the 5-intersection 4-level SUMO network.
 
 Usage examples:
-  # Open 3D OpenSceneGraph (OSG) view with satellite background, 3D buildings, 3 levels & trains
+  # Open 3D OpenSceneGraph (OSG) view with 3D buildings, 4 levels & trains
   python extension_ngatuvong/run_ngatuvong_gui.py --mode 3d
 
   # Open crisp 2D top-down view overlaid on 1:1 Esri satellite imagery
   python extension_ngatuvong/run_ngatuvong_gui.py --mode 2d
 
-  # Headless verification run (checks collisions, teleports, throughput across all 3 levels)
+  # Headless verification run (checks collisions, teleports, throughput across all 5 intersections)
   python extension_ngatuvong/run_ngatuvong_gui.py --headless --end 1800
 """
 
@@ -17,19 +17,35 @@ import argparse
 import os
 import shutil
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from build_ngatuvong_network import INTERSECTION_COORDS_WGS84, wgs84_to_utm48n
+
+NET_PATH = BASE_DIR / "net" / "ngatuvong_3d.net.xml"
 SUMOCFG_PATH = BASE_DIR / "ngatuvong_3d.sumocfg"
 DECALS_PATH = BASE_DIR / "bg" / "bg_decals.xml"
 GUI_2D_PATH = BASE_DIR / "gui_2d_satellite.xml"
 GUI_2D_CLEAN_PATH = BASE_DIR / "gui_2d_clean.xml"
 GUI_3D_PATH = BASE_DIR / "gui_3d_osg.xml"
 
-# Exact center of Ngã tư Vọng in ngatuvong_3d.net.xml
-CENTER_X = 1516.0
-CENTER_Y = 1173.0
+
+def get_ngatuvong_center_xy() -> tuple[float, float]:
+    """Compute exact SUMO (x, y) of Ngã tư Vọng dynamically from ngatuvong_3d.net.xml."""
+    if not NET_PATH.exists():
+        return 2000.0, 2800.0
+    root = ET.parse(NET_PATH).getroot()
+    loc = root.find("location")
+    if loc is None:
+        return 2000.0, 2800.0
+    off_x, off_y = (float(v) for v in loc.attrib["netOffset"].split(","))
+    e, n = wgs84_to_utm48n(*INTERSECTION_COORDS_WGS84["ngatuvong"])
+    return e + off_x, n + off_y
 
 
 def find_sumo_tool(name: str) -> str:
@@ -46,6 +62,7 @@ def find_sumo_tool(name: str) -> str:
 
 def generate_gui_presets() -> None:
     """Create 2D satellite (1 stitched image), 2D clean (no decal), and 3D OSG viewsettings."""
+    cx, cy = get_ngatuvong_center_xy()
     decal_snippets: list[str] = []
     if DECALS_PATH.exists():
         root = ET.parse(DECALS_PATH).getroot()
@@ -54,35 +71,32 @@ def generate_gui_presets() -> None:
 
     decals_block = "\n".join(decal_snippets)
 
-    # 2D Satellite Preset: top-down centered on Ngã tư Vọng with 1 merged JPEG decal
     gui_2d = f"""<viewsettings>
     <scheme name="real world"/>
     <delay value="40"/>
-    <viewport zoom="600" x="{CENTER_X:.1f}" y="{CENTER_Y:.1f}"/>
+    <viewport zoom="350" x="{cx:.1f}" y="{cy:.1f}"/>
 {decals_block}
 </viewsettings>
 """
     GUI_2D_PATH.write_text(gui_2d, encoding="utf-8")
 
-    # 2D Clean Preset (no satellite decal — identical structure to Thesis II main GUI)
     gui_2d_clean = f"""<viewsettings>
     <scheme name="real world"/>
     <delay value="40"/>
-    <viewport zoom="600" x="{CENTER_X:.1f}" y="{CENTER_Y:.1f}"/>
+    <viewport zoom="350" x="{cx:.1f}" y="{cy:.1f}"/>
 </viewsettings>
 """
     GUI_2D_CLEAN_PATH.write_text(gui_2d_clean, encoding="utf-8")
 
-    # 3D OSG Preset: NO 2D decals (avoids OSG ground-plane artifacts), verified SW camera looking down at all 3 levels
     gui_3d = f"""<viewsettings type="osg">
     <scheme name="real world"/>
     <delay value="40"/>
-    <viewport x="{CENTER_X - 156.0:.1f}" y="{CENTER_Y - 153.0:.1f}" z="110.0" centerX="{CENTER_X:.1f}" centerY="{CENTER_Y:.1f}" centerZ="7.0"/>
+    <viewport x="{cx - 170.0:.1f}" y="{cy - 170.0:.1f}" z="130.0" centerX="{cx:.1f}" centerY="{cy:.1f}" centerZ="7.0"/>
 </viewsettings>
 """
     GUI_3D_PATH.write_text(gui_3d, encoding="utf-8")
     print(
-        f"Wrote GUI presets: {GUI_2D_PATH.name} ({len(decal_snippets)} merged decal), "
+        f"Wrote GUI presets centered at ({cx:.1f}, {cy:.1f}): {GUI_2D_PATH.name} ({len(decal_snippets)} merged decal), "
         f"{GUI_2D_CLEAN_PATH.name} (no decal), and {GUI_3D_PATH.name} (3D OSG)."
     )
 
@@ -149,7 +163,7 @@ def launch_gui(mode: str, delay: int, auto_start: bool, no_bg: bool = False) -> 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Ngã tư Vọng 3-level 3D SUMO launcher & verifier.")
+    parser = argparse.ArgumentParser(description="5-intersection 4-level 3D SUMO launcher & verifier.")
     parser.add_argument("--mode", choices=["3d", "2d"], default="3d", help="GUI view mode (default: 3d OSG).")
     parser.add_argument("--delay", type=int, default=60, help="GUI step delay in ms (default: 60).")
     parser.add_argument("--paused", action="store_true", help="Open SUMO-GUI paused instead of auto-starting.")
