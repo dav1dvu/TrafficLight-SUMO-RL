@@ -6,46 +6,46 @@
 
 ## 1. Ket Qua One-Way ANOVA (F-Statistic & P-Value)
 
-> **Tong hop**: Tren 36 phep kiem dinh bien ngau nhien (36 tong so, bo qua 0 phep thu bien hang so), **36/36** dat $p < 0.001$ va **36/36** dat $p < 0.05$.
+> **Tong hop**: Tren 36 phep kiem dinh bien ngau nhien (36 tong so, bo qua 0 phep thu bien hang so), **34/36** dat $p < 0.001$ va **36/36** dat $p < 0.05$.
 
 | Signal Mode | Kich Ban | Chi So (Metric) | F-Statistic | P-Value | Y Nghia ($p < 0.001$) |
 | :--- | :--- | :--- | :---: | :---: | :---: |
-| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | 62.37 | 5.8087e-13 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | 51.08 | 5.1743e-12 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | 46.26 | 1.5083e-11 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | 194.84 | 1.3090e-18 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | 56.88 | 1.6011e-12 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | 48.07 | 9.9764e-12 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | 35.07 | 2.8173e-10 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | 32.34 | 6.5107e-10 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | 31.47 | 8.5976e-10 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | 39.74 | 7.6059e-11 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | 58.50 | 1.1751e-12 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | 66.37 | 2.9187e-13 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | 20.84 | 5.0622e-08 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | 37.33 | 1.4686e-10 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | 63.75 | 4.5604e-13 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | 118.78 | 4.0460e-16 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Phase Switch Count | 284.55 | 1.5389e-20 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | 281.69 | 1.7333e-20 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | 18.53 | 1.5242e-07 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | 65.08 | 3.6245e-13 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | 61.01 | 7.4083e-13 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | 26.01 | 5.8723e-09 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | 28.78 | 2.1308e-09 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | 46.77 | 1.3400e-11 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | 69.26 | 1.8171e-13 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | 81.01 | 3.1424e-14 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | 80.46 | 3.3957e-14 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | 18.95 | 1.2378e-07 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | 82.55 | 2.5427e-14 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | 21.67 | 3.4870e-08 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | 69.83 | 1.6570e-13 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | 58.21 | 1.2410e-12 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | 239.31 | 1.1790e-19 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | 109.46 | 1.0324e-15 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Phase Switch Count | 1216.51 | 4.8992e-28 | **PASSED (p < 0.001)** |
-| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | 1236.45 | 4.0342e-28 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | 9.69 | 3.6568e-05 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | 27.75 | 3.0745e-09 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | 43.23 | 3.1146e-11 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | 6.98 | 3.7471e-04 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | 4.39 | 5.6030e-03 | p < 0.05 |
+| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | 25.92 | 6.0729e-09 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | 30.46 | 1.2016e-09 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | 21.93 | 3.1028e-08 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | 20.45 | 6.0515e-08 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | 6.69 | 4.9518e-04 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | 13.89 | 1.9913e-06 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | 5.81 | 1.1862e-03 | p < 0.05 |
+| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | 10.39 | 2.1385e-05 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | 9.58 | 3.9877e-05 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | 124.42 | 2.3748e-16 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | 13.97 | 1.8898e-06 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Phase Switch Count | 103.66 | 1.9227e-15 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | 101.58 | 2.4240e-15 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | 30.49 | 1.1905e-09 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | 276.53 | 2.1554e-20 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | 119.33 | 3.8383e-16 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | 21.03 | 4.6376e-08 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | 11.44 | 9.9937e-06 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | 255.52 | 5.4602e-20 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | 338.33 | 1.9973e-21 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | 294.04 | 1.0458e-20 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | 268.98 | 2.9854e-20 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | 53.93 | 2.8617e-12 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | 101.77 | 2.3713e-15 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | 29.99 | 1.4066e-09 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | 103.43 | 1.9732e-15 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | 60.81 | 7.6818e-13 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | 362.10 | 8.9508e-22 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | 62.45 | 5.7273e-13 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Phase Switch Count | 286.35 | 1.4289e-20 | **PASSED (p < 0.001)** |
+| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | 296.21 | 9.5888e-21 | **PASSED (p < 0.001)** |
 
 ---
 
@@ -55,206 +55,206 @@
 
 | Signal Mode | Kich Ban | Chi So | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | -31.9% | 1.95 | 1.2231e-01 | 1.24 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | -21.9% | 2.37 | 7.7145e-02 | 1.41 | Not significant |
-| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | +2.2% | -0.56 | 6.0646e-01 | -0.29 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | -313.3% | 1.02 | 3.6542e-01 | 0.72 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | -383.6% | 1.38 | 2.4023e-01 | 0.88 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | -26.9% | 2.90 | 4.4194e-02 | 1.78 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | -22.5% | 2.45 | 7.0237e-02 | 1.48 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | -25.0% | 2.41 | 7.3355e-02 | 1.42 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | -26.0% | 2.39 | 7.5098e-02 | 1.40 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | -52.7% | 2.86 | 4.6129e-02 | 1.55 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | -64.3% | 5.46 | 5.4565e-03 | 3.12 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | -1.4% | -2.35 | 7.8765e-02 | -0.93 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | -11.3% | 2.86 | 4.5823e-02 | 1.74 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | -11.6% | 2.74 | 5.1653e-02 | 1.58 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | -810.3% | 15.53 | 1.0039e-04 | 12.19 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | -46.8% | 1.79 | 1.4737e-01 | 1.05 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Phase Switch Count | -22.5% | 12.32 | 2.4921e-04 | 7.79 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | -2.5% | -12.51 | 2.3487e-04 | -7.91 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | +10.3% | -7.65 | 1.5717e-03 | -4.08 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | +29.6% | -17.75 | 5.9128e-05 | -13.46 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +18.9% | -11.01 | 3.8717e-04 | -9.38 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | +7.2% | -7.97 | 1.3448e-03 | -2.83 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | -0.3% | 0.20 | 8.4927e-01 | 0.08 | Not significant |
-| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | +26.8% | -21.89 | 2.5771e-05 | -13.38 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | +29.9% | -17.74 | 5.9276e-05 | -12.35 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | +28.9% | -18.07 | 5.5097e-05 | -13.40 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | +28.5% | -18.25 | 5.3058e-05 | -13.45 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | +30.8% | -11.48 | 3.2865e-04 | -7.50 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | +23.5% | -24.43 | 1.6647e-05 | -10.82 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | +4.8% | 11.11 | 3.7381e-04 | 5.82 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | +17.2% | -22.18 | 2.4449e-05 | -15.21 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | +18.7% | -20.98 | 3.0483e-05 | -17.07 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | -570.5% | 9.11 | 8.0685e-04 | 5.65 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | -325.7% | 19.88 | 3.7744e-05 | 11.72 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Phase Switch Count | -30.2% | 120.84 | 2.8125e-08 | 76.43 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | -2.7% | -158.64 | 9.4713e-09 | -100.33 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | -3.1% | 3.07 | 3.7371e-02 | 0.30 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | -3.2% | 3.06 | 3.7628e-02 | 0.31 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | +13.5% | -8.94 | 8.6625e-04 | -2.28 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | -0.0% | N/A (const) | N/A | N/A | No diff (const) |
+| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | -0.0% | N/A (const) | N/A | N/A | No diff (const) |
+| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | -6.6% | 5.04 | 7.2948e-03 | 0.63 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | -0.5% | 0.43 | 6.8763e-01 | 0.05 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | +1.1% | -1.10 | 3.3243e-01 | -0.09 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | +1.6% | -1.51 | 2.0540e-01 | -0.12 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | +6.0% | -0.87 | 4.3550e-01 | -0.35 | Not significant |
+| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | -25.9% | 7.66 | 1.5581e-03 | 1.74 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | -0.1% | -1.55 | 1.9703e-01 | -0.13 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | -2.2% | 5.23 | 6.4035e-03 | 0.33 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | -2.2% | 5.15 | 6.7656e-03 | 0.29 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | -583.0% | 8.02 | 1.3111e-03 | 4.80 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | -94.4% | 4.14 | 1.4412e-02 | 1.68 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Phase Switch Count | -41.7% | 100.43 | 5.8942e-08 | 63.52 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | -4.5% | -89.04 | 9.5380e-08 | -56.31 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | +12.4% | -12.64 | 2.2546e-04 | -4.77 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | +36.6% | -135.77 | 1.7652e-08 | -32.98 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +30.1% | -44.78 | 1.4870e-06 | -23.88 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | +6.0% | -14.33 | 1.3771e-04 | -1.92 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | -3.5% | 2.15 | 9.7510e-02 | 0.65 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | +34.2% | -54.81 | 6.6316e-07 | -36.53 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | +37.3% | -198.92 | 3.8318e-09 | -17.28 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | +37.0% | -94.48 | 7.5237e-08 | -50.12 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | +36.9% | -88.01 | 9.9923e-08 | -41.61 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | +18.2% | -6.44 | 2.9990e-03 | -4.28 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | +5.3% | -3.00 | 3.9816e-02 | -2.06 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | +5.7% | 17.03 | 6.9664e-05 | 4.29 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | +22.9% | -50.33 | 9.3243e-07 | -12.79 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | +23.9% | -37.34 | 3.0706e-06 | -8.18 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | -604.7% | 22.49 | 2.3127e-05 | 14.06 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | -121.9% | 14.53 | 1.3060e-04 | 10.61 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Phase Switch Count | -50.5% | 75.89 | 1.8064e-07 | 48.00 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | -4.3% | -76.01 | 1.7951e-07 | -48.08 | **Significant (p < 0.05)** |
 
 ### Q-Learning (Zero-Shot) vs Fixed-Time
 
 | Signal Mode | Kich Ban | Chi So | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | -28.5% | 4.79 | 8.6980e-03 | 3.00 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | -26.9% | 4.13 | 1.4540e-02 | 2.73 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | +4.3% | -1.54 | 1.9761e-01 | -0.69 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | -180.0% | 0.76 | 4.8938e-01 | 0.54 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | -88.6% | 1.26 | 2.7620e-01 | 0.82 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | -33.3% | 4.86 | 8.2932e-03 | 3.56 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | -28.1% | 4.23 | 1.3400e-02 | 2.80 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | -30.5% | 4.38 | 1.1889e-02 | 2.75 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | -31.4% | 4.39 | 1.1739e-02 | 2.73 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | -42.5% | 3.63 | 2.2178e-02 | 1.87 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | -45.8% | 4.50 | 1.0827e-02 | 2.94 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | -1.2% | -5.63 | 4.9065e-03 | -1.22 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | -13.8% | 5.00 | 7.4792e-03 | 3.18 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | -13.9% | 5.16 | 6.7067e-03 | 3.34 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | -1500.5% | 8.44 | 1.0802e-03 | 5.00 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | -30.6% | 0.86 | 4.4004e-01 | 0.68 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Phase Switch Count | -23.7% | 19.80 | 3.8391e-05 | 12.52 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | -2.6% | -19.81 | 3.8291e-05 | -12.53 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | +5.9% | -3.13 | 3.5089e-02 | -2.38 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | +18.8% | -8.97 | 8.5618e-04 | -5.10 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +14.8% | -8.18 | 1.2155e-03 | -4.94 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | +6.7% | -2.48 | 6.7852e-02 | -1.42 | Not significant |
-| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | -0.9% | 0.42 | 6.9819e-01 | 0.28 | Not significant |
-| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | +15.9% | -7.05 | 2.1331e-03 | -3.97 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | +18.0% | -9.12 | 8.0211e-04 | -5.15 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | +16.5% | -8.81 | 9.1473e-04 | -4.99 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | +15.9% | -8.75 | 9.3827e-04 | -4.94 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | +38.8% | -8.23 | 1.1908e-03 | -6.58 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | +35.3% | -23.96 | 1.7982e-05 | -14.98 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | +2.4% | 2.94 | 4.2357e-02 | 1.69 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | +9.2% | -6.93 | 2.2701e-03 | -4.25 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | +10.7% | -6.62 | 2.7054e-03 | -3.77 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | -1416.7% | 14.58 | 1.2886e-04 | 9.26 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | +0.2% | -0.01 | 9.9525e-01 | -0.01 | Not significant |
-| Symmetric 4-Phase | S2 Peak | Phase Switch Count | -10.4% | 10.52 | 4.6163e-04 | 6.65 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | -0.9% | -10.55 | 4.5596e-04 | -6.67 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | -14.7% | 3.31 | 2.9521e-02 | 1.84 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | -15.2% | 3.32 | 2.9461e-02 | 1.84 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | +12.4% | -3.56 | 2.3667e-02 | -2.50 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | -0.0% | N/A (const) | N/A | N/A | No diff (const) |
+| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | -0.0% | N/A (const) | N/A | N/A | No diff (const) |
+| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | -19.7% | 4.37 | 1.1938e-02 | 2.37 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | -11.9% | 2.50 | 6.6807e-02 | 1.55 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | -9.9% | 1.97 | 1.2061e-01 | 0.98 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | -9.2% | 1.81 | 1.4534e-01 | 0.84 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | +22.6% | -2.03 | 1.1273e-01 | -1.41 | Not significant |
+| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | -16.9% | 2.28 | 8.5003e-02 | 1.45 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | -0.2% | -1.42 | 2.2740e-01 | -0.15 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | -5.8% | 3.98 | 1.6398e-02 | 1.00 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | -5.8% | 4.05 | 1.5473e-02 | 0.88 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | -1239.0% | 15.58 | 9.9155e-05 | 9.06 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | -32.4% | 0.79 | 4.7242e-01 | 0.61 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Phase Switch Count | -32.4% | 37.46 | 3.0332e-06 | 23.69 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | -3.5% | -35.84 | 3.6189e-06 | -22.66 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | +6.1% | -2.29 | 8.4106e-02 | -1.06 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | +13.6% | -6.13 | 3.5856e-03 | -4.42 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +2.5% | -1.85 | 1.3791e-01 | -1.31 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | +9.3% | -2.63 | 5.7921e-02 | -1.20 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | +2.1% | -0.62 | 5.7174e-01 | -0.23 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | +13.0% | -6.44 | 2.9869e-03 | -3.99 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | +11.9% | -8.28 | 1.1632e-03 | -5.07 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | +11.4% | -8.67 | 9.7192e-04 | -4.09 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | +11.2% | -8.50 | 1.0521e-03 | -3.78 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | +39.4% | -14.41 | 1.3471e-04 | -8.83 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | +22.0% | -17.71 | 5.9731e-05 | -8.81 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | +2.7% | 3.33 | 2.8997e-02 | 1.23 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | +6.5% | -8.63 | 9.9330e-04 | -2.14 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | +8.4% | -5.90 | 4.1315e-03 | -1.64 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | -1165.9% | 27.43 | 1.0513e-05 | 16.95 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | +51.0% | -3.55 | 2.3783e-02 | -2.74 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Phase Switch Count | +2.5% | -2.95 | 4.1795e-02 | -1.87 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | +0.2% | 2.99 | 4.0495e-02 | 1.89 | **Significant (p < 0.05)** |
 
 ### Q-Learning (Fine-Tuned) vs Fixed-Time
 
 | Signal Mode | Kich Ban | Chi So | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | -276.1% | 11.25 | 3.5612e-04 | 7.22 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | -75.1% | 22.01 | 2.5200e-05 | 11.48 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | -46.6% | 11.79 | 2.9658e-04 | 6.83 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | -11936.7% | 20.66 | 3.2447e-05 | 12.85 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | -7610.1% | 9.56 | 6.6904e-04 | 6.05 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | -70.9% | 20.33 | 3.4551e-05 | 12.75 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | -60.1% | 21.98 | 2.5349e-05 | 10.22 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | -69.7% | 28.85 | 8.5949e-06 | 12.23 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | -73.8% | 31.73 | 5.8771e-06 | 12.65 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | -185.3% | 11.40 | 3.3792e-04 | 7.31 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | -200.1% | 16.87 | 7.2454e-05 | 9.06 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | -10.2% | -21.23 | 2.9104e-05 | -7.16 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | -20.4% | 21.29 | 2.8787e-05 | 11.34 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | -32.4% | 20.74 | 3.1924e-05 | 10.97 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | -1696.4% | 8.03 | 1.3064e-03 | 5.16 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | -598.2% | 21.61 | 2.7149e-05 | 14.95 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Phase Switch Count | +5.2% | -8.44 | 1.0808e-03 | -5.34 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | +0.6% | 8.40 | 1.1002e-03 | 5.31 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | +6.7% | -3.76 | 1.9856e-02 | -1.80 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | +33.4% | -15.01 | 1.1492e-04 | -10.87 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +4.9% | -2.06 | 1.0873e-01 | -1.51 | Not significant |
-| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | +3.6% | -1.51 | 2.0492e-01 | -0.84 | Not significant |
-| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | -8.8% | 2.95 | 4.1882e-02 | 1.30 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | +33.7% | -18.61 | 4.9024e-05 | -11.53 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | +34.7% | -14.91 | 1.1797e-04 | -10.14 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | +33.6% | -15.55 | 9.9925e-05 | -11.18 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | +33.1% | -15.64 | 9.7586e-05 | -11.13 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | +21.7% | -4.85 | 8.3344e-03 | -3.65 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | +28.0% | -24.65 | 1.6062e-05 | -11.89 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | +4.8% | 11.89 | 2.8650e-04 | 4.98 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | +22.3% | -17.57 | 6.1661e-05 | -11.28 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | +23.0% | -17.73 | 5.9469e-05 | -12.12 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | -1473.3% | 25.35 | 1.4388e-05 | 15.60 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | -163.5% | 4.32 | 1.2413e-02 | 2.50 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Phase Switch Count | -2.0% | 1.41 | 2.3020e-01 | 0.89 | Not significant |
-| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | -0.2% | -1.53 | 2.0030e-01 | -0.97 | Not significant |
+| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | -216.9% | 3.54 | 2.3965e-02 | 2.11 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | -112.6% | 10.96 | 3.9403e-04 | 4.77 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | -48.7% | 12.54 | 2.3261e-04 | 5.25 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | -26260000000.0% | 2.66 | 5.6332e-02 | 1.68 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | -2963.4% | 2.14 | 9.9429e-02 | 1.35 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | -115.5% | 10.82 | 4.1367e-04 | 4.77 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | -102.9% | 14.02 | 1.5004e-04 | 5.62 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | -107.1% | 11.48 | 3.2877e-04 | 4.42 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | -109.0% | 10.77 | 4.2116e-04 | 4.15 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | -81.6% | 5.28 | 6.1590e-03 | 2.90 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | -196.6% | 5.18 | 6.5854e-03 | 2.92 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | -5.3% | -4.05 | 1.5477e-02 | -1.87 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | -30.9% | 15.19 | 1.0962e-04 | 3.56 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | -35.6% | 9.36 | 7.2700e-04 | 3.08 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | -1272.2% | 38.28 | 2.7802e-06 | 26.69 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | -618.3% | 6.51 | 2.8793e-03 | 3.10 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Phase Switch Count | +10.3% | -6.31 | 3.2284e-03 | -3.99 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | +1.1% | 6.34 | 3.1761e-03 | 4.01 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | +9.1% | -6.41 | 3.0510e-03 | -2.66 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | +39.1% | -22.84 | 2.1756e-05 | -17.21 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +7.9% | -7.81 | 1.4533e-03 | -4.96 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | +6.3% | -2.42 | 7.2550e-02 | -1.47 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | -10.7% | 3.12 | 3.5495e-02 | 1.55 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | +39.2% | -23.51 | 1.9391e-05 | -16.42 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | +40.2% | -17.50 | 6.2586e-05 | -13.67 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | +39.7% | -20.38 | 3.4218e-05 | -11.47 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | +39.5% | -20.65 | 3.2516e-05 | -10.91 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | +15.1% | -10.83 | 4.1264e-04 | -6.31 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | +10.4% | -3.91 | 1.7431e-02 | -2.60 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | +5.8% | 9.60 | 6.5697e-04 | 3.86 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | +26.0% | -16.84 | 7.2885e-05 | -6.89 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | +27.1% | -26.37 | 1.2298e-05 | -6.44 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | -1500.4% | 7.84 | 1.4318e-03 | 4.93 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | -34.7% | 1.44 | 2.2367e-01 | 1.03 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Phase Switch Count | -3.2% | 6.71 | 2.5703e-03 | 4.24 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | -0.3% | -6.53 | 2.8404e-03 | -4.13 | **Significant (p < 0.05)** |
 
 ### DQN (Zero-Shot) vs Fixed-Time
 
 | Signal Mode | Kich Ban | Chi So | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | -289.5% | 10.24 | 5.1362e-04 | 6.16 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | -117.5% | 17.41 | 6.3936e-05 | 8.16 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | -68.5% | 13.02 | 2.0087e-04 | 5.19 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | -14060.0% | 13.87 | 1.5663e-04 | 9.36 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | -6894.6% | 8.18 | 1.2140e-03 | 5.20 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | -106.6% | 20.37 | 3.4268e-05 | 10.39 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | -88.1% | 22.01 | 2.5208e-05 | 8.58 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | -99.5% | 16.11 | 8.6790e-05 | 7.89 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | -104.6% | 14.80 | 1.2136e-04 | 7.58 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | -363.1% | 9.55 | 6.7225e-04 | 6.35 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | -339.8% | 11.59 | 3.1640e-04 | 6.28 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | -13.6% | -14.42 | 1.3457e-04 | -8.06 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | -30.4% | 18.55 | 4.9693e-05 | 10.26 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | -46.1% | 15.91 | 9.1289e-05 | 8.61 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | -9812.3% | 6.97 | 2.2249e-03 | 4.37 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | -512.0% | 11.64 | 3.1170e-04 | 8.52 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Phase Switch Count | -40.5% | 38.52 | 2.7135e-06 | 24.36 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | -4.4% | -37.20 | 3.1194e-06 | -23.52 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | -5.9% | 4.60 | 1.0065e-02 | 2.53 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | +27.7% | -13.96 | 1.5276e-04 | -9.04 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +29.6% | -17.97 | 5.6377e-05 | -9.30 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | -13.1% | 8.40 | 1.0969e-03 | 6.41 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | -27.3% | 14.42 | 1.3436e-04 | 8.35 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | +18.3% | -6.67 | 2.6224e-03 | -4.07 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | +31.6% | -14.67 | 1.2565e-04 | -8.52 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | +29.9% | -15.79 | 9.3904e-05 | -9.07 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | +29.2% | -15.81 | 9.3538e-05 | -8.99 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | -2.9% | 0.32 | 7.6632e-01 | 0.20 | Not significant |
-| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | +17.2% | -7.07 | 2.1165e-03 | -3.50 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | -1.5% | -2.22 | 9.0809e-02 | -1.31 | Not significant |
-| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | +16.9% | -10.45 | 4.7417e-04 | -6.06 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | +14.1% | -8.41 | 1.0959e-03 | -5.43 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | -8286.0% | 20.01 | 3.6787e-05 | 12.70 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | -60.6% | 3.37 | 2.8112e-02 | 1.82 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Phase Switch Count | -84.5% | 40.21 | 2.2855e-06 | 25.43 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | -7.5% | -40.90 | 2.1351e-06 | -25.87 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | -67.8% | 4.29 | 1.2713e-02 | 2.25 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | -62.0% | 5.48 | 5.3910e-03 | 2.63 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | -7.7% | 2.02 | 1.1373e-01 | 0.73 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | -820000000.0% | 1.57 | 1.9125e-01 | 0.99 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | -213.2% | 1.21 | 2.9224e-01 | 0.77 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | -65.2% | 5.28 | 6.1912e-03 | 2.63 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | -59.2% | 5.11 | 6.9418e-03 | 2.55 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | -60.8% | 4.89 | 8.1247e-03 | 2.21 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | -61.4% | 4.88 | 8.1802e-03 | 2.17 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | -23.0% | 0.86 | 4.4016e-01 | 0.45 | Not significant |
+| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | -53.5% | 3.00 | 3.9808e-02 | 1.55 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | -1.4% | -4.67 | 9.5538e-03 | -1.04 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | -20.1% | 5.33 | 5.9642e-03 | 1.81 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | -20.2% | 5.25 | 6.3028e-03 | 1.69 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | -8054.8% | 21.38 | 2.8296e-05 | 13.41 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | -147.3% | 2.01 | 1.1462e-01 | 1.10 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Phase Switch Count | -25.2% | 6.12 | 3.6187e-03 | 3.87 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | -2.8% | -6.03 | 3.8036e-03 | -3.82 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | -19.1% | 5.73 | 4.6013e-03 | 3.63 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | -10.6% | 5.27 | 6.2021e-03 | 3.15 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +1.2% | -0.69 | 5.2712e-01 | -0.35 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | -28.5% | 6.16 | 3.5187e-03 | 3.51 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | -29.9% | 5.81 | 4.3733e-03 | 3.22 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | -11.5% | 5.69 | 4.6992e-03 | 3.60 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | -2.1% | 2.97 | 4.1311e-02 | 0.78 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | -1.9% | 2.70 | 5.4357e-02 | 1.34 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | -1.8% | 2.58 | 6.1174e-02 | 1.25 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | -27.3% | 12.22 | 2.5725e-04 | 7.03 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | -68.0% | 13.70 | 1.6442e-04 | 7.27 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | -7.8% | -6.06 | 3.7360e-03 | -3.26 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | -0.1% | 0.13 | 9.0004e-01 | 0.03 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | -7.4% | 5.98 | 3.9413e-03 | 1.76 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | -8275.7% | 46.15 | 1.3186e-06 | 29.19 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | -187.7% | 8.00 | 1.3226e-03 | 5.69 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Phase Switch Count | -25.5% | 6.70 | 2.5798e-03 | 4.24 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | -2.2% | -6.69 | 2.5929e-03 | -4.23 | **Significant (p < 0.05)** |
 
 ### DQN (Fine-Tuned) vs Fixed-Time
 
 | Signal Mode | Kich Ban | Chi So | Improvement vs FT (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | -26.0% | 7.48 | 1.7111e-03 | 3.42 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | -22.6% | 6.12 | 3.6172e-03 | 2.95 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | +4.2% | -0.72 | 5.1138e-01 | -0.44 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | -253.3% | 1.52 | 2.0267e-01 | 1.15 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | -151.0% | 1.66 | 1.7196e-01 | 1.08 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | -31.6% | 7.71 | 1.5264e-03 | 4.42 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | -21.7% | 5.65 | 4.8266e-03 | 2.81 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | -25.6% | 6.20 | 3.4414e-03 | 2.87 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | -27.3% | 6.19 | 3.4574e-03 | 2.86 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | -89.8% | 3.82 | 1.8716e-02 | 2.03 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | -91.5% | 7.89 | 1.3939e-03 | 6.35 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | -1.8% | -3.87 | 1.7981e-02 | -1.82 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | -12.9% | 7.59 | 1.6165e-03 | 3.91 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | -13.2% | 7.41 | 1.7695e-03 | 3.56 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | -10993.9% | 27.36 | 1.0615e-05 | 16.96 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | -54.4% | 1.65 | 1.7491e-01 | 1.12 | Not significant |
-| Symmetric 4-Phase | S1 Normal | Phase Switch Count | -36.1% | 35.26 | 3.8627e-06 | 22.30 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | -3.9% | -34.24 | 4.3382e-06 | -21.66 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | +1.9% | -1.60 | 1.8563e-01 | -0.76 | Not significant |
-| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | +33.0% | -27.65 | 1.0171e-05 | -22.61 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +6.0% | -7.21 | 1.9581e-03 | -4.39 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | -10.6% | 11.57 | 3.1908e-04 | 4.41 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | -17.7% | 13.58 | 1.7020e-04 | 4.70 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | +31.4% | -31.01 | 6.4470e-06 | -19.82 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | +38.7% | -28.69 | 8.7842e-06 | -20.71 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | +37.9% | -25.61 | 1.3816e-05 | -20.26 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | +37.6% | -24.56 | 1.6313e-05 | -19.00 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | -1.1% | 0.34 | 7.5438e-01 | 0.27 | Not significant |
-| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | -7.0% | 3.52 | 2.4450e-02 | 1.92 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | +0.9% | 1.31 | 2.6072e-01 | 0.94 | Not significant |
-| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | +24.5% | -40.34 | 2.2559e-06 | -31.92 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | +22.4% | -29.77 | 7.5858e-06 | -22.72 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | -8059.7% | 19.13 | 4.3973e-05 | 12.10 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | -612.1% | 27.95 | 9.7529e-06 | 20.89 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Phase Switch Count | -85.7% | 153.36 | 1.0843e-08 | 97.00 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | -7.6% | -164.81 | 8.1301e-09 | -104.24 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | +5.9% | -4.61 | 9.9850e-03 | -0.66 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | +6.1% | -4.60 | 1.0068e-02 | -0.66 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | +13.2% | -16.09 | 8.7224e-05 | -2.15 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Pending Vehicles at End | -0.0% | N/A (const) | N/A | N/A | No diff (const) |
+| Symmetric 4-Phase | S1 Normal | Mean Depart Delay (s) | -0.0% | N/A (const) | N/A | N/A | No diff (const) |
+| Symmetric 4-Phase | S1 Normal | Avg Delay / Time Loss (s) | +3.1% | -2.09 | 1.0486e-01 | -0.34 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (veh) | +7.2% | -6.03 | 3.8125e-03 | -0.83 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (m) | +7.6% | -7.52 | 1.6768e-03 | -0.67 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Mean Queue (PCU) | +7.7% | -7.57 | 1.6315e-03 | -0.63 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Max Waiting Time (s) | +16.8% | -2.59 | 6.0751e-02 | -0.96 | Not significant |
+| Symmetric 4-Phase | S1 Normal | P95 Waiting Time (s) | -9.8% | 2.83 | 4.7181e-02 | 0.92 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Throughput (veh/h) | -0.1% | -2.42 | 7.2620e-02 | -0.14 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Total CO2 (kg) | +0.6% | -1.44 | 2.2290e-01 | -0.09 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Avg CO2 (mg/veh) | +0.6% | -1.44 | 2.2224e-01 | -0.08 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | -8769.7% | 11.33 | 3.4583e-04 | 7.13 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Fairness Index (s) | -62.7% | 2.14 | 9.8677e-02 | 1.13 | Not significant |
+| Symmetric 4-Phase | S1 Normal | Phase Switch Count | -31.2% | 16.39 | 8.1082e-05 | 10.37 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Effective Green Ratio | -3.4% | -16.71 | 7.5224e-05 | -10.57 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | +8.3% | -6.24 | 3.3590e-03 | -2.97 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | +42.8% | -48.16 | 1.1122e-06 | -30.55 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +19.6% | -15.07 | 1.1285e-04 | -9.65 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Pending Vehicles at End | -4.2% | 4.45 | 1.1256e-02 | 1.35 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Depart Delay (s) | -15.6% | 7.84 | 1.4315e-03 | 2.96 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg Delay / Time Loss (s) | +40.3% | -38.74 | 2.6516e-06 | -28.22 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (veh) | +45.5% | -44.73 | 1.4943e-06 | -21.84 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (m) | +45.3% | -54.67 | 6.7018e-07 | -27.82 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Mean Queue (PCU) | +45.2% | -50.06 | 9.5295e-07 | -25.33 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Max Waiting Time (s) | -7.5% | 1.25 | 2.7919e-01 | 0.79 | Not significant |
+| Symmetric 4-Phase | S2 Peak | P95 Waiting Time (s) | -12.0% | 2.58 | 6.1389e-02 | 1.71 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Throughput (veh/h) | +3.6% | 7.13 | 2.0459e-03 | 2.28 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Total CO2 (kg) | +29.8% | -51.66 | 8.4031e-07 | -12.40 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Avg CO2 (mg/veh) | +29.0% | -39.87 | 2.3642e-06 | -8.39 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | -9060.8% | 20.01 | 3.6830e-05 | 12.63 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Fairness Index (s) | -220.6% | 17.34 | 6.4953e-05 | 12.21 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Phase Switch Count | -84.8% | 27.39 | 1.0568e-05 | 17.32 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Effective Green Ratio | -7.3% | -28.68 | 8.8026e-06 | -18.14 | **Significant (p < 0.05)** |
 
 ---
 
@@ -262,11 +262,11 @@
 
 | Signal Mode | Kich Ban | Chi So | DQN vs QL Delta (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | +519.3% | 6.73 | 2.5389e-03 | 3.67 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | +203.1% | 9.83 | 6.0036e-04 | 5.49 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | +76.0% | 9.86 | 5.9296e-04 | 5.50 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | +71.4% | 9.72 | 6.2728e-04 | 5.61 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | +452.9% | 16.85 | 7.2734e-05 | 10.25 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | +12.6% | 5.64 | 4.8780e-03 | 4.78 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | -17.4% | -6.39 | 3.0793e-03 | -3.72 | **Significant (p < 0.05)** |
-| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | -10.9% | -2.79 | 4.9308e-02 | -1.89 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Inference Time (ms) | +509.0% | 16.72 | 7.5039e-05 | 11.07 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | System Avg Wait (s) | +46.3% | 3.04 | 3.8468e-02 | 1.79 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | In-Network Avg Wait (s) | +22.9% | 3.15 | 3.4426e-02 | 2.14 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S1 Normal | Avg Waiting Time (s) | +40.6% | 3.59 | 2.2878e-02 | 2.04 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | Inference Time (ms) | +561.6% | 33.42 | 4.7810e-06 | 24.37 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | System Avg Wait (s) | +26.7% | 10.03 | 5.5479e-04 | 3.57 | **Significant (p < 0.05)** |
+| Symmetric 4-Phase | S2 Peak | In-Network Avg Wait (s) | +1.4% | 0.64 | 5.5821e-01 | 0.38 | Not significant |
+| Symmetric 4-Phase | S2 Peak | Avg Waiting Time (s) | +28.1% | 9.80 | 6.0811e-04 | 5.42 | **Significant (p < 0.05)** |
