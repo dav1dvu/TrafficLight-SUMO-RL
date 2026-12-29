@@ -16,7 +16,7 @@ Toàn bộ $120$ lượt benchmark đều hoàn tất an toàn với $0$ vụ va
 \subsection{Định nghĩa và phương pháp đo lường 6 chỉ số đánh giá chính}
 \label{section:4.1.metrics}
 
-Để tránh trùng lặp khi trình bày kết quả đối chứng trên cả hai cấu hình \texttt{3x3} và \texttt{5x3}, chương này sử dụng 6 chỉ số cốt lõi được trích xuất trực tiếp từ \path{env/sumo_env.py} và \path{experiments/run_benchmark.py}. Với $K$ bước ra quyết định (chu kỳ $\Delta t = 5$ giây), $\mathcal{V}_{\text{dep}}$ là tập xe đã rời vạch xuất phát, $\mathcal{V}_{\text{backlog}}$ là tập xe đến giờ xuất phát nhưng còn kẹt ngoài đầu nhánh tại thời điểm $T_{\text{sim}} = 3.600$ giây, và $\mathcal{V}_{\text{rec}}$ là tập xe được ghi nhận trong mô phỏng, từng chỉ số được xác định như sau:
+Chương này sử dụng 6 chỉ số chính trích xuất từ \path{env/sumo_env.py} và \path{experiments/run_benchmark.py}. Với $K$ bước ra quyết định (chu kỳ $\Delta t = 5$ giây), $\mathcal{V}_{\text{dep}}$ là tập xe đã rời vạch xuất phát, $\mathcal{V}_{\text{backlog}}$ là tập xe đến giờ xuất phát nhưng còn kẹt ngoài đầu nhánh tại thời điểm $T_{\text{sim}} = 3.600$ giây, và $\mathcal{V}_{\text{rec}}$ là tập xe được ghi nhận trong mô phỏng, từng chỉ số được xác định như sau:
 
 \begin{enumerate}
     \item \textbf{Thời gian chờ toàn hệ thống ($W_{\text{sys}}$, đơn vị: s; cột ``Chờ HT'')}: Cộng thời gian dừng chờ tích lũy $w_i^{\text{accum}}$ và độ trễ xuất phát $d_i^{\text{depart}}$ của các xe đã vào mạng với độ trễ dồn lại của các xe chưa thể vào đầu nhánh, sau đó chia cho tổng số xe đến hạn:
@@ -31,7 +31,7 @@ Toàn bộ $120$ lượt benchmark đều hoàn tất an toàn với $0$ vụ va
         \label{eq:metric_delay}
     \end{equation}
 
-    \item \textbf{Thông lượng giải tỏa ($Q_{\text{thru}}$, đơn vị: xe/h; cột ``Thông lượng'')}: Tổng số chuyến đi hoàn thành ($N_{\text{completed}}$) quy đổi về đơn vị một giờ mô phỏng:
+    \item \textbf{Thông lượng giải tỏa ($Q_{\text{thru}}$, đơn vị: xe/giờ; cột ``Thông lượng'')}: Tổng số chuyến đi hoàn thành ($N_{\text{completed}}$) quy đổi về đơn vị một giờ mô phỏng:
     \begin{equation}
         Q_{\text{thru}} = \frac{N_{\text{completed}}}{T_{\text{sim}}} \times 3600
         \label{eq:metric_throughput}
@@ -69,6 +69,7 @@ Bảng \ref{tab:step1_signal_mode} tổng hợp kết quả ghép cặp trên $1
 \centering
 \caption{Kết quả Bước 1 so sánh \texttt{split} và \texttt{symmetric} bằng Fixed Time trên \texttt{3x3} (20 lượt)}
 \label{tab:step1_signal_mode}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
 \textbf{Chỉ số} & \textbf{split} & \textbf{symmetric} & \textbf{Paired $p$} & \textbf{Cohen $d$} \\
@@ -77,23 +78,24 @@ Bảng \ref{tab:step1_signal_mode} tổng hợp kết quả ghép cặp trên $1
 \midrule
 Chờ hệ thống (s) & 319,6 $\pm$ 32,7 & \textbf{64,2 $\pm$ 16,5} & $3,28 \times 10^{-5}$ & -9,22 \\
 Độ trễ (s) & 229,2 $\pm$ 10,3 & \textbf{77,3 $\pm$ 16,5} & $1,42 \times 10^{-5}$ & -11,37 \\
-Thông lượng (xe/h) & 4723,2 $\pm$ 54,8 & \textbf{5692,4 $\pm$ 92,1} & $1,75 \times 10^{-5}$ & 10,79 \\
+Thông lượng (xe/giờ) & 4.723,2 $\pm$ 54,8 & \textbf{5.692,4 $\pm$ 92,1} & $1,75 \times 10^{-5}$ & 10,79 \\
 Hoàn thành (\%) & 79,24 $\pm$ 1,48 & \textbf{95,49 $\pm$ 1,46} & $1,28 \times 10^{-5}$ & 11,68 \\
 \midrule
 \multicolumn{5}{l}{\textbf{Kịch bản S2 Peak (7.500 xe/giờ)}} \\
 \midrule
 Chờ hệ thống (s) & 487,6 $\pm$ 28,6 & \textbf{275,0 $\pm$ 30,7} & $7,73 \times 10^{-7}$ & -23,59 \\
 Độ trễ (s) & 247,6 $\pm$ 7,4 & \textbf{196,9 $\pm$ 6,5} & $2,78 \times 10^{-5}$ & -9,60 \\
-Thông lượng (xe/h) & 5293,2 $\pm$ 106,1 & \textbf{6126,4 $\pm$ 71,5} & $5,31 \times 10^{-6}$ & 14,56 \\
+Thông lượng (xe/giờ) & 5.293,2 $\pm$ 106,1 & \textbf{6.126,4 $\pm$ 71,5} & $5,31 \times 10^{-6}$ & 14,56 \\
 Hoàn thành (\%) & 70,61 $\pm$ 1,54 & \textbf{81,72 $\pm$ 0,96} & $4,37 \times 10^{-6}$ & 15,29 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 \FloatBarrier
 
 \subsection{Bước 2--3: Huấn luyện và benchmark 4 thuật toán trên 3x3}
 
-Trong quá trình huấn luyện trên \texttt{3x3} với cơ chế dừng sớm \texttt{EarlyStoppingMonitor} (đối chiếu với mốc Fixed Time đo tươi trên 2 hạt giống validation \texttt{[9001, 9002]} có chờ hệ thống $185,70$ giây), Q-Learning chạy $168$ tập (tổng $831.188$ cập nhật Bellman, độ phủ bảng $Q$ đạt $37,04\%$ trong $864$ trạng thái, $\epsilon$ giảm về $0,05$), đạt thời gian chờ kiểm định tốt nhất $166,57$ giây (thông lượng $5.958,0$ xe/giờ) tại tập $91$. DQN chạy $180$ tập ($50.912$ bước cập nhật gradient, $\epsilon$ giảm về $0,05$), đạt thời gian chờ kiểm định tốt nhất $172,72$ giây (thông lượng $5.917,8$ xe/giờ) tại tập $139$ — cả hai tác tử RL đều vượt mốc Fixed Time trên bộ kiểm định nội bộ. Đường cong học của hai tác tử được minh họa ở Hình \ref{fig:3x3_fig6}.
+Trong quá trình huấn luyện trên \texttt{3x3} với cơ chế dừng sớm \texttt{EarlyStoppingMonitor} (đối chiếu với mốc Fixed Time đo tươi trên 2 hạt giống validation \texttt{[9001, 9002]} có chờ hệ thống $185,70$ giây), Q-Learning chạy $168$ tập (tổng $831.188$ cập nhật Bellman, độ phủ bảng $Q$ đạt $37,04\%$ trong $864$ trạng thái, $\epsilon$ giảm về $0,05$), đạt thời gian chờ kiểm định tốt nhất $166,57$ giây (thông lượng $5.958,0$ xe/giờ) tại tập $91$. DQN chạy $180$ tập ($50.912$ bước cập nhật gradient, $\epsilon$ giảm về $0,05$), đạt thời gian chờ kiểm định tốt nhất $172,72$ giây (thông lượng $5.917,8$ xe/giờ) tại tập $139$. Cả hai tác tử RL đều vượt mốc Fixed Time trên bộ kiểm định nội bộ. Đường cong học của hai tác tử được minh họa ở Hình \ref{fig:3x3_fig6}.
 
 \begin{figure}[htbp]
     \centering
@@ -112,21 +114,21 @@ Bảng \ref{tab:3x3_main} tổng hợp 6 chỉ số cốt lõi của 4 thuật t
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
-\textbf{Thuật toán} & \textbf{Chờ HT (s)} & \textbf{Độ trễ (s)} & \textbf{Thông lượng (xe/h)} & \textbf{Hàng (xe)} & \textbf{$\text{CO}_2$ TB (mg/xe)} & \textbf{Suy luận (ms)} \\
+\textbf{Thuật toán} & \textbf{Chờ HT (s)} & \textbf{Độ trễ (s)} & \textbf{Thông lượng (xe/giờ)} & \textbf{Hàng (xe)} & \textbf{$\text{CO}_2$ TB (mg/xe)} & \textbf{Suy luận (ms)} \\
 \midrule
 \multicolumn{7}{l}{\textbf{Kịch bản S1 Normal (6.000 xe/giờ)}} \\
 \midrule
-Fixed Time & 64,2 $\pm$ 16,5 & 77,3 $\pm$ 16,6 & 5692,4 $\pm$ 92,1 & 96,2 $\pm$ 20,4 & 374962 $\pm$ 44938 & \textbf{0,0042 $\pm$ 0,0004} \\
-Max Pressure & \textbf{60,4 $\pm$ 13,0} & \textbf{76,3 $\pm$ 16,9} & \textbf{5750,4 $\pm$ 47,3} & 95,1 $\pm$ 22,0 & \textbf{368948 $\pm$ 38731} & 0,0211 $\pm$ 0,0049 \\
-Q-Learning & 70,3 $\pm$ 22,0 & 88,0 $\pm$ 23,4 & 5642,6 $\pm$ 81,5 & 109,0 $\pm$ 30,2 & 388942 $\pm$ 38811 & 0,0615 $\pm$ 0,0077 \\
-DQN & 60,5 $\pm$ 7,8 & 77,2 $\pm$ 11,1 & 5741,2 $\pm$ 58,4 & \textbf{93,8 $\pm$ 13,0} & 370763 $\pm$ 29828 & 0,2433 $\pm$ 0,0982 \\
+Fixed Time & 64,2 $\pm$ 16,5 & 77,3 $\pm$ 16,6 & 5.692,4 $\pm$ 92,1 & 96,2 $\pm$ 20,4 & 374.962 $\pm$ 44.938 & \textbf{0,0042 $\pm$ 0,0004} \\
+Max Pressure & \textbf{60,4 $\pm$ 13,0} & \textbf{76,3 $\pm$ 16,9} & \textbf{5.750,4 $\pm$ 47,3} & 95,1 $\pm$ 22,0 & \textbf{368.948 $\pm$ 38.731} & 0,0211 $\pm$ 0,0049 \\
+Q-Learning & 70,3 $\pm$ 22,0 & 88,0 $\pm$ 23,4 & 5.642,6 $\pm$ 81,5 & 109,0 $\pm$ 30,2 & 388.942 $\pm$ 38.811 & 0,0615 $\pm$ 0,0077 \\
+DQN & 60,5 $\pm$ 7,8 & 77,2 $\pm$ 11,1 & 5.741,2 $\pm$ 58,4 & \textbf{93,8 $\pm$ 13,0} & 370.763 $\pm$ 29.828 & 0,2433 $\pm$ 0,0982 \\
 \midrule
 \multicolumn{7}{l}{\textbf{Kịch bản S2 Peak (7.500 xe/giờ)}} \\
 \midrule
-Fixed Time & 275,0 $\pm$ 30,7 & \textbf{196,9 $\pm$ 6,5} & 6126,4 $\pm$ 71,5 & 269,8 $\pm$ 6,4 & 626377 $\pm$ 29462 & \textbf{0,0042 $\pm$ 0,0004} \\
-Max Pressure & \textbf{241,3 $\pm$ 27,2} & 235,3 $\pm$ 11,8 & \textbf{6243,2 $\pm$ 86,0} & 344,0 $\pm$ 11,9 & 680673 $\pm$ 44740 & 0,0241 $\pm$ 0,0026 \\
-Q-Learning & 268,6 $\pm$ 44,1 & 199,9 $\pm$ 8,6 & 6142,0 $\pm$ 154,1 & \textbf{267,7 $\pm$ 8,3} & \textbf{619385 $\pm$ 36558} & 0,0639 $\pm$ 0,0049 \\
-DQN & 268,0 $\pm$ 37,2 & 215,3 $\pm$ 7,4 & 6126,2 $\pm$ 103,4 & 283,3 $\pm$ 14,2 & 638696 $\pm$ 36414 & 0,3601 $\pm$ 0,0490 \\
+Fixed Time & 275,0 $\pm$ 30,7 & \textbf{196,9 $\pm$ 6,5} & 6.126,4 $\pm$ 71,5 & 269,8 $\pm$ 6,4 & 626.377 $\pm$ 29.462 & \textbf{0,0042 $\pm$ 0,0004} \\
+Max Pressure & \textbf{241,3 $\pm$ 27,2} & 235,3 $\pm$ 11,8 & \textbf{6.243,2 $\pm$ 86,0} & 344,0 $\pm$ 11,9 & 680.673 $\pm$ 44.740 & 0,0241 $\pm$ 0,0026 \\
+Q-Learning & 268,6 $\pm$ 44,1 & 199,9 $\pm$ 8,6 & 6.142,0 $\pm$ 154,1 & \textbf{267,7 $\pm$ 8,3} & \textbf{619.385 $\pm$ 36.558} & 0,0639 $\pm$ 0,0049 \\
+DQN & 268,0 $\pm$ 37,2 & 215,3 $\pm$ 7,4 & 6.126,2 $\pm$ 103,4 & 283,3 $\pm$ 14,2 & 638.696 $\pm$ 36.414 & 0,3601 $\pm$ 0,0490 \\
 \bottomrule
 \end{tabular}%
 }
@@ -136,7 +138,7 @@ DQN & 268,0 $\pm$ 37,2 & 215,3 $\pm$ 7,4 & 6126,2 $\pm$ 103,4 & 283,3 $\pm$ 14,2
 Số liệu trên \texttt{3x3} với làn $3,75$m và tải cao điểm cận bão hòa phản ánh rõ động học nút giao đối xứng 50/50:
 \begin{enumerate}
     \item \textbf{Tại \texttt{S1 Normal} (6.000 xe/giờ)}: Max Pressure và DQN cùng dẫn đầu về chờ hệ thống ($60,4 \pm 13,0$s và $60,5 \pm 7,8$s, cả hai đạt $0$ xe tồn biên và tỷ lệ hoàn thành $> 96,3\%$). DQN giữ hàng đợi ngắn nhất ($93,8 \pm 13,0$ xe) và độ lệch chuẩn nhỏ nhất qua 5 hạt giống có biến thiên đội xe $\pm 5\%$, vượt cả Fixed Time ($64,2 \pm 16,5$s) lẫn Q-Learning ($70,3 \pm 22,0$s).
-    \item \textbf{Tại \texttt{S2 Peak} (7.500 xe/giờ)}: Toàn bộ 3 thuật toán thích nghi đều đạt chờ hệ thống thấp hơn Fixed Time ($275,0 \pm 30,7$s; khoảng $4,0$--$4,6$ phút, tỷ lệ hoàn thành $81,7\%$--$83,3\%$). Max Pressure dẫn đầu về chờ hệ thống ($241,3 \pm 27,2$s, giảm $12,3\%$, $p = 0,0175$) và thông lượng ($6.243,2$ xe/h) nhưng kéo theo hàng đợi nội mạng dài nhất ($344,0$ xe) và $\text{CO}_2$ cao nhất ($680.673$ mg/xe). DQN ($268,0$s) và Q-Learning ($268,6$s) cân bằng tốt hơn giữa tồn biên và ùn ứ nội mạng (DQN giảm $17,6\%$ hàng đợi và $8,5\%$ độ trễ so với Max Pressure; Q-Learning đạt hàng đợi ngắn nhất $267,7$ xe và $\text{CO}_2$ thấp nhất $619.385$ mg/xe).
+    \item \textbf{Tại \texttt{S2 Peak} (7.500 xe/giờ)}: Toàn bộ 3 thuật toán thích nghi đều đạt chờ hệ thống thấp hơn Fixed Time ($275,0 \pm 30,7$ s; khoảng $4,0$--$4,6$ phút, tỷ lệ hoàn thành $81,7\%$--$83,3\%$). Max Pressure dẫn đầu về chờ hệ thống ($241,3 \pm 27,2$ s, giảm $12,3\%$, $p = 0,0175$) và thông lượng ($6.243,2$ xe/giờ) nhưng kéo theo hàng đợi nội mạng dài nhất ($344,0$ xe) và $\text{CO}_2$ cao nhất ($680.673$ mg/xe). DQN ($268,0$ s) và Q-Learning ($268,6$ s) cân bằng tốt hơn giữa tồn biên và ùn ứ nội mạng (DQN giảm $17,6\%$ hàng đợi và $8,5\%$ độ trễ so với Max Pressure; Q-Learning đạt hàng đợi ngắn nhất $267,7$ xe và $\text{CO}_2$ thấp nhất $619.385$ mg/xe).
 \end{enumerate}
 
 Các Hình \ref{fig:3x3_fig1}, \ref{fig:3x3_fig2}, \ref{fig:3x3_fig4}, \ref{fig:3x3_fig5} và \ref{fig:3x3_fig7} (bổ sung cho đường cong huấn luyện ở Hình \ref{fig:3x3_fig6}) trực quan hóa 6 chỉ số chính trên cấu hình \texttt{3x3}.
@@ -182,7 +184,7 @@ Các Hình \ref{fig:3x3_fig1}, \ref{fig:3x3_fig2}, \ref{fig:3x3_fig4}, \ref{fig:
 
 \subsection{Bước 4: Tinh chỉnh từ 3x3 sang 5x3}
 
-Khi khởi tạo từ checkpoint 36 chiều \path{models/saved_models/3x3/}, Q-Learning chạy tinh chỉnh $192$ tập ($989.286$ cập nhật Bellman, độ phủ bảng tăng từ $37,04\%$ lên $56,48\%$), đạt thời gian chờ kiểm định tốt nhất $191,10$ giây (thông lượng $8.399,8$ xe/giờ) ở tập $79$. Trong khi đó, DQN tiếp tục tinh chỉnh $312$ tập ($94.855$ bước gradient với tốc độ học $5 \times 10^{-5}$), đạt thời gian chờ kiểm định tốt nhất $151,88$ giây (thông lượng $8.596,5$ xe/giờ) tại tập $235$ — thấp hơn Q-Learning gần $40$ giây ($-20,5\%$) trên bộ validation (Hình \ref{fig:5x3_fig6}).
+Khi khởi tạo từ checkpoint 36 chiều \path{models/saved_models/3x3/}, Q-Learning chạy tinh chỉnh $192$ tập ($989.286$ cập nhật Bellman, độ phủ bảng tăng từ $37,04\%$ lên $56,48\%$), đạt thời gian chờ kiểm định tốt nhất $191,10$ giây (thông lượng $8.399,8$ xe/giờ) ở tập $79$. Trong khi đó, DQN tiếp tục tinh chỉnh $312$ tập ($94.855$ bước gradient với tốc độ học $5 \times 10^{-5}$), đạt thời gian chờ kiểm định tốt nhất $151,88$ giây (thông lượng $8.596,5$ xe/giờ) tại tập $235$, thấp hơn Q-Learning gần $40$ giây ($-20,5\%$) trên bộ validation (Hình \ref{fig:5x3_fig6}).
 
 \begin{figure}[htbp]
     \centering
@@ -203,25 +205,25 @@ Bảng \ref{tab:5x3_main} trình bày 6 chỉ số cốt lõi qua $60$ lượt c
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccccc}
 \toprule
-\textbf{Thuật toán} & \textbf{Chế độ} & \textbf{Chờ HT (s)} & \textbf{Độ trễ (s)} & \textbf{Thông lượng (xe/h)} & \textbf{Hàng (xe)} & \textbf{$\text{CO}_2$ TB (mg/xe)} & \textbf{Suy luận (ms)} \\
+\textbf{Thuật toán} & \textbf{Chế độ} & \textbf{Chờ HT (s)} & \textbf{Độ trễ (s)} & \textbf{Thông lượng (xe/giờ)} & \textbf{Hàng (xe)} & \textbf{$\text{CO}_2$ TB (mg/xe)} & \textbf{Suy luận (ms)} \\
 \midrule
 \multicolumn{8}{l}{\textbf{Kịch bản S1 Normal (8.000 xe/giờ)}} \\
 \midrule
-Fixed Time & Chuẩn & 40,1 $\pm$ 3,8 & 49,1 $\pm$ 4,6 & 7730,2 $\pm$ 85,8 & 86,7 $\pm$ 7,6 & 313344 $\pm$ 22626 & \textbf{0,0044 $\pm$ 0,0007} \\
-Max Pressure & Chuẩn & 41,3 $\pm$ 4,3 & 52,4 $\pm$ 5,6 & 7719,8 $\pm$ 76,7 & 87,2 $\pm$ 9,0 & 320219 $\pm$ 24895 & 0,0258 $\pm$ 0,0040 \\
-Q-Learning & Zero-Shot & 46,9 $\pm$ 2,8 & 61,2 $\pm$ 3,4 & 7693,4 $\pm$ 64,7 & 98,1 $\pm$ 5,7 & 335082 $\pm$ 23104 & 0,0695 $\pm$ 0,0089 \\
-Q-Learning & Fine-Tuned & 73,1 $\pm$ 25,8 & 84,0 $\pm$ 18,5 & 7597,2 $\pm$ 163,9 & 140,9 $\pm$ 25,2 & 381273 $\pm$ 56348 & 0,0528 $\pm$ 0,0148 \\
-DQN & Zero-Shot & 51,1 $\pm$ 6,5 & 64,5 $\pm$ 8,8 & 7691,4 $\pm$ 56,8 & 107,6 $\pm$ 14,5 & 344269 $\pm$ 28438 & 0,3964 $\pm$ 0,0428 \\
-DQN & Fine-Tuned & \textbf{37,8 $\pm$ 3,9} & \textbf{47,5 $\pm$ 4,9} & \textbf{7739,0 $\pm$ 72,5} & \textbf{79,8 $\pm$ 8,6} & \textbf{311998 $\pm$ 20690} & 0,3287 $\pm$ 0,0923 \\
+Fixed Time & Chuẩn & 40,1 $\pm$ 3,8 & 49,1 $\pm$ 4,6 & 7.730,2 $\pm$ 85,8 & 86,7 $\pm$ 7,6 & 313.344 $\pm$ 22.626 & \textbf{0,0044 $\pm$ 0,0007} \\
+Max Pressure & Chuẩn & 41,3 $\pm$ 4,3 & 52,4 $\pm$ 5,6 & 7.719,8 $\pm$ 76,7 & 87,2 $\pm$ 9,0 & 320.219 $\pm$ 24.895 & 0,0258 $\pm$ 0,0040 \\
+Q-Learning & Zero-Shot & 46,9 $\pm$ 2,8 & 61,2 $\pm$ 3,4 & 7.693,4 $\pm$ 64,7 & 98,1 $\pm$ 5,7 & 335.082 $\pm$ 23.104 & 0,0695 $\pm$ 0,0089 \\
+Q-Learning & Fine-Tuned & 73,1 $\pm$ 25,8 & 84,0 $\pm$ 18,5 & 7.597,2 $\pm$ 163,9 & 140,9 $\pm$ 25,2 & 381.273 $\pm$ 56.348 & 0,0528 $\pm$ 0,0148 \\
+DQN & Zero-Shot & 51,1 $\pm$ 6,5 & 64,5 $\pm$ 8,8 & 7.691,4 $\pm$ 56,8 & 107,6 $\pm$ 14,5 & 344.269 $\pm$ 28.438 & 0,3964 $\pm$ 0,0428 \\
+DQN & Fine-Tuned & \textbf{37,8 $\pm$ 3,9} & \textbf{47,5 $\pm$ 4,9} & \textbf{7.739,0 $\pm$ 72,5} & \textbf{79,8 $\pm$ 8,6} & \textbf{311.998 $\pm$ 20.690} & 0,3287 $\pm$ 0,0923 \\
 \midrule
 \multicolumn{8}{l}{\textbf{Kịch bản S2 Peak (11.500 xe/giờ)}} \\
 \midrule
-Fixed Time & Chuẩn & \textbf{218,7 $\pm$ 24,6} & 204,2 $\pm$ 17,2 & \textbf{9860,8 $\pm$ 190,0} & 485,3 $\pm$ 37,9 & 615330 $\pm$ 49540 & \textbf{0,0049 $\pm$ 0,0004} \\
-Max Pressure & Chuẩn & 241,9 $\pm$ 23,6 & 173,7 $\pm$ 4,5 & 9705,6 $\pm$ 164,8 & 377,9 $\pm$ 13,6 & 555758 $\pm$ 23083 & 0,0297 $\pm$ 0,0029 \\
-Q-Learning & Zero-Shot & 238,6 $\pm$ 20,7 & 176,5 $\pm$ 9,6 & 9751,6 $\pm$ 156,8 & 379,5 $\pm$ 20,8 & 559979 $\pm$ 30773 & 0,0686 $\pm$ 0,0124 \\
-Q-Learning & Fine-Tuned & 292,8 $\pm$ 13,4 & \textbf{135,0 $\pm$ 12,8} & 9454,0 $\pm$ 154,6 & \textbf{291,7 $\pm$ 25,7} & \textbf{487407 $\pm$ 45543} & 0,0765 $\pm$ 0,0120 \\
-DQN & Zero-Shot & 277,9 $\pm$ 28,4 & 212,8 $\pm$ 38,3 & 9576,6 $\pm$ 284,3 & 467,5 $\pm$ 105,0 & 630626 $\pm$ 50205 & 0,4398 $\pm$ 0,0274 \\
-DQN & Fine-Tuned & 257,1 $\pm$ 18,3 & 169,8 $\pm$ 8,7 & 9547,2 $\pm$ 164,6 & 351,7 $\pm$ 24,0 & 539562 $\pm$ 16136 & 0,4575 $\pm$ 0,0311 \\
+Fixed Time & Chuẩn & \textbf{218,7 $\pm$ 24,6} & 204,2 $\pm$ 17,2 & \textbf{9.860,8 $\pm$ 190,0} & 485,3 $\pm$ 37,9 & 615.330 $\pm$ 49.540 & \textbf{0,0049 $\pm$ 0,0004} \\
+Max Pressure & Chuẩn & 241,9 $\pm$ 23,6 & 173,7 $\pm$ 4,5 & 9.705,6 $\pm$ 164,8 & 377,9 $\pm$ 13,6 & 555.758 $\pm$ 23.083 & 0,0297 $\pm$ 0,0029 \\
+Q-Learning & Zero-Shot & 238,6 $\pm$ 20,7 & 176,5 $\pm$ 9,6 & 9.751,6 $\pm$ 156,8 & 379,5 $\pm$ 20,8 & 559.979 $\pm$ 30.773 & 0,0686 $\pm$ 0,0124 \\
+Q-Learning & Fine-Tuned & 292,8 $\pm$ 13,4 & \textbf{135,0 $\pm$ 12,8} & 9.454,0 $\pm$ 154,6 & \textbf{291,7 $\pm$ 25,7} & \textbf{487.407 $\pm$ 45.543} & 0,0765 $\pm$ 0,0120 \\
+DQN & Zero-Shot & 277,9 $\pm$ 28,4 & 212,8 $\pm$ 38,3 & 9.576,6 $\pm$ 284,3 & 467,5 $\pm$ 105,0 & 630.626 $\pm$ 50.205 & 0,4398 $\pm$ 0,0274 \\
+DQN & Fine-Tuned & 257,1 $\pm$ 18,3 & 169,8 $\pm$ 8,7 & 9.547,2 $\pm$ 164,6 & 351,7 $\pm$ 24,0 & 539.562 $\pm$ 16.136 & 0,4575 $\pm$ 0,0311 \\
 \bottomrule
 \end{tabular}%
 }
@@ -230,10 +232,10 @@ DQN & Fine-Tuned & 257,1 $\pm$ 18,3 & 169,8 $\pm$ 8,7 & 9547,2 $\pm$ 164,6 & 351
 
 Khi hạ tầng mang tính bất đối xứng rõ rệt ($60\%$ BN / $40\%$ ĐT; trục Bắc - Nam $60/20/20$ và trục Đông - Tây $20/20/60$), kết quả cho thấy bức tranh đánh đổi rõ ràng và sát thực tế (chờ hệ thống cao điểm giảm từ $> 7$--$8$ phút xuống còn $3,6$--$4,9$ phút, tỷ lệ hoàn thành $82,3\%$--$85,8\%$):
 \begin{enumerate}
-    \item \textbf{DQN Fine-Tuned dẫn đầu toàn diện ở \texttt{S1 Normal} (8.000 xe/giờ)}: Vượt mọi cấu hình còn lại trên cả 5 chỉ số giao thông và phát thải với chờ hệ thống $37,8 \pm 3,9$s (giảm $5,8\%$ so với Fixed Time, $p = 0,0249$), độ trễ $47,5$s, thông lượng $7.739,0$ xe/h (hoàn thành $97,4\%$), hàng đợi $79,8$ xe ($-8,0\%$, $p = 0,0108$) và $\text{CO}_2$ bình quân $311.998$ mg/xe.
-    \item \textbf{Sự đánh đổi ở \texttt{S2 Peak} (11.500 xe/giờ)}: Nhờ bộ thời lượng Webster hiệu chỉnh sát đúng tỷ lệ tới hạn $3:3:2:6$ ($30/30/20/60$s cho hướng rẽ trái Đông - Tây $60\%$), Fixed Time giữ chờ hệ thống thấp nhất ($218,7 \pm 24,6$s) và thông lượng cao nhất ($9.860,8$ xe/h), nhưng tích tụ hàng đợi nội mạng lớn nhất ($485,3$ xe) và phát thải $\text{CO}_2$ cao nhất ($615.330$ mg/xe). Ngược lại, các thuật toán thích nghi và học tăng cường cắt giảm mạnh ùn ứ và phát thải bên trong nút giao: DQN Fine-Tuned giảm $27,5\%$ hàng đợi ($351,7$ xe, $p = 0,0022$), $16,9\%$ độ trễ ($169,8$s, $p = 0,0244$) và $12,3\%$ $\text{CO}_2$ bình quân ($539.562$ mg/xe, $p = 0,0151$), đồng thời vượt Max Pressure trên cả ba chỉ số nội mạng này; Q-Learning Fine-Tuned đạt hàng đợi thấp nhất ($291,7$ xe), độ trễ thấp nhất ($135,0$s) và $\text{CO}_2$ thấp nhất ($487.407$ mg/xe) nhưng đổi lại có chờ hệ thống cao nhất ($292,8$s).
-    \item \textbf{Khác biệt giữa Q-Learning và DQN khi tinh chỉnh}: Tinh chỉnh DQN cải thiện đồng thời cả hai chế độ tải so với Zero-Shot (chờ HT giảm $26,1\%$ ở \texttt{S1 Normal}, $p = 3,52 \times 10^{-4}$; giảm $7,5\%$ ở \texttt{S2 Peak} kèm giảm $24,8\%$ hàng đợi và $14,4\%$ $\text{CO}_2$ bình quân). Ngược lại, Q-Learning Fine-Tuned bị quên thảm họa ở \texttt{S1 Normal} (chờ HT tăng từ $46,9$s lên $73,1$s) và tăng chờ biên ở \texttt{S2 Peak} ($238,6$s lên $292,8$s) do bảng $Q$ rời rạc 864 trạng thái thiếu đặc trưng tồn đọng biên liên tục 4 chiều như ở DQN 36 chiều.
-    \item \textbf{Thời gian suy luận thời gian thực}: Max Pressure ($0,0258$--$0,0297$ ms), Q-Learning ($0,0528$--$0,0765$ ms) và DQN ($0,3287$--$0,4575$ ms) đều nhỏ hơn hàng nghìn lần so với chu kỳ quyết định $5.000$ ms.
+    \item \textbf{DQN Fine-Tuned dẫn đầu ở \texttt{S1 Normal} (8.000 xe/giờ)}: Vượt cả 5 cấu hình còn lại trên mọi chỉ số giao thông và phát thải, gồm chờ hệ thống $37,8 \pm 3,9$ s ($-5,8\%$ so với Fixed Time, $p = 0,0249$), độ trễ $47,5$ s, thông lượng $7.739,0$ xe/giờ (hoàn thành $97,4\%$), hàng đợi $79,8$ xe ($-8,0\%$, $p = 0,0108$) và $\text{CO}_2$ bình quân $311.998$ mg/xe.
+    \item \textbf{Sự đánh đổi ở \texttt{S2 Peak} (11.500 xe/giờ)}: Nhờ bộ thời lượng Webster khớp đúng tỷ lệ tới hạn $3:3:2:6$ ($30/30/20/60$ s cho hướng rẽ trái Đông - Tây $60\%$), Fixed Time giữ chờ hệ thống thấp nhất ($218,7 \pm 24,6$ s) và thông lượng cao nhất ($9.860,8$ xe/giờ). Đổi lại, Fixed Time tích tụ hàng đợi nội mạng lớn nhất ($485,3$ xe) và phát thải $\text{CO}_2$ cao nhất ($615.330$ mg/xe). Các thuật toán thích nghi giảm mạnh ùn ứ nội mạng: DQN Fine-Tuned cắt $27,5\%$ hàng đợi ($351,7$ xe, $p = 0,0022$), $16,9\%$ độ trễ ($169,8$ s, $p = 0,0244$) và $12,3\%$ $\text{CO}_2$ bình quân ($539.562$ mg/xe, $p = 0,0151$); Q-Learning Fine-Tuned đạt hàng đợi thấp nhất ($291,7$ xe), độ trễ thấp nhất ($135,0$ s) và $\text{CO}_2$ thấp nhất ($487.407$ mg/xe), nhưng chờ hệ thống cao nhất ($292,8$ s).
+    \item \textbf{Khác biệt khi tinh chỉnh}: DQN Fine-Tuned cải thiện cả hai chế độ tải so với Zero-Shot ($-26,1\%$ chờ hệ thống ở \texttt{S1 Normal}, $p = 3,52 \times 10^{-4}$; $-7,5\%$ ở \texttt{S2 Peak}, giảm $24,8\%$ hàng đợi và $14,4\%$ $\text{CO}_2$). Ngược lại, Q-Learning Fine-Tuned suy giảm mạnh ở tải bình thường (\textit{catastrophic forgetting}, chờ hệ thống tăng từ $46,9$ s lên $73,1$ s) và tăng chờ biên ở \texttt{S2 Peak} ($238,6$ s lên $292,8$ s) do bảng $Q$ rời rạc 864 trạng thái thiếu đặc trưng tồn đọng biên liên tục như ở DQN 36 chiều.
+    \item \textbf{Thời gian suy luận}: Max Pressure ($0,0258$--$0,0297$ ms), Q-Learning ($0,0528$--$0,0765$ ms) và DQN ($0,3287$--$0,4575$ ms) đều nhỏ hơn hàng nghìn lần so với chu kỳ quyết định $5.000$ ms.
 \end{enumerate}
 
 Các Hình \ref{fig:5x3_fig1}, \ref{fig:5x3_fig2}, \ref{fig:5x3_fig4}, \ref{fig:5x3_fig5} và \ref{fig:5x3_fig7} minh họa 6 chỉ số chính trên \texttt{5x3}.
@@ -292,15 +294,15 @@ Bảng \ref{tab:fd_summary} trình bày tổng hợp cả lưu lượng cực đ
 \toprule
 \textbf{Cấu hình} & \textbf{Thuật toán} & \multicolumn{2}{c}{\textbf{Thực quan sát ($\max$)}} & \multicolumn{3}{c}{\textbf{Greenshields fit}} & \multicolumn{2}{c}{\textbf{Triangular MFD fit}} \\
 \cmidrule(lr){3-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9}
- & & \textbf{$q_{\text{obs}}$ (PCU/h)} & \textbf{$q_{\text{obs}}$ (xe/h)} & \textbf{$v_f$ (km/h)} & \textbf{$q_{\max}$ (PCU/h)} & \textbf{$R^2_{\text{GS}}$} & \textbf{$w$ (km/h)} & \textbf{$R^2_{\text{Tri}}$} \\
+ & & \textbf{$q_{\text{obs}}$ (PCU/h)} & \textbf{$q_{\text{obs}}$ (xe/giờ)} & \textbf{$v_f$ (km/h)} & \textbf{$q_{\max}$ (PCU/h)} & \textbf{$R^2_{\text{GS}}$} & \textbf{$w$ (km/h)} & \textbf{$R^2_{\text{Tri}}$} \\
 \midrule
-\multirow{4}{*}{\texttt{3x3}} & Fixed-Time & 4.394,73 & \textbf{8.200,36} & 80,00$^*$ & 4.182,83 & 0,2753 & 1,00$^*$ & 0,2794 \\
- & Max-Pressure & 4.448,18 & 8.167,64 & 80,00$^*$ & 4.140,09 & 0,2944 & 10,42 & 0,0190 \\
+\multirow{4}{*}{\texttt{3x3}} & Fixed Time & 4.394,73 & \textbf{8.200,36} & 80,00$^*$ & 4.182,83 & 0,2753 & 1,00$^*$ & 0,2794 \\
+ & Max Pressure & 4.448,18 & 8.167,64 & 80,00$^*$ & 4.140,09 & 0,2944 & 10,42 & 0,0190 \\
  & Q-Learning & \textbf{4.449,82} & 8.122,91 & 80,00$^*$ & 4.567,91 & 0,4528 & 16,21 & 0,2864 \\
  & DQN & 4.279,09 & 7.995,27 & 80,00$^*$ & 4.167,73 & 0,2926 & 14,52 & 0,0258 \\
 \midrule
-\multirow{4}{*}{\texttt{5x3}} & Fixed-Time & 6.521,73 & 11.644,36 & 80,00$^*$ & 10.071,73 & 0,1043 & 1,00$^*$ & 0,1804 \\
- & Max-Pressure & \textbf{7.354,36} & \textbf{13.198,91} & 80,00$^*$ & 12.000,00$^*$ & 0,0549 & 6,16 & 0,2845 \\
+\multirow{4}{*}{\texttt{5x3}} & Fixed Time & 6.521,73 & 11.644,36 & 80,00$^*$ & 10.071,73 & 0,1043 & 1,00$^*$ & 0,1804 \\
+ & Max Pressure & \textbf{7.354,36} & \textbf{13.198,91} & 80,00$^*$ & 12.000,00$^*$ & 0,0549 & 6,16 & 0,2845 \\
  & Q-Learning & 7.353,82 & 13.186,91 & 80,00$^*$ & 12.000,00$^*$ & 0,2545 & 1,00$^*$ & 0,3834 \\
  & DQN & 6.198,00 & 11.478,55 & 80,00$^*$ & 12.000,00$^*$ & -0,0324 & 1,00$^*$ & 0,1194 \\
 \bottomrule
@@ -314,12 +316,12 @@ Bảng \ref{tab:fd_summary} trình bày tổng hợp cả lưu lượng cực đ
 
 Quan sát trực tiếp từ dữ liệu thô theo từng mức nhu cầu với làn rộng $3,75$m cho thấy sự gia tăng rõ rệt năng lực thoát xe ở cả hai cấu hình:
 \begin{itemize}
-    \item \textbf{Trên ngã tư đối xứng \texttt{3x3}}: Ở tải thấp nhất ($1.500$ xe/giờ), vận tốc không gian trung bình thực tế đạt $24,63$--$28,18$ km/h ($k = 2,29$--$2,71$ PCU/km, $q \approx 775$--$782$ PCU/giờ). Khi đẩy tải lên mức cao nhất ($13.500$ xe/giờ), cả bốn thuật toán đều vào vùng bão hòa với vận tốc sụt xuống $3,63$--$3,91$ km/h và mật độ $97,57$--$101,75$ PCU/km. Lưu lượng thoát thực quan sát cực đại đạt \textbf{$4.449,82$ PCU/giờ} ở Q-Learning và $4.448,18$ PCU/giờ ở Max-Pressure, tiếp theo là Fixed-Time ($4.394,73$ PCU/giờ; cao nhất theo đơn vị xe/giờ ở $8.200,36$ xe/giờ) và DQN ($4.279,09$ PCU/giờ; $7.995,27$ xe/giờ).
-    \item \textbf{Trên ngã tư bất đối xứng \texttt{5x3}}: Ở tải thấp ($2.000$ xe/giờ), vận tốc trung bình thực tế đạt $22,62$--$26,99$ km/h ($k = 2,04$--$2,52$ PCU/km, $q \approx 913$--$922$ PCU/giờ). Khi nhu cầu đẩy lên quá tải sâu $18.000$ xe/giờ, Max-Pressure và Q-Learning vượt rõ Fixed-Time ($6.521,73$ PCU/giờ; $11.644,36$ xe/giờ tại $k = 109,74$ PCU/km, $v = 3,79$ km/h):
+    \item \textbf{Trên ngã tư đối xứng \texttt{3x3}}: Ở tải thấp nhất ($1.500$ xe/giờ), vận tốc không gian trung bình thực tế đạt $24,63$--$28,18$ km/h ($k = 2,29$--$2,71$ PCU/km, $q \approx 775$--$782$ PCU/giờ). Khi đẩy tải lên mức cao nhất ($13.500$ xe/giờ), cả bốn thuật toán đều vào vùng bão hòa với vận tốc sụt xuống $3,63$--$3,91$ km/h và mật độ $97,57$--$101,75$ PCU/km. Lưu lượng thoát thực quan sát cực đại đạt \textbf{$4.449,82$ PCU/giờ} ở Q-Learning và $4.448,18$ PCU/giờ ở Max Pressure, tiếp theo là Fixed Time ($4.394,73$ PCU/giờ; cao nhất theo đơn vị xe/giờ ở $8.200,36$ xe/giờ) và DQN ($4.279,09$ PCU/giờ; $7.995,27$ xe/giờ).
+    \item \textbf{Trên ngã tư bất đối xứng \texttt{5x3}}: Ở tải thấp ($2.000$ xe/giờ), vận tốc trung bình thực tế đạt $22,62$--$26,99$ km/h ($k = 2,04$--$2,52$ PCU/km, $q \approx 913$--$922$ PCU/giờ). Khi nhu cầu đẩy lên quá tải sâu $18.000$ xe/giờ, Max Pressure và Q-Learning vượt rõ Fixed Time ($6.521,73$ PCU/giờ; $11.644,36$ xe/giờ tại $k = 109,74$ PCU/km, $v = 3,79$ km/h):
     \begin{itemize}
-        \item \textbf{Max-Pressure} đạt lưu lượng thoát thực quan sát cao nhất \textbf{$7.354,36$ PCU/giờ} ($13.198,91$ xe/giờ, tăng $+12,8\%$ PCU/h so với Fixed-Time) với mật độ thấp nhất ($k = 76,45$ PCU/km) và vận tốc cao nhất ($v = 6,08$ km/h).
+        \item \textbf{Max Pressure} đạt lưu lượng thoát thực quan sát cao nhất \textbf{$7.354,36$ PCU/giờ} ($13.198,91$ xe/giờ, tăng $+12,8\%$ PCU/h so với Fixed Time) với mật độ thấp nhất ($k = 76,45$ PCU/km) và vận tốc cao nhất ($v = 6,08$ km/h).
         \item \textbf{Q-Learning} đạt gần tương đương ở $7.353,82$ PCU/giờ ($13.186,91$ xe/giờ, $+12,8\%$) tại $k = 100,44$ PCU/km, $v = 4,79$ km/h.
-        \item \textbf{DQN} (được huấn luyện ở vùng tải thực tế $8.000$--$11.500$ xe/giờ) đạt $6.198,00$ PCU/giờ ($11.478,55$ xe/giờ) và giữ mật độ nội mạng ($k = 93,70$ PCU/km) cùng vận tốc ($4,41$ km/h) tốt hơn Fixed-Time ở mức cầu cực đoan $18.000$ xe/giờ.
+        \item \textbf{DQN} (được huấn luyện ở vùng tải thực tế $8.000$--$11.500$ xe/giờ) đạt $6.198,00$ PCU/giờ ($11.478,55$ xe/giờ) và giữ mật độ nội mạng ($k = 93,70$ PCU/km) cùng vận tốc ($4,41$ km/h) tốt hơn Fixed Time ở mức cầu cực đoan $18.000$ xe/giờ.
     \end{itemize}
 \end{itemize}
 
@@ -342,7 +344,7 @@ Quan sát trực tiếp từ dữ liệu thô theo từng mức nhu cầu với 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.92\textwidth]{Hinhve/fig_fd_capacity_shift.png}
-    \caption{So sánh tham số khớp Greenshields ($q_{\max}$, $k_c$) từ \texttt{3x3} sang \texttt{5x3} (lưu ý: các cột \texttt{5x3} của Max-Pressure, Q-Learning và DQN đều bị bão hòa biên trên tại $12.000$ PCU/h và $300$ PCU/km)}
+    \caption{So sánh tham số khớp Greenshields ($q_{\max}$, $k_c$) từ \texttt{3x3} sang \texttt{5x3} (lưu ý: các cột \texttt{5x3} của Max Pressure, Q-Learning và DQN đều bị bão hòa biên trên tại $12.000$ PCU/h và $300$ PCU/km)}
     \label{fig:fd_capacity_shift}
 \end{figure}
 \FloatBarrier
@@ -352,8 +354,8 @@ Quan sát trực tiếp từ dữ liệu thô theo từng mức nhu cầu với 
 Khi phân tích Hình \ref{fig:fd_3x3}, Hình \ref{fig:fd_5x3} và Hình \ref{fig:fd_capacity_shift}, cần lưu ý ba hạn chế phương pháp luận của phép khớp đường cong hiện có trong kho mã nguồn:
 \begin{enumerate}
     \item \textbf{Chạm biên vận tốc tự do ($v_f$)}: Hàm \path{fit_greenshields} chỉ tối ưu sai số trên đường $q(k)$ mà không ràng buộc khớp đồng thời với chuỗi quan sát $v(k)$. Vì vậy, toàn bộ $8/8$ nhóm thử nghiệm chạm trần $v_f = 80,0$ km/h (trong khi vận tốc không gian thực tế tại tải thấp chỉ đạt $23$--$28$ km/h), khiến đường nét đứt trên các đồ thị $v(k)$ và $v(q)$ nằm cao hơn rõ rệt so với dữ liệu thực.
-    \item \textbf{Chưa đi vào nhánh suy giảm trên \texttt{5x3}}: Do lưu lượng thoát của Max-Pressure và Q-Learning vẫn tiếp tục tăng cho đến tận mức $18.000$ xe/giờ ($k \approx 76$--$100$ PCU/km) và đội xe có biến thiên $\pm 5\%$ theo từng mức tải, thuật toán tối ưu đẩy mật độ kẹt cứng $k_j$ chạm trần $600,0$ PCU/km ($k_c = 300,0$ PCU/km, $q_{\max} = 12.000,0$ PCU/h --- cao hơn nhiều so với lưu lượng thực quan sát $6.198$--$7.354$ PCU/giờ). Điều này lý giải ba cột bằng phẳng tại trần trên Hình \ref{fig:fd_capacity_shift} và mức $R^2_{\text{GS}}$ thấp.
-    \item \textbf{Chạm biên sóng kẹt trên mô hình Triangular MFD}: Hệ số $w$ chạm sàn $1,0$ km/h ở Fixed-Time trên \texttt{3x3} và ở $3/4$ thuật toán trên \texttt{5x3}, dẫn đến mật độ kẹt cứng ngoại suy không mang ý nghĩa vật lý ($k_j^{\text{Tri}} \approx 3.978$--$7.300$ PCU/km). Do đó, trong phạm vi báo cáo này, các chỉ số thực quan sát theo từng mức nhu cầu ($q_{\text{obs}}$, $k$, $v$) là căn cứ chính xác hơn để đánh giá năng lực thông hành.
+    \item \textbf{Chưa đi vào nhánh suy giảm trên \texttt{5x3}}: Do lưu lượng thoát của Max Pressure và Q-Learning vẫn tiếp tục tăng cho đến tận mức $18.000$ xe/giờ ($k \approx 76$--$100$ PCU/km) và đội xe có biến thiên $\pm 5\%$ theo từng mức tải, thuật toán tối ưu đẩy mật độ kẹt cứng $k_j$ chạm trần $600,0$ PCU/km ($k_c = 300,0$ PCU/km, $q_{\max} = 12.000,0$ PCU/h, cao hơn nhiều so với lưu lượng thực quan sát $6.198$--$7.354$ PCU/giờ). Điều này lý giải ba cột bằng phẳng tại trần trên Hình \ref{fig:fd_capacity_shift} và mức $R^2_{\text{GS}}$ thấp.
+    \item \textbf{Chạm biên sóng kẹt trên mô hình Triangular MFD}: Hệ số $w$ chạm sàn $1,0$ km/h ở Fixed Time trên \texttt{3x3} và ở $3/4$ thuật toán trên \texttt{5x3}, dẫn đến mật độ kẹt cứng ngoại suy không mang ý nghĩa vật lý ($k_j^{\text{Tri}} \approx 3.978$--$7.300$ PCU/km). Do đó, trong phạm vi báo cáo này, các chỉ số thực quan sát theo từng mức nhu cầu ($q_{\text{obs}}$, $k$, $v$) là căn cứ chính xác hơn để đánh giá năng lực thông hành.
 \end{enumerate}
 
 \section{Kiểm định ý nghĩa thống kê và bàn luận kỹ thuật}
@@ -369,7 +371,7 @@ Phân tích ghép cặp Paired Student's t-test qua 5 hạt giống rút ra ba n
 \begin{enumerate}
     \item \textbf{Hiệu quả tinh chỉnh DQN 36 chiều trên \texttt{5x3}}: So với Zero-Shot, phiên bản Fine-Tuned của DQN giảm có ý nghĩa thống kê ở \texttt{S1 Normal} trên cả chờ hệ thống ($-26,1\%$, $t = -11,28, p = 3,52 \times 10^{-4}, d = -5,04$), độ trễ ($-26,4\%$, $p = 6,56 \times 10^{-4}$), hàng đợi ($-25,8\%$, $p = 5,08 \times 10^{-4}$), $\text{CO}_2$ bình quân ($-9,4\%$, $p = 1,19 \times 10^{-3}$) và tăng thông lượng ($+0,6\%$, $p = 1,17 \times 10^{-2}$). Ở \texttt{S2 Peak}, tinh chỉnh tiếp tục giảm chờ hệ thống ($-7,5\%$), hàng đợi ($-24,8\%$) và giảm có ý nghĩa $\text{CO}_2$ bình quân ($-14,4\%$, $t = -3,11, p = 3,59 \times 10^{-2}, d = -1,39$).
     \item \textbf{So sánh trực tiếp DQN và Q-Learning (Fine-Tuned)}: Trên \texttt{5x3}, giữa hai bản Fine-Tuned, DQN vượt Q-Learning có ý nghĩa thống kê về thời gian chờ toàn hệ thống trên \emph{cả hai kịch bản}: giảm $-48,3\%$ ở \texttt{S1 Normal} ($37,8$s so với $73,1$s, $t = -3,20, p = 3,28 \times 10^{-2}, d = -1,92$) và giảm $-12,2\%$ ở \texttt{S2 Peak} ($257,1$s so với $292,8$s, $t = -3,04, p = 3,84 \times 10^{-2}, d = -2,22$). Trên \texttt{3x3}, DQN đạt chờ hệ thống thấp hơn Q-Learning ở \texttt{S1 Normal} ($-13,9\%$, $60,5$s so với $70,3$s) và tương đương ở \texttt{S2 Peak} ($268,0$s so với $268,6$s). Về thời gian suy luận, Q-Learning nhanh hơn DQN khoảng $4$--$6$ lần ($p < 1,2 \times 10^{-2}$).
-    \item \textbf{Ảnh hưởng của đặc trưng làn rộng $3,75$m và bộ pha Webster}: Khi hạ tải Peak về vùng thực tế ($7.500$ và $11.500$ xe/giờ) và mở rộng làn $3,75$m, mỗi thuật toán bộc lộ rõ thế mạnh riêng: DQN Fine-Tuned toàn diện nhất ở tải bình thường \texttt{5x3} và cân bằng tốt giữa chờ hệ thống, hàng đợi và $\text{CO}_2$ ở cao điểm; Max Pressure phản ứng linh hoạt không cần huấn luyện; còn Fixed Time hiệu chỉnh chuẩn Webster giữ lợi thế chờ biên khi nhu cầu khớp đúng tỷ lệ thiết kế $3:3:2:6$, nhưng đổi lại gây tích tụ hàng đợi và phát thải nội mạng cao hơn $12\%$--$28\%$ so với các bộ điều khiển học tăng cường.
+    \item \textbf{Ảnh hưởng của đặc trưng làn rộng $3,75$ m và bộ pha Webster}: Khi hạ tải Peak về vùng thực tế ($7.500$ và $11.500$ xe/giờ) và mở rộng làn $3,75$ m, mỗi thuật toán bộc lộ rõ thế mạnh riêng. DQN Fine-Tuned dẫn đầu ở tải bình thường \texttt{5x3} và cân bằng tốt giữa chờ hệ thống, hàng đợi và $\text{CO}_2$ ở cao điểm; Max Pressure phản ứng linh hoạt không cần huấn luyện; còn Fixed Time hiệu chỉnh chuẩn Webster giữ lợi thế chờ biên khi nhu cầu khớp đúng tỷ lệ thiết kế $3:3:2:6$, nhưng tích tụ hàng đợi và phát thải nội mạng cao hơn (tương ứng các phương pháp học tăng cường giúp giảm $12,3\%$--$27,5\%$ so với Fixed Time).
 \end{enumerate}
 
 \end{document}

@@ -91,9 +91,9 @@
 \usepackage{subfiles} % Hỗ trợ biên dịch riêng lẻ từng file con, chèn các file nhỏ, giúp quản lý và chia các chapter ra nhiều file hơn.
 \usepackage{enumitem} % Tùy chỉnh sâu các danh sách (itemize, enumerate).
 \usepackage{hyperref} % Tạo các liên kết siêu văn bản trong tài liệu PDF (ví dụ: từ mục lục tới chương, từ trích dẫn tới tài liệu tham khảo).
-\title{\bf ĐỒ ÁN 2: ĐIỀU KHIỂN TÍN HIỆU ĐÈN GIAO THÔNG THÍCH NGHI VÀ HỌC TĂNG CƯỜNG TẠI NGÃ TƯ DÒNG XE HỖN HỢP TRÊN MÔ HÌNH MÔ PHỎNG SUMO} % Khai báo tiêu đề cho tài liệu.
+\title{\bf TỐI ƯU ĐÈN GIAO THÔNG TẠI NGÃ TƯ SỬ DỤNG THUẬT TOÁN HỌC TĂNG CƯỜNG} % Khai báo tiêu đề cho tài liệu.
 \author{VŨ NGUYỄN QUỐC ĐẠT} % Khai báo tác giả cho tài liệu.
-\hypersetup{pdfborder={0 0 0}, pdfusetitle} % Tùy chỉnh hyperref: 'pdfborder' xóa khung viền quanh các link, 'pdfusetitle' tự động lấy tiêu đề đã khai báo ở trên làm tiêu đề file PDF.
+\hypersetup{pdfborder={0 0 0}} % Xóa khung viền quanh các siêu liên kết (pdfusetitle tự động nạp \title, \author ở một số phiên bản).
 \usepackage[all]{hypcap} % Cho phép các tham chiếu siêu liên kết trỏ đến đầu của hình ảnh/bảng biểu, thay vì trỏ đến chú thích (caption) ở dưới.
 
 % ========== ĐỊNH NGHĨA LẠI CÁC TIÊU ĐỀ (Chương, Mục) ==========
@@ -151,7 +151,7 @@
 	
 	% ===================================================
 	% --- CÁC TRANG DANH MỤC ---
-	% Mục lục, Danh mục hình vẽ/bảng biểu vẫn dùng số La Mã
+	% Mục lục, Danh mục hình vẽ/bảng biểu giữ ẩn số trang (pagenumbering{gobble}) theo lựa chọn của tác giả.
 	\newpage
 	\renewcommand*\contentsname{MỤC LỤC}
 	
@@ -224,9 +224,9 @@
 	
 	\pagestyle{fancy}
 	\fancyhf{}
-	\fancyhead[RE, LO]{\leftmark}
-	%\fancyhead[LE]{\rightmark}
-	\fancyfoot[RE, LO]{\thepage}
+	\fancyhead[LE, RO]{\leftmark}
+	%\fancyhead[RE]{\rightmark}
+	\fancyfoot[LE, RO]{\thepage}
 	\renewcommand{\headrulewidth}{0.4pt}
 
 	\chapter{GIỚI THIỆU ĐỀ TÀI}

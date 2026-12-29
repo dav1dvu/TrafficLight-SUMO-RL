@@ -13,8 +13,8 @@ import sys
 from pathlib import Path
 
 # Paths to skills
-VIET_AI_DETECTOR_PATH = Path(r"C:\Users\Admin\.agents\skills\viet-ai-detector")
-MULTILINGUAL_PATH = Path(r"C:\Users\Admin\.agents\skills\multilingual-ai-human-text-detection")
+VIET_AI_DETECTOR_PATH = Path(r"C:\Users\Admin\.gemini\skills\viet-ai-detector")
+MULTILINGUAL_PATH = Path(r"C:\Users\Admin\.gemini\skills\multilingual-ai-human-text-detection")
 
 sys.path.insert(0, str(VIET_AI_DETECTOR_PATH))
 sys.path.insert(0, str(MULTILINGUAL_PATH / "src"))

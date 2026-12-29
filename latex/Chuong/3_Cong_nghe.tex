@@ -16,7 +16,7 @@ Trong mỗi chu kỳ điều khiển, môi trường \texttt{SumoIntersectionEnv
 \section{Mô hình phân làn phụ vi mô SL2015 và đội xe 3 nhóm}
 \label{section:3.2}
 
-Để mô phỏng hành vi len lỏi và xếp hàng song song của xe máy trong làn đường tiêu chuẩn rộng $W_{\text{lane}} = 3,75$m, hệ thống kích hoạt mô hình phân làn phụ SL2015 \cite{erdmann2015sumo} qua tham số \path{--lateral-resolution 0.75}, chia khít mỗi làn đường vật lý thành năm dải phụ danh định bề rộng $0,75$m. Chuyển động ngang của phương tiện $i$ tuân theo ràng buộc vận tốc ngang cực đại $v_{\text{lat}}^{\max}$ và khoảng hở ngang an toàn giữa hai xe liền kề $i, j$:
+Để mô phỏng hành vi len lỏi và xếp hàng song song của xe máy trong làn đường tiêu chuẩn rộng $W_{\text{lane}} = 3,75$ m, hệ thống kích hoạt mô hình phân làn phụ SL2015 \cite{erdmann2015sumo} qua tham số \path{--lateral-resolution 0.75}, chia khít mỗi làn đường vật lý thành năm dải phụ danh định bề rộng $0,75$ m. Chuyển động ngang của phương tiện $i$ tuân theo ràng buộc vận tốc ngang cực đại $v_{\text{lat}}^{\max}$ và khoảng hở ngang an toàn giữa hai xe liền kề $i, j$:
 \begin{equation}
     d_{\text{lat}}(i, j) \ge \frac{w_i + w_j}{2} + \min\left(\text{minGapLat}_i, \text{minGapLat}_j\right)
     \label{eq:sublane_gap}
@@ -38,7 +38,7 @@ Hệ số quy đổi PCU trung bình kỳ vọng của dòng xe hỗn hợp là:
 \section{Hai cấu hình hình học nút giao 3x3, 5x3 và cơ chế RTOR}
 \label{section:3.3}
 
-Để kiểm chứng bài toán huấn luyện gốc và khả năng chuyển giao chính sách sang thực tế bất đối xứng, đồ án xây dựng hai mạng lưới nút giao 4 hướng vuông góc có nhánh tiếp cận dài $400$m và bề rộng làn $3,75$m:
+Để kiểm chứng bài toán huấn luyện gốc và khả năng chuyển giao chính sách sang thực tế bất đối xứng, đồ án xây dựng hai mạng lưới nút giao 4 hướng vuông góc có nhánh tiếp cận dài $400$ m và bề rộng làn $3,75$ m:
 
 \begin{enumerate}
     \item \textbf{Cấu hình gốc đối xứng \texttt{3x3} (\path{net/3x3/intersection_3x3.net.xml})}: Mỗi hướng tiếp cận gồm 3 làn vào và 3 làn ra phân làn chuyên biệt (Làn 0 rẽ phải, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng $12$ làn vào và $12$ làn ra. Hệ thống đèn điều phối $12$ liên kết tín hiệu (\texttt{linkIndex} $0..11$ theo chiều kim đồng hồ B $\rightarrow$ Đ $\rightarrow$ N $\rightarrow$ T), trong đó $4$ liên kết rẽ phải tại vị trí $[0, 3, 6, 9]$ sử dụng cơ chế RTOR \texttt{'s'}.
@@ -210,12 +210,12 @@ Nhờ biểu diễn 36 chiều và bảng $Q$ 864 trạng thái đồng nhất, 
 \begin{enumerate}
     \item \textbf{Thiết kế dải nhu cầu quét (\path{FD_DEMAND_LEVELS})}: Mỗi cấu hình mạng lưới được quét qua $10$ mức lưu lượng đầu vào từ thông thoáng đến quá tải với cùng chế độ pha \path{symmetric_4phase}, hạt giống \path{seed = 42} và thời lượng $T_{\text{sim}} = 3.600$ giây/lượt:
     \begin{itemize}
-        \item Cấu hình \texttt{3x3} ($12$ làn vào, tổng chiều dài làn $L_{\text{lane}} = 12 \times 0,4 = 4,8$ làn-km): $\{1.500;\; 3.000;\; 4.500;\; 6.000;\; 7.500;\; 9.000;\; 10.500;\; 11.500;\; 12.500;\; 13.500\}$ xe/giờ.
-        \item Cấu hình \texttt{5x3} ($16$ làn vào, tổng chiều dài làn $L_{\text{lane}} = 16 \times 0,4 = 6,4$ làn-km): $\{2.000;\; 4.000;\; 6.000;\; 8.000;\; 10.000;\; 11.500;\; 13.000;\; 14.800;\; 16.400;\; 18.000\}$ xe/giờ.
+        \item Cấu hình \texttt{3x3} ($12$ làn vào, tổng chiều dài làn $L_{\text{lane}} = 12 \times 0,4 = 4,8$ làn-km): các mức 1.500; 3.000; 4.500; 6.000; 7.500; 9.000; 10.500; 11.500; 12.500; 13.500 xe/giờ.
+        \item Cấu hình \texttt{5x3} ($16$ làn vào, tổng chiều dài làn $L_{\text{lane}} = 16 \times 0,4 = 6,4$ làn-km): các mức 2.000; 4.000; 6.000; 8.000; 10.000; 11.500; 13.000; 14.800; 16.400; 18.000 xe/giờ.
     \end{itemize}
     Với \path{warmup_s = 300} giây và cửa sổ tổng hợp \path{window_s = 60} giây, mỗi lượt mô phỏng sinh $55$ mẫu đo, tương ứng $550$ mẫu/thuật toán ($2.200$ mẫu/cấu hình, tổng cộng $4.400$ mẫu cho cả hai mạng lưới).
 
-    \item \textbf{Định nghĩa đo lường theo cửa sổ 60 giây}: Trong mỗi cửa sổ thời gian $\Delta t = 60$ giây, môi trường ghi nhận mật độ trung bình chuẩn hóa theo làn $k_{\text{PCU}}$ (PCU/làn-km), vận tốc trung bình không gian $v$ (km/h) và tổng lưu lượng thoát khỏi các nhánh vào của nút giao $q_{\text{PCU}}$ (PCU/giờ), cùng đại lượng đối chiếu theo Edie $q_{\text{Edie}} = k \cdot v$. Lưu ý rằng $k_{\text{PCU}}$ được chia cho tổng số làn-km ($4,8$ hoặc $6,4$), trong khi $q_{\text{PCU}}$ là tổng lưu lượng thoát qua toàn bộ nút giao.
+    \item \textbf{Định nghĩa đo lường theo cửa sổ 60 giây}: Trong mỗi cửa sổ thời gian $\Delta t = 60$ giây, môi trường ghi nhận mật độ trung bình chuẩn hóa theo làn $k_{\text{PCU}}$ (PCU/làn-km; từ Chương 4 viết gọn là PCU/km), vận tốc trung bình không gian $v$ (km/h) và tổng lưu lượng thoát khỏi các nhánh vào của nút giao $q_{\text{PCU}}$ (PCU/giờ), cùng đại lượng đối chiếu theo Edie $q_{\text{Edie}} = k \cdot v$. Lưu ý rằng $k_{\text{PCU}}$ được chia cho tổng số làn-km ($4,8$ hoặc $6,4$), trong khi $q_{\text{PCU}}$ là tổng lưu lượng thoát qua toàn bộ nút giao.
 
     \item \textbf{Phương pháp khớp đường cong (\path{analysis/fundamental_diagram.py})}: Để giảm nhiễu ngẫu nhiên của từng cửa sổ $60$ giây, dữ liệu được lấy trung bình theo từng mức nhu cầu trước khi khớp bình phương tối thiểu có ràng buộc (\path{scipy.optimize.curve_fit}) cho cả hai mô hình:
     \begin{itemize}

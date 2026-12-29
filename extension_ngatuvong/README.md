@@ -21,15 +21,15 @@ Mô hình được nâng cấp từ 1 nút giao đơn lẻ lên **mạng lưới
 - **Tầng 1 (Mặt đất, `z = 0.0 m`):** Toàn bộ trục Giải Phóng – Lê Duẩn, Trường Chinh – Đại La, Đại Cồ Việt – Xã Đàn, Kim Đồng – Định Công, Tôn Thất Tùng – Lê Trọng Tấn, Trần Đại Nghĩa (`3.20 m/làn`, Sublane `SL2015 --lateral-resolution 0.8`) + **Đường sắt Bắc–Nam** dài `4,83 km` liên tục 2 chiều qua `10` đường ngang có gác chắn (`rail_crossing`).
 - **Tầng 2 (Cầu vượt, `z = +5.5 đến +6.0 m`):** Cầu vượt Ngã tư Vọng (`+6.0 m`, `3.50 m/làn`, `60 km/h`) + Cầu vượt Chùa Bộc – Phạm Ngọc Thạch & Cầu vượt Tây Sơn (`+5.5 m` ở góc Tây Bắc) — có **lan can bê tông + tay vịn thép bảo vệ 3D** dọc hai mép cầu.
 - **Tầng 3 (Trên cao, `z = +14.0 m`):** Vành đai 2 trên cao (`3.75 m/làn`, `80 km/h`, chỉ ô tô & xe buýt) + `6` nhánh cầu dẫn (`6.00 m/làn`, `60 km/h`) — có **lan can bê tông + tay vịn thép dọc 2 mép và dải phân cách giữa VĐ2** trong WebGL 3D.
-- **Cảnh quan 3D:** **`4.774` tòa nhà 3D** (`302` công trình có chiều cao/số tầng thực từ OSM), **`99` trụ cầu bê tông 3D** và **`130` mảnh ảnh vệ tinh Esri zoom 17** ghép thành 1 ảnh chuẩn UTM 48N (sai số chiếu đã kiểm chứng **`0.011 m` = `1.1 cm`**).
+- **Cảnh quan 3D:** **`4.774` tòa nhà 3D** (`302` công trình có chiều cao/số tầng thực từ OSM), **`101` trụ cầu bê tông 3D** và **`130` mảnh ảnh vệ tinh Esri zoom 17** ghép thành 1 ảnh chuẩn UTM 48N (sai số chiếu đã kiểm chứng **`0.011 m` = `1.1 cm`**).
 
 ---
 
 ## 2. Minh Bạch Các Giả Định Kỹ Thuật
 
 1. **Bề rộng làn mặt đất (`3.2 m`):** đồng bộ mô hình Sublane `SL2015` (`--lateral-resolution 0.8`) của Đồ án II.
-2. **Đèn tín hiệu 15 cụm nút (`15 TLS`):** Nút tâm `TLS_NGATUVONG` dùng chương trình `160s` (`net/tls_ngatuvong_160s.add.xml`); `TLS_KIMDONG` (`90s`, `32` links) và `13` cụm đèn còn lại trên mạng (gồm Trường Chinh–LTT–TTT, Đại La–Trần Đại Nghĩa, Kim Liên mặt đất và các nút trung gian) sử dụng chương trình chu pha tĩnh không xung đột sinh từ `netconvert` kết hợp `63` quan hệ cấm rẽ thực tế từ OSM.
-3. **Kịch bản lưu lượng 5 nút mật độ cao (`scenarios/ngatuvong_demo.rou.xml`, `scale=0.675`, +50% so với bản gốc):** `54` luồng O–D phủ đủ 4 tầng và 5 nút giao (gồm cả 2 luồng mặt đất đi thẳng trên đỉnh Hầm Kim Đồng) theo cơ cấu hỗn hợp Đồ án II (**70% xe máy / 25% ô tô / 5% xe buýt** mặt đất; **92% ô tô / 8% xe buýt** VĐ2; **55% xe máy / 40% ô tô / 5% xe buýt** cầu vượt & hầm chui) kèm `6` đoàn tàu Thống Nhất 2 chiều cách nhau `340s` trên tuyến `4,83 km`.
+2. **Đèn tín hiệu 17 cụm nút (`17 tlLogic`):** Nút tâm `TLS_NGATUVONG` dùng chương trình `160s` (`net/tls_ngatuvong_160s.add.xml`); `TLS_KIMDONG` (`90s`, `32` links) và các cụm đèn còn lại trên mạng (gồm Trường Chinh–LTT–TTT, Đại La–Trần Đại Nghĩa, Kim Liên mặt đất và các nút trung gian) sử dụng chương trình chu pha tĩnh không xung đột sinh từ `netconvert` kết hợp `63` quan hệ cấm rẽ thực tế từ OSM.
+3. **Kịch bản lưu lượng 5 nút mật độ cao (`scenarios/ngatuvong_demo.rou.xml`, `scale=0.675`, +50% so với bản gốc):** `55` luồng O–D phủ đủ 4 tầng và 5 nút giao (gồm cả 2 luồng mặt đất đi thẳng trên đỉnh Hầm Kim Đồng) theo cơ cấu hỗn hợp Đồ án II (**70% xe máy / 25% ô tô / 5% xe buýt** mặt đất; **92% ô tô / 8% xe buýt** VĐ2; **55% xe máy / 40% ô tô / 5% xe buýt** cầu vượt & hầm chui) kèm `6` đoàn tàu Thống Nhất 2 chiều cách nhau `340s` trên tuyến `4,83 km`.
 
 ---
 
@@ -69,8 +69,8 @@ python extension_ngatuvong/export_viewer_data.py --start 100 --end 360
 
 ## 4. Kết Quả Kiểm Định Tự Động (Đã Xác Minh — Mức Tải +50%)
 
-- **Kiểm định mô phỏng SUMO không giao diện (`1.800 giây`, `SL2015 --lateral-resolution 0.8`, `scale=0.675`, toàn mạng 5 nút):**
-  - Tổng phương tiện nhập mạng: **`6.900 / 6.948` (`99,3%`)** (`waiting = 45`, `departDelay = 0,67 s` — **không tràn mạng**), gồm **`6` đoàn tàu Thống Nhất 2 chiều** chạy xuyên `4,83 km`.
-  - Hoàn tất trong `1.800 s`: **`4.025` chuyến**, quãng đường TB **`3.037 m`**, tốc độ TB **`10.37 m/s` (`~37.3 km/h`)**, thời gian chờ TB **`110.27 s`**.
-  - An toàn & ổn định: **`0` va chạm (`collisions=0`)**, **`0` emergency stops**, **`0` wrong-lane teleports**, chỉ **`26` teleport cục bộ** trên toàn chu kỳ `1.800 s` (giảm `72%` so với trước khi sửa nút Kim Đồng dù mật độ xe tăng `+50%`).
-- **Kiểm định cách ly tuyệt đối với Đồ án chính:** toàn bộ **`97/97` bài kiểm thử `pytest`** của đồ án chính (`3x3` & `5x3`) chạy qua **100% không lỗi**.
+- **Kiểm định mô phỏng SUMO không giao diện (`t = 100..1.800 s`, cửa sổ `1.700 s`, Eclipse SUMO 1.28.0, `SL2015 --lateral-resolution 0.8`, `results_verify_stats.xml`):**
+  - Tổng phương tiện nhập mạng: **`6.944 / 6.947` (`99,96%`)** (`waiting = 1`, `departDelay = 0,66 s` — **không tràn mạng**), gồm **`6` đoàn tàu Thống Nhất 2 chiều** chạy xuyên `4,83 km`.
+  - Hoàn tất trong cửa sổ `1.700 s`: **`4.428` chuyến**, quãng đường TB **`2.955,54 m`**, tốc độ TB **`10,50 m/s` (`~37,8 km/h`)**, thời gian di chuyển TB **`338,42 s`**, thời gian chờ TB **`98,42 s`**.
+  - An toàn & ổn định: **`0` emergency stops**, **`0` wrong-lane teleports**, **`8` teleport cục bộ** (`7` jam, `1` yield) và **`2` cảnh báo va chạm** (`collision.action=warn`) ở mật độ cao.
+- **Kiểm định cách ly tuyệt đối với Đồ án chính:** toàn bộ **`99/99` bài kiểm thử `pytest`** của đồ án chính (`3x3` & `5x3`) chạy qua **100% không lỗi**.
