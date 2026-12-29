@@ -1,4 +1,4 @@
-"""Parallel Reinforcement Learning Agent Training Script for SUMO 5x3 (40D) Mixed Traffic.
+"""Parallel Reinforcement Learning Agent Training Script for SUMO 3x3 & 5x3 (36D) Mixed Traffic.
 
 Trains Compact Semi-MDP Tabular Q-Learning and Dueling Double-DQN agents using parallel
 `libsumo` rollout collectors across `normal` and `peak` scenarios and dual signal modes
@@ -31,6 +31,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import argparse
 import csv
+import hashlib
 import json
 import logging
 import math
@@ -57,8 +58,10 @@ from controllers.fixed_time import FixedTimeController
 from controllers.q_learning import QLearningController
 from env.sumo_env import SumoIntersectionEnv
 from scenarios.generate_scenarios import (
+    FLEET_MIX_BOUNDS,
     SCENARIO_SEED_OFFSETS,
     TOPOLOGY_SCENARIOS,
+    TOPOLOGY_TURN_PROBS,
     generate_scenario_vehicles,
     write_rou_file,
 )
@@ -475,7 +478,7 @@ def _rollout_fixed_time_worker(task: dict[str, Any]) -> dict[str, Any]:
     )
     ctrl = FixedTimeController(
         action_dim=4,
-        obs_dim=32,
+        obs_dim=36,
         signal_mode=signal_mode,
         traffic_regime=scenario,
         topology=topology,
@@ -522,6 +525,41 @@ def _compute_baseline_by_regime(runs: list[dict[str, Any]]) -> dict[str, dict[st
     }
 
 
+def _compute_baseline_config_fingerprint(
+    topology: str,
+    signal_mode: str,
+    scenarios: list[str],
+    sim_max_time: int,
+) -> str:
+    """Compute SHA-256 fingerprint of network geometry, fleet, scenarios, and FixedTime presets."""
+    norm_topo = BaseTrafficController.normalize_topology(topology)
+    norm_mode = BaseTrafficController.normalize_signal_mode(signal_mode)
+    h = hashlib.sha256()
+    topo_cfg = BaseTrafficController.TOPOLOGY_CONFIGS[norm_topo]
+    for rel_path in (str(topo_cfg["net_file"]), "net/mixed_vehicles.add.xml"):
+        full_path = os.path.join(PROJECT_ROOT, rel_path)
+        if os.path.isfile(full_path):
+            with open(full_path, "rb") as f:
+                h.update(f.read())
+    meta = {
+        "topology": norm_topo,
+        "signal_mode": norm_mode,
+        "sim_max_time": int(sim_max_time),
+        "scenarios": sorted(set(scenarios)),
+        "scenario_rates": {s: TOPOLOGY_SCENARIOS[norm_topo].get(s) for s in sorted(set(scenarios))},
+        "turn_probs": TOPOLOGY_TURN_PROBS[norm_topo],
+        "fleet_mix_bounds": FLEET_MIX_BOUNDS,
+        "fixed_time_presets": {
+            s: FixedTimeController.get_preset_durations(norm_mode, s, topology=norm_topo)
+            for s in sorted(set(scenarios))
+            if s in ("normal", "peak")
+        },
+        "validation_seeds": list(VALIDATION_SEEDS),
+    }
+    h.update(json.dumps(meta, sort_keys=True).encode("utf-8"))
+    return h.hexdigest()
+
+
 def measure_fixed_time_baseline(
     signal_mode: str,
     scenarios: list[str],
@@ -536,6 +574,7 @@ def measure_fixed_time_baseline(
     norm_topo = BaseTrafficController.normalize_topology(topology)
     norm_mode = BaseTrafficController.normalize_signal_mode(signal_mode)
     resolved_cache_dir = cache_dir if cache_dir is not None else _default_cache_dir(norm_topo)
+    explicit_cache_override = baseline_cache_path is not None
     results_subdir = os.path.join(PROJECT_ROOT, "results", norm_topo) if norm_topo != "5x3" else os.path.join(PROJECT_ROOT, "results")
     default_cache_path = os.path.join(
         results_subdir, f"fixed_time_val_baseline_{norm_mode}.json"
@@ -549,6 +588,13 @@ def measure_fixed_time_baseline(
                 results_subdir, f"fixed_time_val_baseline_{norm_mode}_{scen_tag}.json"
             )
 
+    expected_fp = _compute_baseline_config_fingerprint(
+        norm_topo, norm_mode, list(scenarios), int(sim_max_time)
+    )
+    superset_fp = _compute_baseline_config_fingerprint(
+        norm_topo, norm_mode, list(DEFAULT_SCENARIOS), int(sim_max_time)
+    )
+
     candidate_paths = [baseline_cache_path]
     if default_cache_path not in candidate_paths:
         candidate_paths.append(default_cache_path)
@@ -559,8 +605,15 @@ def measure_fixed_time_baseline(
         try:
             with open(cand_path, "r", encoding="utf-8") as f:
                 cached = json.load(f)
+            cached_fp = cached.get("config_fingerprint")
+            fp_ok = (
+                (cached_fp in (expected_fp, superset_fp))
+                if cached_fp is not None
+                else explicit_cache_override
+            )
             if (
-                cached.get("topology", "5x3") == norm_topo
+                fp_ok
+                and cached.get("topology", "5x3") == norm_topo
                 and cached.get("signal_mode") == norm_mode
                 and int(cached.get("sim_max_time", 0)) == int(sim_max_time)
                 and set(scenarios).issubset(set(cached.get("scenarios", [])))
@@ -579,6 +632,7 @@ def measure_fixed_time_baseline(
                         "sim_max_time": int(sim_max_time),
                         "scenarios": list(scenarios),
                         "validation_seeds": list(VALIDATION_SEEDS),
+                        "config_fingerprint": cached_fp or expected_fp,
                         "mean_system_avg_wait_s": mean_wait,
                         "mean_throughput_veh_h": mean_thru,
                         "by_regime": _compute_baseline_by_regime(filtered_runs),
@@ -624,6 +678,7 @@ def measure_fixed_time_baseline(
         "sim_max_time": int(sim_max_time),
         "scenarios": list(scenarios),
         "validation_seeds": list(VALIDATION_SEEDS),
+        "config_fingerprint": expected_fp,
         "mean_system_avg_wait_s": mean_wait,
         "mean_throughput_veh_h": mean_thru,
         "by_regime": by_regime,
@@ -704,26 +759,29 @@ def _compute_semi_mdp_reward(
     dt: float = 5.0,
     gamma: float = 0.92,
     dt_stay: float = 5.0,
-    pending_weight: float = 0.25,
+    pending_weight: float = 0.525,
     holding_weight: float = 0.015,
 ) -> float:
     """Compute backlog-aware Semi-MDP reward for RL controllers (Q-Learning & DQN).
 
     Combines:
-      - Net reduction in controlled halting queue + pending external backlog,
+      - Net reduction in controlled halting queue + PCU-weighted pending external backlog
+        (`pending_weight=0.525` matches nominal fleet PCU: 0.70*0.25 + 0.25*1.0 + 0.05*2.0),
         preventing agents from hiding congestion outside the network.
-      - Semi-MDP discounted Little's Law holding penalty: integrates the queue
-        cost using `(1 - gamma_eff) / (1 - gamma) * dt_stay` so 18s switch and
-        multiple 5s stay steps share identical baseline valuation on steady queues.
+      - Semi-MDP discounted Little's Law holding penalty applied uniformly to BOTH
+        in-network queue and external pending backlog (`avg_total`), using
+        `(1 - gamma_eff) / (1 - gamma) * dt_stay` so 18s switch and multiple 5s stay
+        steps share identical baseline valuation on steady queues.
     """
     prev_ctrl_q = _controlled_queue_penalty(info)
     next_ctrl_q = _controlled_queue_penalty(next_info)
     prev_pending = max(0.0, float(info.get("pending_vehicles_end", 0.0)))
     next_pending = max(0.0, float(next_info.get("pending_vehicles_end", 0.0)))
 
-    prev_total = prev_ctrl_q + max(0.0, float(pending_weight)) * prev_pending
-    next_total = next_ctrl_q + max(0.0, float(pending_weight)) * next_pending
-    avg_ctrl_q = 0.5 * (prev_ctrl_q + next_ctrl_q)
+    pw = max(0.0, float(pending_weight))
+    prev_total = prev_ctrl_q + pw * prev_pending
+    next_total = next_ctrl_q + pw * next_pending
+    avg_total = 0.5 * (prev_total + next_total)
 
     is_switch = int(action) != int(prev_phase)
     yellow_s = max(0.0, float(next_info.get("step_yellow_time_s", 0.0)))
@@ -737,7 +795,7 @@ def _compute_semi_mdp_reward(
         holding_dur = ((1.0 - gamma_eff) / (1.0 - float(gamma))) * dt_base
     else:
         holding_dur = dt_pos
-    holding_pen = max(0.0, float(holding_weight)) * holding_dur * avg_ctrl_q
+    holding_pen = max(0.0, float(holding_weight)) * holding_dur * avg_total
 
     raw_reward = (prev_total - next_total) - holding_pen - yellow_pen - switch_pen
     return float(raw_reward * reward_scale)
@@ -753,7 +811,7 @@ class BalancedReplayBuffer:
         self,
         scenarios: list[str],
         capacity: int = 60000,
-        obs_dim: int = 32,
+        obs_dim: int = 36,
         seed: int | None = None,
     ) -> None:
         from controllers.dqn import ReplayBuffer
@@ -840,7 +898,7 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
 
             agent = QLearningController(
                 action_dim=4,
-                obs_dim=32,
+                obs_dim=36,
                 discount_factor=float(task["gamma"]),
                 epsilon=float(task["epsilon"]) if training else 0.0,
                 dt_stay=5.0,
@@ -1004,7 +1062,7 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
             task_topo = str(task.get("topology", topology))
 
             agent = DQNController(
-                obs_dim=32,
+                obs_dim=36,
                 action_dim=4,
                 gamma=float(task["gamma"]),
                 reward_scale=reward_scale,
@@ -1318,7 +1376,7 @@ def train_q_learning(
 
     agent = QLearningController(
         action_dim=4,
-        obs_dim=32,
+        obs_dim=36,
         learning_rate=0.10 if finetune else 0.20,
         min_learning_rate=0.005,
         lr_decay_rate=0.002,
@@ -1581,12 +1639,12 @@ def train_dqn(
     min_delta: float = 1.5,
     warmup_cycles: int = 6,
     cache_dir: str | None = None,
-    buffer_capacity: int = 30000,
+    buffer_capacity: int = 60000,
     topology: str = "5x3",
     init_from: str | None = None,
     finetune: bool = False,
 ) -> list[dict[str, Any]]:
-    """Train Dueling Double-DQN (32D unified) with transfer support and 2-branch early stopping."""
+    """Train Dueling Double-DQN (36D unified) with transfer support and 2-branch early stopping."""
     import torch
 
     torch.set_num_threads(1)
@@ -1607,7 +1665,7 @@ def train_dqn(
     scenario_list = list(scenarios) if scenarios is not None else list(DEFAULT_SCENARIOS)
     episodes_per_cycle, balanced_scenarios = _build_balanced_cycle_schedule(scenario_list, workers)
     max_cycles = (max_episodes + episodes_per_cycle - 1) // episodes_per_cycle if max_episodes > 0 else 10_000
-    cycle_eps_decay = 0.78
+    cycle_eps_decay = 0.84
 
     if finetune and warmup_cycles == 6:
         warmup_cycles = 2
@@ -1643,7 +1701,7 @@ def train_dqn(
     init_lr = 5e-5 if finetune else 2e-4
     init_eps = 0.35 if finetune else 1.0
     agent = DQNController(
-        obs_dim=32,
+        obs_dim=36,
         action_dim=4,
         lr=init_lr,
         gamma=0.92,
@@ -1679,11 +1737,11 @@ def train_dqn(
     agent.buffer = BalancedReplayBuffer(
         scenarios=scenario_list,
         capacity=buffer_capacity,
-        obs_dim=32,
+        obs_dim=36,
         seed=seed,
     )
 
-    _ = agent.act(np.zeros(32, dtype=np.float32))
+    _ = agent.act(np.zeros(36, dtype=np.float32))
     os.makedirs(os.path.dirname(os.path.abspath(output_model_path)), exist_ok=True)
     history: list[dict[str, Any]] = []
     best_val: dict[str, Any] | None = None
@@ -1923,7 +1981,7 @@ def _resolve_training_paths(
 
 def main() -> None:
     """Execute parallel training for Q-Learning and/or DQN agents across signal modes and topologies."""
-    parser = argparse.ArgumentParser(description="Parallel RL training for SUMO 3x3 & 5x3 (32D) mixed traffic.")
+    parser = argparse.ArgumentParser(description="Parallel RL training for SUMO 3x3 & 5x3 (36D) mixed traffic.")
     parser.add_argument(
         "--topology",
         choices=["3x3", "5x3"],

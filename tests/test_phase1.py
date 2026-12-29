@@ -226,7 +226,7 @@ def test_scenario_fleet_and_turn_ratios(scenario: str):
     if scenario == "normal":
         assert abs(total - 8000) <= 250, f"normal expected ~8000 veh/h, got {total}"
     elif scenario == "peak":
-        assert abs(total - 14800) <= 400, f"peak expected ~14800 veh/h, got {total}"
+        assert abs(total - 11500) <= 350, f"peak expected ~11500 veh/h, got {total}"
 
     # N/S: 60% straight / 20% right / 20% left
     assert abs((ns_turns["straight"] / ns_total) - 0.60) <= 0.025
@@ -310,7 +310,7 @@ def test_rtor_proceeds_when_clear_and_yields_when_blocked(signal_mode: str, prog
 
 @pytest.mark.parametrize("signal_mode", ["split", "symmetric"])
 def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
-    """Verify 300s simulation on 5x3 network with 0 collisions/teleports and 32D obs for both signal modes."""
+    """Verify 300s simulation on 5x3 network with 0 collisions/teleports and 36D obs for both signal modes."""
     env = SumoIntersectionEnv(
         net_file="net/5x3/intersection_5x3.net.xml",
         route_file="scenarios/5x3/scenario_normal.rou.xml",
@@ -326,17 +326,17 @@ def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
     )
     try:
         assert env.action_space.n == 4
-        assert env.observation_space.shape == (32,)
+        assert env.observation_space.shape == (36,)
 
         obs, _info = env.reset(seed=42)
-        assert obs.shape == (32,)
+        assert obs.shape == (36,)
         assert np.all(obs >= 0.0) and np.all(obs <= 1.0)
 
         action_sequence = [0, 1, 2, 3]
         while env.sim_step < 300:
             current_action = action_sequence[(env.sim_step // 40) % 4]
             obs, _reward, terminated, truncated, info = env.step(current_action)
-            assert obs.shape == (32,)
+            assert obs.shape == (36,)
             assert np.all(obs >= 0.0) and np.all(obs <= 1.0)
             assert info["collisions"] == 0, f"Collision at t={info['step_time']}"
             assert info["teleports"] == 0, f"Teleport at t={info['step_time']}"
@@ -349,7 +349,7 @@ def test_phase1_300s_smoke_and_multi_scenario(signal_mode: str):
 
         for sc in ["peak"]:
             obs_sc, info_sc = env.reset(options={"scenario": sc})
-            assert obs_sc.shape == (32,)
+            assert obs_sc.shape == (36,)
             for _ in range(3):
                 obs_sc, _, _, _, info_sc = env.step(0)
                 assert info_sc["collisions"] == 0

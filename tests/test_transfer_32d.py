@@ -1,4 +1,4 @@
-"""Tests for 32D Geometry-Invariant Transfer Learning (3x3 -> 5x3) and Determinism."""
+"""Tests for 36D Geometry-Invariant Transfer Learning (3x3 -> 5x3) and Determinism."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from env.sumo_env import SumoIntersectionEnv
 
 
 def test_unified_32d_observation_across_topologies():
-    """Verify both 3x3 and 5x3 SumoIntersectionEnv emit exact 32D observations."""
+    """Verify both 3x3 and 5x3 SumoIntersectionEnv emit exact 36D observations (32D + 4D boundary pending)."""
     for topo in ("3x3", "5x3"):
         env = SumoIntersectionEnv(
             topology=topo,
@@ -31,11 +31,11 @@ def test_unified_32d_observation_across_topologies():
         )
         try:
             obs, info = env.reset(seed=42)
-            assert obs.shape == (32,)
+            assert obs.shape == (36,)
             assert np.all(obs >= 0.0) and np.all(obs <= 1.0)
             assert np.allclose(obs[24:28], [1.0, 0.0, 0.0, 0.0])
             obs2, _r, _t, _tr, info2 = env.step(0)
-            assert obs2.shape == (32,)
+            assert obs2.shape == (36,)
             assert info2["collisions"] == 0
             assert info2["teleports"] == 0
         finally:
@@ -75,17 +75,17 @@ def test_q_learning_transfer_3x3_to_5x3_zeroshot_and_finetune(tmp_path, signal_m
 
 @pytest.mark.parametrize("signal_mode", ["split", "symmetric"])
 def test_dqn_transfer_3x3_to_5x3_zeroshot_and_finetune(tmp_path, signal_mode: str):
-    """Verify QNetwork(32, 4) trained on 3x3 loads 100% weights into 5x3 (Zero-Shot & Fine-Tune)."""
-    dqn_3x3 = DQNController(obs_dim=32, topology="3x3", signal_mode=signal_mode, lr=2e-4, seed=42)
+    """Verify QNetwork(36, 4) trained on 3x3 loads 100% weights into 5x3 (Zero-Shot & Fine-Tune)."""
+    dqn_3x3 = DQNController(obs_dim=36, topology="3x3", signal_mode=signal_mode, lr=2e-4, seed=42)
     ckpt = str(tmp_path / f"dqn_3x3_{signal_mode}.pt")
     dqn_3x3.save(ckpt)
 
-    test_obs = np.linspace(0.0, 0.5, 32, dtype=np.float32)
+    test_obs = np.linspace(0.0, 0.5, 36, dtype=np.float32)
     with torch.no_grad():
         q_3x3 = dqn_3x3.policy_net(torch.as_tensor(test_obs).unsqueeze(0))
 
     # Zero-Shot on 5x3
-    dqn_zs = DQNController(obs_dim=32, topology="5x3", signal_mode=signal_mode, training=False, seed=42)
+    dqn_zs = DQNController(obs_dim=36, topology="5x3", signal_mode=signal_mode, training=False, seed=42)
     dqn_zs.load_pretrained(ckpt, training=False, reset_optimizer=True, finetune_lr=5e-5, epsilon=0.0)
     assert dqn_zs.topology == "5x3"
     assert dqn_zs.training is False
@@ -94,7 +94,7 @@ def test_dqn_transfer_3x3_to_5x3_zeroshot_and_finetune(tmp_path, signal_mode: st
     assert torch.allclose(q_3x3, q_zs, atol=1e-6)
 
     # Fine-Tune on 5x3 resets optimizer with lower lr and exploration epsilon=0.35
-    dqn_ft = DQNController(obs_dim=32, topology="5x3", signal_mode=signal_mode, training=True, seed=42)
+    dqn_ft = DQNController(obs_dim=36, topology="5x3", signal_mode=signal_mode, training=True, seed=42)
     dqn_ft.load_pretrained(ckpt, training=True, reset_optimizer=True, finetune_lr=5e-5, epsilon=0.35)
     assert dqn_ft.topology == "5x3"
     assert np.isclose(dqn_ft.lr, 5e-5)

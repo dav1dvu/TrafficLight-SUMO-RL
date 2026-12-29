@@ -74,7 +74,7 @@ def _run_fd_single(task: tuple[str, str, str, int, int, int, int, int, bool, str
     topology, algo, signal_mode, demand_veh_h, seed, sim_max_time, warmup_s, window_s, use_libsumo, transfer_mode = task
 
     norm_program = _normalize_signal_mode_program(signal_mode)
-    regime_threshold = 8500 if topology == "3x3" else 11400
+    regime_threshold = 7000 if topology == "3x3" else 10500
     traffic_regime = "peak" if demand_veh_h >= regime_threshold else "normal"
     route_file = generate_fd_route_file(
         topology=topology,
@@ -103,7 +103,7 @@ def _run_fd_single(task: tuple[str, str, str, int, int, int, int, int, bool, str
         seed=seed,
         signal_mode=norm_program,
         traffic_regime=traffic_regime,
-        obs_dim=32,
+        obs_dim=36,
         topology=topology,
         transfer_mode=transfer_mode,
     )

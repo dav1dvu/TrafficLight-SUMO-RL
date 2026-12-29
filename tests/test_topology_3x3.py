@@ -74,7 +74,7 @@ def test_3x3_network_topology_and_signal_links():
             assert len(st) == 12
 
 
-@pytest.mark.parametrize("scenario,expected_total,tol", [("normal", 6000, 250), ("peak", 11100, 400)])
+@pytest.mark.parametrize("scenario,expected_total,tol", [("normal", 6000, 250), ("peak", 7500, 300)])
 def test_3x3_scenarios_fleet_and_turn_ratios(scenario: str, expected_total: int, tol: int):
     """Verify 3x3 scenarios: 50/50 BN-DT, 60/20/20 turns, 70/25/5 fleet."""
     rou_file = os.path.join(PROJECT_ROOT, "scenarios", "3x3", f"scenario_{scenario}.rou.xml")
@@ -117,7 +117,7 @@ def test_3x3_scenarios_fleet_and_turn_ratios(scenario: str, expected_total: int,
 
 @pytest.mark.parametrize("signal_mode", ["split", "symmetric"])
 def test_3x3_env_150s_smoke_zero_collisions_and_teleports(signal_mode: str):
-    """Run 150s simulation on 3x3 SumoIntersectionEnv and verify 32D obs & safety."""
+    """Run 150s simulation on 3x3 SumoIntersectionEnv and verify 36D obs & safety."""
     env = SumoIntersectionEnv(
         topology="3x3",
         use_gui=False,
@@ -132,7 +132,7 @@ def test_3x3_env_150s_smoke_zero_collisions_and_teleports(signal_mode: str):
     try:
         obs, info = env.reset(seed=42)
         ft.reset()
-        assert obs.shape == (32,)
+        assert obs.shape == (36,)
         assert len(env.INCOMING_LANES) == 12
         assert len(env.CONTROLLED_INCOMING_LANES) == 8
         done = False
@@ -140,7 +140,7 @@ def test_3x3_env_150s_smoke_zero_collisions_and_teleports(signal_mode: str):
             action = ft.act(obs, info)
             obs, _rew, term, trunc, info = env.step(action)
             done = term or trunc
-            assert obs.shape == (32,)
+            assert obs.shape == (36,)
             assert np.all(obs >= 0.0) and np.all(obs <= 1.0)
             assert info["collisions"] == 0
             assert info["teleports"] == 0

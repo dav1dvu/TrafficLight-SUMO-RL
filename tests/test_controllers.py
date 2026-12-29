@@ -40,12 +40,13 @@ from experiments.train_agents import (
 
 @pytest.fixture
 def dummy_obs() -> np.ndarray:
-    """Generate a reproducible dummy 32D movement-level observation vector."""
+    """Generate a reproducible dummy 36D movement-level + boundary-pending observation vector."""
     rng = np.random.default_rng(42)
-    obs = rng.uniform(0.0, 0.5, size=(32,)).astype(np.float32)
+    obs = rng.uniform(0.0, 0.5, size=(36,)).astype(np.float32)
     obs[24:28] = [1.0, 0.0, 0.0, 0.0]
     obs[28:31] = [0.70, 0.25, 0.05]
     obs[31] = 0.25
+    obs[32:36] = [0.10, 0.15, 0.40, 0.35]
     return obs
 
 
@@ -89,7 +90,7 @@ def dummy_info() -> dict:
 
 @pytest.mark.parametrize("signal_mode", ["split", "symmetric"])
 def test_controllers_initialization_and_actions(dummy_obs, dummy_info, signal_mode):
-    """Verify all 4 controllers use obs_dim=32 and return valid actions in [0, 3]."""
+    """Verify all 4 controllers use obs_dim=36 and return valid actions in [0, 3]."""
     controllers = [
         FixedTimeController(signal_mode=signal_mode),
         MaxPressureController(signal_mode=signal_mode),
@@ -98,7 +99,7 @@ def test_controllers_initialization_and_actions(dummy_obs, dummy_info, signal_mo
     ]
 
     for ctrl in controllers:
-        assert ctrl.obs_dim == 32, f"{ctrl.__class__.__name__} obs_dim must be 32"
+        assert ctrl.obs_dim == 36, f"{ctrl.__class__.__name__} obs_dim must be 36"
         assert ctrl.signal_mode == signal_mode
         ctrl.reset()
         action = ctrl.act(dummy_obs, dummy_info)
@@ -107,9 +108,9 @@ def test_controllers_initialization_and_actions(dummy_obs, dummy_info, signal_mo
 
 
 def test_fixed_time_webster_default_durations():
-    """Verify FixedTimeController 32D defaults and 5x3 signal_mode/traffic_regime presets."""
+    """Verify FixedTimeController 36D defaults and 5x3 signal_mode/traffic_regime presets."""
     ctrl = FixedTimeController()
-    assert ctrl.obs_dim == 32
+    assert ctrl.obs_dim == 36
     assert ctrl.signal_mode == "split"
     assert ctrl.traffic_regime == "normal"
     assert ctrl.phase_durations == {0: 25.0, 1: 45.0, 2: 25.0, 3: 45.0}
@@ -234,7 +235,7 @@ def test_fixed_time_save_load_and_sumo_env_dual_mode(tmp_path):
 
     ft_loaded = FixedTimeController()
     ft_loaded.load(ft_file)
-    assert ft_loaded.obs_dim == 32
+    assert ft_loaded.obs_dim == 36
     assert ft_loaded.signal_mode == "symmetric"
     assert ft_loaded.traffic_regime == "peak"
     assert ft_loaded.phase_durations == {0: 30.0, 1: 30.0, 2: 20.0, 3: 60.0}
@@ -262,7 +263,7 @@ def test_fixed_time_save_load_and_sumo_env_dual_mode(tmp_path):
                 action = ctrl.act(obs, info)
                 assert action in (0, 1, 2, 3)
                 obs, _r, term, trunc, info = env.step(action)
-                assert obs.shape == (32,)
+                assert obs.shape == (36,)
                 assert info["collisions"] == 0
                 assert info["teleports"] == 0
                 if term or trunc:
@@ -277,7 +278,7 @@ def test_max_pressure_topology_links():
 
     for mode in ("split", "symmetric"):
         ctrl = MaxPressureController(signal_mode=mode)
-        assert ctrl.obs_dim == 32
+        assert ctrl.obs_dim == 36
         assert len(ctrl.ORDERED_INCOMING_LANES) == 16
         assert ctrl.phase_incoming_lanes == BaseTrafficController.PHASE_TOPOLOGIES[mode]["incoming"]
         assert ctrl.phase_outgoing_lanes == BaseTrafficController.PHASE_TOPOLOGIES[mode]["outgoing"]
@@ -320,7 +321,7 @@ def test_q_learning_discretization_and_update(dummy_obs, dummy_info):
     ctrl = QLearningController(learning_rate=0.2, discount_factor=0.98, epsilon=0.5, seed=42, signal_mode="split")
     ctrl.reset()
 
-    assert ctrl.obs_dim == 32
+    assert ctrl.obs_dim == 36
     assert ctrl.bus_pcu == 2.0
     assert ctrl.NUM_STATES == 864
 
@@ -328,7 +329,7 @@ def test_q_learning_discretization_and_update(dummy_obs, dummy_info):
     assert 0 <= state_idx < 864, f"State index {state_idx} out of range [0, 863]"
 
     # Low boundary: phase 0, zero queues, short green (obs[31]=0.0 -> dur_bin=0), normal load -> state 0
-    obs_low = np.zeros(32, dtype=np.float32)
+    obs_low = np.zeros(36, dtype=np.float32)
     obs_low[24] = 1.0  # curr_ph = 0
     obs_low[28:31] = [0.70, 0.25, 0.05]
     assert ctrl.discretize_state(obs_low) == 0
@@ -502,33 +503,33 @@ def test_q_learning_semi_mdp_gamma_eff():
 
 
 def test_replay_buffer_vectorized_ring_and_sample():
-    """Verify vectorized NumPy ReplayBuffer preallocation, wrap-around, and tensor sampling at 32D."""
-    buf = ReplayBuffer(capacity=4, obs_dim=32, seed=42)
-    assert buf.obs.shape == (4, 32)
-    assert buf.next_obs.shape == (4, 32)
+    """Verify vectorized NumPy ReplayBuffer preallocation, wrap-around, and tensor sampling at 36D."""
+    buf = ReplayBuffer(capacity=4, obs_dim=36, seed=42)
+    assert buf.obs.shape == (4, 36)
+    assert buf.next_obs.shape == (4, 36)
     assert len(buf) == 0
 
     for i in range(6):
-        o = np.full((32,), float(i), dtype=np.float32)
-        no = np.full((32,), float(i + 1), dtype=np.float32)
+        o = np.full((36,), float(i), dtype=np.float32)
+        no = np.full((36,), float(i + 1), dtype=np.float32)
         buf.push(o, i % 4, -float(i), no, done=(i == 5), gamma_eff=0.95)
 
     assert len(buf) == 4
     assert buf._ptr == 2  # wrapped around twice
 
     obs_t, act_t, rew_t, next_obs_t, done_t, gamma_t = buf.sample(3, torch.device("cpu"))
-    assert obs_t.shape == (3, 32) and obs_t.dtype == torch.float32
+    assert obs_t.shape == (3, 36) and obs_t.dtype == torch.float32
     assert act_t.shape == (3,) and act_t.dtype == torch.int64
     assert rew_t.shape == (3,) and rew_t.dtype == torch.float32
-    assert next_obs_t.shape == (3, 32) and next_obs_t.dtype == torch.float32
+    assert next_obs_t.shape == (3, 36) and next_obs_t.dtype == torch.float32
     assert done_t.shape == (3,) and done_t.dtype == torch.float32
     assert gamma_t.shape == (3,) and gamma_t.dtype == torch.float32
 
 
 def test_dqn_learning_step(dummy_obs):
-    """Verify DQNController 32D replay buffer sampling, loss calculation, and weight updates."""
+    """Verify DQNController 36D replay buffer sampling, loss calculation, and weight updates."""
     ctrl = DQNController(
-        obs_dim=32,
+        obs_dim=36,
         action_dim=4,
         lr=1e-3,
         batch_size=4,
@@ -816,7 +817,7 @@ def test_save_and_load_controllers(tmp_path, dummy_obs, signal_mode):
     ft_ctrl.save(ft_file)
     ft_loaded = FixedTimeController()
     ft_loaded.load(ft_file)
-    assert ft_loaded.obs_dim == 32
+    assert ft_loaded.obs_dim == 36
     assert ft_loaded.signal_mode == signal_mode
     assert ft_loaded.phase_durations[0] == 35.0
     assert ft_loaded.phase_durations[2] == 20.0
@@ -826,7 +827,7 @@ def test_save_and_load_controllers(tmp_path, dummy_obs, signal_mode):
     mp_ctrl.save(mp_file)
     mp_loaded = MaxPressureController()
     mp_loaded.load(mp_file)
-    assert mp_loaded.obs_dim == 32
+    assert mp_loaded.obs_dim == 36
     assert mp_loaded.signal_mode == signal_mode
     assert mp_loaded.min_green == 15.0
     assert mp_loaded.motorcycle_pcu == 0.3
@@ -839,19 +840,19 @@ def test_save_and_load_controllers(tmp_path, dummy_obs, signal_mode):
     ql_ctrl.save(ql_file)
     ql_loaded = QLearningController()
     ql_loaded.load(ql_file)
-    assert ql_loaded.obs_dim == 32
+    assert ql_loaded.obs_dim == 36
     assert ql_loaded.signal_mode == signal_mode
     assert np.isclose(ql_loaded.q_table[10, 2], 42.5)
     assert ql_loaded.visit_counts[10, 2] == 7
 
-    dqn_ctrl = DQNController(obs_dim=32, signal_mode=signal_mode, lr=2e-3, epsilon=0.33, seed=42)
+    dqn_ctrl = DQNController(obs_dim=36, signal_mode=signal_mode, lr=2e-3, epsilon=0.33, seed=42)
     dqn_file = str(tmp_path / f"dqn_checkpoint_{signal_mode}.pt")
     dqn_ctrl.save(dqn_file)
-    dqn_loaded = DQNController(obs_dim=32, lr=1e-3)
+    dqn_loaded = DQNController(obs_dim=36, lr=1e-3)
     dqn_loaded.load(dqn_file)
     assert np.isclose(dqn_loaded.epsilon, 0.33)
     assert dqn_loaded.lr == 2e-3
-    assert dqn_loaded.obs_dim == 32
+    assert dqn_loaded.obs_dim == 36
     assert dqn_loaded.signal_mode == signal_mode
 
     with torch.no_grad():
@@ -908,7 +909,7 @@ def test_controller_100_steps_in_sumo_env(controller_class, kwargs, signal_mode)
 
             next_obs, reward, terminated, truncated, info = env.step(action)
             assert isinstance(next_obs, np.ndarray)
-            assert next_obs.shape == (32,)
+            assert next_obs.shape == (36,)
             assert np.all(next_obs >= 0.0) and np.all(next_obs <= 1.0)
             assert isinstance(reward, float)
 
@@ -968,8 +969,8 @@ def test_q_learning_starvation_guard_forces_unserved_phase():
 
 
 def test_dqn_semi_mdp_gamma_eff_and_finite_update(dummy_obs):
-    """Regression: DQNController stores Semi-MDP gamma_eff and produces finite loss at 32D."""
-    ctrl = DQNController(obs_dim=32, gamma=0.95, batch_size=4, replay_start_size=4, seed=42)
+    """Regression: DQNController stores Semi-MDP gamma_eff and produces finite loss at 36D."""
+    ctrl = DQNController(obs_dim=36, gamma=0.95, batch_size=4, replay_start_size=4, seed=42)
     next_obs = np.clip(dummy_obs + 0.05, 0.0, 1.0).astype(np.float32)
 
     ctrl.update(dummy_obs, 0, -10.0, next_obs, False, {"step_time": 5.0})
@@ -1041,19 +1042,20 @@ def test_max_pressure_total_pcu_and_approaching_vehicles():
 
 def test_dqn_anti_starvation_and_no_switch_collapse(dummy_obs):
     """DQNController enforces max_red_time and scales large negative rewards without clipping."""
-    ctrl = DQNController(obs_dim=32, max_red_time=120.0, training=False, seed=42, signal_mode="split")
+    ctrl = DQNController(obs_dim=36, max_red_time=120.0, training=False, seed=42, signal_mode="split")
     ctrl.reset()
 
-    obs_starve = np.zeros(32, dtype=np.float32)
+    obs_starve = np.zeros(36, dtype=np.float32)
     obs_starve[24] = 1.0  # current phase 0
     obs_starve[10] = 0.5  # demand on W_S (phase 3 in split)
+    obs_starve[32:36] = [0.0, 0.0, 0.9, 0.1]  # non-zero pending must NOT confuse _infer_prev_phase
 
     for t in [0.0, 30.0, 60.0, 90.0]:
         ctrl.act(obs_starve, {"step_time": t, "current_action": 0})
     action = ctrl.act(obs_starve, {"step_time": 125.0, "current_action": 0})
     assert action == 3, f"DQNController must force starved phase 3 after max_red_time=120s, got {action}"
 
-    ctrl_train = DQNController(obs_dim=32, batch_size=4, replay_start_size=4, reward_scale=0.01, seed=42)
+    ctrl_train = DQNController(obs_dim=36, batch_size=4, replay_start_size=4, reward_scale=0.01, seed=42)
     next_obs = np.clip(dummy_obs + 0.01, 0.0, 1.0).astype(np.float32)
     ctrl_train.update(dummy_obs, 0, -2500.0, next_obs, False, {"step_dt_s": 5})
     stored_reward = float(ctrl_train.buffer.rewards[0])
@@ -1155,7 +1157,7 @@ def test_measure_fixed_time_baseline_slices_superset_cache(tmp_path):
 
 def test_dqn_act_avoids_redundant_mode_toggle_in_training(monkeypatch, dummy_obs, dummy_info):
     """Verify DQNController.act() uses inference_mode without per-step eval()/train() mode toggling."""
-    ctrl = DQNController(obs_dim=32, training=True, epsilon=0.0, seed=42, signal_mode="split")
+    ctrl = DQNController(obs_dim=36, training=True, epsilon=0.0, seed=42, signal_mode="split")
     ctrl.reset()
 
     eval_calls = 0
@@ -1199,11 +1201,11 @@ def test_rollout_dqn_batch_worker_semi_mdp_and_balanced_schedule(monkeypatch):
     reset_calls: list[tuple[int, dict | None]] = []
     close_calls = 0
 
-    obs0 = np.zeros(32, dtype=np.float32)
+    obs0 = np.zeros(36, dtype=np.float32)
     obs0[24] = 1.0  # current_action = 0
-    obs1 = np.zeros(32, dtype=np.float32)
+    obs1 = np.zeros(36, dtype=np.float32)
     obs1[24] = 1.0
-    obs2 = np.zeros(32, dtype=np.float32)
+    obs2 = np.zeros(36, dtype=np.float32)
     obs2[25] = 1.0  # switched to 1
 
     info0 = {"current_action": 0, "lane_queues_pcu": {"N2J0_1": 20.0}, "lane_queues": {"N2J0_1": 20}, "pending_vehicles_end": 5}
@@ -1256,7 +1258,7 @@ def test_rollout_dqn_batch_worker_semi_mdp_and_balanced_schedule(monkeypatch):
 
     monkeypatch.setattr(ta, "SumoIntersectionEnv", _FakeEnv)
 
-    ctrl = DQNController(obs_dim=32, action_dim=4, gamma=0.92, reward_scale=0.05, device="cpu", seed=7)
+    ctrl = DQNController(obs_dim=36, action_dim=4, gamma=0.92, reward_scale=0.05, device="cpu", seed=7)
     cpu_state = {k: v.detach().cpu() for k, v in ctrl.policy_net.state_dict().items()}
     # Force deterministic action sequence [0 (stay 5s), 1 (switch 18s)] via mocked act
     seq_actions = [0, 1, 0, 1]
@@ -1315,5 +1317,70 @@ def test_rollout_dqn_batch_worker_semi_mdp_and_balanced_schedule(monkeypatch):
     )
     assert np.isclose(tr_stay[2], expected_stay_rew, atol=1e-6)
     assert np.isclose(tr_switch[2], expected_switch_rew, atol=1e-6)
+
+
+def test_36d_phase_slicing_and_pending_holding_reward_and_stale_cache(tmp_path, monkeypatch):
+    """Regression: 36D obs[32:36] never aliases phase; holding_pen charges pending; stale cache invalidates."""
+    import json
+    import experiments.train_agents as ta
+
+    # 1. Phase slicing on 36D with high pending at obs[32:36] must still read obs[24:28]
+    obs36 = np.zeros(36, dtype=np.float32)
+    obs36[24:28] = [0.0, 1.0, 0.0, 0.0]  # phase 1
+    obs36[28:31] = [0.70, 0.25, 0.05]
+    obs36[31] = 0.25
+    obs36[32:36] = [0.0, 0.0, 0.0, 0.95]  # high W pending (must NOT be misread as phase 3)
+    dqn = DQNController(obs_dim=36, signal_mode="symmetric", training=False, seed=42)
+    ql = QLearningController(obs_dim=36, signal_mode="symmetric", training=False, seed=42)
+    assert dqn._infer_prev_phase(obs36, None) == 1
+    assert ql._get_current_phase(obs36, None) == 1
+
+    # 2. Semi-MDP reward charges steady pending backlog via holding_pen (same rate as in-network PCU)
+    info_lo = {"lane_queues_pcu": {"N2J0_1": 10.0}, "lane_queues": {"N2J0_1": 10}, "pending_vehicles_end": 0}
+    info_hi = {"lane_queues_pcu": {"N2J0_1": 10.0}, "lane_queues": {"N2J0_1": 10}, "pending_vehicles_end": 100}
+    r_lo = _compute_q_learning_reward(info_lo, info_lo, action=0, prev_phase=0, dt=5.0, gamma=0.92, dt_stay=5.0)
+    r_hi = _compute_q_learning_reward(info_hi, info_hi, action=0, prev_phase=0, dt=5.0, gamma=0.92, dt_stay=5.0)
+    assert r_hi < r_lo, f"Steady pending backlog must incur strictly lower reward ({r_hi} vs {r_lo})"
+
+    # 3. Stale config_fingerprint cache must be rejected and re-measured
+    stale_file = tmp_path / "fixed_time_val_baseline_symmetric.json"
+    stale_file.write_text(json.dumps({
+        "topology": "3x3",
+        "signal_mode": "symmetric",
+        "sim_max_time": 3600,
+        "scenarios": ["normal", "peak"],
+        "validation_seeds": [9001, 9002],
+        "config_fingerprint": "stale_old_hash_3_2m",
+        "runs": [
+            {"scenario": "normal", "seed": 9001, "system_avg_wait_s": 999.0, "throughput_veh_h": 1000.0},
+            {"scenario": "peak", "seed": 9001, "system_avg_wait_s": 999.0, "throughput_veh_h": 1000.0},
+        ],
+    }), encoding="utf-8")
+
+    class _FakePool:
+        def __init__(self, max_workers=1):
+            pass
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def map(self, fn, tasks):
+            return [
+                {"scenario": t["scenario"], "seed": t["seed"], "system_avg_wait_s": 120.0, "throughput_veh_h": 6500.0}
+                for t in tasks
+            ]
+
+    monkeypatch.setattr(ta, "ProcessPoolExecutor", _FakePool)
+    monkeypatch.setattr(ta, "get_cached_route_file", lambda *a, **kw: "dummy.rou.xml")
+    fresh = measure_fixed_time_baseline(
+        signal_mode="symmetric",
+        scenarios=["normal", "peak"],
+        sim_max_time=3600,
+        baseline_cache_path=str(stale_file),
+        topology="3x3",
+    )
+    assert np.isclose(fresh["mean_system_avg_wait_s"], 120.0)
+    assert fresh["config_fingerprint"] != "stale_old_hash_3_2m"
+
 
 

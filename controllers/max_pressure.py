@@ -1,4 +1,4 @@
-"""Max-Pressure Traffic Signal Controller for Mixed Traffic (3x3 & 5x3, 32D).
+"""Max-Pressure Traffic Signal Controller for Mixed Traffic (3x3 & 5x3, 36D).
 
 Implements PressLight + Advanced-MP adaptive queue-pressure control inspired by
 Varaiya (2013), PressLight (Wei et al., 2019), and Advanced-MP (Zhang et al., ICML 2022):
@@ -32,7 +32,7 @@ class MaxPressureController(BaseTrafficController):
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 32,
+        obs_dim: int = 36,
         min_green: float = 15.0,
         hysteresis: float = 4.0,
         max_red_time: float = 120.0,

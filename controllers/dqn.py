@@ -1,9 +1,9 @@
-"""Deep Q-Network (DQN) Traffic Signal Controller for Mixed Traffic (3x3 & 5x3, 32D).
+"""Deep Q-Network (DQN) Traffic Signal Controller for Mixed Traffic (3x3 & 5x3, 36D).
 
 Implements Dueling Double-DQN Semi-MDP using PyTorch 2.x for traffic signal control:
-  - Unified observation space: 32-dimensional movement-level continuous vector.
+  - Unified observation space: 36-dimensional movement-level + boundary-pending continuous vector.
   - Dueling Multi-Layer Perceptron (MLP) architecture:
-      Linear(32, 128) -> LayerNorm(128) -> ReLU -> Linear(128, 64) -> ReLU
+      Linear(36, 128) -> LayerNorm(128) -> ReLU -> Linear(128, 64) -> ReLU
       -> Value(64, 1) + Advantage(64, 4) - mean(Advantage)
   - Direct weight transfer (3x3 -> 5x3) for Zero-Shot and Fine-Tuning.
   - Vectorized Experience Replay Buffer with preallocated NumPy arrays.
@@ -30,7 +30,7 @@ from controllers.base_controller import BaseTrafficController
 class QNetwork(nn.Module):
     """Dueling Multi-Layer Perceptron for Deep Q-Learning."""
 
-    def __init__(self, obs_dim: int = 32, action_dim: int = 4) -> None:
+    def __init__(self, obs_dim: int = 36, action_dim: int = 4) -> None:
         """Initialize Dueling Q-Network layers: V(s) + A(s, a) - mean(A(s, .))."""
         super().__init__()
         self.feature = nn.Sequential(
@@ -54,7 +54,7 @@ class QNetwork(nn.Module):
 class ReplayBuffer:
     """Vectorized Cyclic Experience Replay Buffer with preallocated NumPy arrays."""
 
-    def __init__(self, capacity: int = 20000, obs_dim: int = 32, seed: int | None = None) -> None:
+    def __init__(self, capacity: int = 20000, obs_dim: int = 36, seed: int | None = None) -> None:
         """Initialize preallocated replay buffer arrays."""
         self.capacity = int(capacity)
         self.obs_dim = int(obs_dim)
@@ -112,7 +112,7 @@ class DQNController(BaseTrafficController):
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 32,
+        obs_dim: int = 36,
         lr: float = 3e-4,
         gamma: float = 0.95,
         buffer_capacity: int = 20000,
@@ -216,10 +216,10 @@ class DQNController(BaseTrafficController):
         )
 
     def _infer_prev_phase(self, obs: np.ndarray, info: dict[str, Any] | None) -> int:
-        """Infer pre-step active green phase from 32D obs[24:28] (or legacy 40D obs[32:36]) or info."""
-        if len(obs) == 32 and float(np.sum(obs[24:28])) > 0.5:
+        """Infer pre-step active green phase from 36D/32D obs[24:28] (or legacy 40D obs[32:36]) or info."""
+        if len(obs) in (32, 36) and float(np.sum(obs[24:28])) > 0.5:
             return int(np.argmax(obs[24:28])) % self.action_dim
-        if len(obs) >= 36 and float(np.sum(obs[32:36])) > 0.5:
+        if len(obs) >= 40 and float(np.sum(obs[32:36])) > 0.5:
             return int(np.argmax(obs[32:36])) % self.action_dim
         if len(obs) >= 28 and float(np.sum(obs[24:28])) > 0.5:
             return int(np.argmax(obs[24:28])) % self.action_dim

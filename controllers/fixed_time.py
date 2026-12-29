@@ -56,10 +56,10 @@ class FixedTimeController(BaseTrafficController):
                     3: 45.0,  # WEST_ALL (3 lanes: 1 straight @ 320, 1 left @ 960 veh/h/ln)
                 },
                 "peak": {
-                    0: 30.0,  # NORTH_ALL (critical lane 888 veh/h/ln)
-                    1: 50.0,  # EAST_ALL  (critical lane 1,776 veh/h/ln)
-                    2: 30.0,  # SOUTH_ALL (critical lane 888 veh/h/ln)
-                    3: 50.0,  # WEST_ALL  (critical lane 1,776 veh/h/ln)
+                    0: 30.0,  # NORTH_ALL (critical lane 690 veh/h/ln @ 11,500)
+                    1: 50.0,  # EAST_ALL  (critical lane 1,380 veh/h/ln @ 11,500)
+                    2: 30.0,  # SOUTH_ALL (critical lane 690 veh/h/ln @ 11,500)
+                    3: 50.0,  # WEST_ALL  (critical lane 1,380 veh/h/ln @ 11,500)
                 },
             },
             "symmetric": {
@@ -70,10 +70,10 @@ class FixedTimeController(BaseTrafficController):
                     3: 45.0,  # EW_LEFT     (960 veh/h/ln, 6/14 share)
                 },
                 "peak": {
-                    0: 30.0,  # NS_STRAIGHT (888 veh/h/ln, exact 3:3:2:6 on 140s green)
-                    1: 30.0,  # NS_LEFT     (888 veh/h/ln)
-                    2: 20.0,  # EW_STRAIGHT (592 veh/h/ln)
-                    3: 60.0,  # EW_LEFT     (1,776 veh/h/ln)
+                    0: 30.0,  # NS_STRAIGHT (690 veh/h/ln, exact 3:3:2:6 on 140s green)
+                    1: 30.0,  # NS_LEFT     (690 veh/h/ln)
+                    2: 20.0,  # EW_STRAIGHT (460 veh/h/ln)
+                    3: 60.0,  # EW_LEFT     (1,380 veh/h/ln)
                 },
             },
         },
@@ -132,7 +132,7 @@ class FixedTimeController(BaseTrafficController):
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 32,
+        obs_dim: int = 36,
         phase_durations: dict[int, float] | Sequence[float] | None = None,
         default_delta_time: float = 5.0,
         *,

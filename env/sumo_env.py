@@ -281,13 +281,14 @@ class SumoIntersectionEnv(gym.Env):
         # 4 Discrete Actions (mode-dependent: split_4phase or symmetric_4phase)
         self.action_space = spaces.Discrete(4)
 
-        # Unified 32D Movement-Level Observation Space (Box of shape 32, bounded in [0, 1]):
+        # Unified 36D Movement-Level Observation Space (Box of shape 36, bounded in [0, 1]):
         # - 12 normalized mean halting queues per lane across 12 movements (queue / 60.0)
         # - 12 normalized mean lane occupancies across 12 movements (occupancy / 100.0)
         # - 4 one-hot encoded vector of current active green phase
         # - 3 fleet ratios [moto_ratio, car_ratio, bus_ratio]
         # - 1 normalized time in current green phase (time / 120.0)
-        obs_dim = len(BaseTrafficController.ORDERED_MOVEMENTS) * 2 + 4 + 3 + 1  # 32 features
+        # - 4 normalized external boundary pending backlog per approach [N, S, E, W] / 200.0
+        obs_dim = len(BaseTrafficController.ORDERED_MOVEMENTS) * 2 + 4 + 3 + 1 + 4  # 36 features
         self.observation_space = spaces.Box(
             low=0.0, high=1.0, shape=(obs_dim,), dtype=np.float32
         )
@@ -311,6 +312,7 @@ class SumoIntersectionEnv(gym.Env):
         self._latest_veh_telemetry: dict[str, tuple[str, float, float, float]] = {}
         self._micro_vehicle_records: dict[str, dict[str, Any]] = {}
         self._scheduled_depart_times: dict[str, float] = {}
+        self._vehicle_origin_dir: dict[str, str] = {}
         self._sorted_depart_list: list[tuple[float, str]] = []
         self._next_scheduled_idx: int = 0
         self._due_not_departed: dict[str, float] = {}
@@ -364,8 +366,9 @@ class SumoIntersectionEnv(gym.Env):
         return cmd
 
     def _load_scheduled_depart_times(self) -> None:
-        """Parse scheduled depart times from the current route_file."""
+        """Parse scheduled depart times and approach origin directions from the current route_file."""
         self._scheduled_depart_times.clear()
+        self._vehicle_origin_dir.clear()
         self._sorted_depart_list.clear()
         self._next_scheduled_idx = 0
         self._due_not_departed.clear()
@@ -381,8 +384,25 @@ class SumoIntersectionEnv(gym.Env):
                 except ValueError:
                     continue
                 self._scheduled_depart_times[vid] = depart_val
+                parts = vid.split("_")
+                origin = parts[1] if len(parts) >= 2 and parts[1] in ("N", "S", "E", "W") else ""
+                if not origin:
+                    route_id = elem.get("route", "")
+                    rparts = route_id.split("_")
+                    if len(rparts) >= 2 and rparts[1] in ("N", "S", "E", "W"):
+                        origin = rparts[1]
+                self._vehicle_origin_dir[vid] = origin
                 self._sorted_depart_list.append((depart_val, vid))
         self._sorted_depart_list.sort(key=lambda item: item[0])
+
+    def _compute_pending_by_direction(self) -> dict[str, int]:
+        """Count due-not-departed vehicles outside the network per approach (N, S, E, W)."""
+        counts = {"N": 0, "S": 0, "E": 0, "W": 0}
+        for vid in self._due_not_departed:
+            origin = self._vehicle_origin_dir.get(vid, "")
+            if origin in counts:
+                counts[origin] += 1
+        return counts
 
     def _advance_scheduled_backlog(self, sim_time_now: float) -> None:
         """Track vehicles whose scheduled depart time has passed but have not departed."""
@@ -793,13 +813,14 @@ class SumoIntersectionEnv(gym.Env):
                 fuel_car_mg += fuel_val_mg
                 fuel_car_ml += fuel_val_ml
 
-        # Little's Law 1s instantaneous waiting rate (halting PCU + backlog + yellow transition),
+        # Little's Law 1s instantaneous waiting rate (halting PCU + PCU-weighted backlog + yellow transition),
         # avoiding SUMO lane.getWaitingTime()'s O(T^2) integration and virtual-reset bias.
+        # Nominal fleet PCU = 0.70*0.25 + 0.25*1.0 + 0.05*2.0 = 0.525 PCU/veh.
         pending_backlog = float(len(self._due_not_departed))
         micro_reward = -(
             halting_pcu
             + 0.1 * float(halting_veh)
-            + 0.25 * pending_backlog
+            + 0.525 * pending_backlog
             + 0.5 * step_yellow
         )
 
@@ -980,7 +1001,7 @@ class SumoIntersectionEnv(gym.Env):
         return obs, reward, terminated, truncated, info
 
     def _compute_observation(self) -> np.ndarray:
-        """Construct unified 32-dim movement-level observation vector (invariant across 3x3 & 5x3)."""
+        """Construct unified 36-dim movement-level + boundary-pending observation vector (invariant across 3x3 & 5x3)."""
         lane_subs = self._last_lane_subs
         lane_halting: dict[str, float] = {}
         lane_occ: dict[str, float] = {}
@@ -1049,11 +1070,19 @@ class SumoIntersectionEnv(gym.Env):
         # 31: Normalized time in current green phase (capped at 120s)
         phase_time_norm = min(float(self.current_phase_time) / 120.0, 1.0)
 
+        # 32..35: Normalized external boundary pending backlog per approach [N, S, E, W] / 200.0
+        pending_by_dir = self._compute_pending_by_direction()
+        pending_norm = [
+            float(pending_by_dir[d]) / 200.0
+            for d in BaseTrafficController.ORDERED_APPROACHES
+        ]
+
         features = (
             queues
             + densities
             + one_hot_phase
             + [moto_ratio, car_ratio, bus_ratio, phase_time_norm]
+            + pending_norm
         )
         return np.clip(np.array(features, dtype=np.float32), 0.0, 1.0)
 
@@ -1068,7 +1097,7 @@ class SumoIntersectionEnv(gym.Env):
         reward = -(
             total_queue
             + 0.1 * (total_wait / max(len(self.INCOMING_LANES), 1))
-            + 0.25 * pending_backlog
+            + 0.525 * pending_backlog
         )
         return float(reward)
 
@@ -1284,6 +1313,7 @@ class SumoIntersectionEnv(gym.Env):
             "step_incoming_vehicle_steps": step_incoming_vehicle_steps,
             "pending_vehicles": pending_vehicles,
             "pending_vehicles_end": pending_vehicles_end,
+            "pending_by_direction": self._compute_pending_by_direction(),
             "mean_depart_delay_s": round(mean_depart_delay_s, 2),
             "system_avg_wait_s": round(system_avg_wait_s, 2),
             "step_arrived": step_arrived,

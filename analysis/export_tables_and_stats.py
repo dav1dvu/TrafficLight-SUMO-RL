@@ -250,29 +250,35 @@ def perform_statistical_tests(raw_df: pd.DataFrame) -> dict[str, Any]:
                         higher_is_better=(m in HIGHER_IS_BETTER),
                     )
 
-        # 3. Paired Student t-test: DQN vs Q-Learning (when matching variants exist)
+        # 3. Paired Student t-test: DQN vs Q-Learning (all available matching variants)
         rl_pairs = [
-            ("Q-Learning", "DQN"),
-            ("Q-Learning (Zero-Shot)", "DQN (Zero-Shot)"),
-            ("Q-Learning (Fine-Tuned)", "DQN (Fine-Tuned)"),
+            ("Native", "Q-Learning", "DQN"),
+            ("Fine-Tuned", "Q-Learning (Fine-Tuned)", "DQN (Fine-Tuned)"),
+            ("Zero-Shot", "Q-Learning (Zero-Shot)", "DQN (Zero-Shot)"),
         ]
+        test_results.setdefault("paired_ttest_dqn_vs_q_learning_by_variant", {})[mode] = {}
         for sc in SCENARIOS:
             sc_df = mode_df[mode_df["scenario"] == sc]
-            for ql_name, dqn_name in rl_pairs:
+            test_results["paired_ttest_dqn_vs_q_learning_by_variant"][mode][sc] = {}
+            primary_set = False
+            for variant_lbl, ql_name, dqn_name in rl_pairs:
                 ql_data = sc_df[sc_df["algorithm"] == ql_name].sort_values("seed")
                 dqn_data = sc_df[sc_df["algorithm"] == dqn_name].sort_values("seed")
                 if ql_data.empty or dqn_data.empty or len(ql_data) != len(dqn_data):
                     continue
-                test_results["paired_ttest_dqn_vs_q_learning"][mode].setdefault(sc, {})
+                variant_res: dict[str, Any] = {}
                 for m in rl_compare_metrics:
                     if m not in ql_data.columns or m not in dqn_data.columns:
                         continue
-                    test_results["paired_ttest_dqn_vs_q_learning"][mode][sc][m] = _paired_ttest_pair(
+                    variant_res[m] = _paired_ttest_pair(
                         dqn_data[m].values,
                         ql_data[m].values,
                         higher_is_better=False,
                     )
-                break
+                test_results["paired_ttest_dqn_vs_q_learning_by_variant"][mode][sc][variant_lbl] = variant_res
+                if not primary_set:
+                    test_results["paired_ttest_dqn_vs_q_learning"][mode][sc] = dict(variant_res)
+                    primary_set = True
 
         # 4. 95% Confidence Intervals
         for sc in SCENARIOS:
@@ -405,7 +411,7 @@ def generate_markdown_summary_table(
         f"# BANG TONG HOP KET QUA THUC NGHIEM {topo_label} MIXED TRAFFIC ({total_runs} LUOT MO PHONG)",
         "",
         "> **Ghi chu & Footnotes**:",
-        f"> - Ma tran thuc nghiem: ${n_algos} \\text{{ {algo_unit}}} \\times {n_modes} \\text{{ che do pha}} \\times {n_scens} \\text{{ kich ban}} \\times {n_seeds} \\text{{ seeds }} (42, 101, 202, 303, 404) = {total_runs}$ luot mo phong SUMO ($3,600\\text{{s/luot}}$, nut giao ${topo_math}$ nhanh $400\\text{{m}}$, RTOR `'s'`, `min_green=15s`, doi xe $70\\%$ xe may / $25\\%$ o to / $5\\%$ xe buyt).",
+        f"> - Ma tran thuc nghiem: ${n_algos} \\text{{ {algo_unit}}} \\times {n_modes} \\text{{ che do pha}} \\times {n_scens} \\text{{ kich ban}} \\times {n_seeds} \\text{{ seeds }} (42, 101, 202, 303, 404) = {total_runs}$ luot mo phong SUMO ($3,600\\text{{s/luot}}$, nut giao ${topo_math}$ nhanh $400\\text{{m}}$, do rong lan $3.75\\text{{m}}$, RTOR `'s'`, `min_green=15s`, doi xe $70\\%$ xe may / $25\\%$ o to / $5\\%$ xe buyt $\\pm 5$ diem phan tram theo seed).",
         "> - **Quy tac in dam (Cell-level Bolding)**: In dam gia tri tot nhat theo tung o cua moi `(signal_mode, scenario)`.",
         f"> - **ANOVA tong hop**: Tren toan bo {anova_meta['stochastic_total']} phep kiem dinh ANOVA bien ngau nhien{det_clause}, **{anova_meta['sig_001']}/{anova_meta['stochastic_total']}** dat $p < 0.001$ va **{anova_meta['sig_005']}/{anova_meta['stochastic_total']}** dat $p < 0.05${exc_text}.",
         f"> - **Ty le hoan thanh chuyen (3,600s)**: Dat **{comp_range_txt}** so voi tong nhu cau sinh cua tung seed.",
@@ -725,18 +731,50 @@ def generate_statistical_report_md(test_results: dict[str, Any], topology: str =
         "",
         "## 3. Paired Student's t-test: DQN vs Q-Learning (RL Comparison)",
         "",
-        "| Signal Mode | Kich Ban | Chi So | DQN vs QL Delta (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |",
-        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
     ])
 
-    for mode in active_modes:
-        mode_lbl = SIGNAL_MODE_DISPLAY.get(mode, mode)
-        for sc in SCENARIOS:
-            sc_name = SCENARIO_DISPLAY[sc]
-            dqn_ql = test_results.get("paired_ttest_dqn_vs_q_learning", {}).get(mode, {}).get(sc, {})
-            for m in ["inference_time_mean_ms", "system_avg_wait_s", "in_network_avg_wait_s", "avg_waiting_time_s"]:
-                if m in dqn_ql:
-                    lines.append(_format_paired_row(mode_lbl, sc_name, metrics_labels[m], dqn_ql[m], pct_key="delta_pct"))
+    by_variant_root = test_results.get("paired_ttest_dqn_vs_q_learning_by_variant", {})
+    has_variants = any(
+        bool(by_variant_root.get(mode, {}).get(sc, {}))
+        for mode in active_modes
+        for sc in SCENARIOS
+    )
+    if has_variants:
+        variant_order: list[str] = []
+        for mode in active_modes:
+            for sc in SCENARIOS:
+                for v_lbl in by_variant_root.get(mode, {}).get(sc, {}):
+                    if v_lbl not in variant_order:
+                        variant_order.append(v_lbl)
+        for v_lbl in variant_order:
+            lines.extend([
+                f"### DQN vs Q-Learning ({v_lbl})",
+                "",
+                "| Signal Mode | Kich Ban | Chi So | DQN vs QL Delta (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |",
+                "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+            ])
+            for mode in active_modes:
+                mode_lbl = SIGNAL_MODE_DISPLAY.get(mode, mode)
+                for sc in SCENARIOS:
+                    sc_name = SCENARIO_DISPLAY[sc]
+                    dqn_ql = by_variant_root.get(mode, {}).get(sc, {}).get(v_lbl, {})
+                    for m in ["inference_time_mean_ms", "system_avg_wait_s", "in_network_avg_wait_s", "avg_waiting_time_s"]:
+                        if m in dqn_ql:
+                            lines.append(_format_paired_row(mode_lbl, sc_name, metrics_labels[m], dqn_ql[m], pct_key="delta_pct"))
+            lines.append("")
+    else:
+        lines.extend([
+            "| Signal Mode | Kich Ban | Chi So | DQN vs QL Delta (%) | t-Statistic | P-Value | Cohen's d | Y Nghia ($p < 0.05$) |",
+            "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        for mode in active_modes:
+            mode_lbl = SIGNAL_MODE_DISPLAY.get(mode, mode)
+            for sc in SCENARIOS:
+                sc_name = SCENARIO_DISPLAY[sc]
+                dqn_ql = test_results.get("paired_ttest_dqn_vs_q_learning", {}).get(mode, {}).get(sc, {})
+                for m in ["inference_time_mean_ms", "system_avg_wait_s", "in_network_avg_wait_s", "avg_waiting_time_s"]:
+                    if m in dqn_ql:
+                        lines.append(_format_paired_row(mode_lbl, sc_name, metrics_labels[m], dqn_ql[m], pct_key="delta_pct"))
 
     return "\n".join(lines)
 

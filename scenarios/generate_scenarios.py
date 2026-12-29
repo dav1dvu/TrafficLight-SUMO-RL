@@ -3,10 +3,10 @@
 Supports two topologies:
   1. `3x3` (Base Chapter 3 intersection, symmetric 50/50 BN-DT, 60% straight / 20% right / 20% left):
      - scenario_normal.rou.xml (6,000 veh/h) -> scenarios/3x3/
-     - scenario_peak.rou.xml   (11,100 veh/h) -> scenarios/3x3/
+     - scenario_peak.rou.xml   (7,500 veh/h) -> scenarios/3x3/
   2. `5x3` (Transfer Chapter 4 arterial-collector, 60/40 BN-DT, N/S 60/20/20, E/W 20/20/60):
      - scenario_normal.rou.xml (8,000 veh/h) -> scenarios/5x3/
-     - scenario_peak.rou.xml   (14,800 veh/h) -> scenarios/5x3/
+     - scenario_peak.rou.xml   (11,500 veh/h) -> scenarios/5x3/
 
 Also supports generating multi-level demand sweep route files (`--fd-sweep`) for
 Fundamental Diagram (k-v-q) analysis across 10 load levels per topology.
@@ -32,11 +32,11 @@ SCENARIO_SEED_OFFSETS: dict[str, int] = {
 TOPOLOGY_SCENARIOS: dict[str, dict[str, dict[str, float]]] = {
     "3x3": {
         "normal": {"N": 1500.0, "S": 1500.0, "E": 1500.0, "W": 1500.0},  # 6,000 veh/h (50/50)
-        "peak": {"N": 2775.0, "S": 2775.0, "E": 2775.0, "W": 2775.0},    # 11,100 veh/h (50/50)
+        "peak": {"N": 1875.0, "S": 1875.0, "E": 1875.0, "W": 1875.0},    # 7,500 veh/h (50/50, near-saturation)
     },
     "5x3": {
         "normal": {"N": 2400.0, "S": 2400.0, "E": 1600.0, "W": 1600.0},  # 8,000 veh/h (60/40)
-        "peak": {"N": 4440.0, "S": 4440.0, "E": 2960.0, "W": 2960.0},    # 14,800 veh/h (60/40)
+        "peak": {"N": 3450.0, "S": 3450.0, "E": 2300.0, "W": 2300.0},    # 11,500 veh/h (60/40, mild oversaturation)
     },
 }
 
@@ -45,8 +45,8 @@ SCENARIO_RATES: dict[str, dict[str, float]] = TOPOLOGY_SCENARIOS["5x3"]
 
 # Fundamental Diagram sweep levels (veh/h total across 4 approaches, low -> oversaturated)
 FD_DEMAND_LEVELS: dict[str, list[int]] = {
-    "3x3": [1500, 3000, 4500, 6000, 7500, 9000, 10500, 11100, 12300, 13500],
-    "5x3": [2000, 4000, 6000, 8000, 10000, 12000, 14000, 14800, 16400, 18000],
+    "3x3": [1500, 3000, 4500, 6000, 7500, 9000, 10500, 11500, 12500, 13500],
+    "5x3": [2000, 4000, 6000, 8000, 10000, 11500, 13000, 14800, 16400, 18000],
 }
 
 TOPOLOGY_AXIS_SHARES: dict[str, dict[str, float]] = {
@@ -404,12 +404,12 @@ def generate_all_scenarios(
     if topo == "3x3":
         specs = [
             ("normal", "3x3 Scenario 1: Normal (6,000 veh/h, 50% NS / 50% EW, 60/20/20 turns)"),
-            ("peak", "3x3 Scenario 2: Peak (11,100 veh/h, 50% NS / 50% EW, 60/20/20 turns)"),
+            ("peak", "3x3 Scenario 2: Peak (7,500 veh/h, 50% NS / 50% EW, 60/20/20 turns)"),
         ]
     else:
         specs = [
             ("normal", "5x3 Scenario 1: Normal (8,000 veh/h, 60% NS / 40% EW, NS 60/20/20, EW 20/20/60)"),
-            ("peak", "5x3 Scenario 2: Peak (14,800 veh/h, 60% NS / 40% EW, NS 60/20/20, EW 20/20/60)"),
+            ("peak", "5x3 Scenario 2: Peak (11,500 veh/h, 60% NS / 40% EW, NS 60/20/20, EW 20/20/60)"),
         ]
 
     for name, label in specs:

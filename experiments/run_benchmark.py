@@ -1,13 +1,12 @@
-"""Batch Benchmarking Runner for SUMO 5x3 (20-lane, obs_dim=40) Mixed Traffic Intersection.
+"""Batch Benchmarking Runner for SUMO 3x3 & 5x3 (obs_dim=36) Mixed Traffic Intersections.
 
-Supports two execution modes:
-  1. Full 4-algorithm 5x3 matrix (`run_benchmark_matrix()`):
-     - 4 Algorithms: Fixed-Time, Max-Pressure, Q-Learning, DQN
-     - 2 Signal Modes: split_4phase, symmetric_4phase
-     - 2 Scenarios: normal (8,000 veh/h), peak (14,800 veh/h)
+Supports multi-topology benchmark matrices:
+  1. 3x3 Base & 5x3 Transfer matrices (`run_benchmark_matrix()`):
+     - Algorithms: Fixed-Time, Max-Pressure, Q-Learning, DQN (plus Zero-Shot / Fine-Tuned on 5x3)
+     - Signal Modes: split_4phase, symmetric_4phase
+     - Scenarios: normal (3x3: 6,000 / 5x3: 8,000 veh/h), peak (3x3: 7,500 / 5x3: 11,500 veh/h)
      - 5 Independent Random Seeds: [42, 101, 202, 303, 404]
-     => 4 x 2 x 2 x 5 = 80 simulations (each 3,600 seconds, obs_dim=40).
-  2. Dedicated Fixed-Time 5x3 benchmark (`--fixed-time-5x3`):
+  2. Dedicated Fixed-Time mode selection (`--fixed-time-5x3` / `--fixed-time-only`):
      - 2 Signal Modes x 2 Scenarios x 5 Seeds = 20 simulations (3,600s/run).
 
 Measures 8 Core Quantitative Metric Groups:
@@ -190,8 +189,8 @@ def create_controller(
     topology: str = "5x3",
     transfer_mode: str = "native",
 ) -> Any:
-    """Instantiate and load the requested 32D controller with frozen evaluation weights."""
-    resolved_obs_dim = 32 if obs_dim is None else obs_dim
+    """Instantiate and load the requested 36D controller with frozen evaluation weights."""
+    resolved_obs_dim = 36 if obs_dim is None else obs_dim
     short_mode = _canonical_short_mode(signal_mode)
 
     eff_transfer = transfer_mode
@@ -609,7 +608,7 @@ def _execute_benchmark_matrix(
     shard_index: int | None = None,
     num_shards: int | None = None,
 ) -> None:
-    """Execute the configured benchmark matrix on the 32D 3x3 or 5x3 environment."""
+    """Execute the configured benchmark matrix on the 36D 3x3 or 5x3 environment."""
     os.makedirs(os.path.dirname(os.path.abspath(output_raw_file)), exist_ok=True)
     os.makedirs(os.path.dirname(os.path.abspath(output_summary_file)), exist_ok=True)
     os.makedirs(os.path.dirname(os.path.abspath(output_peak_dynamics_file)), exist_ok=True)
@@ -737,7 +736,7 @@ def _build_fixed_time_5x3_markdown(
     lines = [
         "# Fixed-Time 5x3 Benchmark Summary (`split_4phase` vs `symmetric_4phase`)",
         "",
-        "- **Controller**: `FixedTimeController` (`obs_dim=40`, `min_green=15.0s`)",
+        "- **Controller**: `FixedTimeController` (`obs_dim=36`, `min_green=15.0s`)",
         f"- **Simulation Horizon**: `{sim_max_time}s` per run",
         f"- **Seeds**: `{seeds}` ({len(seeds)} seeds per cell, {len(summary_df) * len(seeds)} runs total)",
         "",
@@ -992,7 +991,7 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(line_buffering=True)
 
-    parser = argparse.ArgumentParser(description="Run SUMO traffic signal benchmark (3x3 & 5x3, 32D).")
+    parser = argparse.ArgumentParser(description="Run SUMO traffic signal benchmark (3x3 & 5x3, 36D).")
     parser.add_argument(
         "--topology",
         choices=["3x3", "5x3"],

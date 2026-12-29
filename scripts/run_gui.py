@@ -121,7 +121,7 @@ def load_controller(
     scenario_key: str = "normal",
     topology: str = "5x3",
 ):
-    """Instantiate and configure the requested traffic signal controller (32D, min_green=15s)."""
+    """Instantiate and configure the requested traffic signal controller (36D, min_green=15s)."""
     models_root = os.path.join(PROJECT_ROOT, "models", "saved_models")
     models_dir = os.path.join(models_root, "3x3" if topology == "3x3" else "5x3_finetuned")
     canonical_mode = SumoIntersectionEnv.SIGNAL_MODE_ALIASES[signal_mode]
@@ -129,7 +129,7 @@ def load_controller(
     if algo_key == "fixed_time":
         traffic_regime = "peak" if scenario_key == "peak" else "normal"
         return FixedTimeController(
-            obs_dim=32,
+            obs_dim=36,
             default_delta_time=5.0,
             signal_mode=canonical_mode,
             traffic_regime=traffic_regime,
@@ -137,7 +137,7 @@ def load_controller(
         )
     if algo_key == "max_pressure":
         return MaxPressureController(
-            obs_dim=32,
+            obs_dim=36,
             min_green=15.0,
             motorcycle_pcu=0.25,
             car_pcu=1.0,
@@ -151,7 +151,7 @@ def load_controller(
         fallback_path = os.path.join(models_dir, "q_learning_trained.npz")
         weights_path = mode_path if (os.path.isfile(mode_path) or canonical_mode != "split") else fallback_path
         ctrl = QLearningController(
-            obs_dim=32,
+            obs_dim=36,
             signal_mode=canonical_mode,
             training=False,
             seed=seed,
@@ -160,7 +160,7 @@ def load_controller(
         if os.path.isfile(weights_path):
             ctrl.load(weights_path, preserve_topology=True)
             ctrl.training = False
-            print(f"  [OK] Da nap bang Q-table (32D, {topology}/{canonical_mode}) tu: {weights_path}")
+            print(f"  [OK] Da nap bang Q-table (36D, {topology}/{canonical_mode}) tu: {weights_path}")
         else:
             print(f"  [CANH BAO] Khong tim thay {weights_path}, su dung Q-table ngau nhien.")
         return ctrl
@@ -169,7 +169,7 @@ def load_controller(
         fallback_path = os.path.join(models_dir, "dqn_trained.pt")
         weights_path = mode_path if (os.path.isfile(mode_path) or canonical_mode != "split") else fallback_path
         ctrl = DQNController(
-            obs_dim=32,
+            obs_dim=36,
             signal_mode=canonical_mode,
             training=False,
             seed=seed,
@@ -178,7 +178,7 @@ def load_controller(
         if os.path.isfile(weights_path):
             ctrl.load(weights_path, preserve_topology=True)
             ctrl.training = False
-            print(f"  [OK] Da nap trong so mang DQN (32D, {topology}/{canonical_mode}) tu: {weights_path}")
+            print(f"  [OK] Da nap trong so mang DQN (36D, {topology}/{canonical_mode}) tu: {weights_path}")
         else:
             print(f"  [CANH BAO] Khong tim thay {weights_path}, su dung mo hinh chua huan luyen.")
         return ctrl

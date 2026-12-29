@@ -1,6 +1,7 @@
 """Base Traffic Signal Controller Interface.
 
-Defines the abstract interface, unified 32D movement-level observation contract,
+Defines the abstract interface, unified 36D movement-level observation contract
+(32D movement/phase/fleet/time + 4D per-approach boundary pending backlog),
 and topology registry for both 3x3 (12-lane) and 5x3 (16-lane) RTOR intersections.
 """
 
@@ -27,12 +28,15 @@ class BaseTrafficController(ABC):
         "symmetric_4phase": "symmetric",
     }
 
-    # Unified 12-movement ordering for 32D observation vector:
+    # Unified 12-movement + 4-approach ordering for 36D observation vector:
     # obs[0:12]  = mean halting queue per lane / 60.0
     # obs[12:24] = mean occupancy per lane / 100.0
     # obs[24:28] = one-hot active green action (4)
     # obs[28:31] = fleet ratios [moto, car, bus]
     # obs[31]    = normalized time in current green phase (t / 120.0)
+    # obs[32:36] = normalized external pending backlog per approach [N, S, E, W] / 200.0
+    DEFAULT_OBS_DIM: ClassVar[int] = 36
+    ORDERED_APPROACHES: ClassVar[tuple[str, ...]] = ("N", "S", "E", "W")
     ORDERED_MOVEMENTS: ClassVar[tuple[str, ...]] = (
         "N_R", "N_S", "N_L",
         "S_R", "S_S", "S_L",
@@ -182,12 +186,12 @@ class BaseTrafficController(ABC):
         TOPOLOGY_CONFIGS["5x3"]["phase_lane_counts"]
     )
 
-    def __init__(self, action_dim: int = 4, obs_dim: int = 32, topology: str = "5x3") -> None:
+    def __init__(self, action_dim: int = 4, obs_dim: int = 36, topology: str = "5x3") -> None:
         """Initialize controller base parameters.
 
         Args:
             action_dim: Number of discrete green phase actions (default 4).
-            obs_dim: Dimension of continuous observation vector (default 32).
+            obs_dim: Dimension of continuous observation vector (default 36).
             topology: Intersection topology ('3x3' or '5x3', default '5x3').
         """
         self.action_dim = action_dim
@@ -241,7 +245,7 @@ class BaseTrafficController(ABC):
                 ) / float(total)
 
         fleet_slice: np.ndarray | None = None
-        if len(obs) == 32:
+        if len(obs) in (32, 36):
             fleet_slice = obs[28:31]
         elif len(obs) >= 39:
             fleet_slice = obs[36:39]

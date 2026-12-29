@@ -1,18 +1,18 @@
-"""End-to-End Reproducibility Audit Script for 3x3 -> 5x3 RTOR Transfer (32D).
+"""End-to-End Reproducibility Audit Script for 3x3 -> 5x3 RTOR Transfer (36D).
 
 Verifies:
   1. Integrity and existence of all canonical project artifacts:
      - Networks & vehicle specs (net/3x3/, net/5x3/, net/mixed_vehicles.add.xml)
      - Scenarios (scenarios/3x3/, scenarios/5x3/scenario_{normal,peak}.rou.xml)
-     - 32D RL Checkpoints (models/saved_models/3x3/ & models/saved_models/5x3_finetuned/)
+     - 36D RL Checkpoints (models/saved_models/3x3/ & models/saved_models/5x3_finetuned/)
      - Signal mode selection artifacts (results/3x3/fixed_time_mode_selection*, best_signal_mode.json)
      - Benchmark datasets & 8 figures each (results/3x3/ & results/5x3_transfer/)
      - Fine-tuning training log (results/5x3_finetuned/training_log.csv)
      - Master Academic Document (latex/DoAn.pdf) & interactive GUI runner
-  2. End-to-End 32D simulation execution on both 3x3 and 5x3:
+  2. End-to-End 36D simulation execution on both 3x3 and 5x3:
      - Fixed-Time, Max-Pressure, Q-Learning, DQN (symmetric_4phase) x (normal, peak)
      - Seed: 42, 50 decision steps (250s)
-     - Invariants: obs.shape == (32,), bounds [0, 1], 0 collisions, 0 teleports, valid action bounds.
+     - Invariants: obs.shape == (36,), bounds [0, 1], 0 collisions, 0 teleports, valid action bounds.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ from env.sumo_env import SumoIntersectionEnv
 
 
 class ReproducibilityAuditor:
-    """Audit all canonical 3x3 / 5x3 (32D) RTOR artifacts, checkpoints, benchmarks, and live simulation."""
+    """Audit all canonical 3x3 / 5x3 (36D) RTOR artifacts, checkpoints, benchmarks, and live simulation."""
 
     def __init__(self, root_dir: str = PROJECT_ROOT):
         self.root_dir = root_dir
@@ -59,7 +59,7 @@ class ReproducibilityAuditor:
 
     def _check_dqn_checkpoint(self, rel_path: str, expected_mode: str) -> None:
         full_path = os.path.join(self.root_dir, rel_path)
-        if not self.check_file(rel_path, 10000, f"PyTorch DQN Weights (32D, {expected_mode})"):
+        if not self.check_file(rel_path, 10000, f"PyTorch DQN Weights (36D, {expected_mode})"):
             print(f"  [FAIL] {rel_path} missing or too small")
             return
         try:
@@ -72,18 +72,18 @@ class ReproducibilityAuditor:
             state_dict = ckpt.get("policy_net_state_dict") or ckpt.get("q_network_state") or ckpt.get("policy_net")
             first_w = next(iter(state_dict.values()))
             in_dim = int(first_w.shape[1]) if first_w.ndim == 2 else obs_dim
-            if obs_dim != 32 or in_dim != 32:
+            if obs_dim != 36 or in_dim != 36:
                 self.failures.append(f"{rel_path} obs_dim mismatch: obs_dim={obs_dim}, weight_in={in_dim}")
-                print(f"  [FAIL] {rel_path} obs_dim={obs_dim}, weight_in={in_dim} (expected 32)")
+                print(f"  [FAIL] {rel_path} obs_dim={obs_dim}, weight_in={in_dim} (expected 36)")
             else:
-                print(f"  [OK]   {rel_path} loaded (obs_dim=32, weight_in={in_dim}, mode={ckpt.get('signal_mode')})")
+                print(f"  [OK]   {rel_path} loaded (obs_dim=36, weight_in={in_dim}, mode={ckpt.get('signal_mode')})")
         except (OSError, ValueError, KeyError, RuntimeError) as e:
             self.failures.append(f"Failed to load {rel_path}: {e}")
             print(f"  [FAIL] {rel_path} corrupted: {e}")
 
     def _check_q_learning_checkpoint(self, rel_path: str, expected_mode: str) -> None:
         full_path = os.path.join(self.root_dir, rel_path)
-        if not self.check_file(rel_path, 1000, f"Tabular Q-Table (32D, {expected_mode})"):
+        if not self.check_file(rel_path, 1000, f"Tabular Q-Table (36D, {expected_mode})"):
             print(f"  [FAIL] {rel_path} missing or too small")
             return
         try:
@@ -95,11 +95,11 @@ class ReproducibilityAuditor:
             if "visit_counts" not in q_data or q_data["visit_counts"].shape != expected_shape:
                 self.failures.append(f"{rel_path}: missing or invalid visit_counts")
             obs_dim = int(np.asarray(q_data["obs_dim"]).item()) if "obs_dim" in q_data else None
-            if obs_dim != 32:
-                self.failures.append(f"{rel_path}: obs_dim mismatch ({obs_dim}, expected 32)")
-                print(f"  [FAIL] {rel_path} obs_dim={obs_dim} (expected 32)")
+            if obs_dim != 36:
+                self.failures.append(f"{rel_path}: obs_dim mismatch ({obs_dim}, expected 36)")
+                print(f"  [FAIL] {rel_path} obs_dim={obs_dim} (expected 36)")
             else:
-                print(f"  [OK]   {rel_path} loaded (obs_dim=32, q_table shape: {q_table.shape})")
+                print(f"  [OK]   {rel_path} loaded (obs_dim=36, q_table shape: {q_table.shape})")
         except (OSError, ValueError, KeyError, RuntimeError) as e:
             self.failures.append(f"Failed to load {rel_path}: {e}")
             print(f"  [FAIL] {rel_path} corrupted: {e}")
@@ -173,7 +173,7 @@ class ReproducibilityAuditor:
 
     def audit_artifacts(self) -> bool:
         print("\n" + "=" * 80)
-        print("STAGE 1: AUDITING CANONICAL ARTIFACTS & INTEGRITY (3x3 -> 5x3 TRANSFER, 32D)")
+        print("STAGE 1: AUDITING CANONICAL ARTIFACTS & INTEGRITY (3x3 -> 5x3 TRANSFER, 36D)")
         print("=" * 80)
 
         # 1. Networks & Config
@@ -193,16 +193,16 @@ class ReproducibilityAuditor:
         scenario_files = [
             ("scenarios/generate_scenarios.py", 2000, "Scenario Generator Script"),
             ("scenarios/3x3/scenario_normal.rou.xml", 100000, "3x3 S1: Normal (6,000 veh/h, seed=42)"),
-            ("scenarios/3x3/scenario_peak.rou.xml", 100000, "3x3 S2: Peak (11,100 veh/h, seed=42)"),
+            ("scenarios/3x3/scenario_peak.rou.xml", 100000, "3x3 S2: Peak (7,500 veh/h, seed=42)"),
             ("scenarios/5x3/scenario_normal.rou.xml", 100000, "5x3 S1: Normal (8,000 veh/h, seed=42)"),
-            ("scenarios/5x3/scenario_peak.rou.xml", 100000, "5x3 S2: Peak (14,800 veh/h, seed=42)"),
+            ("scenarios/5x3/scenario_peak.rou.xml", 100000, "5x3 S2: Peak (11,500 veh/h, seed=42)"),
         ]
         for path, min_s, desc in scenario_files:
             ok = self.check_file(path, min_s, desc)
             print(f"  {'[OK]  ' if ok else '[FAIL]'} {path:<46} ({desc})")
 
-        # 3. 32D RL Checkpoints Verification
-        print("\n  --> Verifying 32D RL Checkpoints (3x3 & 5x3_finetuned, symmetric):")
+        # 3. 36D RL Checkpoints Verification
+        print("\n  --> Verifying 36D RL Checkpoints (3x3 & 5x3_finetuned, symmetric):")
         self._check_dqn_checkpoint("models/saved_models/3x3/dqn_symmetric.pt", "symmetric")
         self._check_q_learning_checkpoint("models/saved_models/3x3/q_learning_symmetric.npz", "symmetric")
         self._check_dqn_checkpoint("models/saved_models/5x3_finetuned/dqn_symmetric.pt", "symmetric")
@@ -267,7 +267,7 @@ class ReproducibilityAuditor:
         models_sub = "3x3" if topology == "3x3" else "5x3_finetuned"
         if algo_name == "Fixed-Time":
             return FixedTimeController(
-                obs_dim=32,
+                obs_dim=36,
                 signal_mode=signal_mode,
                 traffic_regime=scenario,
                 default_delta_time=5.0,
@@ -275,7 +275,7 @@ class ReproducibilityAuditor:
             )
         if algo_name == "Max-Pressure":
             return MaxPressureController(
-                obs_dim=32,
+                obs_dim=36,
                 signal_mode=signal_mode,
                 min_green=15.0,
                 motorcycle_pcu=0.25,
@@ -286,13 +286,13 @@ class ReproducibilityAuditor:
             )
         if algo_name == "Q-Learning":
             model_path = os.path.join(self.root_dir, "models", "saved_models", models_sub, f"q_learning_{signal_mode}.npz")
-            ctrl = QLearningController(obs_dim=32, signal_mode=signal_mode, training=False, seed=seed, topology=topology)
+            ctrl = QLearningController(obs_dim=36, signal_mode=signal_mode, training=False, seed=seed, topology=topology)
             ctrl.load(model_path, preserve_topology=True)
             ctrl.training = False
             return ctrl
         if algo_name == "DQN":
             model_path = os.path.join(self.root_dir, "models", "saved_models", models_sub, f"dqn_{signal_mode}.pt")
-            ctrl = DQNController(obs_dim=32, signal_mode=signal_mode, training=False, seed=seed, topology=topology)
+            ctrl = DQNController(obs_dim=36, signal_mode=signal_mode, training=False, seed=seed, topology=topology)
             ctrl.load(model_path, preserve_topology=True)
             ctrl.training = False
             return ctrl
@@ -300,7 +300,7 @@ class ReproducibilityAuditor:
 
     def audit_simulation_loop(self, steps: int = 50, seed: int = 42) -> bool:
         print("\n" + "=" * 80)
-        print(f"STAGE 2: END-TO-END 32D SIMULATION AUDIT (3x3 & 5x3, SEED {seed})")
+        print(f"STAGE 2: END-TO-END 36D SIMULATION AUDIT (3x3 & 5x3, SEED {seed})")
         print("=" * 80)
 
         results_summary: list[dict[str, Any]] = []
@@ -351,9 +351,9 @@ class ReproducibilityAuditor:
                             done = terminated or truncated
                             step_count += 1
 
-                            if next_obs.shape != (32,):
+                            if next_obs.shape != (36,):
                                 self.failures.append(
-                                    f"{topology}/{algo_name} ({scenario}): Expected obs shape (32,), got {next_obs.shape}"
+                                    f"{topology}/{algo_name} ({scenario}): Expected obs shape (36,), got {next_obs.shape}"
                                 )
                             if not (np.all(next_obs >= 0.0) and np.all(next_obs <= 1.0)):
                                 self.failures.append(
@@ -395,7 +395,7 @@ class ReproducibilityAuditor:
                     })
 
         print("\n" + "-" * 80)
-        print("SIMULATION REPRODUCIBILITY AUDIT RESULTS TABLE (3x3 & 5x3, 32D):")
+        print("SIMULATION REPRODUCIBILITY AUDIT RESULTS TABLE (3x3 & 5x3, 36D):")
         print("-" * 80)
         print(pd.DataFrame(results_summary).to_string(index=False))
         print("-" * 80)
@@ -404,7 +404,7 @@ class ReproducibilityAuditor:
 
     def run_full_audit(self) -> int:
         print("\n" + "#" * 80)
-        print("# SUMO MIXED TRAFFIC 3x3 -> 5x3 RTOR: END-TO-END REPRODUCIBILITY AUDIT (32D)")
+        print("# SUMO MIXED TRAFFIC 3x3 -> 5x3 RTOR: END-TO-END REPRODUCIBILITY AUDIT (36D)")
         print("#" * 80)
 
         ok_artifacts = self.audit_artifacts()
@@ -414,7 +414,7 @@ class ReproducibilityAuditor:
         print("FINAL AUDIT SUMMARY")
         print("=" * 80)
         if ok_artifacts and ok_sim and len(self.failures) == 0:
-            print("[STATUS: SUCCESS] ALL 3x3 -> 5x3 (32D) REPRODUCIBILITY CRITERIA SATISFIED!")
+            print("[STATUS: SUCCESS] ALL 3x3 -> 5x3 (36D) REPRODUCIBILITY CRITERIA SATISFIED!")
             return 0
         print(f"[STATUS: FAILED] Found {len(self.failures)} reproducibility issues:")
         for idx, err in enumerate(self.failures, 1):

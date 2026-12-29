@@ -1,4 +1,4 @@
-"""Tabular Q-Learning Traffic Signal Controller for Mixed Traffic (3x3 & 5x3, 32D).
+"""Tabular Q-Learning Traffic Signal Controller for Mixed Traffic (3x3 & 5x3, 36D).
 
 Implements Compact Relative Phase-Aligned Semi-MDP Tabular Q-Learning:
   - Supports both 3x3 (8 controlled lanes) and 5x3 (12 controlled lanes) topologies.
@@ -37,7 +37,7 @@ class QLearningController(BaseTrafficController):
     def __init__(
         self,
         action_dim: int = 4,
-        obs_dim: int = 32,
+        obs_dim: int = 36,
         learning_rate: float = 0.15,
         min_learning_rate: float = 0.02,
         lr_decay_rate: float = 0.002,
@@ -109,10 +109,10 @@ class QLearningController(BaseTrafficController):
 
     @staticmethod
     def _extract_phase_slice(obs: np.ndarray) -> np.ndarray | None:
-        """Return 4-dim one-hot phase slice for 32D (obs[24:28]) or legacy 40D (obs[32:36])."""
-        if len(obs) == 32:
+        """Return 4-dim one-hot phase slice for 36D/32D (obs[24:28]) or legacy 40D (obs[32:36])."""
+        if len(obs) in (32, 36):
             return obs[24:28]
-        if len(obs) >= 36:
+        if len(obs) >= 40:
             return obs[32:36]
         if len(obs) >= 28:
             return obs[24:28]
@@ -255,7 +255,7 @@ class QLearningController(BaseTrafficController):
 
         curr_bin = self._bin_curr_demand(curr_demand_per_lane)
         gap_bin = self._bin_gap(max_other_per_lane - curr_demand_per_lane)
-        if len(obs) == 32:
+        if len(obs) in (32, 36):
             dur_norm = float(np.clip(obs[31], 0.0, 1.0))
         elif len(obs) >= 40:
             dur_norm = float(np.clip(obs[39], 0.0, 1.0)) * 0.5
