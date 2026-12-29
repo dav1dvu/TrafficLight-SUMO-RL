@@ -3,16 +3,16 @@
   "best_program_id": "symmetric_4phase",
   "num_paired_runs": 10,
   "overall": {
-    "split_system_avg_wait_s": 497.961,
-    "symmetric_system_avg_wait_s": 327.122,
-    "split_avg_delay_s": 236.681,
-    "symmetric_avg_delay_s": 185.053,
-    "split_throughput_veh_h": 5733.8,
-    "symmetric_throughput_veh_h": 6400.5,
-    "paired_t_stat_wait": -5.9179,
-    "paired_p_ttest_wait": 0.00022404225826100523,
+    "split_system_avg_wait_s": 403.574,
+    "symmetric_system_avg_wait_s": 169.623,
+    "split_avg_delay_s": 238.424,
+    "symmetric_avg_delay_s": 137.115,
+    "split_throughput_veh_h": 5008.2,
+    "symmetric_throughput_veh_h": 5909.4,
+    "paired_t_stat_wait": -24.8564,
+    "paired_p_ttest_wait": 1.3250216012667691e-09,
     "paired_p_wilcoxon_wait": 0.001953125,
-    "cohens_d_wait": -1.871
+    "cohens_d_wait": -7.86
   },
   "by_scenario": {
     "normal": {
@@ -99,83 +99,83 @@
     },
     "peak": {
       "system_avg_wait_s": {
-        "split_mean": 676.348,
-        "split_std": 18.529,
+        "split_mean": 487.574,
+        "split_std": 28.594,
         "split_ci95": [
-          653.342,
-          699.354
+          452.07,
+          523.078
         ],
-        "symmetric_mean": 590.014,
-        "symmetric_std": 18.983,
+        "symmetric_mean": 275.016,
+        "symmetric_std": 30.689,
         "symmetric_ci95": [
-          566.443,
-          613.585
+          236.911,
+          313.121
         ],
-        "delta_sym_minus_split": -86.334,
-        "t_stat": -16.9262,
-        "p_ttest": 7.142926169454494e-05,
+        "delta_sym_minus_split": -212.558,
+        "t_stat": -52.7518,
+        "p_ttest": 7.729681651506841e-07,
         "p_wilcoxon": 0.0625,
-        "cohens_d": -7.57,
+        "cohens_d": -23.591,
         "winner": "symmetric"
       },
       "avg_delay_s": {
-        "split_mean": 244.124,
-        "split_std": 6.983,
+        "split_mean": 247.61,
+        "split_std": 7.352,
         "split_ci95": [
-          235.453,
-          252.795
+          238.481,
+          256.739
         ],
-        "symmetric_mean": 292.776,
-        "symmetric_std": 8.148,
+        "symmetric_mean": 196.9,
+        "symmetric_std": 6.47,
         "symmetric_ci95": [
-          282.659,
-          302.893
+          188.866,
+          204.934
         ],
-        "delta_sym_minus_split": 48.652,
-        "t_stat": 9.148,
-        "p_ttest": 0.0007925332566793107,
+        "delta_sym_minus_split": -50.71,
+        "t_stat": -21.4699,
+        "p_ttest": 2.783407718578148e-05,
         "p_wilcoxon": 0.0625,
-        "cohens_d": 4.091,
-        "winner": "split"
+        "cohens_d": -9.602,
+        "winner": "symmetric"
       },
       "throughput_veh_h": {
-        "split_mean": 6744.4,
-        "split_std": 117.027,
+        "split_mean": 5293.2,
+        "split_std": 106.121,
         "split_ci95": [
-          6599.092,
-          6889.708
+          5161.433,
+          5424.967
         ],
-        "symmetric_mean": 7108.6,
-        "symmetric_std": 130.768,
+        "symmetric_mean": 6126.4,
+        "symmetric_std": 71.549,
         "symmetric_ci95": [
-          6946.23,
-          7270.97
+          6037.56,
+          6215.24
         ],
-        "delta_sym_minus_split": 364.2,
-        "t_stat": 11.7232,
-        "p_ttest": 0.00030282617237064946,
+        "delta_sym_minus_split": 833.2,
+        "t_stat": 32.5573,
+        "p_ttest": 5.306775257340698e-06,
         "p_wilcoxon": 0.0625,
-        "cohens_d": 5.243,
+        "cohens_d": 14.56,
         "winner": "symmetric"
       },
       "completion_rate_pct": {
-        "split_mean": 60.776,
-        "split_std": 0.721,
+        "split_mean": 70.61,
+        "split_std": 1.543,
         "split_ci95": [
-          59.881,
-          61.671
+          68.694,
+          72.526
         ],
-        "symmetric_mean": 64.056,
-        "symmetric_std": 0.691,
+        "symmetric_mean": 81.724,
+        "symmetric_std": 0.957,
         "symmetric_ci95": [
-          63.197,
-          64.915
+          80.536,
+          82.912
         ],
-        "delta_sym_minus_split": 3.28,
-        "t_stat": 12.0113,
-        "p_ttest": 0.00027540878000525086,
+        "delta_sym_minus_split": 11.114,
+        "t_stat": 34.1822,
+        "p_ttest": 4.369957651157677e-06,
         "p_wilcoxon": 0.0625,
-        "cohens_d": 5.372,
+        "cohens_d": 15.287,
         "winner": "symmetric"
       }
     }
