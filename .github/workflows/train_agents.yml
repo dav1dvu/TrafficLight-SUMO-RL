@@ -155,14 +155,31 @@ jobs:
               --max-episodes "$MAX_EP"
           fi
 
+      - name: Stage per-agent artifacts (isolated to avoid cross-runner overwrite)
+        if: always()
+        run: |
+          AGENT="${{ matrix.agent }}"
+          MODE="${{ inputs.signal_mode }}"
+          MODEL_DIR="${{ needs.plan-agents.outputs.model_dir }}"
+          RESULT_DIR="${{ needs.plan-agents.outputs.result_dir }}"
+          mkdir -p "stage_out/${MODEL_DIR}" "stage_out/${RESULT_DIR}"
+          if [ "$AGENT" = "dqn" ]; then
+            cp -f "${MODEL_DIR}/dqn_${MODE}.pt" "stage_out/${MODEL_DIR}/" 2>/dev/null || true
+            cp -f "${RESULT_DIR}/training_log_dqn_${MODE}.csv" "stage_out/${RESULT_DIR}/" 2>/dev/null || true
+            cp -f "${RESULT_DIR}/training_log_combined_dqn_${MODE}.csv" "stage_out/${RESULT_DIR}/" 2>/dev/null || true
+          else
+            cp -f "${MODEL_DIR}/q_learning_${MODE}.npz" "stage_out/${MODEL_DIR}/" 2>/dev/null || true
+            cp -f "${RESULT_DIR}/training_log_q_${MODE}.csv" "stage_out/${RESULT_DIR}/" 2>/dev/null || true
+            cp -f "${RESULT_DIR}/training_log_combined_q_learning_${MODE}.csv" "stage_out/${RESULT_DIR}/" 2>/dev/null || true
+          fi
+          cp -f "${RESULT_DIR}/fixed_time_val_baseline_${MODE}.json" "stage_out/${RESULT_DIR}/" 2>/dev/null || true
+
       - name: Upload per-agent model & training logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: trained-${{ inputs.task }}-${{ inputs.signal_mode }}-${{ matrix.agent }}
-          path: |
-            ${{ needs.plan-agents.outputs.model_dir }}/
-            ${{ needs.plan-agents.outputs.result_dir }}/
+          path: stage_out/
           retention-days: 30
 
   bundle-models:
