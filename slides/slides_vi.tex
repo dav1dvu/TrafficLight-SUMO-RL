@@ -1,0 +1,711 @@
+% !TeX program = lualatex
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme[
+  color=blue,
+  font=lato,
+  titlefont=avantgarde,
+  footerlogo=mark,
+  bar=thin,
+  titlepage=cover,
+  sectionpage=panel,
+  numbering=fraction,
+  progressbar=on,
+  lang=vi,
+  dateaddress=on,
+  address={Hà Nội},
+  logolayout=2,
+  logo2image=fami-shield.png,
+  logo2vn={KHOA TOÁN - TIN},
+  logo2en={Faculty of Mathematics and Informatics},
+  logo2color=famiblue,
+  logo2layout=1,
+  headerlogo=fami-shield.png,
+  framebg=on,
+  footermeta=on
+]{HUST}
+
+\input{hust-setup}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit}
+\usepackage[backend=biber,style=numeric,sorting=none,maxcitenames=2,mincitenames=1]{biblatex}
+\addbibresource{../latex/Danh_sach_tai_lieu_tham_khao.bib}
+
+\graphicspath{{assets/}{./assets/}{../latex/Hinhve/}}
+
+\tikzset{
+  box/.style={draw=HUSTNavy,fill=white,rounded corners=2pt,thick,align=center,font=\scriptsize,inner sep=4pt},
+  abox/.style={draw=HUSTRed,fill=HUSTRed!7,rounded corners=2pt,thick,align=center,font=\scriptsize,inner sep=4pt},
+  nbox/.style={draw=HUSTNavy,fill=HUSTNavy!8,rounded corners=2pt,thick,align=center,font=\scriptsize,inner sep=4pt},
+  gbox/.style={draw=teal!70!black,fill=teal!8,rounded corners=2pt,thick,align=center,font=\scriptsize,inner sep=4pt},
+  arr/.style={-{Stealth[length=4pt]},thick,draw=HUSTNavy}
+}
+
+\title[Tối ưu đèn giao thông bằng Học tăng cường]{%
+  {\normalsize ĐỒ ÁN 2: BẢO VỆ}\\[4pt]
+  {\bfseries Tối ưu đèn giao thông tại ngã tư\\sử dụng thuật toán học tăng cường}%
+}
+\subtitle{Mô hình hỗn hợp tích hợp RTOR và chuyển giao 32 chiều từ 3x3 sang 5x3}
+\author[Vũ Nguyễn Quốc Đạt]{%
+  Vũ Nguyễn Quốc Đạt - MSSV: 20237425\\
+  Lớp: Hệ thống thông tin quản lý K68\\
+  GVHD: TS. Đặng Hữu Tú%
+}
+\institute{}
+\date{29/12/2026}
+
+\newcommand{\tocrow}[2]{\noindent\colorbox{HUSTNavy}{\makebox[1.4em][c]{\strut\color{white}\bfseries\footnotesize #1}}\hspace{0.7em}\parbox[c]{0.82\linewidth}{\raggedright\small\bfseries\color{HUSTNavy}#2}\par\vspace{0.85em}}
+
+\begin{document}
+
+%% ------------------------------------------------------------------ Cover
+\hustsetup{slogantext={}}
+\begin{frame}[plain,noframenumbering]
+  \titlepage
+\end{frame}
+
+%% ------------------------------------------------------------------ Outline
+\begin{frame}[noprogressbar]{Nội dung trình bày}
+  \begin{columns}[c]
+    \begin{column}{0.53\textwidth}
+      \tocrow{1}{Bài toán thực tiễn và khoảng trống nghiên cứu}
+      \tocrow{2}{Đóng góp 1: Mô hình hóa ngã tư \texttt{3x3} và \texttt{5x3}}
+      \tocrow{3}{Đóng góp 2: Biểu diễn 32D bất biến và Semi-MDP}
+      \tocrow{4}{Đóng góp 3: Quy trình 120 lượt và kết quả thực nghiệm}
+      \tocrow{5}{Nguyên mẫu mở rộng 3D và kết luận}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{block}{\small Trọng tâm trình bày}
+        \footnotesize Báo cáo tập trung vào ba đóng góp kỹ thuật và kết quả thực nghiệm thay vì lặp lại lý thuyết học tăng cường cơ bản:
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item Môi trường SUMO hỗn hợp \texttt{3x3} và \texttt{5x3} có SL2015 và RTOR.
+          \item Biểu diễn 32D bất biến cấu trúc để chuyển giao trực tiếp.
+          \item Quy trình 120 lượt đánh giá có kiểm định thống kê.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ==================================================================
+%% SECTION 1
+%% ==================================================================
+\section[Bài toán \& đóng góp]{Bài toán thực tiễn và khoảng trống nghiên cứu}
+
+\begin{frame}{Bối cảnh và ba đóng góp chính của đồ án}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{alertblock}{\small Bài toán tại đô thị Việt Nam}
+        \footnotesize\begin{itemize}\setlength{\itemsep}{3pt}
+          \item Dòng xe hỗn hợp gồm xe máy, ô tô con và xe buýt chạy chung làn.
+          \item Xe máy len lỏi và xếp hàng song song trong làn rộng $3{,}75\text{ m}$.
+          \item Nhiều nút giao cho phép rẽ phải khi đèn đỏ (RTOR).
+          \item Lưu lượng giữa các nhánh thường bất đối xứng, gây lãng phí pha xanh ở Fixed-Time.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{exampleblock}{\small Ba điểm mới của đồ án}
+        \footnotesize\begin{enumerate}\setlength{\itemsep}{3pt}
+          \item Dựng hai ngã tư SUMO \texttt{3x3} đối xứng và \texttt{5x3} bất đối xứng tích hợp SL2015 ($0{,}75\text{ m}$), RTOR \texttt{'s'} và biến thiên đội xe $\pm 5$ điểm phần trăm.
+          \item Thiết kế vector quan sát 32 chiều bất biến cấu trúc và hàm thưởng Semi-MDP có xét tồn đọng đầu nhánh, dùng chung cho chuyển giao từ \texttt{3x3} sang \texttt{5x3}.
+          \item Thực hiện 120 lượt benchmark với 5 seeds, kiểm định ANOVA, Paired t-test, Cohen's $d$, kèm quét Fundamental Diagram và nguyên mẫu 5 nút giao 3D.
+        \end{enumerate}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Khoảng trống ở các bộ benchmark hiện có}
+  \footnotesize
+  \begin{table}
+    \centering
+    \renewcommand{\arraystretch}{1.1}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+      \toprule
+      Tiêu chí & Benchmark phổ biến (RESCO\cite{ault2021resco}, \texttt{sumo-rl}\cite{alegre2020sumo}) & Đề xuất của đồ án \\
+      \midrule
+      Cơ cấu dòng xe & Chủ yếu 100\% ô tô con, bám tâm làn đơn nhất & 3 nhóm (xe máy 70\%, ô tô 25\%, buýt 5\%, lệch $\pm 5$ điểm phần trăm) dùng SL2015 ($0{,}75\text{ m}$) \\
+      \addlinespace[2pt]
+      Cơ chế rẽ phải & Ít tách riêng làn rẽ phải tự do & Làn rẽ phải riêng ở cả 4 hướng với RTOR trạng thái \texttt{'s'} \\
+      \addlinespace[2pt]
+      Chuyển giao hình học & Vector quan sát gắn cứng theo số làn vật lý & Vector 32D theo 12 hướng di chuyển, nạp thẳng trọng số \texttt{3x3} sang \texttt{5x3} \\
+      \addlinespace[2pt]
+      Kiểm chứng & Thường đo một chế độ pha hoặc ít báo cáo an toàn & Sàng lọc pha (20 lượt), đối chứng (100 lượt), 0 va chạm, 0 teleport, có ANOVA và FD \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{0.15em}
+  \noindent\footnotesize Đồ án giữ cố định 4 bộ điều khiển đại diện (Fixed-Time, Max-Pressure, Q-Learning, DQN) để tách bạch tác động của môi trường và thiết kế biểu diễn 32D.
+\end{frame}
+
+%% ==================================================================
+%% SECTION 2
+%% ==================================================================
+\section[Mô hình hóa 3x3 \& 5x3]{Đóng góp 1: Mô hình hóa ngã tư 3x3 và 5x3}
+
+\begin{frame}{Hai cấu hình ngã tư: đối xứng 3x3 và bất đối xứng 5x3}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.38]
+        % 3x3 roads (3 lanes each direction, width 0.4 per lane -> half-width 1.2)
+        \fill[gray!18] (-1.2,-3.8) rectangle (1.2,3.8);
+        \fill[gray!18] (-3.8,-1.2) rectangle (3.8,1.2);
+        \fill[gray!28] (-1.2,-1.2) rectangle (1.2,1.2);
+        % Center median + lane dividers
+        \draw[thick,HUSTNavy!70] (0,-3.8) -- (0,-1.2);
+        \draw[thick,HUSTNavy!70] (0,1.2) -- (0,3.8);
+        \draw[thick,HUSTNavy!70] (-3.8,0) -- (-1.2,0);
+        \draw[thick,HUSTNavy!70] (1.2,0) -- (3.8,0);
+        \foreach \d in {-0.8,-0.4,0.4,0.8} {
+          \draw[dashed,gray!65,very thin] (\d,-3.8) -- (\d,-1.2);
+          \draw[dashed,gray!65,very thin] (\d,1.2) -- (\d,3.8);
+          \draw[dashed,gray!65,very thin] (-3.8,\d) -- (-1.2,\d);
+          \draw[dashed,gray!65,very thin] (1.2,\d) -- (3.8,\d);
+        }
+        % Stop lines
+        \draw[thick,white] (-1.2,1.2) -- (0,1.2);
+        \draw[thick,white] (0,-1.2) -- (1.2,-1.2);
+        \draw[thick,white] (1.2,0) -- (1.2,1.2);
+        \draw[thick,white] (-1.2,-1.2) -- (-1.2,0);
+        % RTOR corners
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (-1.0,2.5) to[out=-90,in=0] (-2.5,1.0);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (1.0,-2.5) to[out=90,in=180] (2.5,-1.0);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (2.5,1.0) to[out=180,in=-90] (1.0,2.5);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (-2.5,-1.0) to[out=0,in=90] (-1.0,-2.5);
+        \node[font=\tiny\bfseries] at (0,4.35) {Bắc (3 làn/chiều)};
+        \node[font=\tiny\bfseries] at (0,-4.35) {Nam (3 làn/chiều)};
+        \node[font=\tiny\bfseries,rotate=90] at (-4.35,0) {Tây (3 làn)};
+        \node[font=\tiny\bfseries,rotate=-90] at (4.35,0) {Đông (3 làn)};
+        \node[font=\scriptsize\bfseries,HUSTNavy] at (0,0) {3x3};
+      \end{tikzpicture}
+      \vspace{0.15em}\\
+      \scriptsize \textbf{Gốc đối xứng:} 12 làn vào/ra, 50/50 BN--ĐT\\
+      Hướng đi: 60\% thẳng, 20\% phải, 20\% trái\\
+      Tải: \texttt{normal} 6.000, \texttt{peak} 11.100 xe/h
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.38]
+        % 5x3 roads (N/S 5 lanes -> half-width 2.0, E/W 3 lanes -> half-width 1.2)
+        \fill[gray!18] (-2.0,-3.8) rectangle (2.0,3.8);
+        \fill[gray!18] (-3.8,-1.2) rectangle (3.8,1.2);
+        \fill[gray!28] (-2.0,-1.2) rectangle (2.0,1.2);
+        % Center median + lane dividers
+        \draw[thick,HUSTRed!80] (0,-3.8) -- (0,-1.2);
+        \draw[thick,HUSTRed!80] (0,1.2) -- (0,3.8);
+        \draw[thick,HUSTNavy!70] (-3.8,0) -- (-2.0,0);
+        \draw[thick,HUSTNavy!70] (2.0,0) -- (3.8,0);
+        \foreach \x in {-1.6,-1.2,-0.8,-0.4,0.4,0.8,1.2,1.6} {
+          \draw[dashed,gray!65,very thin] (\x,-3.8) -- (\x,-1.2);
+          \draw[dashed,gray!65,very thin] (\x,1.2) -- (\x,3.8);
+        }
+        \foreach \y in {-0.8,-0.4,0.4,0.8} {
+          \draw[dashed,gray!65,very thin] (-3.8,\y) -- (-2.0,\y);
+          \draw[dashed,gray!65,very thin] (2.0,\y) -- (3.8,\y);
+        }
+        % Stop lines
+        \draw[thick,white] (-2.0,1.2) -- (0,1.2);
+        \draw[thick,white] (0,-1.2) -- (2.0,-1.2);
+        \draw[thick,white] (2.0,0) -- (2.0,1.2);
+        \draw[thick,white] (-2.0,-1.2) -- (-2.0,0);
+        % RTOR corners
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (-1.8,2.5) to[out=-90,in=0] (-3.1,1.0);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (1.8,-2.5) to[out=90,in=180] (3.1,-1.0);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (3.1,1.0) to[out=180,in=-90] (1.8,2.5);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (-3.1,-1.0) to[out=0,in=90] (-1.8,-2.5);
+        \node[font=\tiny\bfseries,HUSTRed] at (0,4.35) {Bắc (5 làn/chiều)};
+        \node[font=\tiny\bfseries,HUSTRed] at (0,-4.35) {Nam (5 làn/chiều)};
+        \node[font=\tiny\bfseries,rotate=90] at (-4.35,0) {Tây (3 làn)};
+        \node[font=\tiny\bfseries,rotate=-90] at (4.35,0) {Đông (3 làn)};
+        \node[font=\scriptsize\bfseries,HUSTRed] at (0,0) {5x3};
+      \end{tikzpicture}
+      \vspace{0.15em}\\
+      \scriptsize \textbf{Chuyển giao thực tế:} 16 làn vào/ra, 60/40 BN--ĐT\\
+      BN: 60/20/20; ĐT: 20\% thẳng, 20\% phải, \textbf{60\% trái}\\
+      Tải: \texttt{normal} 8.000, \texttt{peak} 14.800 xe/h
+    \end{column}
+  \end{columns}
+  \vspace{0.25em}
+  \begin{block}{\small Thông số dùng chung trên Eclipse SUMO 1.21+\cite{lopez2018microscopic}}
+    \centering\scriptsize
+    Nhánh dài $400\text{ m}$ \quad|\quad Bề rộng làn $3{,}75\text{ m}$ \quad|\quad SL2015 ($0{,}75\text{ m}$) \quad|\quad RTOR \texttt{'s'} (mũi tên xanh) \quad|\quad Xanh tối thiểu $15\text{ s}$, vàng $3\text{ s}$, giữ pha $5\text{ s}$
+  \end{block}
+\end{frame}
+
+\begin{frame}{Dòng xe hỗn hợp, phân làn phụ SL2015 và biến thiên $\pm 5\%$}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.88]
+        % One 3.75m lane split into 5 sublanes of 0.75m
+        \fill[gray!12] (0,0) rectangle (6.2,3.75);
+        \foreach \y in {0.75,1.50,2.25,3.00} {
+          \draw[dashed,gray!60] (0,\y) -- (6.2,\y);
+        }
+        \draw[thick,HUSTNavy] (0,0) -- (6.2,0);
+        \draw[thick,HUSTNavy] (0,3.75) -- (6.2,3.75);
+        \draw[<->,HUSTRed,thick] (-0.35,0) -- (-0.35,3.75) node[midway,left,font=\scriptsize\bfseries] {$3{,}75\text{ m}$};
+        \draw[<->,gray!70!black,thin] (6.45,0) -- (6.45,0.75) node[midway,right,font=\tiny] {$0{,}75\text{ m}$};
+
+        % Case 1: 3 motorcycles abreast
+        \fill[teal!70!black,rounded corners=2pt] (0.5,0.22) rectangle (2.1,0.92);
+        \fill[teal!70!black,rounded corners=2pt] (0.5,1.52) rectangle (2.1,2.22);
+        \fill[teal!70!black,rounded corners=2pt] (0.5,2.82) rectangle (2.1,3.52);
+        \node[font=\tiny\color{white}\bfseries] at (1.3,0.57) {Xe máy};
+        \node[font=\tiny\color{white}\bfseries] at (1.3,1.87) {Xe máy};
+        \node[font=\tiny\color{white}\bfseries] at (1.3,3.17) {Xe máy};
+        \node[font=\scriptsize] at (1.3,-0.45) {Tối đa 3 xe máy};
+
+        % Case 2: 1 car + 1 motorcycle
+        \fill[HUSTNavy!85,rounded corners=2pt] (3.2,0.25) rectangle (5.6,2.05);
+        \fill[teal!70!black,rounded corners=2pt] (3.6,2.65) rectangle (5.2,3.35);
+        \node[font=\scriptsize\color{white}\bfseries] at (4.4,1.15) {Ô tô con};
+        \node[font=\tiny\color{white}\bfseries] at (4.4,3.00) {Xe máy};
+        \node[font=\scriptsize] at (4.4,-0.45) {1 ô tô + 1 xe máy};
+      \end{tikzpicture}
+      \vspace{0.3em}\\
+      \scriptsize Mô hình phân làn phụ SL2015\cite{erdmann2015sumo} chia mỗi làn $3{,}75\text{ m}$ thành 5 dải $0{,}75\text{ m}$.
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \small
+      \begin{table}
+        \centering
+        \begin{tabular}{@{}lccc@{}}
+          \toprule
+          Nhóm xe & Chuẩn & Biên $\pm 5\%$ & PCU \\
+          \midrule
+          Xe máy & 70\% & 65--75\% & 0,25 \\
+          Ô tô con & 25\% & 20--30\% & 1,00 \\
+          Xe buýt ($10{,}5\text{ m}$) & 5\% & 1--10\% & 2,00 \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+      \vspace{0.3em}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Mỗi cặp kịch bản và seed rút ngẫu nhiên tỷ lệ đội xe mới (tổng bằng 100\%, buýt $\ge 1\%$).
+        \item Cách lấy mẫu này kiểm tra độ ổn định của thuật toán khi cơ cấu dòng xe thay đổi nhẹ.
+        \item Tất cả 100 lượt benchmark hoàn tất với 0 va chạm và 0 teleport.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ==================================================================
+%% SECTION 3
+%% ==================================================================
+\section[Kiến trúc 32D \& Semi-MDP]{Đóng góp 2: Biểu diễn 32D bất biến và Semi-MDP}
+
+\begin{frame}{Không gian quan sát 32D bất biến hình học}
+  \noindent\small Nếu đưa trực tiếp trạng thái từng làn vật lý vào đầu vào, mô hình huấn luyện trên \texttt{3x3} (12 làn) không chạy được trên \texttt{5x3} (16 làn). Đồ án gom các làn về 12 hướng di chuyển chuẩn (\texttt{N/S/E/W} $\times$ \texttt{\{R, S, L\}}) và lấy trung bình mỗi làn:
+  \vspace{0.6em}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.95]
+      \fill[HUSTNavy!18,draw=HUSTNavy,thick] (0,0) rectangle (4.2,1.1);
+      \node[font=\scriptsize\bfseries,align=center] at (2.1,0.55) {\texttt{obs[0:12]}\\Hàng đợi TB/làn\\($/60$)};
+
+      \fill[teal!18,draw=teal!70!black,thick] (4.2,0) rectangle (8.4,1.1);
+      \node[font=\scriptsize\bfseries,align=center] at (6.3,0.55) {\texttt{obs[12:24]}\\Độ chiếm dụng TB/làn\\($/100$)};
+
+      \fill[orange!25,draw=orange!80!black,thick] (8.4,0) rectangle (10.3,1.1);
+      \node[font=\scriptsize\bfseries,align=center] at (9.35,0.55) {\texttt{[24:28]}\\Pha xanh\\one-hot};
+
+      \fill[HUSTRed!18,draw=HUSTRed,thick] (10.3,0) rectangle (12.1,1.1);
+      \node[font=\scriptsize\bfseries,align=center] at (11.2,0.55) {\texttt{[28:31]}\\Tỷ lệ\\3 nhóm xe};
+
+      \fill[gray!22,draw=gray!70!black,thick] (12.1,0) rectangle (13.3,1.1);
+      \node[font=\scriptsize\bfseries,align=center] at (12.7,0.55) {\texttt{[31]}\\$t_{\text{green}}$\\($/120$)};
+
+      \draw[arr] (2.1,-0.55) -- (2.1,-0.08);
+      \draw[arr] (6.3,-0.55) -- (6.3,-0.08);
+      \node[font=\scriptsize] at (4.2,-0.85) {Trung bình theo 12 hướng di chuyển: bất biến giữa 12 làn và 16 làn};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.5em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Lợi ích chuyển giao trực tiếp}
+        Trọng số mạng DQN (\texttt{32 -> 128 -> 64 -> 4}) và bảng Q-Learning (\texttt{864 x 4}) từ \texttt{3x3} nạp thẳng vào \texttt{5x3}, không đổi kích thước lớp đầu vào.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Chuẩn hóa PCU động}
+        Nhờ 3 chiều \texttt{obs[28:31]}, bộ điều khiển biết tỷ lệ xe máy, ô tô, buýt hiện tại để quy đổi trọng số không gian PCU.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Hàm thưởng Semi-MDP nhận thức tồn đọng và BalancedReplayBuffer}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{\footnotesize Hàm thưởng vi mô tại mỗi giây}
+        \scriptsize\[
+          r_t = -\Bigl(\text{hàng đợi có đèn} + \text{độ trễ} + \mathbf{0{,}25 \cdot N_{\text{pending}}}\Bigr)
+        \]
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item Loại 4 làn rẽ phải tự do RTOR (\texttt{\_0}) khỏi phần phạt vì đèn không kiểm soát các làn này.
+          \item Cộng thêm $0{,}25 \cdot N_{\text{pending}}$ để ngăn tác tử giữ xe chờ ngoài biên nhằm làm đẹp hàng đợi nội mạng.
+        \end{itemize}
+      \end{block}
+      \begin{block}{\footnotesize Quy đổi thời lượng bước Semi-MDP}
+        \scriptsize Giữ pha mất $5\text{ s}$, còn đổi pha mất $18\text{ s}$ ($3\text{ s}$ vàng + $15\text{ s}$ xanh tối thiểu). Chiết khấu theo $\gamma_{\text{eff}} = \gamma^{\Delta t / 5}$ và chi phí giữ hàng đợi:
+        \[
+          \Delta t_{\text{hold}} = \frac{1 - \gamma_{\text{eff}}}{1 - \gamma} \cdot \Delta t_{\text{stay}}
+        \]
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \textbf{\small BalancedReplayBuffer cho DQN}
+      \vspace{0.55em}\\
+      \begin{tikzpicture}[scale=0.80]
+        \node[nbox,minimum width=2.8cm] (norm) at (0,2.2) {Bộ đệm \texttt{normal}\\($\text{load}$ thấp)};
+        \node[abox,minimum width=2.8cm] (peak) at (0,0.4) {Bộ đệm \texttt{peak}\\($\text{load}$ bão hòa)};
+        \node[gbox,minimum width=2.8cm,minimum height=1.2cm] (batch) at (3.7,1.3) {Mini-batch cân bằng\\50\% normal\\50\% peak};
+        \node[box,minimum width=2.8cm] (dqn) at (3.7,-0.6) {Dueling Double-DQN\\Huber loss + Adam};
+        \draw[arr] (norm.east) -- (batch.west);
+        \draw[arr] (peak.east) -- (batch.west);
+        \draw[arr] (batch.south) -- (dqn.north);
+      \end{tikzpicture}
+      \vspace{0.3em}\\
+      \scriptsize Khi tinh chỉnh trên \texttt{5x3}, cách tách hai bộ đệm giúp DQN học tải cao điểm mà không quên tải bình thường.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Bốn bộ điều khiển và thiết kế cho chuyển giao}
+  \footnotesize
+  \begin{table}
+    \centering
+    \renewcommand{\arraystretch}{1.08}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}
+      \toprule
+      Thuật toán & Nhóm & Thiết kế chính trong đồ án & Chuyển giao \texttt{3x3} $\to$ \texttt{5x3} \\
+      \midrule
+      Fixed-Time\cite{webster1958traffic} & Chu kỳ cố định & Cân chỉnh theo công thức Webster riêng cho từng topology & Cấu hình lại độc lập \\
+      \addlinespace[2pt]
+      Max-Pressure\cite{varaiya2013max} & Thích nghi & Tính chênh áp lực làn vào và làn ra trên vector 32D có trọng số PCU & Áp dụng trực tiếp không cần huấn luyện \\
+      \addlinespace[2pt]
+      Q-Learning\cite{watkins1992q} & RL dạng bảng & 864 trạng thái bất biến ($4\times4\times3\times3\times3\times2$), ngưỡng tải $12\text{ PCU/làn}$ & Zero-Shot và Fine-Tuned bảng Q \\
+      \addlinespace[2pt]
+      DQN\cite{mnih2015human,vidali2021deep} & DRL & Dueling Double-DQN: \texttt{32}$\to$\texttt{128}(LN+ReLU)$\to$\texttt{64}$\to V+A$, \texttt{BalancedReplayBuffer} & Zero-Shot và Fine-Tuned trọng số \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{0.15em}
+  \begin{block}{\small Lưu ý thiết kế công bằng}
+    \scriptsize Cả bốn thuật toán dùng cùng môi trường \texttt{SumoIntersectionEnv}, cùng 5 seeds kiểm thử (\texttt{42, 101, 202, 303, 404}) và hàm kiểm tra \texttt{assert\_no\_test\_seed\_leakage} trong huấn luyện.
+  \end{block}
+\end{frame}
+
+%% ==================================================================
+%% SECTION 4
+%% ==================================================================
+\section[Kết quả thực nghiệm]{Đóng góp 3: Quy trình 120 lượt và kết quả thực nghiệm}
+
+\begin{frame}{Quy trình thực nghiệm 120 lượt và độ an toàn}
+  \centering
+  \begin{tikzpicture}[node distance=0.7cm]
+    \node[nbox,minimum width=3.55cm,minimum height=1.45cm,font=\scriptsize] (s1) {\textbf{Bước 1 (20 lượt)}\\Chọn chế độ pha trên \texttt{3x3}\\Fixed-Time: \texttt{split} vs \texttt{symmetric}\\2 tải $\times$ 5 seeds};
+    \node[nbox,minimum width=3.55cm,minimum height=1.45cm,font=\scriptsize,right=0.75cm of s1] (s2) {\textbf{Bước 2 (40 lượt)}\\Đối chứng gốc \texttt{3x3}\\4 thuật toán $\times$ \texttt{symmetric}\\2 tải $\times$ 5 seeds};
+    \node[abox,minimum width=3.55cm,minimum height=1.45cm,font=\scriptsize,right=0.75cm of s2] (s3) {\textbf{Bước 3 (60 lượt)}\\Chuyển giao \texttt{5x3}\\6 cấu hình (Zero-Shot,\\Fine-Tuned) $\times$ 2 tải $\times$ 5 seeds};
+    \draw[arr,line width=1.2pt] (s1.east) -- (s2.west);
+    \draw[arr,line width=1.2pt] (s2.east) -- (s3.west);
+
+    \node[gbox,fit=(s1)(s3),inner sep=0pt,minimum height=0pt,draw=none,fill=none] (span) {};
+    \node[gbox,minimum width=12.6cm,minimum height=0.72cm,font=\scriptsize,below=0.35cm of s2] (fd) {\textbf{Bổ sung:} Quét biểu đồ cơ bản dòng giao thông ($k - v - q$) qua 10 mức tải (lên tới 13.500 xe/h ở \texttt{3x3} và 18.000 xe/h ở \texttt{5x3})};
+  \end{tikzpicture}
+  \vspace{0.35em}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{block}{\centering\footnotesize Chỉ số an toàn}
+        \centering\footnotesize\textbf{0 va chạm} \quad|\quad \textbf{0 teleport}\\
+        \scriptsize 0 giá trị NaN trên toàn bộ CSV
+      \end{block}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{\centering\footnotesize 6 chỉ số đánh giá chính}
+        \centering\scriptsize System Wait, Travel Delay, Throughput, Mean Queue, $\text{CO}_2$/xe, Inference Time
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{\centering\footnotesize Kiểm định thống kê}
+        \centering\scriptsize One-Way ANOVA, Paired t-test, Wilcoxon và Cohen's $d$
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Bước 1: Sàng lọc chế độ pha đèn trên ngã tư gốc 3x3}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \begin{table}
+        \centering
+        \setlength{\tabcolsep}{4pt}
+        \begin{tabular}{@{}llccc@{}}
+          \toprule
+          Kịch bản & Chỉ số & \texttt{split} & \texttt{symm.} & $p$ (t-test) \\
+          \midrule
+          \texttt{normal} & Sys Wait (s) & 319,57 & \textbf{64,23} & $3{,}28\times10^{-5}$ \\
+          \texttt{normal} & Delay (s) & 229,24 & \textbf{77,33} & $1{,}42\times10^{-5}$ \\
+          \texttt{normal} & Throughput & 4.723,2 & \textbf{5.692,4} & $1{,}75\times10^{-5}$ \\
+          \midrule
+          \texttt{peak} & Sys Wait (s) & 676,35 & \textbf{590,01} & $7{,}14\times10^{-5}$ \\
+          \texttt{peak} & Throughput & 6.744,4 & \textbf{7.108,6} & $3{,}03\times10^{-4}$ \\
+          \midrule
+          Toàn cục & Sys Wait (s) & 497,96 & \textbf{327,12} & $2{,}24\times10^{-4}$ \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+      \scriptsize
+      Kết quả ghép cặp ($n=10$): Cohen's $d = -1{,}871$, Wilcoxon $p = 1{,}95\times10^{-3}$.
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.76]
+        \draw[->,thick] (0,0) -- (5.0,0);
+        \draw[->,thick] (0,0) -- (0,4.4) node[above,font=\scriptsize] {Sys Wait (s)};
+        \foreach \y/\lbl in {0.8/150,1.6/300,2.4/450,3.2/600,4.0/750} {
+          \draw[gray!25] (0,\y) -- (4.8,\y);
+          \node[left,font=\tiny] at (0,\y) {\lbl};
+        }
+        \fill[HUSTRed!80] (0.5,0) rectangle (1.2,1.70);
+        \fill[HUSTNavy!85] (1.3,0) rectangle (2.0,0.34);
+        \node[above,font=\tiny] at (0.85,1.70) {320};
+        \node[above,font=\tiny] at (1.65,0.34) {64};
+        \node[below,font=\scriptsize] at (1.25,-0.1) {\texttt{normal}};
+        \fill[HUSTRed!80] (2.8,0) rectangle (3.5,3.61);
+        \fill[HUSTNavy!85] (3.6,0) rectangle (4.3,3.15);
+        \node[above,font=\tiny] at (3.15,3.61) {676};
+        \node[above,font=\tiny] at (3.95,3.15) {590};
+        \node[below,font=\scriptsize] at (3.55,-0.1) {\texttt{peak}};
+        \fill[HUSTRed!80] (0.5,4.6) rectangle (0.8,4.85);
+        \node[right,font=\tiny] at (0.85,4.72) {\texttt{split}};
+        \fill[HUSTNavy!85] (2.2,4.6) rectangle (2.5,4.85);
+        \node[right,font=\tiny] at (2.55,4.72) {\texttt{symmetric}};
+      \end{tikzpicture}
+      \vspace{0.2em}\\
+      \scriptsize Chọn \textbf{\texttt{symmetric\_4phase}} làm cấu hình chuẩn cho toàn bộ 100 lượt sau.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Bước 2: Kết quả bài toán gốc đối xứng 3x3 (40 lượt)}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.58\textheight,keepaspectratio]{3x3_fig1_waiting_time_delay_comparison.png}\\
+      \scriptsize Thời gian chờ và độ trễ trên \texttt{3x3} (5 seeds).
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.05}
+      \begin{tabular}{@{}llrrr@{}}
+        \toprule
+        Tải & Thuật toán & Wait & Delay & Thr. \\
+        \midrule
+        \multirow{4}{*}{\texttt{normal}}
+          & Fixed-Time & 64,2 & 77,3 & 5.692,4 \\
+          & Max-Pressure & \textbf{60,4} & \textbf{76,3} & \textbf{5.750,4} \\
+          & Q-Learning & 115,4 & 115,5 & 5.472,6 \\
+          & DQN & 71,0 & 94,9 & 5.682,8 \\
+        \midrule
+        \multirow{4}{*}{\texttt{peak}}
+          & Fixed-Time & \textbf{590,0} & 292,8 & \textbf{7.108,6} \\
+          & Max-Pressure & 594,1 & 294,5 & 7.060,4 \\
+          & Q-Learning & 657,8 & \textbf{259,6} & 6.863,0 \\
+          & DQN & 683,9 & 277,1 & 6.492,2 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.3em}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item Ở tải bình thường, Max-Pressure dẫn đầu về chờ hệ thống ($60{,}4\text{ s}$) và thông lượng ($5.750{,}4\text{ xe/h}$).
+        \item Ở tải cao điểm đối xứng 50/50, Fixed-Time giữ lợi thế nhờ ít chuyển pha (101 lần, xanh hiệu dụng 91,6\%).
+        \item ANOVA đạt $p < 0{,}001$ trên 17/18 chỉ số ở \texttt{peak}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Bước 3: Kết quả chuyển giao bất đối xứng 5x3 (60 lượt)}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.02}
+  \begin{table}
+    \centering
+    \begin{tabular}{@{}llrrrrrr@{}}
+      \toprule
+      Tải & Cấu hình & Sys Wait (s) & Delay (s) & Mean Q (xe) & Thr. (xe/h) & $\text{CO}_2$ (mg/xe) & Inf (ms) \\
+      \midrule
+      \multirow{6}{*}{\texttt{normal}}
+        & Fixed-Time & 40,1 & 49,1 & 86,7 & \textbf{7.730,2} & 313.344 & \textbf{0,005} \\
+        & Max-Pressure & 41,3 & 52,4 & 87,2 & 7.719,8 & 320.219 & 0,033 \\
+        & Q-Learning (ZS) & 46,0 & 58,8 & 97,0 & 7.716,4 & 331.564 & 0,065 \\
+        & Q-Learning (FT) & 127,0 & 105,9 & 176,0 & 7.322,8 & 424.943 & 0,066 \\
+        & DQN (ZS) & 67,3 & 81,2 & 138,1 & 7.619,8 & 376.733 & 0,393 \\
+        & DQN (FT) & \textbf{37,7} & \textbf{47,6} & \textbf{80,5} & 7.718,4 & \textbf{311.488} & 0,428 \\
+      \midrule
+      \multirow{6}{*}{\texttt{peak}}
+        & Fixed-Time & 453,4 & 294,8 & 762,6 & 10.635,8 & 777.667 & \textbf{0,005} \\
+        & Max-Pressure & \textbf{397,3} & 194,0 & 478,4 & 11.239,2 & 591.436 & 0,036 \\
+        & Q-Learning (ZS) & 425,9 & 256,6 & 671,8 & 10.919,4 & 712.085 & 0,065 \\
+        & Q-Learning (FT) & 412,2 & 179,1 & 455,7 & \textbf{11.249,2} & 566.914 & 0,082 \\
+        & DQN (ZS) & 539,9 & 328,6 & 779,0 & 9.801,0 & 835.197 & 0,427 \\
+        & DQN (FT) & 415,9 & \textbf{176,0} & \textbf{415,8} & 11.014,4 & \textbf{551.817} & 0,467 \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{-0.4em}
+  \begin{exampleblock}{\scriptsize Điểm nhấn thực nghiệm (ANOVA: $p < 0{,}001$ ở 34/36 chỉ số và $p < 0{,}05$ ở 36/36)}
+    \scriptsize Ở giờ cao điểm bất đối xứng 14.800 xe/h, cả ba thuật toán thích nghi đều vượt Fixed-Time: Max-Pressure giảm 12,4\% chờ hệ thống, Q-Learning (FT) tăng 5,8\% thông lượng, và DQN (FT) giảm 40,3\% độ trễ, 45,5\% hàng đợi và 29,0\% $\text{CO}_2$/xe.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{So sánh Zero-Shot và Fine-Tuned: phát hiện hiện tượng quên}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{5x3_transfer_fig1_waiting_time_delay_comparison.png}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{block}{\small DQN (Fine-Tuned vs Zero-Shot)}
+        \scriptsize\begin{itemize}\setlength{\itemsep}{2pt}
+          \item \texttt{normal}: chờ hệ thống giảm \textbf{43,9\%} ($67{,}3\text{ s} \to 37{,}7\text{ s}$), dẫn đầu toàn bảng.
+          \item \texttt{peak}: chờ hệ thống giảm \textbf{23,0\%} ($539{,}9\text{ s} \to 415{,}9\text{ s}$), độ trễ giảm \textbf{46,4\%}.
+          \item \texttt{BalancedReplayBuffer} giúp giữ cân bằng giữa hai chế độ tải.
+        \end{itemize}
+      \end{block}
+      \begin{alertblock}{\small Q-Learning bị quên tải bình thường}
+        \scriptsize\begin{itemize}\setlength{\itemsep}{2pt}
+          \item \texttt{peak}: cải thiện nhẹ ($425{,}9\text{ s} \to 412{,}2\text{ s}$, thông lượng đạt đỉnh $11.249{,}2\text{ xe/h}$).
+          \item \texttt{normal}: chờ hệ thống tăng \textbf{+176,4\%} ($46{,}0\text{ s} \to 127{,}0\text{ s}$) do bảng Q chỉ tách 2 mức tải ($12\text{ PCU/làn}$).
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Thông lượng, phát thải $\text{CO}_2$ và thời gian suy luận trên 5x3}
+  \begin{columns}[c]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.44\textheight,keepaspectratio]{5x3_transfer_fig4_throughput_co2_comparison.png}
+      \vspace{0.15em}\\
+      \scriptsize \textbf{Thông lượng và $\text{CO}_2$:} Ở \texttt{peak}, Q-Learning (FT) thoát $11.249\text{ xe/h}$; DQN (FT) giảm $\text{CO}_2$ xuống $551.817\text{ mg/xe}$ ($-29{,}0\%$ so với Fixed-Time).
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.44\textheight,keepaspectratio]{5x3_transfer_fig7_rl_inference_time_comparison.png}
+      \vspace{0.15em}\\
+      \scriptsize \textbf{Đáp ứng thời gian thực:} Max-Pressure ($0{,}036\text{ ms}$), Q-Learning ($0{,}082\text{ ms}$) và DQN ($0{,}467\text{ ms}$) đều dưới 0,01\% chu kỳ quyết định $5.000\text{ ms}$.
+    \end{column}
+  \end{columns}
+  \vspace{0.25em}
+  \begin{block}{\footnotesize Đánh đổi về độ công bằng ở giờ cao điểm \texttt{5x3}}
+    \scriptsize Độ lệch chuẩn thời gian chờ giữa 4 hướng tăng ở các phương pháp thích nghi (DQN FT: $113{,}0\text{ s}$, Max-Pressure: $78{,}2\text{ s}$, Q-Learning FT: $47{,}5\text{ s}$, Fixed-Time: $35{,}2\text{ s}$) do chúng ưu tiên trục chính đông xe hơn nhánh phụ.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Biểu đồ cơ bản dòng giao thông}
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.44\textheight,keepaspectratio]{fig_fd_capacity_shift.png}
+  \vspace{0.2em}
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Topology (mức tải tối đa) & Fixed-Time & Max-Pressure & Q-Learning & DQN \\
+    \midrule
+    \texttt{3x3} (13.500 xe/h) & 4.394,7 PCU/h & 4.448,2 PCU/h & \textbf{4.455,0 PCU/h} & 3.947,7 PCU/h \\
+    \texttt{5x3} (18.000 xe/h) & 6.521,7 PCU/h & 7.354,4 PCU/h & \textbf{7.520,5 PCU/h} & 7.168,6 PCU/h \\
+    Chênh lệch \texttt{5x3} so với FT & -- & +12,8\% & \textbf{+15,3\%} & +9,9\% \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.2em}\\
+  \scriptsize\textit{Lưu ý:} Ở \texttt{5x3}, các thuật toán thích nghi chưa vào nhánh suy giảm ở mức 18.000 xe/h nên đồ án báo cáo lưu lượng thoát thực quan sát cao nhất thay vì giá trị $q_{\max}$ khớp Greenshields (chạm biên $k_j = 600\text{ PCU/km}$).
+\end{frame}
+
+%% ==================================================================
+%% SECTION 5
+%% ==================================================================
+\section[Mở rộng 3D \& kết luận]{Nguyên mẫu mở rộng 3D và kết luận}
+
+\begin{frame}{Nguyên mẫu mở rộng: 5 nút giao 4 tầng 3D quanh Ngã tư Vọng}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{\small Phạm vi và tính cách ly}
+        \scriptsize\begin{itemize}\setlength{\itemsep}{2pt}
+          \item Đặt riêng trong \texttt{extension\_ngatuvong/}, giữ nguyên \textbf{97/97} bài kiểm thử \texttt{pytest} của đồ án chính.
+          \item Tọa độ 1:1 từ OpenStreetMap ($2{,}6 \times 3{,}4\text{ km}$), ghép 130 mảnh ảnh vệ tinh Esri zoom 17 (sai số chiếu UTM 48N: $1{,}1\text{ cm}$).
+          \item Gồm 5 nút giao: Ngã tư Vọng, Trường Chinh--Lê Trọng Tấn, Đại La--Trần Đại Nghĩa, Kim Liên và Kim Đồng.
+        \end{itemize}
+      \end{block}
+      \begin{block}{\small Kiểm định headless 1.800 s (tải +50\%)}
+        \scriptsize 54 luồng O--D + 6 đoàn tàu Thống Nhất. Nhập mạng \textbf{6.900/6.948 xe (99,3\%)}, 0 va chạm, 0 phanh khẩn cấp, 0 wrong-lane teleport, 26 teleport cục bộ ($-72\%$).
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \textbf{\footnotesize 4 tầng cao độ và cảnh quan 3D}
+      \vspace{0.25em}
+      \begin{tikzpicture}[scale=0.76]
+        \node[abox,minimum width=4.6cm,minimum height=0.68cm] at (0,2.7) {\textbf{+14 m:} Vành đai 2 trên cao (ô tô, buýt)};
+        \node[nbox,minimum width=4.6cm,minimum height=0.68cm] at (0,1.8) {\textbf{+6 m:} Cầu vượt Ngã tư Vọng};
+        \node[box,minimum width=4.6cm,minimum height=0.68cm] at (0,0.9) {\textbf{0 m:} Mặt đất + đường sắt Bắc--Nam ($4{,}83\text{ km}$)};
+        \node[gbox,minimum width=4.6cm,minimum height=0.68cm] at (0,0.0) {\textbf{-6 m:} Hầm chui Kim Liên và Kim Đồng};
+      \end{tikzpicture}
+      \vspace{0.25em}\\
+      \scriptsize
+      4.774 tòa nhà 3D \quad|\quad 99 trụ cầu \quad|\quad 15 cụm đèn TLS\\
+      Trình xem WebGL 3D ngoại tuyến (Three.js): phím \texttt{1--7} chuyển 5 nút giao, phím \texttt{X} nhìn xuyên hầm $-6\text{ m}$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tổng kết đóng góp, hạn chế và hướng phát triển}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{exampleblock}{\small Đóng góp chính}
+        \footnotesize\begin{itemize}\setlength{\itemsep}{2pt}
+          \item Mô hình SUMO \texttt{3x3} và \texttt{5x3} sát thực tế Việt Nam (SL2015, RTOR \texttt{'s'}, đội xe $\pm 5\%$), 0 va chạm, 0 teleport.
+          \item Biểu diễn 32D bất biến cấu trúc và hàm thưởng Semi-MDP cho phép chuyển giao trực tiếp sang ngã tư bất đối xứng.
+          \item Trên \texttt{5x3} cao điểm, cả 3 phương pháp thích nghi đều vượt Fixed-Time; DQN (FT) tránh được hiện tượng quên tải bình thường.
+          \item Hạ tầng 5 nút giao 4 tầng 3D sẵn sàng cho nghiên cứu đa tác tử.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{\small Hạn chế còn tồn tại}
+        \footnotesize\begin{itemize}\setlength{\itemsep}{2pt}
+          \item Bảng Q rời rạc 864 trạng thái bị quên tải bình thường khi tinh chỉnh trên \texttt{5x3}.
+          \item Các phương pháp thích nghi làm tăng chênh lệch chờ giữa trục chính và nhánh phụ ở giờ cao điểm.
+          \item Mới điều khiển RL ở nút đơn lập và dùng quan sát lý tưởng từ SUMO.
+        \end{itemize}
+      \end{alertblock}
+      \begin{block}{\small Hướng phát triển}
+        \scriptsize Thêm phạt công bằng nhánh phụ vào hàm thưởng; triển khai MARL (MAPPO, QMIX, CoLight) trên mạng 5 nút Ngã tư Vọng; thử nghiệm nhiễu cảm biến và ưu tiên xe buýt.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ------------------------------------------------------------------ References
+\nocite{webster1958traffic,varaiya2013max,mnih2015human,watkins1992q,lopez2018microscopic,erdmann2015sumo,alegre2020sumo,ault2021resco,vidali2021deep,nguyen2021motorcycle,le2022traffic}
+\begin{hustreferencesframe}[from=1, to=6]
+\end{hustreferencesframe}
+\begin{hustreferencesframe}[from=7, to=11]
+\end{hustreferencesframe}
+
+%% ------------------------------------------------------------------ Closing
+\begin{hustdarkframe}
+  \centering
+  \vspace*{0.08\paperheight}
+  {\Huge\bfseries\color{white} CẢM ƠN QUÝ THẦY CÔ\\VÀ CÁC BẠN ĐÃ LẮNG NGHE\par}
+  \vspace{1.0em}
+  {\large\color{white!90} Phiên trao đổi và đặt câu hỏi\par}
+  \vspace{1.0em}
+  {\normalsize\color{white!80} Vũ Nguyễn Quốc Đạt \quad|\quad MSSV: 20237425 \quad|\quad dat.vnq237425@sis.hust.edu.vn\par}
+\end{hustdarkframe}
+
+\end{document}

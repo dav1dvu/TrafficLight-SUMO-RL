@@ -1,0 +1,2347 @@
+This is LuaHBTeX, Version 1.21.0 (TeX Live 2025)  (format=lualatex 2026.2.22)  29 DEC 2026 11:17
+ restricted system commands enabled.
+**slides_en.tex
+(./slides_en.tex
+LaTeX2e <2024-11-01> patch level 2
+L3 programming layer <2025-01-18>
+Lua module: luaotfload 2024-12-03 v3.29 Lua based OpenType font support
+Lua module: lualibs 2023-07-13 v2.76 ConTeXt Lua standard libraries.
+Lua module: lualibs-extended 2023-07-13 v2.76 ConTeXt Lua libraries -- extended 
+collection.
+luaotfload | conf : Root cache directory is "C:/texlive/2025/texmf-var/luatex-ca
+che/generic/names".
+luaotfload | init : Loading fontloader "fontloader-2023-12-28.lua" from kpse-res
+olved path "c:/texlive/2025/texmf-dist/tex/luatex/luaotfload/fontloader-2023-12-
+28.lua".
+Lua-only attribute luaotfload@noligature = 1
+luaotfload | init : Context OpenType loader version 3.134
+Inserting `luaotfload.node_processor' in `pre_linebreak_filter'.
+Inserting `luaotfload.node_processor' in `hpack_filter'.
+Inserting `luaotfload.glyph_stream' in `glyph_stream_provider'.
+Inserting `luaotfload.define_font' in `define_font'.
+Lua-only attribute luaotfload_color_attribute = 2
+luaotfload | conf : Root cache directory is "C:/texlive/2025/texmf-var/luatex-ca
+che/generic/names".
+Inserting `luaotfload.harf.strip_prefix' in `find_opentype_file'.
+Inserting `luaotfload.harf.strip_prefix' in `find_truetype_file'.
+Removing  `luaotfload.glyph_stream' from `glyph_stream_provider'.
+Inserting `luaotfload.harf.glyphstream' in `glyph_stream_provider'.
+Inserting `luaotfload.harf.finalize_vlist' in `post_linebreak_filter'.
+Inserting `luaotfload.harf.finalize_hlist' in `hpack_filter'.
+Inserting `luaotfload.cleanup_files' in `wrapup_run'.
+Inserting `luaotfload.harf.finalize_unicode' in `finish_pdffile'.
+Inserting `luaotfload.glyphinfo' in `glyph_info'.
+Lua-only attribute luaotfload.letterspace_done = 3
+Inserting `luaotfload.aux.set_sscale_dimens' in `luaotfload.patch_font'.
+Inserting `luaotfload.aux.set_font_index' in `luaotfload.patch_font'.
+Inserting `luaotfload.aux.patch_cambria_domh' in `luaotfload.patch_font'.
+Inserting `luaotfload.aux.fixup_fontdata' in `luaotfload.patch_font_unsafe'.
+Inserting `luaotfload.aux.set_capheight' in `luaotfload.patch_font'.
+Inserting `luaotfload.aux.set_xheight' in `luaotfload.patch_font'.
+Inserting `luaotfload.rewrite_fontname' in `luaotfload.patch_font'.
+Inserting `tracingstacklevels' in `input_level_string'. (c:/texlive/2025/texmf-
+dist/tex/latex/beamer/beamer.cls
+Document Class: beamer 2025/02/04 v3.72 A class for typesetting presentations
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasemodes.sty
+(c:/texlive/2025/texmf-dist/tex/latex/etoolbox/etoolbox.sty
+Package: etoolbox 2025/02/11 v2.5l e-TeX tools for LaTeX (JAW)
+\etb@tempcnta=\count194
+)
+\beamer@tempbox=\box52
+\beamer@tempcount=\count195
+\c@beamerpauses=\count196
+
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasedecode.sty
+\beamer@slideinframe=\count197
+\beamer@minimum=\count198
+\beamer@decode@box=\box53
+)
+\beamer@commentbox=\box54
+\beamer@modecount=\count199
+)
+(c:/texlive/2025/texmf-dist/tex/generic/iftex/iftex.sty
+Package: iftex 2024/12/12 v1.0g TeX engine tests
+)
+\headdp=\dimen140
+\footheight=\dimen141
+\sidebarheight=\dimen142
+\beamer@tempdim=\dimen143
+\beamer@finalheight=\dimen144
+\beamer@animht=\dimen145
+\beamer@animdp=\dimen146
+\beamer@animwd=\dimen147
+\beamer@leftmargin=\dimen148
+\beamer@rightmargin=\dimen149
+\beamer@leftsidebar=\dimen150
+\beamer@rightsidebar=\dimen151
+\beamer@boxsize=\dimen152
+\beamer@vboxoffset=\dimen153
+\beamer@descdefault=\dimen154
+\beamer@descriptionwidth=\dimen155
+\beamer@lastskip=\skip49
+\beamer@areabox=\box55
+\beamer@animcurrent=\box56
+\beamer@animshowbox=\box57
+\beamer@sectionbox=\box58
+\beamer@logobox=\box59
+\beamer@linebox=\box60
+\beamer@sectioncount=\count266
+\beamer@subsubsectionmax=\count267
+\beamer@subsectionmax=\count268
+\beamer@sectionmax=\count269
+\beamer@totalheads=\count270
+\beamer@headcounter=\count271
+\beamer@partstartpage=\count272
+\beamer@sectionstartpage=\count273
+\beamer@subsectionstartpage=\count274
+\beamer@animationtempa=\count275
+\beamer@animationtempb=\count276
+\beamer@xpos=\count277
+\beamer@ypos=\count278
+\beamer@ypos@offset=\count279
+\beamer@showpartnumber=\count280
+\beamer@currentsubsection=\count281
+\beamer@coveringdepth=\count282
+\beamer@sectionadjust=\count283
+\beamer@toclastsection=\count284
+\beamer@tocsectionnumber=\count285
+
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbaseoptions.sty
+(c:/texlive/2025/texmf-dist/tex/latex/graphics/keyval.sty
+Package: keyval 2022/05/29 v1.15 key=value parser (DPC)
+\KV@toks@=\toks17
+))
+\beamer@paperwidth=\skip50
+\beamer@paperheight=\skip51
+
+(c:/texlive/2025/texmf-dist/tex/latex/geometry/geometry.sty
+Package: geometry 2020/01/02 v5.9 Page Geometry
+
+(c:/texlive/2025/texmf-dist/tex/generic/iftex/ifvtex.sty
+Package: ifvtex 2019/10/25 v1.7 ifvtex legacy package. Use iftex instead.
+)
+\Gm@cnth=\count286
+\Gm@cntv=\count287
+\c@Gm@tempcnt=\count288
+\Gm@bindingoffset=\dimen156
+\Gm@wd@mp=\dimen157
+\Gm@odd@mp=\dimen158
+\Gm@even@mp=\dimen159
+\Gm@layoutwidth=\dimen160
+\Gm@layoutheight=\dimen161
+\Gm@layouthoffset=\dimen162
+\Gm@layoutvoffset=\dimen163
+\Gm@dimlist=\toks18
+)
+(c:/texlive/2025/texmf-dist/tex/latex/pgf/math/pgfmath.sty
+(c:/texlive/2025/texmf-dist/tex/latex/pgf/utilities/pgfrcs.sty
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/utilities/pgfutil-common.tex
+\pgfutil@everybye=\toks19
+\pgfutil@tempdima=\dimen164
+\pgfutil@tempdimb=\dimen165
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/utilities/pgfutil-latex.def
+\pgfutil@abb=\box61
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/utilities/pgfrcs.code.tex
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/pgf.revision.tex)
+Package: pgfrcs 2023-01-15 v3.1.10 (3.1.10)
+))
+(c:/texlive/2025/texmf-dist/tex/latex/pgf/utilities/pgfkeys.sty
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/utilities/pgfkeys.code.tex
+\pgfkeys@pathtoks=\toks20
+\pgfkeys@temptoks=\toks21
+
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/utilities/pgfkeyslibraryfiltered.co
+de.tex
+\pgfkeys@tmptoks=\toks22
+))) (c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmath.code.tex
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathutil.code.tex
+\pgf@x=\dimen166
+\pgf@xa=\dimen167
+\pgf@xb=\dimen168
+\pgf@xc=\dimen169
+\pgf@y=\dimen170
+\pgf@ya=\dimen171
+\pgf@yb=\dimen172
+\pgf@yc=\dimen173
+\c@pgf@counta=\count289
+\c@pgf@countb=\count290
+\c@pgf@countc=\count291
+\c@pgf@countd=\count292
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathparser.code.tex
+\pgfmath@dimen=\dimen174
+\pgfmath@count=\count293
+\pgfmath@box=\box62
+\pgfmath@toks=\toks23
+\pgfmath@stack@operand=\toks24
+\pgfmath@stack@operation=\toks25
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathfunctions.code.tex)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathfunctions.basic.code.te
+x)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathfunctions.trigonometric
+.code.tex)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathfunctions.random.code.t
+ex)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathfunctions.comparison.co
+de.tex)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathfunctions.base.code.tex
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathfunctions.round.code.te
+x)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathfunctions.misc.code.tex
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathfunctions.integerarithm
+etics.code.tex)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathcalc.code.tex)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfmathfloat.code.tex
+\c@pgfmathroundto@lastzeros=\count294
+)))
+(c:/texlive/2025/texmf-dist/tex/latex/base/size10.clo
+File: size10.clo 2024/06/29 v1.4n Standard LaTeX file (size option)
+luaotfload | db : Font names database loaded from C:/texlive/2025/texmf-var/luat
+ex-cache/generic/names/luaotfload-names.luc.gz)
+(c:/texlive/2025/texmf-dist/tex/latex/pgf/basiclayer/pgfcore.sty
+(c:/texlive/2025/texmf-dist/tex/latex/graphics/graphicx.sty
+Package: graphicx 2021/09/16 v1.2d Enhanced LaTeX Graphics (DPC,SPQR)
+
+(c:/texlive/2025/texmf-dist/tex/latex/graphics/graphics.sty
+Package: graphics 2024/08/06 v1.4g Standard LaTeX Graphics (DPC,SPQR)
+
+(c:/texlive/2025/texmf-dist/tex/latex/graphics/trig.sty
+Package: trig 2023/12/02 v1.11 sin cos tan (DPC)
+)
+(c:/texlive/2025/texmf-dist/tex/latex/graphics-cfg/graphics.cfg
+File: graphics.cfg 2016/06/04 v1.11 sample graphics configuration
+)
+Package graphics Info: Driver file: luatex.def on input line 106.
+
+(c:/texlive/2025/texmf-dist/tex/latex/graphics-def/luatex.def
+File: luatex.def 2024/04/13 v1.2e Graphics/color driver for luatex
+))
+\Gin@req@height=\dimen175
+\Gin@req@width=\dimen176
+)
+(c:/texlive/2025/texmf-dist/tex/latex/pgf/systemlayer/pgfsys.sty
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/systemlayer/pgfsys.code.tex
+Package: pgfsys 2023-01-15 v3.1.10 (3.1.10)
+\pgf@x=\dimen177
+\pgf@y=\dimen178
+\pgf@xa=\dimen179
+\pgf@ya=\dimen180
+\pgf@xb=\dimen181
+\pgf@yb=\dimen182
+\pgf@xc=\dimen183
+\pgf@yc=\dimen184
+\pgf@xd=\dimen185
+\pgf@yd=\dimen186
+\w@pgf@writea=\write3
+\r@pgf@reada=\read2
+\c@pgf@counta=\count295
+\c@pgf@countb=\count296
+\c@pgf@countc=\count297
+\c@pgf@countd=\count298
+\t@pgf@toka=\toks26
+\t@pgf@tokb=\toks27
+\t@pgf@tokc=\toks28
+\pgf@sys@id@count=\count299
+
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/systemlayer/pgf.cfg
+File: pgf.cfg 2023-01-15 v3.1.10 (3.1.10)
+)
+Driver file for pgf: pgfsys-luatex.def
+
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/systemlayer/pgfsys-luatex.def
+File: pgfsys-luatex.def 2023-01-15 v3.1.10 (3.1.10)
+
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/systemlayer/pgfsys-common-pdf.def
+File: pgfsys-common-pdf.def 2023-01-15 v3.1.10 (3.1.10)
+)))
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/systemlayer/pgfsyssoftpath.code.tex
+File: pgfsyssoftpath.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgfsyssoftpath@smallbuffer@items=\count300
+\pgfsyssoftpath@bigbuffer@items=\count301
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/systemlayer/pgfsysprotocol.code.tex
+File: pgfsysprotocol.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)) (c:/texlive/2025/texmf-dist/tex/latex/xcolor/xcolor.sty
+Package: xcolor 2024/09/29 v3.02 LaTeX color extensions (UK)
+
+(c:/texlive/2025/texmf-dist/tex/latex/graphics-cfg/color.cfg
+File: color.cfg 2016/01/02 v1.6 sample color configuration
+)
+Package xcolor Info: Driver file: luatex.def on input line 274.
+
+(c:/texlive/2025/texmf-dist/tex/latex/graphics/mathcolor.ltx)
+Package xcolor Info: Model `cmy' substituted by `cmy0' on input line 1349.
+Package xcolor Info: Model `hsb' substituted by `rgb' on input line 1353.
+Package xcolor Info: Model `RGB' extended on input line 1365.
+Package xcolor Info: Model `HTML' substituted by `rgb' on input line 1367.
+Package xcolor Info: Model `Hsb' substituted by `hsb' on input line 1368.
+Package xcolor Info: Model `tHsb' substituted by `hsb' on input line 1369.
+Package xcolor Info: Model `HSB' substituted by `hsb' on input line 1370.
+Package xcolor Info: Model `Gray' substituted by `gray' on input line 1371.
+Package xcolor Info: Model `wave' substituted by `hsb' on input line 1372.
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcore.code.tex
+Package: pgfcore 2023-01-15 v3.1.10 (3.1.10)
+
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/math/pgfint.code.tex)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcorepoints.code.tex
+File: pgfcorepoints.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgf@picminx=\dimen187
+\pgf@picmaxx=\dimen188
+\pgf@picminy=\dimen189
+\pgf@picmaxy=\dimen190
+\pgf@pathminx=\dimen191
+\pgf@pathmaxx=\dimen192
+\pgf@pathminy=\dimen193
+\pgf@pathmaxy=\dimen194
+\pgf@xx=\dimen195
+\pgf@xy=\dimen196
+\pgf@yx=\dimen197
+\pgf@yy=\dimen198
+\pgf@zx=\dimen199
+\pgf@zy=\dimen256
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcorepathconstruct.cod
+e.tex
+File: pgfcorepathconstruct.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgf@path@lastx=\dimen257
+\pgf@path@lasty=\dimen258
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcorepathusage.code.te
+x
+File: pgfcorepathusage.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgf@shorten@end@additional=\dimen259
+\pgf@shorten@start@additional=\dimen260
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcorescopes.code.tex
+File: pgfcorescopes.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgfpic=\box63
+\pgf@hbox=\box64
+\pgf@layerbox@main=\box65
+\pgf@picture@serial@count=\count302
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcoregraphicstate.code
+.tex
+File: pgfcoregraphicstate.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgflinewidth=\dimen261
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcoretransformations.c
+ode.tex
+File: pgfcoretransformations.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgf@pt@x=\dimen262
+\pgf@pt@y=\dimen263
+\pgf@pt@temp=\dimen264
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcorequick.code.tex
+File: pgfcorequick.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcoreobjects.code.tex
+File: pgfcoreobjects.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcorepathprocessing.co
+de.tex
+File: pgfcorepathprocessing.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcorearrows.code.tex
+File: pgfcorearrows.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgfarrowsep=\dimen265
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcoreshade.code.tex
+File: pgfcoreshade.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgf@max=\dimen266
+\pgf@sys@shading@range@num=\count303
+\pgf@shadingcount=\count304
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcoreimage.code.tex
+File: pgfcoreimage.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcoreexternal.code.tex
+File: pgfcoreexternal.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgfexternal@startupbox=\box66
+) (c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcorelayers.code.tex
+File: pgfcorelayers.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcoretransparency.code
+.tex
+File: pgfcoretransparency.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcorepatterns.code.tex
+File: pgfcorepatterns.code.tex 2023-01-15 v3.1.10 (3.1.10)
+) (c:/texlive/2025/texmf-dist/tex/generic/pgf/basiclayer/pgfcorerdf.code.tex
+File: pgfcorerdf.code.tex 2023-01-15 v3.1.10 (3.1.10)
+))) (c:/texlive/2025/texmf-dist/tex/latex/pgf/utilities/xxcolor.sty
+Package: xxcolor 2003/10/24 ver 0.1
+\XC@nummixins=\count305
+\XC@countmixins=\count306
+)
+(c:/texlive/2025/texmf-dist/tex/latex/base/atbegshi-ltx.sty
+Package: atbegshi-ltx 2021/01/10 v1.0c Emulation of the original atbegshi
+package with kernel methods
+)
+(c:/texlive/2025/texmf-dist/tex/latex/hyperref/hyperref.sty
+Package: hyperref 2024-11-05 v7.01l Hypertext links for LaTeX
+
+(c:/texlive/2025/texmf-dist/tex/latex/kvsetkeys/kvsetkeys.sty
+Package: kvsetkeys 2022-10-05 v1.19 Key value parser (HO)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/kvdefinekeys/kvdefinekeys.sty
+Package: kvdefinekeys 2019-12-19 v1.6 Define keys (HO)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pdfescape/pdfescape.sty
+Package: pdfescape 2019/12/09 v1.15 Implements pdfTeX's escape features (HO)
+
+(c:/texlive/2025/texmf-dist/tex/generic/ltxcmds/ltxcmds.sty
+Package: ltxcmds 2023-12-04 v1.26 LaTeX kernel commands for general use (HO)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pdftexcmds/pdftexcmds.sty
+Package: pdftexcmds 2020-06-27 v0.33 Utility functions of pdfTeX for LuaTeX (HO
+)
+
+(c:/texlive/2025/texmf-dist/tex/generic/infwarerr/infwarerr.sty
+Package: infwarerr 2019/12/03 v1.5 Providing info/warning/error messages (HO)
+)
+Package pdftexcmds Info: \pdf@primitive is available.
+Package pdftexcmds Info: \pdf@ifprimitive is available.
+Package pdftexcmds Info: \pdfdraftmode found.
+\pdftexcmds@toks=\toks29
+))
+(c:/texlive/2025/texmf-dist/tex/latex/hycolor/hycolor.sty
+Package: hycolor 2020-01-27 v1.10 Color options for hyperref/bookmark (HO)
+)
+(c:/texlive/2025/texmf-dist/tex/latex/hyperref/nameref.sty
+Package: nameref 2023-11-26 v2.56 Cross-referencing by name of section
+
+(c:/texlive/2025/texmf-dist/tex/latex/refcount/refcount.sty
+Package: refcount 2019/12/15 v3.6 Data extraction from label references (HO)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/gettitlestring/gettitlestring.sty
+Package: gettitlestring 2019/12/15 v1.6 Cleanup title references (HO)
+
+(c:/texlive/2025/texmf-dist/tex/latex/kvoptions/kvoptions.sty
+Package: kvoptions 2022-06-15 v3.15 Key value format for package options (HO)
+))
+\c@section@level=\count307
+)
+(c:/texlive/2025/texmf-dist/tex/generic/stringenc/stringenc.sty
+Package: stringenc 2019/11/29 v1.12 Convert strings between diff. encodings (HO
+)
+)
+\@linkdim=\dimen267
+\Hy@linkcounter=\count308
+\Hy@pagecounter=\count309
+
+(c:/texlive/2025/texmf-dist/tex/latex/hyperref/pd1enc.def
+File: pd1enc.def 2024-11-05 v7.01l Hyperref: PDFDocEncoding definition (HO)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/intcalc/intcalc.sty
+Package: intcalc 2019/12/15 v1.3 Expandable calculations with integers (HO)
+)
+\Hy@SavedSpaceFactor=\count310
+
+(c:/texlive/2025/texmf-dist/tex/latex/hyperref/puenc.def
+File: puenc.def 2024-11-05 v7.01l Hyperref: PDF Unicode definition (HO)
+)
+Package hyperref Info: Option `bookmarks' set `true' on input line 4040.
+Package hyperref Info: Option `bookmarksopen' set `true' on input line 4040.
+Package hyperref Info: Option `implicit' set `false' on input line 4040.
+Package hyperref Info: Hyper figures OFF on input line 4157.
+Package hyperref Info: Link nesting OFF on input line 4162.
+Package hyperref Info: Hyper index ON on input line 4165.
+Package hyperref Info: Plain pages OFF on input line 4172.
+Package hyperref Info: Backreferencing OFF on input line 4177.
+Package hyperref Info: Implicit mode OFF; no redefinition of LaTeX internals.
+Package hyperref Info: Bookmarks ON on input line 4424.
+\c@Hy@tempcnt=\count311
+
+(c:/texlive/2025/texmf-dist/tex/latex/url/url.sty
+\Urlmuskip=\muskip17
+Package: url 2013/09/16  ver 3.4  Verb mode for urls, etc.
+)
+LaTeX Info: Redefining \url on input line 4763.
+\XeTeXLinkMargin=\dimen268
+
+(c:/texlive/2025/texmf-dist/tex/generic/bitset/bitset.sty
+Package: bitset 2019/12/09 v1.3 Handle bit-vector datatype (HO)
+
+(c:/texlive/2025/texmf-dist/tex/generic/bigintcalc/bigintcalc.sty
+Package: bigintcalc 2019/12/15 v1.5 Expandable calculations on big integers (HO
+)
+))
+\Fld@menulength=\count312
+\Field@Width=\dimen269
+\Fld@charsize=\dimen270
+Package hyperref Info: Hyper figures OFF on input line 6042.
+Package hyperref Info: Link nesting OFF on input line 6047.
+Package hyperref Info: Hyper index ON on input line 6050.
+Package hyperref Info: backreferencing OFF on input line 6057.
+Package hyperref Info: Link coloring OFF on input line 6062.
+Package hyperref Info: Link coloring with OCG OFF on input line 6067.
+Package hyperref Info: PDF/A mode OFF on input line 6072.
+\Hy@abspage=\count313
+
+
+Package hyperref Message: Stopped early.
+
+)
+Package hyperref Info: Driver (autodetected): hluatex.
+ (c:/texlive/2025/texmf-dist/tex/latex/hyperref/hluatex.def
+File: hluatex.def 2024-11-05 v7.01l Hyperref driver for luaTeX
+
+(c:/texlive/2025/texmf-dist/tex/latex/base/atveryend-ltx.sty
+Package: atveryend-ltx 2020/08/19 v1.0a Emulation of the original atveryend pac
+kage
+with kernel methods
+)
+\Fld@listcount=\count314
+\c@bookmark@seq@number=\count315
+
+(c:/texlive/2025/texmf-dist/tex/latex/rerunfilecheck/rerunfilecheck.sty
+Package: rerunfilecheck 2022-07-10 v1.10 Rerun checks for auxiliary files (HO)
+
+(c:/texlive/2025/texmf-dist/tex/generic/uniquecounter/uniquecounter.sty
+Package: uniquecounter 2019/12/15 v1.4 Provide unlimited unique counter (HO)
+)
+Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 2
+85.
+))
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbaserequires.sty
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasecompatibility.sty)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasefont.sty
+(c:/texlive/2025/texmf-dist/tex/latex/amsfonts/amssymb.sty
+Package: amssymb 2013/01/14 v3.01 AMS font symbols
+
+(c:/texlive/2025/texmf-dist/tex/latex/amsfonts/amsfonts.sty
+Package: amsfonts 2013/01/14 v3.01 Basic AMSFonts support
+\@emptytoks=\toks30
+\symAMSa=\mathgroup4
+\symAMSb=\mathgroup5
+LaTeX Font Info:    Redeclaring math symbol \hbar on input line 98.
+LaTeX Font Info:    Overwriting math alphabet `\mathfrak' in version `bold'
+(Font)                  U/euf/m/n --> U/euf/b/n on input line 106.
+))
+(c:/texlive/2025/texmf-dist/tex/latex/sansmathaccent/sansmathaccent.sty
+Package: sansmathaccent 2020/01/31
+
+(c:/texlive/2025/texmf-dist/tex/latex/koma-script/scrlfile.sty
+Package: scrlfile 2024/10/24 v3.43 KOMA-Script package (file load hooks)
+
+(c:/texlive/2025/texmf-dist/tex/latex/koma-script/scrlfile-hook.sty
+Package: scrlfile-hook 2024/10/24 v3.43 KOMA-Script package (using LaTeX hooks)
+
+
+(c:/texlive/2025/texmf-dist/tex/latex/koma-script/scrlogo.sty
+Package: scrlogo 2024/10/24 v3.43 KOMA-Script package (logo)
+)))))
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasetranslator.sty
+(c:/texlive/2025/texmf-dist/tex/latex/translator/translator.sty
+Package: translator 2021-05-31 v1.12d Easy translation of strings in LaTeX
+))
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasemisc.sty)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasetwoscreens.sty)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbaseoverlay.sty
+\beamer@argscount=\count316
+\beamer@lastskipcover=\skip52
+\beamer@trivlistdepth=\count317
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasetitle.sty)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasesection.sty
+\c@lecture=\count318
+\c@part=\count319
+\c@section=\count320
+\c@subsection=\count321
+\c@subsubsection=\count322
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbaseframe.sty
+\beamer@framebox=\box67
+\beamer@frametitlebox=\box68
+\beamer@zoombox=\box69
+\beamer@zoomcount=\count323
+\beamer@zoomframecount=\count324
+\beamer@frametextheight=\dimen271
+\c@subsectionslide=\count325
+\beamer@frametopskip=\skip53
+\beamer@framebottomskip=\skip54
+\beamer@frametopskipautobreak=\skip55
+\beamer@framebottomskipautobreak=\skip56
+\beamer@envbody=\toks31
+\framewidth=\dimen272
+\c@framenumber=\count326
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbaseverbatim.sty
+\beamer@verbatimfileout=\write4
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbaseframesize.sty
+\beamer@splitbox=\box70
+\beamer@autobreakcount=\count327
+\beamer@autobreaklastheight=\dimen273
+\beamer@frametitletoks=\toks32
+\beamer@framesubtitletoks=\toks33
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbaseframecomponents.sty
+\beamer@footins=\box71
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasecolor.sty)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasenotes.sty
+\beamer@frameboxcopy=\box72
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasetoc.sty)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasetemplates.sty
+\beamer@sbttoks=\toks34
+
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbaseauxtemplates.sty
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbaseboxes.sty
+\bmb@box=\box73
+\bmb@colorbox=\box74
+\bmb@boxwidth=\dimen274
+\bmb@boxheight=\dimen275
+\bmb@prevheight=\dimen276
+\bmb@temp=\dimen277
+\bmb@dima=\dimen278
+\bmb@dimb=\dimen279
+\bmb@prevheight=\dimen280
+)
+\beamer@blockheadheight=\dimen281
+))
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbaselocalstructure.sty
+(c:/texlive/2025/texmf-dist/tex/latex/tools/enumerate.sty
+Package: enumerate 2023/07/04 v3.00 enumerate extensions (DPC)
+\@enLab=\toks35
+)
+\beamer@bibiconwidth=\skip57
+\c@figure=\count328
+\c@table=\count329
+\abovecaptionskip=\skip58
+\belowcaptionskip=\skip59
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasenavigation.sty
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasenavigationsymbols.tex)
+\beamer@section@min@dim=\dimen282
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasetheorems.sty
+(c:/texlive/2025/texmf-dist/tex/latex/amsmath/amsmath.sty
+Package: amsmath 2024/11/05 v2.17t AMS math features
+\@mathmargin=\skip60
+
+For additional information on amsmath, use the `?' option.
+(c:/texlive/2025/texmf-dist/tex/latex/amsmath/amstext.sty
+Package: amstext 2021/08/26 v2.01 AMS text
+
+(c:/texlive/2025/texmf-dist/tex/latex/amsmath/amsgen.sty
+File: amsgen.sty 1999/11/30 v2.0 generic functions
+\@emptytoks=\toks36
+\ex@=\dimen283
+))
+(c:/texlive/2025/texmf-dist/tex/latex/amsmath/amsbsy.sty
+Package: amsbsy 1999/11/29 v1.2d Bold Symbols
+\pmbraise@=\dimen284
+)
+(c:/texlive/2025/texmf-dist/tex/latex/amsmath/amsopn.sty
+Package: amsopn 2022/04/08 v2.04 operator names
+)
+\inf@bad=\count330
+LaTeX Info: Redefining \frac on input line 235.
+\uproot@=\count331
+\leftroot@=\count332
+LaTeX Info: Redefining \overline on input line 398.
+LaTeX Info: Redefining \colon on input line 409.
+\classnum@=\count333
+\DOTSCASE@=\count334
+LaTeX Info: Redefining \ldots on input line 495.
+LaTeX Info: Redefining \dots on input line 498.
+LaTeX Info: Redefining \cdots on input line 619.
+\Mathstrutbox@=\box75
+\strutbox@=\box76
+LaTeX Info: Redefining \big on input line 721.
+LaTeX Info: Redefining \Big on input line 722.
+LaTeX Info: Redefining \bigg on input line 723.
+LaTeX Info: Redefining \Bigg on input line 724.
+\big@size=\dimen285
+LaTeX Font Info:    Redeclaring font encoding OML on input line 742.
+LaTeX Font Info:    Redeclaring font encoding OMS on input line 743.
+\macc@depth=\count335
+LaTeX Info: Redefining \bmod on input line 904.
+LaTeX Info: Redefining \pmod on input line 909.
+LaTeX Info: Redefining \smash on input line 939.
+LaTeX Info: Redefining \relbar on input line 969.
+LaTeX Info: Redefining \Relbar on input line 970.
+\c@MaxMatrixCols=\count336
+\dotsspace@=\muskip18
+\c@parentequation=\count337
+\dspbrk@lvl=\count338
+\tag@help=\toks37
+\row@=\count339
+\column@=\count340
+\maxfields@=\count341
+\andhelp@=\toks38
+\eqnshift@=\dimen286
+\alignsep@=\dimen287
+\tagshift@=\dimen288
+\tagwidth@=\dimen289
+\totwidth@=\dimen290
+\lineht@=\dimen291
+\@envbody=\toks39
+\multlinegap=\skip61
+\multlinetaggap=\skip62
+\mathdisplay@stack=\toks40
+LaTeX Info: Redefining \[ on input line 2953.
+LaTeX Info: Redefining \] on input line 2954.
+)
+(c:/texlive/2025/texmf-dist/tex/latex/amscls/amsthm.sty
+Package: amsthm 2020/05/29 v2.20.6
+\thm@style=\toks41
+\thm@bodyfont=\toks42
+\thm@headfont=\toks43
+\thm@notefont=\toks44
+\thm@headpunct=\toks45
+\thm@preskip=\skip63
+\thm@postskip=\skip64
+\thm@headsep=\skip65
+\dth@everypar=\toks46
+)
+\c@theorem=\count342
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerbasethemes.sty))
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerthemedefault.sty
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerfontthemedefault.sty)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamercolorthemedefault.sty)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerinnerthemedefault.sty
+\beamer@dima=\dimen292
+\beamer@dimb=\dimen293
+)
+(c:/texlive/2025/texmf-dist/tex/latex/beamer/beamerouterthemedefault.sty)))
+(./beamerthemeHUST.sty
+Package: beamerthemeHUST 2026/10/26 HUST Beamer theme
+ (./hust-core.sty
+Package: hust-core 2026/10/26 HUST Beamer theme: options, colours, geometry
+ (./fontspec.sty
+(c:/texlive/2025/texmf-dist/tex/latex/l3packages/xparse/xparse.sty
+(c:/texlive/2025/texmf-dist/tex/latex/l3kernel/expl3.sty
+Package: expl3 2025-01-18 L3 programming layer (loader) 
+
+(c:/texlive/2025/texmf-dist/tex/latex/l3backend/l3backend-luatex.def
+File: l3backend-luatex.def 2024-05-08 L3 backend support: PDF output (LuaTeX)
+\l__color_backend_stack_int=\count343
+Inserting `l3color' in `luaotfload.parse_color'.
+\l__pdf_internal_box=\box77
+))
+Package: xparse 2024-08-16 L3 Experimental document command parser
+)
+Package: fontspec 2024/05/11 v2.9e Font selection for XeLaTeX and LuaLaTeX
+Lua module: fontspec 2024/05/11 v2.9e Font selection for XeLaTeX and LuaLaTeX
+(c:/texlive/2025/texmf-dist/tex/latex/fontspec/fontspec-luatex.sty
+Package: fontspec-luatex 2024/05/11 v2.9e Font selection for XeLaTeX and LuaLaT
+eX
+\l__fontspec_script_int=\count344
+\l__fontspec_language_int=\count345
+\l__fontspec_strnum_int=\count346
+\l__fontspec_tmp_int=\count347
+\l__fontspec_tmpa_int=\count348
+\l__fontspec_tmpb_int=\count349
+\l__fontspec_tmpc_int=\count350
+\l__fontspec_em_int=\count351
+\l__fontspec_emdef_int=\count352
+\l__fontspec_strong_int=\count353
+\l__fontspec_strongdef_int=\count354
+\l__fontspec_tmpa_dim=\dimen294
+\l__fontspec_tmpb_dim=\dimen295
+\l__fontspec_tmpc_dim=\dimen296
+
+(c:/texlive/2025/texmf-dist/tex/latex/base/fontenc.sty
+Package: fontenc 2021/04/29 v2.0v Standard LaTeX package
+)
+(c:/texlive/2025/texmf-dist/tex/latex/fontspec/fontspec.cfg)))
+(c:/texlive/2025/texmf-dist/tex/latex/colortbl/colortbl.sty
+Package: colortbl 2024/07/06 v1.0i Color table columns (DPC)
+
+(c:/texlive/2025/texmf-dist/tex/latex/tools/array.sty
+Package: array 2024/10/17 v2.6g Tabular extension package (FMi)
+\col@sep=\dimen297
+\ar@mcellbox=\box78
+\extrarowheight=\dimen298
+\NC@list=\toks47
+\extratabsurround=\skip66
+\backup@length=\skip67
+\ar@cellbox=\box79
+)
+\everycr=\toks48
+\minrowclearance=\skip68
+\rownum=\count355
+)
+(c:/texlive/2025/texmf-dist/tex/latex/pgfopts/pgfopts.sty
+Package: pgfopts 2014/07/10 v2.1a LaTeX package options with pgfkeys
+\pgfopts@list@add@a@toks=\toks49
+\pgfopts@list@add@b@toks=\toks50
+)
+(c:/texlive/2025/texmf-dist/tex/latex/pgf/frontendlayer/tikz.sty
+(c:/texlive/2025/texmf-dist/tex/latex/pgf/basiclayer/pgf.sty
+Package: pgf 2023-01-15 v3.1.10 (3.1.10)
+
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/modules/pgfmoduleshapes.code.tex
+File: pgfmoduleshapes.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgfnodeparttextbox=\box80
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/modules/pgfmoduleplot.code.tex
+File: pgfmoduleplot.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)
+(c:/texlive/2025/texmf-dist/tex/latex/pgf/compatibility/pgfcomp-version-0-65.st
+y
+Package: pgfcomp-version-0-65 2023-01-15 v3.1.10 (3.1.10)
+\pgf@nodesepstart=\dimen299
+\pgf@nodesepend=\dimen300
+)
+(c:/texlive/2025/texmf-dist/tex/latex/pgf/compatibility/pgfcomp-version-1-18.st
+y
+Package: pgfcomp-version-1-18 2023-01-15 v3.1.10 (3.1.10)
+)) (c:/texlive/2025/texmf-dist/tex/latex/pgf/utilities/pgffor.sty
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/utilities/pgffor.code.tex
+Package: pgffor 2023-01-15 v3.1.10 (3.1.10)
+\pgffor@iter=\dimen301
+\pgffor@skip=\dimen302
+\pgffor@stack=\toks51
+\pgffor@toks=\toks52
+))
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/frontendlayer/tikz/tikz.code.tex
+Package: tikz 2023-01-15 v3.1.10 (3.1.10)
+
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/libraries/pgflibraryplothandlers.co
+de.tex
+File: pgflibraryplothandlers.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgf@plot@mark@count=\count356
+\pgfplotmarksize=\dimen303
+)
+\tikz@lastx=\dimen304
+\tikz@lasty=\dimen305
+\tikz@lastxsaved=\dimen306
+\tikz@lastysaved=\dimen307
+\tikz@lastmovetox=\dimen308
+\tikz@lastmovetoy=\dimen309
+\tikzleveldistance=\dimen310
+\tikzsiblingdistance=\dimen311
+\tikz@figbox=\box81
+\tikz@figbox@bg=\box82
+\tikz@tempbox=\box83
+\tikz@tempbox@bg=\box84
+\tikztreelevel=\count357
+\tikznumberofchildren=\count358
+\tikznumberofcurrentchild=\count359
+\tikz@fig@count=\count360
+
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/modules/pgfmodulematrix.code.tex
+File: pgfmodulematrix.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgfmatrixcurrentrow=\count361
+\pgfmatrixcurrentcolumn=\count362
+\pgf@matrix@numberofcolumns=\count363
+)
+\tikz@expandcount=\count364
+
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/frontendlayer/tikz/libraries/tikzli
+brarytopaths.code.tex
+File: tikzlibrarytopaths.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)))
+\hust@xtmp=\box85
+\hust@tbox=\box86
+\hust@tmax=\dimen312
+\hust@tlow=\count365
+\hust@thigh=\count366
+\hust@tmid=\count367
+\hust@tbestk=\count368
+luaotfload | cache : Lookup cache loaded from C:/texlive/2025/texmf-var/luatex-c
+ache/generic/names/luaotfload-lookup-cache.luc.
+
+Package fontspec Info: 
+(fontspec)             Font family 'TeXGyreAdventor(0)' created for font 'TeX
+(fontspec)             Gyre Adventor' with options [Ligatures=TeX].
+(fontspec)              
+(fontspec)              This font family consists of the following NFSS
+(fontspec)             series/shapes:
+(fontspec)              
+(fontspec)             - 'normal' (m/n) with NFSS spec.: <->"name:TeX Gyre
+(fontspec)             Adventor:mode=node;script=latn;language=dflt;+tlig;"
+(fontspec)             - 'small caps'  (m/sc) with NFSS spec.: <->"name:TeX
+(fontspec)             Gyre
+(fontspec)             Adventor:mode=node;script=latn;language=dflt;+tlig;+smcp
+;"
+(fontspec)             - 'bold' (b/n) with NFSS spec.: <->"name:TeX Gyre
+(fontspec)             Adventor/B:mode=node;script=latn;language=dflt;+tlig;"
+(fontspec)             - 'bold small caps'  (b/sc) with NFSS spec.:
+(fontspec)             <->"name:TeX Gyre
+(fontspec)             Adventor/B:mode=node;script=latn;language=dflt;+tlig;+sm
+cp;"
+(fontspec)             - 'italic' (m/it) with NFSS spec.: <->"name:TeX Gyre
+(fontspec)             Adventor/I:mode=node;script=latn;language=dflt;+tlig;"
+(fontspec)             - 'italic small caps'  (m/scit) with NFSS spec.:
+(fontspec)             <->"name:TeX Gyre
+(fontspec)             Adventor/I:mode=node;script=latn;language=dflt;+tlig;+sm
+cp;"
+(fontspec)             - 'bold italic' (b/it) with NFSS spec.: <->"name:TeX
+(fontspec)             Gyre
+(fontspec)             Adventor/BI:mode=node;script=latn;language=dflt;+tlig;"
+(fontspec)             - 'bold italic small caps'  (b/scit) with NFSS spec.:
+(fontspec)             <->"name:TeX Gyre
+(fontspec)             Adventor/BI:mode=node;script=latn;language=dflt;+tlig;+s
+mcp;"
+
+\hust@lh@dim=\dimen313
+\hust@lgap@dim=\dimen314
+\hust@rule@w=\dimen315
+\hust@box=\box87
+\hust@boxb=\box88
+\hust@logobox=\box89
+\hust@topbox=\box90
+\hust@botbox=\box91
+\hust@tmpbox=\box92
+\hust@logo@lC=\box93
+\hust@logo@lD=\box94
+\hust@wm@h@dim=\dimen316
+\hust@wm@imgbox=\box95
+\hust@wm@vnbox=\box96
+\hust@wm@enbox=\box97
+) (./beamerinnerthemeHUST.sty
+Package: beamerinnerthemeHUST 2026/10/26 HUST Beamer inner theme
+)
+(./beamerouterthemeHUST.sty
+Package: beamerouterthemeHUST 2026/10/26 HUST Beamer outer theme
+\hust@sec@w=\dimen317
+\hust@bar@w=\dimen318
+\hust@bar@gap=\dimen319
+\hust@bar@pad=\dimen320
+\hust@bar@step=\dimen321
+\hust@bar@avail=\dimen322
+\hust@sec@xl=\dimen323
+\hust@sec@xr=\dimen324
+\hust@sec@xm=\dimen325
+\hust@bar@xl=\dimen326
+\hust@bar@xr=\dimen327
+\hust@bar@ybot=\dimen328
+\hust@bar@ytop=\dimen329
+\hust@sec@idx=\count369
+\hust@sub@idx=\count370
+\hust@sec@total=\count371
+\hust@sub@total=\count372
+\hust@prog@cachebox=\box98
+\hust@prog@lblbox=\box99
+\hust@prog@texty=\dimen330
+\hust@cur@progh=\dimen331
+\hust@hdr@rightbox=\box100
+\hust@hdr@tmpbox=\box101
+\hust@hdr@logocache=\box102
+\hust@cur@bandH=\dimen332
+\hust@cur@headerB=\dimen333
+\hust@title@avail@w=\dimen334
+\hust@hdr@accentH=\dimen335
+\hust@foot@authbox=\box103
+\hust@foot@datebox=\box104
+\hust@foot@numbox=\box105
+\hust@foot@titlebox=\box106
+\hust@foot@ruleL=\dimen336
+\hust@foot@ruleW=\dimen337
+\hust@foot@dateL=\dimen338
+\hust@foot@authR=\dimen339
+\hust@foot@ruley=\dimen340
+\hust@foot@titley=\dimen341
+\hust@slide@citebox=\box107
+\hust@tmp@cbox=\box108
+\hust@citebox@one@i=\box109
+\hust@citebox@one@ii=\box110
+\hust@citebox@one@iii=\box111
+\hust@citebox@one@iv=\box112
+\hust@citebox@one@v=\box113
+\hust@citebox@one@vi=\box114
+\hust@citebox@one@vii=\box115
+\hust@citebox@one@viii=\box116
+\hust@citebox@two@i=\box117
+\hust@citebox@two@ii=\box118
+\hust@citebox@two@iii=\box119
+\hust@citebox@two@iv=\box120
+\hust@citebox@two@v=\box121
+\hust@citebox@two@vi=\box122
+\hust@citebox@two@vii=\box123
+\hust@citebox@two@viii=\box124
+\c@hust@slide@citecount=\count373
+\c@hustnotecnt=\count374
+\hust@footcite@left=\dimen342
+\hust@cite@onecol@w=\dimen343
+\hust@cite@twocol@w=\dimen344
+) (./beamercolorthemeHUST.sty
+Package: beamercolorthemeHUST 2026/10/26 HUST Beamer color theme
+)
+(./beamerfontthemeHUST.sty
+Package: beamerfontthemeHUST 2026/10/26 HUST Beamer font theme
+
+Package fontspec Info: 
+(fontspec)             Font family 'Lato(0)' created for font 'Lato' with
+(fontspec)             options [Ligatures=TeX,Ligatures=TeX].
+(fontspec)              
+(fontspec)              This font family consists of the following NFSS
+(fontspec)             series/shapes:
+(fontspec)              
+(fontspec)             - 'normal' (m/n) with NFSS spec.:
+(fontspec)             <->"name:Lato:mode=node;script=latn;language=dflt;+tlig;
+"
+(fontspec)             - 'bold' (b/n) with NFSS spec.:
+(fontspec)             <->"name:Lato/B:mode=node;script=latn;language=dflt;+tli
+g;"
+(fontspec)             - 'italic' (m/it) with NFSS spec.:
+(fontspec)             <->"name:Lato/I:mode=node;script=latn;language=dflt;+tli
+g;"
+(fontspec)             - 'bold italic' (b/it) with NFSS spec.:
+(fontspec)             <->"name:Lato/BI:mode=node;script=latn;language=dflt;+tl
+ig;"
+
+
+Package fontspec Info: 
+(fontspec)             Font family 'TeXGyreAdventor(1)' created for font 'TeX
+(fontspec)             Gyre Adventor' with options
+(fontspec)             [Ligatures=TeX,WordSpace={0.8}].
+(fontspec)              
+(fontspec)              This font family consists of the following NFSS
+(fontspec)             series/shapes:
+(fontspec)              
+(fontspec)             - 'normal' (m/n) with NFSS spec.: <->"name:TeX Gyre
+(fontspec)             Adventor:mode=node;script=latn;language=dflt;+tlig;"
+(fontspec)             - 'small caps'  (m/sc) with NFSS spec.: <->"name:TeX
+(fontspec)             Gyre
+(fontspec)             Adventor:mode=node;script=latn;language=dflt;+tlig;+smcp
+;"
+(fontspec)             and font adjustment code:
+(fontspec)             \fontdimen 2\font =0.8\fontdimen 2\font \fontdimen
+(fontspec)             3\font =0.8\fontdimen 3\font \fontdimen 4\font
+(fontspec)             =0.8\fontdimen 4\font 
+(fontspec)             - 'bold' (b/n) with NFSS spec.: <->"name:TeX Gyre
+(fontspec)             Adventor/B:mode=node;script=latn;language=dflt;+tlig;"
+(fontspec)             - 'bold small caps'  (b/sc) with NFSS spec.:
+(fontspec)             <->"name:TeX Gyre
+(fontspec)             Adventor/B:mode=node;script=latn;language=dflt;+tlig;+sm
+cp;"
+(fontspec)             and font adjustment code:
+(fontspec)             \fontdimen 2\font =0.8\fontdimen 2\font \fontdimen
+(fontspec)             3\font =0.8\fontdimen 3\font \fontdimen 4\font
+(fontspec)             =0.8\fontdimen 4\font 
+(fontspec)             - 'italic' (m/it) with NFSS spec.: <->"name:TeX Gyre
+(fontspec)             Adventor/I:mode=node;script=latn;language=dflt;+tlig;"
+(fontspec)             - 'italic small caps'  (m/scit) with NFSS spec.:
+(fontspec)             <->"name:TeX Gyre
+(fontspec)             Adventor/I:mode=node;script=latn;language=dflt;+tlig;+sm
+cp;"
+(fontspec)             and font adjustment code:
+(fontspec)             \fontdimen 2\font =0.8\fontdimen 2\font \fontdimen
+(fontspec)             3\font =0.8\fontdimen 3\font \fontdimen 4\font
+(fontspec)             =0.8\fontdimen 4\font 
+(fontspec)             - 'bold italic' (b/it) with NFSS spec.: <->"name:TeX
+(fontspec)             Gyre
+(fontspec)             Adventor/BI:mode=node;script=latn;language=dflt;+tlig;"
+(fontspec)             - 'bold italic small caps'  (b/scit) with NFSS spec.:
+(fontspec)             <->"name:TeX Gyre
+(fontspec)             Adventor/BI:mode=node;script=latn;language=dflt;+tlig;+s
+mcp;"
+(fontspec)             and font adjustment code:
+(fontspec)             \fontdimen 2\font =0.8\fontdimen 2\font \fontdimen
+(fontspec)             3\font =0.8\fontdimen 3\font \fontdimen 4\font
+(fontspec)             =0.8\fontdimen 4\font 
+
+)
+\c@hustbibidx=\count375
+) (./hust-setup.tex
+(c:/texlive/2025/texmf-dist/tex/latex/wrapfig/wrapfig.sty
+\wrapoverhang=\dimen345
+\WF@size=\dimen346
+\c@WF@wrappedlines=\count376
+\WF@box=\box125
+\WF@everypar=\toks53
+Package: wrapfig 2003/01/31  v 3.6
+)
+(c:/texlive/2025/texmf-dist/tex/latex/booktabs/booktabs.sty
+Package: booktabs 2020/01/12 v1.61803398 Publication quality tables
+\heavyrulewidth=\dimen347
+\lightrulewidth=\dimen348
+\cmidrulewidth=\dimen349
+\belowrulesep=\dimen350
+\belowbottomsep=\dimen351
+\aboverulesep=\dimen352
+\abovetopsep=\dimen353
+\cmidrulesep=\dimen354
+\cmidrulekern=\dimen355
+\defaultaddspace=\dimen356
+\@cmidla=\count377
+\@cmidlb=\count378
+\@aboverulesep=\dimen357
+\@belowrulesep=\dimen358
+\@thisruleclass=\count379
+\@lastruleclass=\count380
+\@thisrulewidth=\dimen359
+)
+(c:/texlive/2025/texmf-dist/tex/latex/tools/tabularx.sty
+Package: tabularx 2023/12/11 v2.12a `tabularx' package (DPC)
+\TX@col@width=\dimen360
+\TX@old@table=\dimen361
+\TX@old@col=\dimen362
+\TX@target=\dimen363
+\TX@delta=\dimen364
+\TX@cols=\count381
+\TX@ftn=\toks54
+)
+(c:/texlive/2025/texmf-dist/tex/latex/multirow/multirow.sty
+Package: multirow 2024/11/12 v2.9 Span multiple rows of a table
+\multirow@colwidth=\skip69
+\multirow@cntb=\count382
+\multirow@dima=\skip70
+\bigstrutjot=\dimen365
+)
+(c:/texlive/2025/texmf-dist/tex/latex/tools/multicol.sty
+Package: multicol 2024/09/14 v1.9i multicolumn formatting (FMi)
+\c@tracingmulticols=\count383
+\mult@box=\box126
+\multicol@leftmargin=\dimen366
+\c@unbalance=\count384
+\c@collectmore=\count385
+\doublecol@number=\count386
+\multicoltolerance=\count387
+\multicolpretolerance=\count388
+\full@width=\dimen367
+\page@free=\dimen368
+\premulticols=\dimen369
+\postmulticols=\dimen370
+\multicolsep=\skip71
+\multicolbaselineskip=\skip72
+\partial@page=\box127
+\last@line=\box128
+\mc@boxedresult=\box129
+\maxbalancingoverflow=\dimen371
+\mult@rightbox=\box130
+\mult@grightbox=\box131
+\mult@firstbox=\box132
+\mult@gfirstbox=\box133
+\@tempa=\box134
+\@tempa=\box135
+\@tempa=\box136
+\@tempa=\box137
+\@tempa=\box138
+\@tempa=\box139
+\@tempa=\box140
+\@tempa=\box141
+\@tempa=\box142
+\@tempa=\box143
+\@tempa=\box144
+\@tempa=\box145
+\@tempa=\box146
+\@tempa=\box147
+\@tempa=\box148
+\@tempa=\box149
+\@tempa=\box150
+\@tempa=\box151
+\@tempa=\box152
+\@tempa=\box153
+\@tempa=\box154
+\@tempa=\box155
+\@tempa=\box156
+\@tempa=\box157
+\@tempa=\box158
+\@tempa=\box159
+\@tempa=\box160
+\@tempa=\box161
+\@tempa=\box162
+\@tempa=\box163
+\@tempa=\box164
+\@tempa=\box165
+\@tempa=\box166
+\@tempa=\box167
+\@tempa=\box168
+\@tempa=\box169
+\c@minrows=\count389
+\c@columnbadness=\count390
+\c@finalcolumnbadness=\count391
+\last@try=\dimen372
+\multicolovershoot=\dimen373
+\multicolundershoot=\dimen374
+\mult@nat@firstbox=\box170
+\colbreak@box=\box171
+\mc@col@check@num=\count392
+)
+(c:/texlive/2025/texmf-dist/tex/latex/caption/caption.sty
+Package: caption 2023/08/05 v3.6o Customizing captions (AR)
+
+(c:/texlive/2025/texmf-dist/tex/latex/caption/caption3.sty
+Package: caption3 2023/07/31 v2.4d caption3 kernel (AR)
+\caption@tempdima=\dimen375
+\captionmargin=\dimen376
+\caption@leftmargin=\dimen377
+\caption@rightmargin=\dimen378
+\caption@width=\dimen379
+\caption@indent=\dimen380
+\caption@parindent=\dimen381
+\caption@hangindent=\dimen382
+Package caption Info: beamer document class detected.
+
+(c:/texlive/2025/texmf-dist/tex/latex/caption/caption-beamer.sto
+File: caption-beamer.sto 2022/01/06 v2.0c Adaption of the caption package to th
+e beamer document classes (AR)
+))
+\c@caption@flags=\count393
+\c@continuedfloat=\count394
+Package caption Info: hyperref package is loaded.
+Package caption Info: Hyperref support is turned off
+(caption)             because hyperref has stopped early.
+Package caption Info: wrapfig package is loaded.
+)
+(c:/texlive/2025/texmf-dist/tex/latex/tools/xspace.sty
+Package: xspace 2014/10/28 v1.13 Space after command names (DPC,MH)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/frontendlayer/tikz/libraries/tikzli
+brarycalc.code.tex
+File: tikzlibrarycalc.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/frontendlayer/tikz/libraries/tikzli
+brarydecorations.markings.code.tex
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/frontendlayer/tikz/libraries/tikzli
+brarydecorations.code.tex
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/modules/pgfmoduledecorations.code.t
+ex
+\pgfdecoratedcompleteddistance=\dimen383
+\pgfdecoratedremainingdistance=\dimen384
+\pgfdecoratedinputsegmentcompleteddistance=\dimen385
+\pgfdecoratedinputsegmentremainingdistance=\dimen386
+\pgf@decorate@distancetomove=\dimen387
+\pgf@decorate@repeatstate=\count395
+\pgfdecorationsegmentamplitude=\dimen388
+\pgfdecorationsegmentlength=\dimen389
+)
+\tikz@lib@dec@box=\box172
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/libraries/decorations/pgflibrarydec
+orations.markings.code.tex))
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/libraries/pgflibraryarrows.meta.cod
+e.tex
+File: pgflibraryarrows.meta.code.tex 2023-01-15 v3.1.10 (3.1.10)
+\pgfarrowinset=\dimen390
+\pgfarrowlength=\dimen391
+\pgfarrowwidth=\dimen392
+\pgfarrowlinewidth=\dimen393
+) (c:/texlive/2025/texmf-dist/tex/latex/enumitem/enumitem.sty
+Package: enumitem 2025/02/06 v3.11 Customized lists
+\labelindent=\skip73
+\enit@outerparindent=\dimen394
+\enit@toks=\toks55
+\enit@inbox=\box173
+\enit@count@id=\count396
+\enitdp@description=\count397
+)
+\c@hustsqlisti=\count398
+\c@hustsqlistii=\count399
+\enitdp@hustsqlist=\count400
+
+(c:/texlive/2025/texmf-dist/tex/latex/tasks/tasks.sty
+(c:/texlive/2025/texmf-dist/tex/latex/l3packages/xtemplate/xtemplate.sty
+Package: xtemplate 2024-08-16 L3 Experimental prototype document functions
+)
+Package: tasks 2022/01/08 v1.4a lists with columns filled horizontally
+\g__tasks_total_items_int=\count401
+\l__tasks_columns_int=\count402
+\g__tasks_rows_int=\count403
+\g__tasks_current_col_num_int=\count404
+\g__tasks_current_row_num_int=\count405
+\l__tasks_item_columns_int=\count406
+\g__tasks_env_int=\count407
+\l__tasks_start_int=\count408
+\l__tasks_item_indent_dim=\dimen395
+\l__tasks_item_default_indent_dim=\dimen396
+\l__tasks_item_width_dim=\dimen397
+\l__tasks_label_width_dim=\dimen398
+\l__tasks_label_default_width_dim=\dimen399
+\l__tasks_label_offset_dim=\dimen400
+\l__tasks_label_default_offset_dim=\dimen401
+\l__tasks_column_sep_dim=\dimen402
+\l__tasks_correction_dim=\dimen403
+\l__tasks_full_width_dim=\dimen404
+\l__tasks_after_item_skip=\skip74
+\l__tasks_custom_after_item_skip=\skip75
+\l__tasks_before_list_skip=\skip76
+\l__tasks_after_list_skip=\skip77
+\l__tasks_item_coffin=\box174
+\l__tasks_label_coffin=\box175
+\c@task=\count409
+\l__tasks_tmpa_int=\count410
+\l__tasks_tmpb_int=\count411
+\l__tasks_tmpa_coffin=\box176
+\l__tasks_tmpa_box=\box177
+
+LaTeX template Info: Declaring template type 'tasks' taking 3 argument(s) on
+(template)           line 450.
+
+
+(c:/texlive/2025/texmf-dist/tex/latex/tasks/tasks.cfg))
+(c:/texlive/2025/texmf-dist/tex/latex/mathtools/mathtools.sty
+Package: mathtools 2024/10/04 v1.31 mathematical typesetting tools
+
+(c:/texlive/2025/texmf-dist/tex/latex/tools/calc.sty
+Package: calc 2023/07/08 v4.3 Infix arithmetic (KKT,FJ)
+\calc@Acount=\count412
+\calc@Bcount=\count413
+\calc@Adimen=\dimen405
+\calc@Bdimen=\dimen406
+\calc@Askip=\skip78
+\calc@Bskip=\skip79
+LaTeX Info: Redefining \setlength on input line 80.
+LaTeX Info: Redefining \addtolength on input line 81.
+\calc@Ccount=\count414
+\calc@Cskip=\skip80
+)
+(c:/texlive/2025/texmf-dist/tex/latex/mathtools/mhsetup.sty
+Package: mhsetup 2021/03/18 v1.4 programming setup (MH)
+)
+\g_MT_multlinerow_int=\count415
+\l_MT_multwidth_dim=\dimen407
+\origjot=\skip81
+\l_MT_shortvdotswithinadjustabove_dim=\dimen408
+\l_MT_shortvdotswithinadjustbelow_dim=\dimen409
+\l_MT_above_intertext_sep=\dimen410
+\l_MT_below_intertext_sep=\dimen411
+\l_MT_above_shortintertext_sep=\dimen412
+\l_MT_below_shortintertext_sep=\dimen413
+\xmathstrut@box=\box178
+\xmathstrut@dim=\dimen414
+)
+(c:/texlive/2025/texmf-dist/tex/latex/derivative/derivative.sty
+(c:/texlive/2025/texmf-dist/tex/latex/l3packages/l3keys2e/l3keys2e.sty
+Package: l3keys2e 2024-08-16 LaTeX2e option processing using LaTeX3 keys
+)
+Package: derivative 2024/02/08 v1.4 Nice and easy derivatives and differentials
+ for LaTeX
+\l__deriv_gcd_counter_int=\count416
+\l__deriv_vmo_int=\count417
+\l__deriv_var_count_int=\count418
+\l__deriv_tmpa_int=\count419
+\l__deriv_tmpb_int=\count420
+\l__deriv_seq_pos_int=\count421
+\l__deriv_sort_max_int=\count422
+)
+(c:/texlive/2025/texmf-dist/tex/latex/nicematrix/nicematrix.sty
+Package: nicematrix 2025/03/04 v7.1a Enhanced arrays with the help of PGF/TikZ
+\g__nicematrix_env_int=\count423
+\g__nicematrix_NiceMatrixBlock_int=\count424
+\g__nicematrix_notes_caption_int=\count425
+\l__nicematrix_columns_width_dim=\dimen415
+\l__nicematrix_col_width_dim=\dimen416
+\g__nicematrix_row_total_int=\count426
+\g__nicematrix_col_total_int=\count427
+\g__nicematrix_last_row_node_int=\count428
+\l__nicematrix_key_nb_rows_int=\count429
+\g__nicematrix_blocks_wd_dim=\dimen417
+\g__nicematrix_blocks_ht_dim=\dimen418
+\g__nicematrix_blocks_dp_dim=\dimen419
+\l__nicematrix_width_dim=\dimen420
+\l__nicematrix_tabular_width_dim=\dimen421
+\l__nicematrix_rule_width_dim=\dimen422
+\l__nicematrix_old_iRow_int=\count430
+\l__nicematrix_old_jCol_int=\count431
+\g__nicematrix_total_X_weight_int=\count432
+\l__nicematrix_X_columns_dim=\dimen423
+\l__nicematrix_x_initial_dim=\dimen424
+\l__nicematrix_y_initial_dim=\dimen425
+\l__nicematrix_x_final_dim=\dimen426
+\l__nicematrix_y_final_dim=\dimen427
+\l__nicematrix_tmpc_dim=\dimen428
+\l__nicematrix_tmpd_dim=\dimen429
+\l__nicematrix_tmpe_dim=\dimen430
+\l__nicematrix_tmpf_dim=\dimen431
+\g__nicematrix_dp_row_zero_dim=\dimen432
+\g__nicematrix_ht_row_zero_dim=\dimen433
+\g__nicematrix_ht_row_one_dim=\dimen434
+\g__nicematrix_dp_ante_last_row_dim=\dimen435
+\g__nicematrix_ht_last_row_dim=\dimen436
+\g__nicematrix_dp_last_row_dim=\dimen437
+\g__nicematrix_width_last_col_dim=\dimen438
+\g__nicematrix_width_first_col_dim=\dimen439
+\l__nicematrix_row_min_int=\count433
+\l__nicematrix_row_max_int=\count434
+\l__nicematrix_col_min_int=\count435
+\l__nicematrix_col_max_int=\count436
+\l__nicematrix_start_int=\count437
+\l__nicematrix_end_int=\count438
+\l__nicematrix_local_start_int=\count439
+\l__nicematrix_local_end_int=\count440
+\g__nicematrix_static_num_of_col_int=\count441
+\l__nicematrix_rounded_corners_dim=\dimen440
+\l__nicematrix_tab_rounded_corners_dim=\dimen441
+\l__nicematrix_offset_dim=\dimen442
+\l__nicematrix_line_width_dim=\dimen443
+\g__nicematrix_block_box_int=\count442
+\l__nicematrix_submatrix_extra_height_dim=\dimen444
+\l__nicematrix_submatrix_left_xshift_dim=\dimen445
+\l__nicematrix_submatrix_right_xshift_dim=\dimen446
+\l__nicematrix_first_row_int=\count443
+\l__nicematrix_first_col_int=\count444
+\l__nicematrix_last_row_int=\count445
+\l__nicematrix_last_col_int=\count446
+\c@tabularnote=\count447
+\g__nicematrix_tabularnote_int=\count448
+\c@nicematrix_draft=\count449
+\l__nicematrix_cell_space_top_limit_dim=\dimen447
+\l__nicematrix_cell_space_bottom_limit_dim=\dimen448
+\l__nicematrix_xdots_inter_dim=\dimen449
+\l__nicematrix_xdots_shorten_start_dim=\dimen450
+\l__nicematrix_xdots_shorten_end_dim=\dimen451
+\l__nicematrix_xdots_radius_dim=\dimen452
+\l__nicematrix_notes_above_space_dim=\dimen453
+\l__nicematrix_left_margin_dim=\dimen454
+\l__nicematrix_right_margin_dim=\dimen455
+\l__nicematrix_extra_left_margin_dim=\dimen456
+\l__nicematrix_extra_right_margin_dim=\dimen457
+\c__nicematrix_max_l_dim=\dimen458
+\l__nicematrix_position_int=\count450
+\l__nicematrix_multiplicity_int=\count451
+\l__nicematrix_brace_yshift_dim=\dimen459
+)
+(c:/texlive/2025/texmf-dist/tex/latex/units/nicefrac.sty
+Package: nicefrac 1998/08/04 v0.9b Nice fractions
+\L@UnitsRaiseDisplaystyle=\skip82
+\L@UnitsRaiseTextstyle=\skip83
+\L@UnitsRaiseScriptstyle=\skip84
+
+(c:/texlive/2025/texmf-dist/tex/latex/base/ifthen.sty
+Package: ifthen 2024/03/16 v1.1e Standard LaTeX ifthen package (DPC)
+))
+(c:/texlive/2025/texmf-dist/tex/latex/siunitx/siunitx.sty
+Package: siunitx 2025-02-27 v3.4.6 A comprehensive (SI) units package
+\l__siunitx_number_uncert_offset_int=\count452
+\l__siunitx_number_exponent_fixed_int=\count453
+\l__siunitx_number_min_decimal_int=\count454
+\l__siunitx_number_min_integer_int=\count455
+\l__siunitx_number_round_precision_int=\count456
+\l__siunitx_number_lower_threshold_int=\count457
+\l__siunitx_number_upper_threshold_int=\count458
+\l__siunitx_number_group_first_int=\count459
+\l__siunitx_number_group_size_int=\count460
+\l__siunitx_number_group_minimum_int=\count461
+\l__siunitx_angle_tmp_dim=\dimen460
+\l__siunitx_angle_marker_box=\box179
+\l__siunitx_angle_unit_box=\box180
+\l__siunitx_compound_count_int=\count462
+
+(c:/texlive/2025/texmf-dist/tex/latex/translations/translations.sty
+Package: translations 2022/02/05 v1.12 internationalization of LaTeX2e packages
+ (CN)
+)
+\l__siunitx_table_tmp_box=\box181
+\l__siunitx_table_tmp_dim=\dimen461
+\l__siunitx_table_column_width_dim=\dimen462
+\l__siunitx_table_integer_box=\box182
+\l__siunitx_table_decimal_box=\box183
+\l__siunitx_table_uncert_box=\box184
+\l__siunitx_table_before_box=\box185
+\l__siunitx_table_after_box=\box186
+\l__siunitx_table_before_dim=\dimen463
+\l__siunitx_table_carry_dim=\dimen464
+\l__siunitx_unit_tmp_int=\count463
+\l__siunitx_unit_position_int=\count464
+\l__siunitx_unit_total_int=\count465
+)
+(c:/texlive/2025/texmf-dist/tex/latex/cleveref/cleveref.sty
+Package: cleveref 2018/03/27 v0.21.4 Intelligent cross-referencing
+Package cleveref Info: `hyperref' support loaded on input line 2370.
+LaTeX Info: Redefining \cref on input line 2370.
+LaTeX Info: Redefining \Cref on input line 2370.
+LaTeX Info: Redefining \crefrange on input line 2370.
+LaTeX Info: Redefining \Crefrange on input line 2370.
+LaTeX Info: Redefining \cpageref on input line 2370.
+LaTeX Info: Redefining \Cpageref on input line 2370.
+LaTeX Info: Redefining \cpagerefrange on input line 2370.
+LaTeX Info: Redefining \Cpagerefrange on input line 2370.
+LaTeX Info: Redefining \labelcref on input line 2370.
+LaTeX Info: Redefining \labelcpageref on input line 2370.
+Package cleveref Info: `amsthm' support loaded on input line 3026.
+)
+\c@hustref=\count466
+
+(c:/texlive/2025/texmf-dist/tex/latex/listings/listings.sty
+\lst@mode=\count467
+\lst@gtempboxa=\box187
+\lst@token=\toks56
+\lst@length=\count468
+\lst@currlwidth=\dimen465
+\lst@column=\count469
+\lst@pos=\count470
+\lst@lostspace=\dimen466
+\lst@width=\dimen467
+\lst@newlines=\count471
+\lst@lineno=\count472
+\lst@maxwidth=\dimen468
+
+(c:/texlive/2025/texmf-dist/tex/latex/listings/lstpatch.sty
+File: lstpatch.sty 2024/09/23 1.10c (Carsten Heinz)
+)
+(c:/texlive/2025/texmf-dist/tex/latex/listings/lstmisc.sty
+File: lstmisc.sty 2024/09/23 1.10c (Carsten Heinz)
+\c@lstnumber=\count473
+\lst@skipnumbers=\count474
+\lst@framebox=\box188
+)
+(c:/texlive/2025/texmf-dist/tex/latex/listings/listings.cfg
+File: listings.cfg 2024/09/23 1.10c listings configuration
+))
+Package: listings 2024/09/23 1.10c (Carsten Heinz)
+
+(c:/texlive/2025/texmf-dist/tex/latex/algorithm2e/algorithm2e.sty
+Package: algorithm2e 2017/07/18 v5.2 algorithms environments
+\c@AlgoLine=\count475
+\algocf@hangindent=\skip85
+
+(c:/texlive/2025/texmf-dist/tex/latex/ifoddpage/ifoddpage.sty
+Package: ifoddpage 2022/10/18 v1.2 Conditionals for odd/even page detection
+\c@checkoddpage=\count476
+)
+(c:/texlive/2025/texmf-dist/tex/latex/relsize/relsize.sty
+Package: relsize 2013/03/29 ver 4.1
+)
+\skiptotal=\skip86
+\skiplinenumber=\skip87
+\skiprule=\skip88
+\skiphlne=\skip89
+\skiptext=\skip90
+\skiplength=\skip91
+\algomargin=\skip92
+\skipalgocfslide=\skip93
+\algowidth=\dimen469
+\inoutsize=\dimen470
+\inoutindent=\dimen471
+\interspacetitleruled=\dimen472
+\interspacealgoruled=\dimen473
+\interspacetitleboxruled=\dimen474
+\algocf@ruledwidth=\skip94
+\algocf@inoutbox=\box189
+\algocf@inputbox=\box190
+\AlCapSkip=\skip95
+\AlCapHSkip=\skip96
+\algoskipindent=\skip97
+\algocf@nlbox=\box191
+\algocf@hangingbox=\box192
+\algocf@untilbox=\box193
+\algocf@skipuntil=\skip98
+\algocf@capbox=\box194
+\algocf@lcaptionbox=\skip99
+\algoheightruledefault=\skip100
+\algoheightrule=\skip101
+\algotitleheightruledefault=\skip102
+\algotitleheightrule=\skip103
+\c@algocfline=\count477
+\c@algocfproc=\count478
+\c@algocf=\count479
+\algocf@algoframe=\box195
+\algocf@algobox=\box196
+))
+(c:/texlive/2025/texmf-dist/tex/latex/xpatch/xpatch.sty
+Package: xpatch 2020/03/25 v0.3a Extending etoolbox patching commands
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/frontendlayer/tikz/libraries/tikzli
+brarypositioning.code.tex
+File: tikzlibrarypositioning.code.tex 2023-01-15 v3.1.10 (3.1.10)
+)
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/frontendlayer/tikz/libraries/tikzli
+braryshapes.geometric.code.tex
+File: tikzlibraryshapes.geometric.code.tex 2023-01-15 v3.1.10 (3.1.10)
+
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/libraries/shapes/pgflibraryshapes.g
+eometric.code.tex
+File: pgflibraryshapes.geometric.code.tex 2023-01-15 v3.1.10 (3.1.10)
+))
+(c:/texlive/2025/texmf-dist/tex/generic/pgf/frontendlayer/tikz/libraries/tikzli
+braryfit.code.tex
+File: tikzlibraryfit.code.tex 2023-01-15 v3.1.10 (3.1.10)
+) (c:/texlive/2025/texmf-dist/tex/latex/biblatex/biblatex.sty
+Package: biblatex 2024/03/21 v3.20 programmable bibliographies (PK/MW)
+
+(c:/texlive/2025/texmf-dist/tex/latex/logreq/logreq.sty
+Package: logreq 2010/08/04 v1.0 xml request logger
+\lrq@indent=\count480
+
+(c:/texlive/2025/texmf-dist/tex/latex/logreq/logreq.def
+File: logreq.def 2010/08/04 v1.0 logreq spec v1.0
+))
+\c@tabx@nest=\count481
+\c@listtotal=\count482
+\c@listcount=\count483
+\c@liststart=\count484
+\c@liststop=\count485
+\c@citecount=\count486
+\c@citetotal=\count487
+\c@multicitecount=\count488
+\c@multicitetotal=\count489
+\c@instcount=\count490
+\c@maxnames=\count491
+\c@minnames=\count492
+\c@maxitems=\count493
+\c@minitems=\count494
+\c@citecounter=\count495
+\c@maxcitecounter=\count496
+\c@savedcitecounter=\count497
+\c@uniquelist=\count498
+\c@uniquename=\count499
+\c@refsection=\count500
+\c@refsegment=\count501
+\c@maxextratitle=\count502
+\c@maxextratitleyear=\count503
+\c@maxextraname=\count504
+\c@maxextradate=\count505
+\c@maxextraalpha=\count506
+\c@abbrvpenalty=\count507
+\c@highnamepenalty=\count508
+\c@lownamepenalty=\count509
+\c@maxparens=\count510
+\c@parenlevel=\count511
+\blx@tempcnta=\count512
+\blx@tempcntb=\count513
+\blx@tempcntc=\count514
+\c@blx@maxsection=\count515
+\blx@maxsegment@0=\count516
+\blx@notetype=\count517
+\blx@parenlevel@text=\count518
+\blx@parenlevel@foot=\count519
+\blx@sectionciteorder@0=\count520
+\blx@sectionciteorderinternal@0=\count521
+\blx@entrysetcounter=\count522
+\blx@biblioinstance=\count523
+\labelnumberwidth=\skip104
+\labelalphawidth=\skip105
+\biblabelsep=\skip106
+\bibitemsep=\skip107
+\bibnamesep=\skip108
+\bibinitsep=\skip109
+\bibparsep=\skip110
+\bibhang=\skip111
+\blx@bcfin=\read3
+\blx@bcfout=\write5
+\blx@langwohyphens=\language2
+\c@mincomprange=\count524
+\c@maxcomprange=\count525
+\c@mincompwidth=\count526
+Package biblatex Info: Trying to load biblatex default data model...
+Package biblatex Info: ... file 'blx-dm.def' found.
+
+(c:/texlive/2025/texmf-dist/tex/latex/biblatex/blx-dm.def
+File: blx-dm.def 2024/03/21 v3.20 biblatex datamodel (PK/MW)
+)
+Package biblatex Info: Trying to load biblatex style data model...
+Package biblatex Info: ... file 'numeric.dbx' not found.
+Package biblatex Info: Trying to load biblatex custom data model...
+Package biblatex Info: ... file 'biblatex-dm.cfg' not found.
+\c@afterword=\count527
+\c@savedafterword=\count528
+\c@annotator=\count529
+\c@savedannotator=\count530
+\c@author=\count531
+\c@savedauthor=\count532
+\c@bookauthor=\count533
+\c@savedbookauthor=\count534
+\c@commentator=\count535
+\c@savedcommentator=\count536
+\c@editor=\count537
+\c@savededitor=\count538
+\c@editora=\count539
+\c@savededitora=\count540
+\c@editorb=\count541
+\c@savededitorb=\count542
+\c@editorc=\count543
+\c@savededitorc=\count544
+\c@foreword=\count545
+\c@savedforeword=\count546
+\c@holder=\count547
+\c@savedholder=\count548
+\c@introduction=\count549
+\c@savedintroduction=\count550
+\c@namea=\count551
+\c@savednamea=\count552
+\c@nameb=\count553
+\c@savednameb=\count554
+\c@namec=\count555
+\c@savednamec=\count556
+\c@translator=\count557
+\c@savedtranslator=\count558
+\c@shortauthor=\count559
+\c@savedshortauthor=\count560
+\c@shorteditor=\count561
+\c@savedshorteditor=\count562
+\c@labelname=\count563
+\c@savedlabelname=\count564
+\c@institution=\count565
+\c@savedinstitution=\count566
+\c@lista=\count567
+\c@savedlista=\count568
+\c@listb=\count569
+\c@savedlistb=\count570
+\c@listc=\count571
+\c@savedlistc=\count572
+\c@listd=\count573
+\c@savedlistd=\count574
+\c@liste=\count575
+\c@savedliste=\count576
+\c@listf=\count577
+\c@savedlistf=\count578
+\c@location=\count579
+\c@savedlocation=\count580
+\c@organization=\count581
+\c@savedorganization=\count582
+\c@origlocation=\count583
+\c@savedoriglocation=\count584
+\c@origpublisher=\count585
+\c@savedorigpublisher=\count586
+\c@publisher=\count587
+\c@savedpublisher=\count588
+\c@language=\count589
+\c@savedlanguage=\count590
+\c@origlanguage=\count591
+\c@savedoriglanguage=\count592
+\c@pageref=\count593
+\c@savedpageref=\count594
+\shorthandwidth=\skip112
+\shortjournalwidth=\skip113
+\shortserieswidth=\skip114
+\shorttitlewidth=\skip115
+\shortauthorwidth=\skip116
+\shorteditorwidth=\skip117
+\locallabelnumberwidth=\skip118
+\locallabelalphawidth=\skip119
+\localshorthandwidth=\skip120
+\localshortjournalwidth=\skip121
+\localshortserieswidth=\skip122
+\localshorttitlewidth=\skip123
+\localshortauthorwidth=\skip124
+\localshorteditorwidth=\skip125
+Package biblatex Info: Trying to load enhanced support for Unicode engines...
+Package biblatex Info: ... file 'blx-unicode.def' found.
+
+(c:/texlive/2025/texmf-dist/tex/latex/biblatex/blx-unicode.def)
+Package biblatex Info: Trying to load compatibility code...
+Package biblatex Info: ... file 'blx-compat.def' found.
+
+(c:/texlive/2025/texmf-dist/tex/latex/biblatex/blx-compat.def
+File: blx-compat.def 2024/03/21 v3.20 biblatex compatibility (PK/MW)
+)
+Package biblatex Info: Trying to load generic definitions...
+Package biblatex Info: ... file 'biblatex.def' found.
+
+(c:/texlive/2025/texmf-dist/tex/latex/biblatex/biblatex.def
+File: biblatex.def 2024/03/21 v3.20 biblatex compatibility (PK/MW)
+\c@textcitecount=\count595
+\c@textcitetotal=\count596
+\c@textcitemaxnames=\count597
+\c@biburlbigbreakpenalty=\count598
+\c@biburlbreakpenalty=\count599
+\c@biburlnumpenalty=\count600
+\c@biburlucpenalty=\count601
+\c@biburllcpenalty=\count602
+\biburlbigskip=\muskip19
+\biburlnumskip=\muskip20
+\biburlucskip=\muskip21
+\biburllcskip=\muskip22
+\c@smartand=\count603
+)
+Package biblatex Info: Trying to load bibliography style 'numeric'...
+Package biblatex Info: ... file 'numeric.bbx' found.
+
+(c:/texlive/2025/texmf-dist/tex/latex/biblatex/bbx/numeric.bbx
+File: numeric.bbx 2024/03/21 v3.20 biblatex bibliography style (PK/MW)
+Package biblatex Info: Trying to load bibliography style 'standard'...
+Package biblatex Info: ... file 'standard.bbx' found.
+
+(c:/texlive/2025/texmf-dist/tex/latex/biblatex/bbx/standard.bbx
+File: standard.bbx 2024/03/21 v3.20 biblatex bibliography style (PK/MW)
+\c@bbx:relatedcount=\count604
+\c@bbx:relatedtotal=\count605
+))
+Package biblatex Info: Trying to load citation style 'numeric'...
+Package biblatex Info: ... file 'numeric.cbx' found.
+
+(c:/texlive/2025/texmf-dist/tex/latex/biblatex/cbx/numeric.cbx
+File: numeric.cbx 2024/03/21 v3.20 biblatex citation style (PK/MW)
+Package biblatex Info: Redefining '\cite'.
+Package biblatex Info: Redefining '\parencite'.
+Package biblatex Info: Redefining '\footcite'.
+Package biblatex Info: Redefining '\footcitetext'.
+Package biblatex Info: Redefining '\smartcite'.
+Package biblatex Info: Redefining '\supercite'.
+Package biblatex Info: Redefining '\textcite'.
+Package biblatex Info: Redefining '\textcites'.
+Package biblatex Info: Redefining '\cites'.
+Package biblatex Info: Redefining '\parencites'.
+Package biblatex Info: Redefining '\smartcites'.
+)
+Package biblatex Info: Trying to load configuration file...
+Package biblatex Info: ... file 'biblatex.cfg' found.
+
+(c:/texlive/2025/texmf-dist/tex/latex/biblatex/biblatex.cfg
+File: biblatex.cfg 
+)
+Package biblatex Info: LuaTeX detected.
+(biblatex)             Assuming input encoding 'utf8'.
+Package biblatex Info: Document encoding is UTF8 ....
+Package biblatex Info: ... and expl3
+(biblatex)             2025-01-18 L3 programming layer (loader) 
+(biblatex)             is new enough (at least 2020/04/06),
+(biblatex)             setting 'casechanger=expl3'.
+
+(c:/texlive/2025/texmf-dist/tex/latex/biblatex/blx-case-expl3.sty
+Package: blx-case-expl3 2024/03/21 v3.20 expl3 case changing code for biblatex
+))
+Package translations Info: No language package found. I am going to use `englis
+h' as default language. on input line 81.
+
+
+Package biblatex Warning: Patching footnotes failed.
+(biblatex)                Footnote detection will not work.
+
+\@quotelevel=\count606
+\@quotereset=\count607
+(./slides_en.aux)
+\openout1 = slides_en.aux
+
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 81.
+LaTeX Font Info:    ... okay on input line 81.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 81.
+LaTeX Font Info:    ... okay on input line 81.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 81.
+LaTeX Font Info:    ... okay on input line 81.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 81.
+LaTeX Font Info:    ... okay on input line 81.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 81.
+LaTeX Font Info:    ... okay on input line 81.
+LaTeX Font Info:    Checking defaults for TU/lmr/m/n on input line 81.
+LaTeX Font Info:    ... okay on input line 81.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 81.
+LaTeX Font Info:    ... okay on input line 81.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 81.
+LaTeX Font Info:    ... okay on input line 81.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 81.
+LaTeX Font Info:    ... okay on input line 81.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 81.
+LaTeX Font Info:    ... okay on input line 81.
+
+*geometry* driver: auto-detecting
+*geometry* detected driver: luatex
+*geometry* verbose mode - [ preamble ] result:
+* driver: luatex
+* paper: custom
+* layout: <same size as paper>
+* layoutoffset:(h,v)=(0.0pt,0.0pt)
+* modes: includehead includefoot 
+* h-part:(L,W,R)=(12.65646pt, 429.93115pt, 12.65646pt)
+* v-part:(T,H,B)=(0.0pt, 256.0748pt, 0.0pt)
+* \paperwidth=455.24408pt
+* \paperheight=256.0748pt
+* \textwidth=429.93115pt
+* \textheight=227.62207pt
+* \oddsidemargin=-59.61353pt
+* \evensidemargin=-59.61353pt
+* \topmargin=-72.26999pt
+* \headheight=14.22636pt
+* \headsep=0.0pt
+* \topskip=10.0pt
+* \footskip=14.22636pt
+* \marginparwidth=3.0pt
+* \marginparsep=11.0pt
+* \columnsep=10.0pt
+* \skip\footins=9.0pt plus 4.0pt minus 2.0pt
+* \hoffset=0.0pt
+* \voffset=0.0pt
+* \mag=1000
+* \@twocolumnfalse
+* \@twosidefalse
+* \@mparswitchfalse
+* \@reversemarginfalse
+* (1in=72.27pt=25.4mm, 1cm=28.453pt)
+
+(c:/texlive/2025/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+\scratchcounter=\count608
+\scratchdimen=\dimen475
+\scratchbox=\box197
+\nofMPsegments=\count609
+\nofMParguments=\count610
+\everyMPshowfont=\toks57
+\MPscratchCnt=\count611
+\MPscratchDim=\dimen476
+\MPnumerator=\count612
+\makeMPintoPDFobject=\count613
+\everyMPtoPDFconversion=\toks58
+) (c:/texlive/2025/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty
+Package: epstopdf-base 2020-01-24 v2.11 Base part for package epstopdf
+Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
+85.
+
+(c:/texlive/2025/texmf-dist/tex/latex/latexconfig/epstopdf-sys.cfg
+File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
+e
+))
+Package hyperref Info: Link coloring OFF on input line 81.
+
+(./slides_en.out) (./slides_en.out)
+\@outlinefile=\write6
+
+\openout6 = slides_en.out
+LaTeX Font Info:    Overwriting symbol font `operators' in version `normal'
+(Font)                  OT1/cmr/m/n --> OT1/cmss/m/n on input line 81.
+LaTeX Font Info:    Overwriting symbol font `operators' in version `bold'
+(Font)                  OT1/cmr/bx/n --> OT1/cmss/b/n on input line 81.
+\symnumbers=\mathgroup6
+\sympureletters=\mathgroup7
+LaTeX Font Info:    Overwriting math alphabet `\mathrm' in version `normal'
+(Font)                  OT1/cmss/m/n --> TU/Lato(0)/m/n on input line 81.
+LaTeX Font Info:    Redeclaring math alphabet \mathbf on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathbf' in version `normal'
+(Font)                  OT1/cmr/bx/n --> TU/Lato(0)/b/n on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathbf' in version `bold'
+(Font)                  OT1/cmr/bx/n --> TU/Lato(0)/b/n on input line 81.
+LaTeX Font Info:    Redeclaring math alphabet \mathsf on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathsf' in version `normal'
+(Font)                  OT1/cmss/m/n --> TU/Lato(0)/m/n on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathsf' in version `bold'
+(Font)                  OT1/cmss/bx/n --> TU/Lato(0)/m/n on input line 81.
+LaTeX Font Info:    Redeclaring math alphabet \mathit on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathit' in version `normal'
+(Font)                  OT1/cmr/m/it --> TU/Lato(0)/m/it on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathit' in version `bold'
+(Font)                  OT1/cmr/bx/it --> TU/Lato(0)/m/it on input line 81.
+LaTeX Font Info:    Redeclaring math alphabet \mathtt on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `normal'
+(Font)                  OT1/cmtt/m/n --> TU/lmtt/m/n on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `bold'
+(Font)                  OT1/cmtt/m/n --> TU/lmtt/m/n on input line 81.
+LaTeX Font Info:    Overwriting symbol font `numbers' in version `bold'
+(Font)                  TU/Lato(0)/m/n --> TU/Lato(0)/b/n on input line 81.
+LaTeX Font Info:    Overwriting symbol font `pureletters' in version `bold'
+(Font)                  TU/Lato(0)/m/it --> TU/Lato(0)/b/it on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathrm' in version `bold'
+(Font)                  OT1/cmss/b/n --> TU/Lato(0)/b/n on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathbf' in version `bold'
+(Font)                  TU/Lato(0)/b/n --> TU/Lato(0)/b/n on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathsf' in version `bold'
+(Font)                  TU/Lato(0)/m/n --> TU/Lato(0)/b/n on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathit' in version `bold'
+(Font)                  TU/Lato(0)/m/it --> TU/Lato(0)/b/it on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `bold'
+(Font)                  TU/lmtt/m/n --> TU/lmtt/b/n on input line 81.
+
+(c:/texlive/2025/texmf-dist/tex/latex/translator/translator-basic-dictionary-En
+glish.dict
+Dictionary: translator-basic-dictionary, Language: English 
+)
+(c:/texlive/2025/texmf-dist/tex/latex/translator/translator-bibliography-dictio
+nary-English.dict
+Dictionary: translator-bibliography-dictionary, Language: English 
+)
+(c:/texlive/2025/texmf-dist/tex/latex/translator/translator-environment-diction
+ary-English.dict
+Dictionary: translator-environment-dictionary, Language: English 
+)
+(c:/texlive/2025/texmf-dist/tex/latex/translator/translator-months-dictionary-E
+nglish.dict
+Dictionary: translator-months-dictionary, Language: English 
+)
+(c:/texlive/2025/texmf-dist/tex/latex/translator/translator-numbers-dictionary-
+English.dict
+Dictionary: translator-numbers-dictionary, Language: English 
+)
+(c:/texlive/2025/texmf-dist/tex/latex/translator/translator-theorem-dictionary-
+English.dict
+Dictionary: translator-theorem-dictionary, Language: English 
+)
+
+Package fontspec Info: 
+(fontspec)             Adjusting the maths setup (use [no-math] to avoid
+(fontspec)             this).
+
+\symlegacymaths=\mathgroup8
+LaTeX Font Info:    Overwriting symbol font `legacymaths' in version `bold'
+(Font)                  OT1/cmr/m/n --> OT1/cmr/bx/n on input line 81.
+LaTeX Font Info:    Redeclaring math accent \acute on input line 81.
+LaTeX Font Info:    Redeclaring math accent \grave on input line 81.
+LaTeX Font Info:    Redeclaring math accent \ddot on input line 81.
+LaTeX Font Info:    Redeclaring math accent \tilde on input line 81.
+LaTeX Font Info:    Redeclaring math accent \bar on input line 81.
+LaTeX Font Info:    Redeclaring math accent \breve on input line 81.
+LaTeX Font Info:    Redeclaring math accent \check on input line 81.
+LaTeX Font Info:    Redeclaring math accent \hat on input line 81.
+LaTeX Font Info:    Redeclaring math accent \dot on input line 81.
+LaTeX Font Info:    Redeclaring math accent \mathring on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Gamma on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Delta on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Theta on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Lambda on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Xi on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Pi on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Sigma on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Upsilon on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Phi on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Psi on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \Omega on input line 81.
+LaTeX Font Info:    Redeclaring math symbol \mathdollar on input line 81.
+LaTeX Font Info:    Redeclaring symbol font `operators' on input line 81.
+LaTeX Font Info:    Encoding `OT1' has changed to `TU' for symbol font
+(Font)              `operators' in the math version `normal' on input line 81.
+LaTeX Font Info:    Overwriting symbol font `operators' in version `normal'
+(Font)                  OT1/cmss/m/n --> TU/Lato(0)/m/n on input line 81.
+LaTeX Font Info:    Encoding `OT1' has changed to `TU' for symbol font
+(Font)              `operators' in the math version `bold' on input line 81.
+LaTeX Font Info:    Overwriting symbol font `operators' in version `bold'
+(Font)                  OT1/cmss/b/n --> TU/Lato(0)/m/n on input line 81.
+LaTeX Font Info:    Overwriting symbol font `operators' in version `normal'
+(Font)                  TU/Lato(0)/m/n --> TU/Lato(0)/m/n on input line 81.
+LaTeX Font Info:    Redeclaring math alphabet \mathrm on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathit' in version `normal'
+(Font)                  TU/Lato(0)/m/it --> TU/Lato(0)/m/it on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathbf' in version `normal'
+(Font)                  TU/Lato(0)/b/n --> TU/Lato(0)/b/n on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathsf' in version `normal'
+(Font)                  TU/Lato(0)/m/n --> TU/Lato(0)/m/n on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `normal'
+(Font)                  TU/lmtt/m/n --> TU/lmtt/m/n on input line 81.
+LaTeX Font Info:    Overwriting symbol font `operators' in version `bold'
+(Font)                  TU/Lato(0)/m/n --> TU/Lato(0)/b/n on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathit' in version `bold'
+(Font)                  TU/Lato(0)/b/it --> TU/Lato(0)/b/it on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathsf' in version `bold'
+(Font)                  TU/Lato(0)/b/n --> TU/Lato(0)/b/n on input line 81.
+LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `bold'
+(Font)                  TU/lmtt/b/n --> TU/lmtt/b/n on input line 81.
+Package caption Info: Begin \AtBeginDocument code.
+Package caption Info: listings package is loaded.
+Package caption Info: End \AtBeginDocument code.
+\c__nicematrix_shift_Ldots_last_row_dim=\dimen477
+\c__nicematrix_shift_exterior_Vdots_dim=\dimen478
+\c__nicematrix_innersep_middle_dim=\dimen479
+\c@tabularnotesi=\count614
+\enitdp@tabularnotes=\count615
+\c@tabularnotes*i=\count616
+\enitdp@tabularnotes*=\count617
+
+(c:/texlive/2025/texmf-dist/tex/latex/translations/translations-basic-dictionar
+y-english.trsl
+File: translations-basic-dictionary-english.trsl (english translation file `tra
+nslations-basic-dictionary')
+)
+Package translations Info: loading dictionary `translations-basic-dictionary' f
+or `english'. on input line 81.
+\c@lstlisting=\count618
+Package biblatex Info: Trying to load language 'english'...
+Package biblatex Info: ... file 'english.lbx' found.
+ (c:/texlive/2025/texmf-dist/tex/latex/biblatex/lbx/english.lbx
+File: english.lbx 2024/03/21 v3.20 biblatex localization (PK/MW)
+)
+Package biblatex Info: LuaTeX detected.
+(biblatex)             Assuming input encoding 'utf8'.
+Package biblatex Info: Automatic encoding selection.
+(biblatex)             Assuming data encoding 'utf8'.
+
+\openout5 = slides_en.bcf
+Package biblatex Info: Trying to load bibliographic data...
+Package biblatex Info: ... file 'slides_en.bbl' found.
+(./slides_en.bbl)
+Package biblatex Info: Reference section=0 on input line 81.
+Package biblatex Info: Reference segment=0 on input line 81.
+ (./slides_en.nav)
+<assets/footer-mark.png, id=33, 50.3481pt x 75.6426pt>
+File: assets/footer-mark.png Graphic file (type png)
+<use assets/footer-mark.png>
+Package luatex.def Info: assets/footer-mark.png  used on input line 81.
+(luatex.def)             Requested size: 11.87846pt x 17.84526pt.
+<assets/fami-shield.png, id=36, 481.8pt x 722.7pt>
+File: assets/fami-shield.png Graphic file (type png)
+<use assets/fami-shield.png>
+Package luatex.def Info: assets/fami-shield.png  used on input line 81.
+(luatex.def)             Requested size: 13.10066pt x 19.65651pt.
+<assets/bg-diag-blue.png, id=38, 451.6875pt x 493.845pt>
+File: assets/bg-diag-blue.png Graphic file (type png)
+<use assets/bg-diag-blue.png>
+Package luatex.def Info: assets/bg-diag-blue.png  used on input line 81.
+(luatex.def)             Requested size: 60.89247pt x 66.57803pt.
+<assets/hust-shield.png, id=41, 115.1502pt x 172.4844pt>
+File: assets/hust-shield.png Graphic file (type png)
+<use assets/hust-shield.png>
+Package luatex.def Info: assets/hust-shield.png  used on input line 87.
+(luatex.def)             Requested size: 15.57446pt x 23.32896pt.
+File: assets/fami-shield.png Graphic file (type png)
+<use assets/fami-shield.png>
+Package luatex.def Info: assets/fami-shield.png  used on input line 87.
+(luatex.def)             Requested size: 15.54877pt x 23.32896pt.
+<assets/bg-cover-blue-169.png, id=44, 1927.2pt x 1084.05pt>
+File: assets/bg-cover-blue-169.png Graphic file (type png)
+<use assets/bg-cover-blue-169.png>
+Package luatex.def Info: assets/bg-cover-blue-169.png  used on input line 87.
+(luatex.def)             Requested size: 455.2446pt x 256.07509pt.
+
+Underfull \hbox (badness 1668) in paragraph at lines 87--87
+[]\TU/TeXGyreAdventor(1)/b/n/14.4 SIG-NALS US-ING RE-IN-FORCE-MENT 
+ []
+
+
+
+[1
+
+{c:/texlive/2025/texmf-var/fonts/map/pdftex/updmap/pdftex.map}<./assets/hust-shi
+eld.png><./assets/fami-shield.png><./assets/bg-cover-blue-169.png>]
+LaTeX Font Info:    Trying to load font information for U+msa on input line 110
+.
+
+(c:/texlive/2025/texmf-dist/tex/latex/amsfonts/umsa.fd
+File: umsa.fd 2013/01/14 v3.01 AMS symbols A
+)
+LaTeX Font Info:    Trying to load font information for U+msb on input line 110
+.
+
+(c:/texlive/2025/texmf-dist/tex/latex/amsfonts/umsb.fd
+File: umsb.fd 2013/01/14 v3.01 AMS symbols B
+)
+LaTeX Font Info:    Font shape `TU/lmtt/bx/n' in size <9> not available
+(Font)              Font shape `TU/lmtt/b/n' tried instead on input line 110.
+
+
+[2
+
+<./assets/bg-diag-blue.png><./assets/footer-mark.png>]
+<assets/bg-panel-blue-169.png, id=79, 1927.2pt x 1084.05pt>
+File: assets/bg-panel-blue-169.png Graphic file (type png)
+<use assets/bg-panel-blue-169.png>
+Package luatex.def Info: assets/bg-panel-blue-169.png  used on input line 115.
+(luatex.def)             Requested size: 455.2446pt x 256.07509pt.
+File: assets/bg-diag-blue.png Graphic file (type png)
+<use assets/bg-diag-blue.png>
+Package luatex.def Info: assets/bg-diag-blue.png  used on input line 115.
+(luatex.def)             Requested size: 65.57915pt x 71.70062pt.
+ (./slides_en.toc)
+
+[3
+
+<./assets/bg-panel-blue-169.png>]
+
+[4
+
+]
+
+[5
+
+] (./slides_en.toc)
+
+[6
+
+]
+Overfull \vbox (0.73776pt too high) detected at line 249
+ []
+
+
+
+[7
+
+]
+
+[8
+
+] (./slides_en.toc)
+
+[9
+
+]
+LaTeX Font Info:    Font shape `TU/lmtt/bx/n' in size <7> not available
+(Font)              Font shape `TU/lmtt/b/n' tried instead on input line 349.
+
+Overfull \vbox (3.94705pt too high) detected at line 349
+ []
+
+
+
+[10
+
+]
+
+[11
+
+]
+
+[12
+
+] (./slides_en.toc)
+
+[13
+
+]
+
+[14
+
+]
+
+[15
+
+]
+<../latex/Hinhve/3x3_fig1_waiting_time_delay_comparison.png, id=248, 1147.8885p
+t x 750.4035pt>
+File: ../latex/Hinhve/3x3_fig1_waiting_time_delay_comparison.png Graphic file (
+type png)
+<use ../latex/Hinhve/3x3_fig1_waiting_time_delay_comparison.png>
+Package luatex.def Info: ../latex/Hinhve/3x3_fig1_waiting_time_delay_comparison
+.png  used on input line 541.
+(luatex.def)             Requested size: 197.52055pt x 129.12413pt.
+
+
+[16
+
+<../latex/Hinhve/3x3_fig1_waiting_time_delay_comparison.png>]
+Overfull \vbox (0.66235pt too high) detected at line 574
+ []
+
+
+
+[17
+
+]
+<../latex/Hinhve/5x3_transfer_fig1_waiting_time_delay_comparison.png, id=276, 1
+147.8885pt x 750.4035pt>
+File: ../latex/Hinhve/5x3_transfer_fig1_waiting_time_delay_comparison.png Graph
+ic file (type png)
+<use ../latex/Hinhve/5x3_transfer_fig1_waiting_time_delay_comparison.png>
+Package luatex.def Info: ../latex/Hinhve/5x3_transfer_fig1_waiting_time_delay_c
+omparison.png  used on input line 598.
+(luatex.def)             Requested size: 211.12997pt x 138.02095pt.
+
+
+[18
+
+<../latex/Hinhve/5x3_transfer_fig1_waiting_time_delay_comparison.png>]
+<../latex/Hinhve/5x3_transfer_fig4_throughput_co2_comparison.png, id=291, 1032.
+9792pt x 410.7345pt>
+File: ../latex/Hinhve/5x3_transfer_fig4_throughput_co2_comparison.png Graphic f
+ile (type png)
+<use ../latex/Hinhve/5x3_transfer_fig4_throughput_co2_comparison.png>
+Package luatex.def Info: ../latex/Hinhve/5x3_transfer_fig4_throughput_co2_compa
+rison.png  used on input line 619.
+(luatex.def)             Requested size: 210.65877pt x 83.7624pt.
+<../latex/Hinhve/5x3_transfer_fig7_rl_inference_time_comparison.png, id=292, 11
+03.322pt x 410.7345pt>
+File: ../latex/Hinhve/5x3_transfer_fig7_rl_inference_time_comparison.png Graphi
+c file (type png)
+<use ../latex/Hinhve/5x3_transfer_fig7_rl_inference_time_comparison.png>
+Package luatex.def Info: ../latex/Hinhve/5x3_transfer_fig7_rl_inference_time_co
+mparison.png  used on input line 619.
+(luatex.def)             Requested size: 210.66031pt x 78.42267pt.
+LaTeX Font Info:    Font shape `TU/lmtt/bx/n' in size <8> not available
+(Font)              Font shape `TU/lmtt/b/n' tried instead on input line 619.
+
+
+[19
+
+<../latex/Hinhve/5x3_transfer_fig4_throughput_co2_comparison.png><../latex/Hinhv
+e/5x3_transfer_fig7_rl_inference_time_comparison.png>]
+<../latex/Hinhve/fig_fd_capacity_shift.png, id=308, 1039.4835pt x 389.0535pt>
+File: ../latex/Hinhve/fig_fd_capacity_shift.png Graphic file (type png)
+<use ../latex/Hinhve/fig_fd_capacity_shift.png>
+Package luatex.def Info: ../latex/Hinhve/fig_fd_capacity_shift.png  used on inp
+ut line 637.
+(luatex.def)             Requested size: 261.71014pt x 97.95175pt.
+
+Overfull \vbox (0.96693pt too high) detected at line 637
+ []
+
+
+
+[20
+
+<../latex/Hinhve/fig_fd_capacity_shift.png>] (./slides_en.toc)
+
+[21
+
+]
+
+[22
+
+]
+
+[23
+
+]
+Overfull \vbox (13.24pt too high) detected at line 706
+ []
+
+
+
+[24
+
+]
+
+[25
+
+]
+
+<assets/bg-dark-blue-169.png, id=387, 1927.2pt x 1084.05pt>
+File: assets/bg-dark-blue-169.png Graphic file (type png)
+<use assets/bg-dark-blue-169.png>
+Package luatex.def Info: assets/bg-dark-blue-169.png  used on input line 719.
+(luatex.def)             Requested size: 455.2446pt x 256.07509pt.
+[26
+
+<./assets/bg-dark-blue-169.png>]
+\tf@nav=\write7
+
+\openout7 = slides_en.nav
+\tf@toc=\write8
+
+\openout8 = slides_en.toc
+\tf@snm=\write9
+
+\openout9 = slides_en.snm
+ (./slides_en.aux)
+ ***********
+LaTeX2e <2024-11-01> patch level 2
+L3 programming layer <2020/03/25>
+ ***********
+Package rerunfilecheck Info: File `slides_en.out' has not changed.
+(rerunfilecheck)             Checksum: 93711F79AD014C07384D41CDC4B714C4;1327.
+Package logreq Info: Writing requests to 'slides_en.run.xml'.
+
+\openout1 = slides_en.run.xml
+)
+
+Here is how much of LuaTeX's memory you used:
+ 53881 strings out of 475506
+ 100000,2373549 words of node,token memory allocated
+ 16719 words of node memory still in use:
+   155 hlist, 6 vlist, 52 rule, 91 disc, 4 local_par, 20 math, 256 glue, 243 ker
+n, 36 penalty, 1094 glyph, 370 attribute, 101 glue_spec, 370 attribute_list, 4 w
+rite, 13 pdf_literal, 10 pdf_start_link, 10 pdf_end_link, 7 pdf_action, 150 pdf_
+colorstack nodes
+   avail lists: 1:1,2:3535,3:2174,4:702,5:782,6:94,7:5188,8:79,9:1203,10:25,11:2
+88,12:1
+ 75613 multiletter control sequences out of 65536+600000
+ 118 fonts using 26922095 bytes
+ 128i,18n,136p,9765b,1271s stack positions out of 10000i,1000n,20000p,200000b,200000s
+<c:/texlive/2025/texmf-dist/fonts/opentype/public/lm/lmmono10-regular.otf><c:/te
+xlive/2025/texmf-dist/fonts/opentype/public/lm/lmmono9-regular.otf><c:/texlive/2
+025/texmf-dist/fonts/truetype/typoland/lato/Lato-BoldItalic.ttf><c:/texlive/2025
+/texmf-dist/fonts/truetype/typoland/lato/Lato-Italic.ttf><c:/texlive/2025/texmf-
+dist/fonts/opentype/public/lm/lmmono8-regular.otf><c:/texlive/2025/texmf-dist/fo
+nts/opentype/public/lm/lmmonolt10-bold.otf><c:/texlive/2025/texmf-dist/fonts/tru
+etype/typoland/lato/Lato-Bold.ttf><c:/texlive/2025/texmf-dist/fonts/truetype/typ
+oland/lato/Lato-Regular.ttf><c:/texlive/2025/texmf-dist/fonts/opentype/public/te
+x-gyre/texgyreadventor-bold.otf><c:/texlive/2025/texmf-dist/fonts/type1/public/a
+msfonts/cmextra/cmex7.pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfont
+s/cm/cmmi5.pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.
+pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb><c:/tex
+live/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb><c:/texlive/2025/t
+exmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb><c:/texlive/2025/texmf-dist/f
+onts/type1/public/amsfonts/cm/cmr5.pfb><c:/texlive/2025/texmf-dist/fonts/type1/p
+ublic/amsfonts/cm/cmr6.pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfon
+ts/cm/cmr7.pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.p
+fb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb><c:/texli
+ve/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb><c:/texlive/2025/te
+xmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb><c:/texlive/2025/texmf-dist/fo
+nts/type1/public/amsfonts/cm/cmsy6.pfb><c:/texlive/2025/texmf-dist/fonts/type1/p
+ublic/amsfonts/cm/cmsy7.pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfo
+nts/cm/cmsy8.pfb><c:/texlive/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy
+9.pfb>
+Output written on slides_en.pdf (26 pages, 3254291 bytes).
+
+PDF statistics: 510 PDF objects out of 1000 (max. 8388607)
+ 373 compressed objects within 4 object streams
+ 69 named destinations out of 1000 (max. 131072)
+ 136 words of extra memory for PDF output out of 10000 (max. 100000000)
+

@@ -1,0 +1,5 @@
+\beamer@sectionintoc {1}{Bài toán thực tiễn và khoảng trống nghiên cứu}{3}{0}{1}
+\beamer@sectionintoc {2}{Đóng góp 1: Mô hình hóa ngã tư 3x3 và 5x3}{6}{0}{2}
+\beamer@sectionintoc {3}{Đóng góp 2: Biểu diễn 32D bất biến và Semi-MDP}{9}{0}{3}
+\beamer@sectionintoc {4}{Đóng góp 3: Quy trình 120 lượt và kết quả thực nghiệm}{13}{0}{4}
+\beamer@sectionintoc {5}{Nguyên mẫu mở rộng 3D và kết luận}{21}{0}{5}

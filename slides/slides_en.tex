@@ -1,0 +1,721 @@
+% !TeX program = lualatex
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme[
+  color=blue,
+  font=lato,
+  titlefont=avantgarde,
+  footerlogo=mark,
+  bar=thin,
+  titlepage=cover,
+  sectionpage=panel,
+  numbering=fraction,
+  progressbar=on,
+  lang=en,
+  dateaddress=on,
+  address={Hanoi},
+  logolayout=2,
+  logo2image=fami-shield.png,
+  logo2vn={},
+  logo2color=famiblue,
+  logo2layout=1,
+  headerlogo=fami-shield.png,
+  framebg=on,
+  footermeta=on
+]{HUST}
+
+\input{hust-setup}
+\hustsetup{logo2en={FACULTY\newline OF MATHEMATICS AND INFORMATICS}}
+\usepackage{xpatch}
+\makeatletter
+\xpatchcmd{\hustlogo}{%
+  \ifx\hust@limg\hust@cmp@shield
+    \ifhust@lvn@explicit\else
+      \def\hust@do@enonly{1}%
+    \fi
+  \fi
+}{%
+  \ifx\hust@limg\hust@cmp@shield
+    \ifhust@lvn@explicit\else
+      \def\hust@do@enonly{1}%
+    \fi
+  \else
+    \ifx\hust@logotwovn\@empty
+      \def\hust@do@enonly{1}%
+      \let\hust@len\hust@logotwoen
+    \fi
+  \fi
+}{}{\errmessage{Patch hustlogo failed!}}
+\makeatother
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit}
+\usepackage[backend=biber,style=numeric,sorting=none,maxcitenames=2,mincitenames=1]{biblatex}
+\addbibresource{../latex/Danh_sach_tai_lieu_tham_khao.bib}
+
+\graphicspath{{assets/}{./assets/}{../latex/Hinhve/}}
+
+\tikzset{
+  box/.style={draw=HUSTNavy,fill=white,rounded corners=2pt,thick,align=center,font=\scriptsize,inner sep=4pt},
+  abox/.style={draw=HUSTRed,fill=HUSTRed!7,rounded corners=2pt,thick,align=center,font=\scriptsize,inner sep=4pt},
+  nbox/.style={draw=HUSTNavy,fill=HUSTNavy!8,rounded corners=2pt,thick,align=center,font=\scriptsize,inner sep=4pt},
+  gbox/.style={draw=teal!70!black,fill=teal!8,rounded corners=2pt,thick,align=center,font=\scriptsize,inner sep=4pt},
+  arr/.style={-{Stealth[length=4pt]},thick,draw=HUSTNavy}
+}
+
+\title[Optimizing Intersection Traffic Signals Using RL]{%
+  {\normalsize PROJECT 2: DEFENSE PRESENTATION}\\[4pt]
+  {\bfseries Optimizing Intersection Traffic\\Signals Using Reinforcement Learning}%
+}
+\subtitle{Mixed Traffic with RTOR and 32D Transfer from 3x3 to 5x3}
+\author[Vu Nguyen Quoc Dat]{%
+  Vu Nguyen Quoc Dat - Student ID: 20237425\\
+  Management Information Systems K68\\
+  Supervisor: Dr. Dang Huu Tu%
+}
+\institute{}
+\date{December 29, 2026}
+
+\newcommand{\tocrow}[2]{\noindent\colorbox{HUSTNavy}{\makebox[1.4em][c]{\strut\color{white}\bfseries\footnotesize #1}}\hspace{0.7em}\parbox[c]{0.82\linewidth}{\raggedright\small\bfseries\color{HUSTNavy}#2}\par\vspace{0.85em}}
+
+\begin{document}
+
+%% ------------------------------------------------------------------ Cover
+\hustsetup{slogantext={}}
+\begin{frame}[plain,noframenumbering]
+  \titlepage
+\end{frame}
+
+%% ------------------------------------------------------------------ Outline
+\begin{frame}[noprogressbar]{Presentation Outline}
+  \begin{columns}[c]
+    \begin{column}{0.53\textwidth}
+      \tocrow{1}{Practical Problem and Research Gaps}
+      \tocrow{2}{Contribution 1: \texttt{3x3} and \texttt{5x3} Intersection Models}
+      \tocrow{3}{Contribution 2: 32D Representation and Semi-MDP}
+      \tocrow{4}{Contribution 3: 120-Run Protocol and Results}
+      \tocrow{5}{3D Network Extension and Conclusion}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{block}{\small Focus of this talk}
+        \footnotesize This presentation covers three engineering contributions and empirical findings, skipping textbook RL derivations:
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item SUMO mixed-traffic \texttt{3x3} and \texttt{5x3} models with SL2015 and RTOR.
+          \item Topology-invariant 32D observation for direct transfer.
+          \item 120-run evaluation pipeline with statistical tests.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ==================================================================
+%% SECTION 1
+%% ==================================================================
+\section[Problem \& Contributions]{Practical Problem and Research Gaps}
+
+\begin{frame}{Context and three main contributions}
+  \begin{columns}[T]
+    \begin{column}{0.42\textwidth}
+      \begin{alertblock}{\small Urban traffic in Vietnam}
+        \footnotesize\begin{itemize}\setlength{\itemsep}{3pt}
+          \item Mixed Traffic mixes motorcycles, cars, and buses on shared lanes.
+          \item Motorcycles filter laterally and queue side by side in $3.75\text{ m}$ lanes.
+          \item Many junctions allow Right-Turn-On-Red (RTOR).
+          \item Unbalanced approach demand causes Fixed-Time signals to waste green time.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{exampleblock}{\small Three new elements in this project}
+        \footnotesize\begin{enumerate}\setlength{\itemsep}{3pt}
+          \item Two SUMO intersections (\texttt{3x3} symmetric and \texttt{5x3} asymmetric) with SL2015 ($0.75\text{ m}$), RTOR \texttt{'s'}, and $\pm 5$ percentage-point fleet variation.
+          \item A topology-invariant 32D observation vector and a backlog-aware Semi-MDP reward shared across \texttt{3x3} and \texttt{5x3}.
+          \item A 120-run benchmark with 5 seeds, ANOVA, paired t-tests, Cohen's $d$, Fundamental Diagram sweeps, and an isolated 5-node 3D prototype.
+        \end{enumerate}
+      \end{exampleblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Gaps in existing traffic signal benchmarks}
+  \footnotesize
+  \begin{table}
+    \centering
+    \renewcommand{\arraystretch}{1.1}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+      \toprule
+      Criterion & Common benchmarks (RESCO\cite{ault2021resco}, \texttt{sumo-rl}\cite{alegre2020sumo}) & This project \\
+      \midrule
+      Fleet mix & Mostly 100\% passenger cars following lane centers & 3 classes (70\% motorcycle, 25\% car, 5\% bus, $\pm 5$ pp variation) with SL2015 ($0.75\text{ m}$) \\
+      \addlinespace[2pt]
+      Right turn & Dedicated free right-turn lanes are rarely modeled & Dedicated right-turn lane on all 4 arms with RTOR state \texttt{'s'} \\
+      \addlinespace[2pt]
+      Geometry transfer & Observations tied to physical lane counts & Movement-level 32D vector; \texttt{3x3} weights load directly into \texttt{5x3} \\
+      \addlinespace[2pt]
+      Validation & Often one signal mode and limited safety reporting & 20-run mode selection, 100-run comparison, 0 collisions, 0 teleports, ANOVA and FD \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{0.15em}
+  \noindent\footnotesize Four standard controllers (Fixed-Time, Max-Pressure, Q-Learning, DQN) stay fixed in scope so the effect of modeling and 32D representation remains clear.
+\end{frame}
+
+%% ==================================================================
+%% SECTION 2
+%% ==================================================================
+\section[3x3 \& 5x3 Modeling]{Contribution 1: 3x3 and 5x3 Intersection Models}
+
+\begin{frame}{Two intersection topologies: symmetric 3x3 and asymmetric 5x3}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.38]
+        \fill[gray!18] (-1.2,-3.8) rectangle (1.2,3.8);
+        \fill[gray!18] (-3.8,-1.2) rectangle (3.8,1.2);
+        \fill[gray!28] (-1.2,-1.2) rectangle (1.2,1.2);
+        \draw[thick,HUSTNavy!70] (0,-3.8) -- (0,-1.2);
+        \draw[thick,HUSTNavy!70] (0,1.2) -- (0,3.8);
+        \draw[thick,HUSTNavy!70] (-3.8,0) -- (-1.2,0);
+        \draw[thick,HUSTNavy!70] (1.2,0) -- (3.8,0);
+        \foreach \d in {-0.8,-0.4,0.4,0.8} {
+          \draw[dashed,gray!65,very thin] (\d,-3.8) -- (\d,-1.2);
+          \draw[dashed,gray!65,very thin] (\d,1.2) -- (\d,3.8);
+          \draw[dashed,gray!65,very thin] (-3.8,\d) -- (-1.2,\d);
+          \draw[dashed,gray!65,very thin] (1.2,\d) -- (3.8,\d);
+        }
+        \draw[thick,white] (-1.2,1.2) -- (0,1.2);
+        \draw[thick,white] (0,-1.2) -- (1.2,-1.2);
+        \draw[thick,white] (1.2,0) -- (1.2,1.2);
+        \draw[thick,white] (-1.2,-1.2) -- (-1.2,0);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (-1.0,2.5) to[out=-90,in=0] (-2.5,1.0);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (1.0,-2.5) to[out=90,in=180] (2.5,-1.0);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (2.5,1.0) to[out=180,in=-90] (1.0,2.5);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (-2.5,-1.0) to[out=0,in=90] (-1.0,-2.5);
+        \node[font=\tiny\bfseries] at (0,4.35) {North (3 lanes/dir)};
+        \node[font=\tiny\bfseries] at (0,-4.35) {South (3 lanes/dir)};
+        \node[font=\tiny\bfseries,rotate=90] at (-4.35,0) {West (3 lanes)};
+        \node[font=\tiny\bfseries,rotate=-90] at (4.35,0) {East (3 lanes)};
+        \node[font=\scriptsize\bfseries,HUSTNavy] at (0,0) {3x3};
+      \end{tikzpicture}
+      \vspace{0.15em}\\
+      \scriptsize \textbf{Symmetric base:} 12 lanes in/out, 50/50 N--S / E--W\\
+      Turns: 60\% straight, 20\% right, 20\% left\\
+      Demand: \texttt{normal} 6,000, \texttt{peak} 11,100 veh/h
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.38]
+        \fill[gray!18] (-2.0,-3.8) rectangle (2.0,3.8);
+        \fill[gray!18] (-3.8,-1.2) rectangle (3.8,1.2);
+        \fill[gray!28] (-2.0,-1.2) rectangle (2.0,1.2);
+        \draw[thick,HUSTRed!80] (0,-3.8) -- (0,-1.2);
+        \draw[thick,HUSTRed!80] (0,1.2) -- (0,3.8);
+        \draw[thick,HUSTNavy!70] (-3.8,0) -- (-2.0,0);
+        \draw[thick,HUSTNavy!70] (2.0,0) -- (3.8,0);
+        \foreach \x in {-1.6,-1.2,-0.8,-0.4,0.4,0.8,1.2,1.6} {
+          \draw[dashed,gray!65,very thin] (\x,-3.8) -- (\x,-1.2);
+          \draw[dashed,gray!65,very thin] (\x,1.2) -- (\x,3.8);
+        }
+        \foreach \y in {-0.8,-0.4,0.4,0.8} {
+          \draw[dashed,gray!65,very thin] (-3.8,\y) -- (-2.0,\y);
+          \draw[dashed,gray!65,very thin] (2.0,\y) -- (3.8,\y);
+        }
+        \draw[thick,white] (-2.0,1.2) -- (0,1.2);
+        \draw[thick,white] (0,-1.2) -- (2.0,-1.2);
+        \draw[thick,white] (2.0,0) -- (2.0,1.2);
+        \draw[thick,white] (-2.0,-1.2) -- (-2.0,0);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (-1.8,2.5) to[out=-90,in=0] (-3.1,1.0);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (1.8,-2.5) to[out=90,in=180] (3.1,-1.0);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (3.1,1.0) to[out=180,in=-90] (1.8,2.5);
+        \draw[-{Stealth[length=3.5pt]},teal!75!black,thick] (-3.1,-1.0) to[out=0,in=90] (-1.8,-2.5);
+        \node[font=\tiny\bfseries,HUSTRed] at (0,4.35) {North (5 lanes/dir)};
+        \node[font=\tiny\bfseries,HUSTRed] at (0,-4.35) {South (5 lanes/dir)};
+        \node[font=\tiny\bfseries,rotate=90] at (-4.35,0) {West (3 lanes)};
+        \node[font=\tiny\bfseries,rotate=-90] at (4.35,0) {East (3 lanes)};
+        \node[font=\scriptsize\bfseries,HUSTRed] at (0,0) {5x3};
+      \end{tikzpicture}
+      \vspace{0.15em}\\
+      \scriptsize \textbf{Asymmetric transfer:} 16 lanes in/out, 60/40 N--S / E--W\\
+      N/S: 60/20/20; E/W: 20\% straight, 20\% right, \textbf{60\% left}\\
+      Demand: \texttt{normal} 8,000, \texttt{peak} 14,800 veh/h
+    \end{column}
+  \end{columns}
+  \vspace{0.25em}
+  \begin{block}{\small Shared parameters in Eclipse SUMO 1.21+\cite{lopez2018microscopic}}
+    \centering\scriptsize
+    $400\text{ m}$ approaches \quad|\quad $3.75\text{ m}$ lane width \quad|\quad SL2015 ($0.75\text{ m}$) \quad|\quad RTOR \texttt{'s'} (green arrows) \quad|\quad Min green $15\text{ s}$, yellow $3\text{ s}$, hold $5\text{ s}$
+  \end{block}
+\end{frame}
+
+\begin{frame}{Mixed fleet, SL2015 sublane model, and $\pm 5\%$ variation}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.88]
+        \fill[gray!12] (0,0) rectangle (6.2,3.75);
+        \foreach \y in {0.75,1.50,2.25,3.00} {
+          \draw[dashed,gray!60] (0,\y) -- (6.2,\y);
+        }
+        \draw[thick,HUSTNavy] (0,0) -- (6.2,0);
+        \draw[thick,HUSTNavy] (0,3.75) -- (6.2,3.75);
+        \draw[<->,HUSTRed,thick] (-0.35,0) -- (-0.35,3.75) node[midway,left,font=\scriptsize\bfseries] {$3.75\text{ m}$};
+        \draw[<->,gray!70!black,thin] (6.45,0) -- (6.45,0.75) node[midway,right,font=\tiny] {$0.75\text{ m}$};
+
+        \fill[teal!70!black,rounded corners=2pt] (0.5,0.22) rectangle (2.1,0.92);
+        \fill[teal!70!black,rounded corners=2pt] (0.5,1.52) rectangle (2.1,2.22);
+        \fill[teal!70!black,rounded corners=2pt] (0.5,2.82) rectangle (2.1,3.52);
+        \node[font=\tiny\color{white}\bfseries] at (1.3,0.57) {Moto};
+        \node[font=\tiny\color{white}\bfseries] at (1.3,1.87) {Moto};
+        \node[font=\tiny\color{white}\bfseries] at (1.3,3.17) {Moto};
+        \node[font=\scriptsize] at (1.3,-0.45) {Up to 3 motorcycles};
+
+        \fill[HUSTNavy!85,rounded corners=2pt] (3.2,0.25) rectangle (5.6,2.05);
+        \fill[teal!70!black,rounded corners=2pt] (3.6,2.65) rectangle (5.2,3.35);
+        \node[font=\scriptsize\color{white}\bfseries] at (4.4,1.15) {Car};
+        \node[font=\tiny\color{white}\bfseries] at (4.4,3.00) {Moto};
+        \node[font=\scriptsize] at (4.4,-0.45) {1 car + 1 motorcycle};
+      \end{tikzpicture}
+      \vspace{0.3em}\\
+      \scriptsize The SL2015 sublane model\cite{erdmann2015sumo} splits each $3.75\text{ m}$ lane into five $0.75\text{ m}$ strips.
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \small
+      \begin{table}
+        \centering
+        \begin{tabular}{@{}lccc@{}}
+          \toprule
+          Vehicle class & Nominal & $\pm 5$ pp range & PCU \\
+          \midrule
+          Motorcycle & 70\% & 65--75\% & 0.25 \\
+          Car & 25\% & 20--30\% & 1.00 \\
+          Bus ($10.5\text{ m}$) & 5\% & 1--10\% & 2.00 \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+      \vspace{0.3em}
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item Each scenario and seed samples a new fleet mix (sum = 100\%, bus $\ge 1\%$).
+        \item This tests controller stability under small shifts in traffic composition.
+        \item All 100 benchmark runs finish with 0 collisions and 0 teleports.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ==================================================================
+%% SECTION 3
+%% ==================================================================
+\section[32D Architecture \& Semi-MDP]{Contribution 2: 32D Representation and Semi-MDP}
+
+\begin{frame}{Topology-invariant 32D observation space}
+  \noindent\small Raw lane-by-lane inputs tie a trained model to one lane count, so a \texttt{3x3} agent (12 lanes) cannot run on \texttt{5x3} (16 lanes). Grouping lanes into 12 standard movements (\texttt{N/S/E/W} $\times$ \texttt{\{R, S, L\}}) and averaging per lane solves this mismatch:
+  \vspace{0.6em}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.95]
+      \fill[HUSTNavy!18,draw=HUSTNavy,thick] (0,0) rectangle (4.2,1.1);
+      \node[font=\scriptsize\bfseries,align=center] at (2.1,0.55) {\texttt{obs[0:12]}\\Mean queue / lane\\($/60$)};
+
+      \fill[teal!18,draw=teal!70!black,thick] (4.2,0) rectangle (8.4,1.1);
+      \node[font=\scriptsize\bfseries,align=center] at (6.3,0.55) {\texttt{obs[12:24]}\\Mean occupancy / lane\\($/100$)};
+
+      \fill[orange!25,draw=orange!80!black,thick] (8.4,0) rectangle (10.3,1.1);
+      \node[font=\scriptsize\bfseries,align=center] at (9.35,0.55) {\texttt{[24:28]}\\Green phase\\one-hot};
+
+      \fill[HUSTRed!18,draw=HUSTRed,thick] (10.3,0) rectangle (12.1,1.1);
+      \node[font=\scriptsize\bfseries,align=center] at (11.2,0.55) {\texttt{[28:31]}\\Fleet ratios\\(3 classes)};
+
+      \fill[gray!22,draw=gray!70!black,thick] (12.1,0) rectangle (13.3,1.1);
+      \node[font=\scriptsize\bfseries,align=center] at (12.7,0.55) {\texttt{[31]}\\$t_{\text{green}}$\\($/120$)};
+
+      \draw[arr] (2.1,-0.55) -- (2.1,-0.08);
+      \draw[arr] (6.3,-0.55) -- (6.3,-0.08);
+      \node[font=\scriptsize] at (4.2,-0.85) {Averaged over 12 movements: invariant between 12 lanes and 16 lanes};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.5em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Direct weight transfer}
+        The DQN network (\texttt{32 -> 128 -> 64 -> 4}) and Q-table (\texttt{864 x 4}) trained on \texttt{3x3} load directly into \texttt{5x3} with no input-layer change.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Dynamic PCU awareness}
+        Slots \texttt{obs[28:31]} give the active motorcycle, car, and bus ratios so controllers scale demand by PCU space.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Backlog-aware Semi-MDP reward and BalancedReplayBuffer}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{\footnotesize Micro-reward at each simulation second}
+        \scriptsize\[
+          r_t = -\Bigl(\text{signalized queue} + \text{delay} + \mathbf{0.25 \cdot N_{\text{pending}}}\Bigr)
+        \]
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item The 4 unsignalized RTOR (\texttt{\_0}) lanes are excluded because the traffic light does not control them.
+          \item Adding $0.25 \cdot N_{\text{pending}}$ stops agents from holding vehicles outside the inlet to keep internal queues low.
+        \end{itemize}
+      \end{block}
+      \begin{block}{\footnotesize Semi-MDP duration scaling}
+        \scriptsize Keeping a phase takes $5\text{ s}$, while switching takes $18\text{ s}$ ($3\text{ s}$ yellow + $15\text{ s}$ min green). The update uses $\gamma_{\text{eff}} = \gamma^{\Delta t / 5}$ and holding factor:
+        \[
+          \Delta t_{\text{hold}} = \frac{1 - \gamma_{\text{eff}}}{1 - \gamma} \cdot \Delta t_{\text{stay}}
+        \]
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \textbf{\small BalancedReplayBuffer for DQN}
+      \vspace{0.55em}\\
+      \begin{tikzpicture}[scale=0.80]
+        \node[nbox,minimum width=2.8cm] (norm) at (0,2.2) {\texttt{normal} buffer\\(lower load)};
+        \node[abox,minimum width=2.8cm] (peak) at (0,0.4) {\texttt{peak} buffer\\(saturated load)};
+        \node[gbox,minimum width=2.8cm,minimum height=1.2cm] (batch) at (3.7,1.3) {Balanced mini-batch\\50\% normal\\50\% peak};
+        \node[box,minimum width=2.8cm] (dqn) at (3.7,-0.6) {Dueling Double-DQN\\Huber loss + Adam};
+        \draw[arr] (norm.east) -- (batch.west);
+        \draw[arr] (peak.east) -- (batch.west);
+        \draw[arr] (batch.south) -- (dqn.north);
+      \end{tikzpicture}
+      \vspace{0.3em}\\
+      \scriptsize During \texttt{5x3} fine-tuning, separate buffers let DQN adapt to peak demand without forgetting normal traffic.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Four controllers customized for transfer}
+  \footnotesize
+  \begin{table}
+    \centering
+    \renewcommand{\arraystretch}{1.08}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{3.4cm}@{}}
+      \toprule
+      Controller & Family & Project design & \texttt{3x3} $\to$ \texttt{5x3} transfer \\
+      \midrule
+      Fixed-Time\cite{webster1958traffic} & Static plan & Webster presets tuned per topology & Configured independently \\
+      \addlinespace[2pt]
+      Max-Pressure\cite{varaiya2013max} & Adaptive & PCU-weighted incoming minus outgoing pressure on 32D & Applied directly without training \\
+      \addlinespace[2pt]
+      Q-Learning\cite{watkins1992q} & Tabular RL & 864 invariant states ($4\times4\times3\times3\times3\times2$), $12\text{ PCU/lane}$ threshold & Zero-Shot and Fine-Tuned Q-table \\
+      \addlinespace[2pt]
+      DQN\cite{mnih2015human,vidali2021deep} & Deep RL & Dueling Double-DQN: \texttt{32}$\to$\texttt{128}(LN+ReLU)$\to$\texttt{64}$\to V+A$, \texttt{BalancedReplayBuffer} & Zero-Shot and Fine-Tuned weights \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{0.15em}
+  \begin{block}{\small Fair evaluation controls}
+    \scriptsize All four controllers share \texttt{SumoIntersectionEnv}, the same 5 test seeds (\texttt{42, 101, 202, 303, 404}), and \texttt{assert\_no\_test\_seed\_leakage} during training.
+  \end{block}
+\end{frame}
+
+%% ==================================================================
+%% SECTION 4
+%% ==================================================================
+\section[Experimental Results]{Contribution 3: 120-Run Protocol and Results}
+
+\begin{frame}{120-run evaluation protocol and safety checks}
+  \centering
+  \begin{tikzpicture}[node distance=0.7cm]
+    \node[nbox,minimum width=3.55cm,minimum height=1.45cm,font=\scriptsize] (s1) {\textbf{Step 1 (20 runs)}\\Signal mode on \texttt{3x3}\\Fixed-Time: \texttt{split} vs \texttt{symmetric}\\2 loads $\times$ 5 seeds};
+    \node[nbox,minimum width=3.55cm,minimum height=1.45cm,font=\scriptsize,right=0.75cm of s1] (s2) {\textbf{Step 2 (40 runs)}\\Base \texttt{3x3} benchmark\\4 controllers $\times$ \texttt{symmetric}\\2 loads $\times$ 5 seeds};
+    \node[abox,minimum width=3.55cm,minimum height=1.45cm,font=\scriptsize,right=0.75cm of s2] (s3) {\textbf{Step 3 (60 runs)}\\Transfer on \texttt{5x3}\\6 configs (Zero-Shot,\\Fine-Tuned) $\times$ 2 loads $\times$ 5 seeds};
+    \draw[arr,line width=1.2pt] (s1.east) -- (s2.west);
+    \draw[arr,line width=1.2pt] (s2.east) -- (s3.west);
+
+    \node[gbox,minimum width=12.6cm,minimum height=0.72cm,font=\scriptsize,below=0.35cm of s2] (fd) {\textbf{Extra:} Fundamental Diagram sweeps ($k - v - q$) across 10 loads/topology (up to 13,500 veh/h on \texttt{3x3}, 18,000 veh/h on \texttt{5x3})};
+  \end{tikzpicture}
+  \vspace{0.35em}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \begin{block}{\centering\footnotesize Safety record}
+        \centering\footnotesize\textbf{0 collisions} \quad|\quad \textbf{0 teleports}\\
+        \scriptsize 0 NaN values across CSV files
+      \end{block}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \begin{block}{\centering\footnotesize Six core metrics}
+        \centering\scriptsize System Wait, Travel Delay, Throughput, Mean Queue, $\text{CO}_2$/veh, Inference Time
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{\centering\footnotesize Statistical tests}
+        \centering\scriptsize One-Way ANOVA, Paired t-test, Wilcoxon, and Cohen's $d$
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step 1: Signal mode selection on base 3x3}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \begin{table}
+        \centering
+        \setlength{\tabcolsep}{4pt}
+        \begin{tabular}{@{}llccc@{}}
+          \toprule
+          Scenario & Metric & \texttt{split} & \texttt{symm.} & $p$ (t-test) \\
+          \midrule
+          \texttt{normal} & Sys Wait (s) & 319.57 & \textbf{64.23} & $3.28\times10^{-5}$ \\
+          \texttt{normal} & Delay (s) & 229.24 & \textbf{77.33} & $1.42\times10^{-5}$ \\
+          \texttt{normal} & Throughput & 4,723.2 & \textbf{5,692.4} & $1.75\times10^{-5}$ \\
+          \midrule
+          \texttt{peak} & Sys Wait (s) & 676.35 & \textbf{590.01} & $7.14\times10^{-5}$ \\
+          \texttt{peak} & Throughput & 6,744.4 & \textbf{7,108.6} & $3.03\times10^{-4}$ \\
+          \midrule
+          Overall & Sys Wait (s) & 497.96 & \textbf{327.12} & $2.24\times10^{-4}$ \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+      \scriptsize
+      Paired comparison ($n=10$): Cohen's $d = -1.871$, Wilcoxon $p = 1.95\times10^{-3}$.
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.76]
+        \draw[->,thick] (0,0) -- (5.0,0);
+        \draw[->,thick] (0,0) -- (0,4.4) node[above,font=\scriptsize] {Sys Wait (s)};
+        \foreach \y/\lbl in {0.8/150,1.6/300,2.4/450,3.2/600,4.0/750} {
+          \draw[gray!25] (0,\y) -- (4.8,\y);
+          \node[left,font=\tiny] at (0,\y) {\lbl};
+        }
+        \fill[HUSTRed!80] (0.5,0) rectangle (1.2,1.70);
+        \fill[HUSTNavy!85] (1.3,0) rectangle (2.0,0.34);
+        \node[above,font=\tiny] at (0.85,1.70) {320};
+        \node[above,font=\tiny] at (1.65,0.34) {64};
+        \node[below,font=\scriptsize] at (1.25,-0.1) {\texttt{normal}};
+        \fill[HUSTRed!80] (2.8,0) rectangle (3.5,3.61);
+        \fill[HUSTNavy!85] (3.6,0) rectangle (4.3,3.15);
+        \node[above,font=\tiny] at (3.15,3.61) {676};
+        \node[above,font=\tiny] at (3.95,3.15) {590};
+        \node[below,font=\scriptsize] at (3.55,-0.1) {\texttt{peak}};
+        \fill[HUSTRed!80] (0.5,4.6) rectangle (0.8,4.85);
+        \node[right,font=\tiny] at (0.85,4.72) {\texttt{split}};
+        \fill[HUSTNavy!85] (2.2,4.6) rectangle (2.5,4.85);
+        \node[right,font=\tiny] at (2.55,4.72) {\texttt{symmetric}};
+      \end{tikzpicture}
+      \vspace{0.2em}\\
+      \scriptsize \textbf{\texttt{symmetric\_4phase}} is locked as the standard mode for the remaining 100 runs.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step 2: Base symmetric 3x3 benchmark (40 runs)}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.58\textheight,keepaspectratio]{3x3_fig1_waiting_time_delay_comparison.png}\\
+      \scriptsize System wait and delay on \texttt{3x3} (5 seeds).
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.05}
+      \begin{tabular}{@{}llrrr@{}}
+        \toprule
+        Load & Controller & Wait & Delay & Thr. \\
+        \midrule
+        \multirow{4}{*}{\texttt{normal}}
+          & Fixed-Time & 64.2 & 77.3 & 5,692.4 \\
+          & Max-Pressure & \textbf{60.4} & \textbf{76.3} & \textbf{5,750.4} \\
+          & Q-Learning & 115.4 & 115.5 & 5,472.6 \\
+          & DQN & 71.0 & 94.9 & 5,682.8 \\
+        \midrule
+        \multirow{4}{*}{\texttt{peak}}
+          & Fixed-Time & \textbf{590.0} & 292.8 & \textbf{7,108.6} \\
+          & Max-Pressure & 594.1 & 294.5 & 7,060.4 \\
+          & Q-Learning & 657.8 & \textbf{259.6} & 6,863.0 \\
+          & DQN & 683.9 & 277.1 & 6,492.2 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.3em}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item Under normal load, Max-Pressure leads in system wait (60.4 s) and throughput (5,750.4 veh/h).
+        \item Under symmetric 50/50 peak saturation, Fixed-Time stays ahead due to fewer switches (101 switches, 91.6\% effective green).
+        \item ANOVA gives $p < 0.001$ on 17/18 metrics under \texttt{peak}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step 3: Asymmetric 5x3 transfer benchmark (60 runs)}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.02}
+  \begin{table}
+    \centering
+    \begin{tabular}{@{}llrrrrrr@{}}
+      \toprule
+      Load & Configuration & Sys Wait (s) & Delay (s) & Mean Q (veh) & Thr. (veh/h) & $\text{CO}_2$ (mg/veh) & Inf (ms) \\
+      \midrule
+      \multirow{6}{*}{\texttt{normal}}
+        & Fixed-Time & 40.1 & 49.1 & 86.7 & \textbf{7,730.2} & 313,344 & \textbf{0.005} \\
+        & Max-Pressure & 41.3 & 52.4 & 87.2 & 7,719.8 & 320,219 & 0.033 \\
+        & Q-Learning (ZS) & 46.0 & 58.8 & 97.0 & 7,716.4 & 331,564 & 0.065 \\
+        & Q-Learning (FT) & 127.0 & 105.9 & 176.0 & 7,322.8 & 424,943 & 0.066 \\
+        & DQN (ZS) & 67.3 & 81.2 & 138.1 & 7,619.8 & 376,733 & 0.393 \\
+        & DQN (FT) & \textbf{37.7} & \textbf{47.6} & \textbf{80.5} & 7,718.4 & \textbf{311,488} & 0.428 \\
+      \midrule
+      \multirow{6}{*}{\texttt{peak}}
+        & Fixed-Time & 453.4 & 294.8 & 762.6 & 10,635.8 & 777,667 & \textbf{0.005} \\
+        & Max-Pressure & \textbf{397.3} & 194.0 & 478.4 & 11,239.2 & 591,436 & 0.036 \\
+        & Q-Learning (ZS) & 425.9 & 256.6 & 671.8 & 10,919.4 & 712,085 & 0.065 \\
+        & Q-Learning (FT) & 412.2 & 179.1 & 455.7 & \textbf{11,249.2} & 566,914 & 0.082 \\
+        & DQN (ZS) & 539.9 & 328.6 & 779.0 & 9,801.0 & 835,197 & 0.427 \\
+        & DQN (FT) & 415.9 & \textbf{176.0} & \textbf{415.8} & 11,014.4 & \textbf{551,817} & 0.467 \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{-0.4em}
+  \begin{exampleblock}{\scriptsize Main result (ANOVA: $p < 0.001$ on 34/36 metrics, $p < 0.05$ on 36/36)}
+    \scriptsize Under asymmetric 14,800 veh/h peak load, all three adaptive controllers beat Fixed-Time: Max-Pressure cuts system wait by 12.4\%, fine-tuned Q-Learning raises throughput by 5.8\%, and fine-tuned DQN cuts delay by 40.3\%, queue by 45.5\%, and $\text{CO}_2$/veh by 29.0\%.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Zero-Shot vs Fine-Tuned transfer: forgetting under normal load}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{5x3_transfer_fig1_waiting_time_delay_comparison.png}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{block}{\small DQN (Fine-Tuned vs Zero-Shot)}
+        \scriptsize\begin{itemize}\setlength{\itemsep}{2pt}
+          \item \texttt{normal}: system wait drops \textbf{43.9\%} ($67.3\text{ s} \to 37.7\text{ s}$), best in the table.
+          \item \texttt{peak}: system wait drops \textbf{23.0\%} ($539.9\text{ s} \to 415.9\text{ s}$), delay drops \textbf{46.4\%}.
+          \item \texttt{BalancedReplayBuffer} keeps performance balanced across both loads.
+        \end{itemize}
+      \end{block}
+      \begin{alertblock}{\small Q-Learning forgets normal load}
+        \scriptsize\begin{itemize}\setlength{\itemsep}{2pt}
+          \item \texttt{peak}: improves (425.9 s $\to$ 412.2 s) and reaches top throughput (11,249.2 veh/h).
+          \item \texttt{normal}: wait jumps \textbf{+176.4\%} ($46.0\text{ s} \to 127.0\text{ s}$) because the Q-table has only 2 load bins ($12\text{ PCU/lane}$).
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Throughput, $\text{CO}_2$ emissions, and inference time on 5x3}
+  \begin{columns}[c]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.44\textheight,keepaspectratio]{5x3_transfer_fig4_throughput_co2_comparison.png}
+      \vspace{0.15em}\\
+      \scriptsize \textbf{Throughput and $\text{CO}_2$:} At \texttt{peak}, fine-tuned Q-Learning serves 11,249 veh/h; fine-tuned DQN lowers $\text{CO}_2$ to 551,817 mg/veh ($-29.0\%$ vs Fixed-Time).
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.44\textheight,keepaspectratio]{5x3_transfer_fig7_rl_inference_time_comparison.png}
+      \vspace{0.15em}\\
+      \scriptsize \textbf{Real-time cost:} Max-Pressure (0.036 ms), Q-Learning (0.082 ms), and DQN (0.467 ms) all use under 0.01\% of the 5,000 ms step budget.
+    \end{column}
+  \end{columns}
+  \vspace{0.25em}
+  \begin{block}{\footnotesize Fairness trade-off under \texttt{5x3} peak load}
+    \scriptsize Wait-time spread across the four arms widens under adaptive control (DQN FT: $113.0\text{ s}$, Max-Pressure: $78.2\text{ s}$, Q-Learning FT: $47.5\text{ s}$, Fixed-Time: $35.2\text{ s}$) because heavy main-road phases are favored over the minor road.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Fundamental Diagram discharge capacity ($k - v - q$)}
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.44\textheight,keepaspectratio]{fig_fd_capacity_shift.png}
+  \vspace{0.2em}
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Topology (max demand) & Fixed-Time & Max-Pressure & Q-Learning & DQN \\
+    \midrule
+    \texttt{3x3} (13,500 veh/h) & 4,394.7 PCU/h & 4,448.2 PCU/h & \textbf{4,455.0 PCU/h} & 3,947.7 PCU/h \\
+    \texttt{5x3} (18,000 veh/h) & 6,521.7 PCU/h & 7,354.4 PCU/h & \textbf{7,520.5 PCU/h} & 7,168.6 PCU/h \\
+    \texttt{5x3} change vs FT & -- & +12.8\% & \textbf{+15.3\%} & +9.9\% \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.2em}\\
+  \scriptsize\textit{Note:} On \texttt{5x3}, adaptive policies do not reach the declining branch at 18,000 veh/h, so we report max observed discharge flow instead of fitted Greenshields $q_{\max}$ (which hits the $k_j = 600\text{ PCU/km}$ bound).
+\end{frame}
+
+%% ==================================================================
+%% SECTION 5
+%% ==================================================================
+\section[3D Extension \& Conclusion]{3D Network Extension and Conclusion}
+
+\begin{frame}{Isolated prototype: 5-node 4-level 3D network at Nga tu Vong}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{block}{\small Scope and isolation}
+        \scriptsize\begin{itemize}\setlength{\itemsep}{2pt}
+          \item Kept separate in \texttt{extension\_ngatuvong/}; all \textbf{97/97} core \texttt{pytest} checks still pass.
+          \item Built at 1:1 OpenStreetMap scale ($2.6 \times 3.4\text{ km}$) with 130 Esri zoom-17 tiles (UTM 48N error: $1.1\text{ cm}$).
+          \item Covers 5 junctions: Nga tu Vong, Truong Chinh--Le Trong Tan, Dai La--Tran Dai Nghia, Kim Lien, and Kim Dong.
+        \end{itemize}
+      \end{block}
+      \begin{block}{\small Headless 1,800 s check (+50\% load)}
+        \scriptsize 54 O--D flows plus 6 North--South trains. Entered \textbf{6,900/6,948 vehicles (99.3\%)}, 0 collisions, 0 emergency stops, 0 wrong-lane teleports, and 26 local teleports ($-72\%$).
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \textbf{\footnotesize Four elevation levels and 3D scene}
+      \vspace{0.25em}
+      \begin{tikzpicture}[scale=0.76]
+        \node[abox,minimum width=4.6cm,minimum height=0.68cm] at (0,2.7) {\textbf{+14 m:} Ring Road 2 elevated (cars, buses)};
+        \node[nbox,minimum width=4.6cm,minimum height=0.68cm] at (0,1.8) {\textbf{+6 m:} Nga tu Vong overpass};
+        \node[box,minimum width=4.6cm,minimum height=0.68cm] at (0,0.9) {\textbf{0 m:} Ground + North--South rail ($4.83\text{ km}$)};
+        \node[gbox,minimum width=4.6cm,minimum height=0.68cm] at (0,0.0) {\textbf{-6 m:} Kim Lien and Kim Dong underpasses};
+      \end{tikzpicture}
+      \vspace{0.25em}\\
+      \scriptsize
+      4,774 buildings \quad|\quad 99 bridge piers \quad|\quad 15 TLS\\
+      Offline WebGL viewer (Three.js): keys \texttt{1--7} jump to 5 nodes, key \texttt{X} reveals the $-6\text{ m}$ underpasses.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Summary, limitations, and next steps}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{exampleblock}{\small Main contributions}
+        \footnotesize\begin{itemize}\setlength{\itemsep}{2pt}
+          \item SUMO \texttt{3x3} and \texttt{5x3} models reflecting Vietnam mixed traffic (SL2015, RTOR \texttt{'s'}, $\pm 5\%$ fleet) with 0 collisions and 0 teleports.
+          \item Topology-invariant 32D observation and backlog-aware Semi-MDP reward for direct \texttt{3x3} to \texttt{5x3} transfer.
+          \item On \texttt{5x3} peak load, all adaptive methods beat Fixed-Time; fine-tuned DQN avoids normal-regime forgetting.
+          \item Ready-to-use 5-node 4-level 3D testbed for future multi-agent control.
+        \end{itemize}
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{\small Remaining limitations}
+        \footnotesize\begin{itemize}\setlength{\itemsep}{2pt}
+          \item The 864-state Q-table forgets normal load when fine-tuned on \texttt{5x3}.
+          \item Adaptive control increases wait-time gaps between main and minor roads at peak load.
+          \item RL control currently covers single junctions with exact SUMO observations.
+        \end{itemize}
+      \end{alertblock}
+      \begin{block}{\small Next steps}
+        \scriptsize Add a minor-road fairness penalty to the reward; deploy MARL (MAPPO, QMIX, CoLight) on the Nga tu Vong 5-node testbed; test sensor noise and bus signal priority.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ------------------------------------------------------------------ References
+\nocite{webster1958traffic,varaiya2013max,mnih2015human,watkins1992q,lopez2018microscopic,erdmann2015sumo,alegre2020sumo,ault2021resco,vidali2021deep,nguyen2021motorcycle,le2022traffic}
+\begin{hustreferencesframe}[from=1, to=6]
+\end{hustreferencesframe}
+\begin{hustreferencesframe}[from=7, to=11]
+\end{hustreferencesframe}
+
+%% ------------------------------------------------------------------ Closing
+\begin{hustdarkframe}
+  \centering
+  \vspace*{0.08\paperheight}
+  {\Huge\bfseries\color{white} THANK YOU FOR LISTENING\par}
+  \vspace{1.0em}
+  {\large\color{white!90} Questions and Discussion (Q\&A)\par}
+  \vspace{1.0em}
+  {\normalsize\color{white!80} Vu Nguyen Quoc Dat \quad|\quad Student ID: 20237425 \quad|\quad dat.vnq237425@sis.hust.edu.vn\par}
+\end{hustdarkframe}
+
+\end{document}

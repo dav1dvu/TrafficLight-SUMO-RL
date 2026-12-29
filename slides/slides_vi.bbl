@@ -1,0 +1,485 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{ault2021resco}{inproceedings}{}{}
+      \name{author}{2}{}{%
+        {{hash=af6bbe66df115c424b157ec30deb6f80}{%
+           family={Ault},
+           familyi={A\bibinitperiod},
+           given={James},
+           giveni={J\bibinitperiod}}}%
+        {{hash=2d28d4e7786de9557d30c35f179f9d0e}{%
+           family={Benton},
+           familyi={B\bibinitperiod},
+           given={Guni},
+           giveni={G\bibinitperiod}}}%
+      }
+      \strng{namehash}{40f825547cd4e01b4d4aaf282ff22409}
+      \strng{fullhash}{40f825547cd4e01b4d4aaf282ff22409}
+      \strng{fullhashraw}{40f825547cd4e01b4d4aaf282ff22409}
+      \strng{bibnamehash}{40f825547cd4e01b4d4aaf282ff22409}
+      \strng{authorbibnamehash}{40f825547cd4e01b4d4aaf282ff22409}
+      \strng{authornamehash}{40f825547cd4e01b4d4aaf282ff22409}
+      \strng{authorfullhash}{40f825547cd4e01b4d4aaf282ff22409}
+      \strng{authorfullhashraw}{40f825547cd4e01b4d4aaf282ff22409}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Thirty-fifth Conference on Neural Information Processing Systems Datasets and Benchmarks Track}
+      \field{title}{Reinforcement Learning Benchmarks for Traffic Signal Control}
+      \field{year}{2021}
+    \endentry
+    \entry{alegre2020sumo}{article}{}{}
+      \name{author}{3}{}{%
+        {{hash=a591489385951235bf74ba4e9557142b}{%
+           family={Alegre},
+           familyi={A\bibinitperiod},
+           given={Lucas\bibnamedelima N.},
+           giveni={L\bibinitperiod\bibinitdelim N\bibinitperiod}}}%
+        {{hash=7382af2d71f19a0578881114050235f1}{%
+           family={Bazzan},
+           familyi={B\bibinitperiod},
+           given={Ana\bibnamedelimb L.\bibnamedelimi C.},
+           giveni={A\bibinitperiod\bibinitdelim L\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
+        {{hash=28ff63e2286ca501dd8df14fff6912f4}{%
+           family={Silva},
+           familyi={S\bibinitperiod},
+           given={Bruno\bibnamedelima C.},
+           giveni={B\bibinitperiod\bibinitdelim C\bibinitperiod},
+           prefix={da},
+           prefixi={d\bibinitperiod}}}%
+      }
+      \strng{namehash}{03c11ed1b296178882ed5f665149b61b}
+      \strng{fullhash}{18b93cd2dc6e302b19329546c9e59aa1}
+      \strng{fullhashraw}{18b93cd2dc6e302b19329546c9e59aa1}
+      \strng{bibnamehash}{18b93cd2dc6e302b19329546c9e59aa1}
+      \strng{authorbibnamehash}{18b93cd2dc6e302b19329546c9e59aa1}
+      \strng{authornamehash}{03c11ed1b296178882ed5f665149b61b}
+      \strng{authorfullhash}{18b93cd2dc6e302b19329546c9e59aa1}
+      \strng{authorfullhashraw}{18b93cd2dc6e302b19329546c9e59aa1}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Journal of Open Source Software}
+      \field{number}{52}
+      \field{title}{{SUMO-RL}: An Open-Source Framework for Traffic Signal Control using Reinforcement Learning}
+      \field{volume}{5}
+      \field{year}{2020}
+      \field{pages}{2338}
+      \range{pages}{1}
+    \endentry
+    \entry{lopez2018microscopic}{inproceedings}{}{}
+      \name{author}{10}{}{%
+        {{hash=0606ec5c9bb4313b9ff5cb7e754b65e5}{%
+           family={Lopez},
+           familyi={L\bibinitperiod},
+           given={Pablo\bibnamedelima Alvarez},
+           giveni={P\bibinitperiod\bibinitdelim A\bibinitperiod}}}%
+        {{hash=1c9ff405f088e3a55884b1330deced62}{%
+           family={Behrisch},
+           familyi={B\bibinitperiod},
+           given={Michael},
+           giveni={M\bibinitperiod}}}%
+        {{hash=ef961de56b33c4867884e4df11451adb}{%
+           family={Bieker-Walz},
+           familyi={B\bibinithyphendelim W\bibinitperiod},
+           given={Laura},
+           giveni={L\bibinitperiod}}}%
+        {{hash=41bf4800dcf028820a93322a7128a622}{%
+           family={Erdmann},
+           familyi={E\bibinitperiod},
+           given={Jakob},
+           giveni={J\bibinitperiod}}}%
+        {{hash=33428e0f9c1bfbd497416bebb3d95369}{%
+           family={Flötteröd},
+           familyi={F\bibinitperiod},
+           given={Yun-Pang},
+           giveni={Y\bibinithyphendelim P\bibinitperiod}}}%
+        {{hash=0941dbe8973d8d859e0ae333eab155b8}{%
+           family={Hilbrich},
+           familyi={H\bibinitperiod},
+           given={Robert},
+           giveni={R\bibinitperiod}}}%
+        {{hash=8082a101444779c1160b1131e73025c0}{%
+           family={Lücken},
+           familyi={L\bibinitperiod},
+           given={Leonhard},
+           giveni={L\bibinitperiod}}}%
+        {{hash=e2dd5e9a6e4c37c79f4fd9a8ceaea7d9}{%
+           family={Rummel},
+           familyi={R\bibinitperiod},
+           given={Johannes},
+           giveni={J\bibinitperiod}}}%
+        {{hash=cc8222ab15219e58fd9f35fa138574ef}{%
+           family={Wagner},
+           familyi={W\bibinitperiod},
+           given={Peter},
+           giveni={P\bibinitperiod}}}%
+        {{hash=ae7d21b3c2b1db4c7ec17116e7345128}{%
+           family={Wie{ß}ner},
+           familyi={W\bibinitperiod},
+           given={Evamarie},
+           giveni={E\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {IEEE}%
+      }
+      \strng{namehash}{a3e0cf72933e5901c9571fa7a9967319}
+      \strng{fullhash}{51087a2d5e5b809e134e25e9ad6b3a3f}
+      \strng{fullhashraw}{51087a2d5e5b809e134e25e9ad6b3a3f}
+      \strng{bibnamehash}{a3e0cf72933e5901c9571fa7a9967319}
+      \strng{authorbibnamehash}{a3e0cf72933e5901c9571fa7a9967319}
+      \strng{authornamehash}{a3e0cf72933e5901c9571fa7a9967319}
+      \strng{authorfullhash}{51087a2d5e5b809e134e25e9ad6b3a3f}
+      \strng{authorfullhashraw}{51087a2d5e5b809e134e25e9ad6b3a3f}
+      \field{sortinit}{3}
+      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{The 21st International Conference on Intelligent Transportation Systems (ITSC)}
+      \field{title}{Microscopic Traffic Simulation using {SUMO}}
+      \field{year}{2018}
+      \field{pages}{2575\bibrangedash 2582}
+      \range{pages}{8}
+    \endentry
+    \entry{erdmann2015sumo}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=41bf4800dcf028820a93322a7128a622}{%
+           family={Erdmann},
+           familyi={E\bibinitperiod},
+           given={Jakob},
+           giveni={J\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {EasyChair}%
+      }
+      \strng{namehash}{41bf4800dcf028820a93322a7128a622}
+      \strng{fullhash}{41bf4800dcf028820a93322a7128a622}
+      \strng{fullhashraw}{41bf4800dcf028820a93322a7128a622}
+      \strng{bibnamehash}{41bf4800dcf028820a93322a7128a622}
+      \strng{authorbibnamehash}{41bf4800dcf028820a93322a7128a622}
+      \strng{authornamehash}{41bf4800dcf028820a93322a7128a622}
+      \strng{authorfullhash}{41bf4800dcf028820a93322a7128a622}
+      \strng{authorfullhashraw}{41bf4800dcf028820a93322a7128a622}
+      \field{sortinit}{4}
+      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{EPiC Series in Computing}
+      \field{title}{{SUMO}'s Lane-Changing Model}
+      \field{volume}{30}
+      \field{year}{2015}
+      \field{pages}{114\bibrangedash 123}
+      \range{pages}{10}
+    \endentry
+    \entry{webster1958traffic}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=1ea5b87c8c11b84d2c10b838e449c4dd}{%
+           family={Webster},
+           familyi={W\bibinitperiod},
+           given={Frank\bibnamedelima V.},
+           giveni={F\bibinitperiod\bibinitdelim V\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {Her Majesty's Stationery Office, London}%
+      }
+      \strng{namehash}{1ea5b87c8c11b84d2c10b838e449c4dd}
+      \strng{fullhash}{1ea5b87c8c11b84d2c10b838e449c4dd}
+      \strng{fullhashraw}{1ea5b87c8c11b84d2c10b838e449c4dd}
+      \strng{bibnamehash}{1ea5b87c8c11b84d2c10b838e449c4dd}
+      \strng{authorbibnamehash}{1ea5b87c8c11b84d2c10b838e449c4dd}
+      \strng{authornamehash}{1ea5b87c8c11b84d2c10b838e449c4dd}
+      \strng{authorfullhash}{1ea5b87c8c11b84d2c10b838e449c4dd}
+      \strng{authorfullhashraw}{1ea5b87c8c11b84d2c10b838e449c4dd}
+      \field{sortinit}{5}
+      \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Road Research Technical Paper}
+      \field{title}{Traffic Signal Settings}
+      \field{volume}{39}
+      \field{year}{1958}
+      \field{pages}{1\bibrangedash 44}
+      \range{pages}{44}
+    \endentry
+    \entry{varaiya2013max}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=0690707bf7b98342cce0da056d121d00}{%
+           family={Varaiya},
+           familyi={V\bibinitperiod},
+           given={Pravin},
+           giveni={P\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {Springer}%
+      }
+      \strng{namehash}{0690707bf7b98342cce0da056d121d00}
+      \strng{fullhash}{0690707bf7b98342cce0da056d121d00}
+      \strng{fullhashraw}{0690707bf7b98342cce0da056d121d00}
+      \strng{bibnamehash}{0690707bf7b98342cce0da056d121d00}
+      \strng{authorbibnamehash}{0690707bf7b98342cce0da056d121d00}
+      \strng{authornamehash}{0690707bf7b98342cce0da056d121d00}
+      \strng{authorfullhash}{0690707bf7b98342cce0da056d121d00}
+      \strng{authorfullhashraw}{0690707bf7b98342cce0da056d121d00}
+      \field{sortinit}{6}
+      \field{sortinithash}{b33bc299efb3c36abec520a4c896a66d}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Advances in Dynamic Network Modeling in Complex Transportation Systems}
+      \field{title}{The Max-Pressure Controller for Arbitrary Networks of Signalized Intersections}
+      \field{year}{2013}
+      \field{pages}{27\bibrangedash 66}
+      \range{pages}{40}
+    \endentry
+    \entry{watkins1992q}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=6522b6087fe013d303faca6da91596ca}{%
+           family={Watkins},
+           familyi={W\bibinitperiod},
+           given={Christopher\bibnamedelimb J.\bibnamedelimi C.\bibnamedelimi H.},
+           giveni={C\bibinitperiod\bibinitdelim J\bibinitperiod\bibinitdelim C\bibinitperiod\bibinitdelim H\bibinitperiod}}}%
+        {{hash=ef0afbe0b4e15059c963e026fe213c34}{%
+           family={Dayan},
+           familyi={D\bibinitperiod},
+           given={Peter},
+           giveni={P\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {Springer}%
+      }
+      \strng{namehash}{1f776b9a46cb729efd9599e3af8beeef}
+      \strng{fullhash}{1f776b9a46cb729efd9599e3af8beeef}
+      \strng{fullhashraw}{1f776b9a46cb729efd9599e3af8beeef}
+      \strng{bibnamehash}{1f776b9a46cb729efd9599e3af8beeef}
+      \strng{authorbibnamehash}{1f776b9a46cb729efd9599e3af8beeef}
+      \strng{authornamehash}{1f776b9a46cb729efd9599e3af8beeef}
+      \strng{authorfullhash}{1f776b9a46cb729efd9599e3af8beeef}
+      \strng{authorfullhashraw}{1f776b9a46cb729efd9599e3af8beeef}
+      \field{sortinit}{7}
+      \field{sortinithash}{108d0be1b1bee9773a1173443802c0a3}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Machine Learning}
+      \field{number}{3}
+      \field{title}{Q-learning}
+      \field{volume}{8}
+      \field{year}{1992}
+      \field{pages}{279\bibrangedash 292}
+      \range{pages}{14}
+    \endentry
+    \entry{mnih2015human}{article}{}{}
+      \true{moreauthor}
+      \true{morelabelname}
+      \name{author}{10}{}{%
+        {{hash=f7d23cfe4ca0e6bf7a8c251bfa78aca6}{%
+           family={Mnih},
+           familyi={M\bibinitperiod},
+           given={Volodymyr},
+           giveni={V\bibinitperiod}}}%
+        {{hash=481308b301166b521c74fde6566e97e6}{%
+           family={Kavukcuoglu},
+           familyi={K\bibinitperiod},
+           given={Koray},
+           giveni={K\bibinitperiod}}}%
+        {{hash=89dbd30410c2085cd059f32c57d4593e}{%
+           family={Silver},
+           familyi={S\bibinitperiod},
+           given={David},
+           giveni={D\bibinitperiod}}}%
+        {{hash=677dfee41a39b5ac7e138f5ce14467e9}{%
+           family={Rusu},
+           familyi={R\bibinitperiod},
+           given={Andrei\bibnamedelima A.},
+           giveni={A\bibinitperiod\bibinitdelim A\bibinitperiod}}}%
+        {{hash=1cbd91f7404b2298b46bb46c47c08251}{%
+           family={Veness},
+           familyi={V\bibinitperiod},
+           given={Joel},
+           giveni={J\bibinitperiod}}}%
+        {{hash=eae3aa0ab9cb8b33a1ade80739e79e57}{%
+           family={Bellemare},
+           familyi={B\bibinitperiod},
+           given={Marc\bibnamedelima G.},
+           giveni={M\bibinitperiod\bibinitdelim G\bibinitperiod}}}%
+        {{hash=dfca94b0427da7f9088af596e23b46c0}{%
+           family={Graves},
+           familyi={G\bibinitperiod},
+           given={Alex},
+           giveni={A\bibinitperiod}}}%
+        {{hash=9449802bcb467309c0ebced658096818}{%
+           family={Riedmiller},
+           familyi={R\bibinitperiod},
+           given={Martin},
+           giveni={M\bibinitperiod}}}%
+        {{hash=be3d55306c5ab7ee716f96f137dddba6}{%
+           family={Fidjeland},
+           familyi={F\bibinitperiod},
+           given={Andreas\bibnamedelima K.},
+           giveni={A\bibinitperiod\bibinitdelim K\bibinitperiod}}}%
+        {{hash=46cc21fb5dec973c05ceb0f321e02ca0}{%
+           family={Ostrovski},
+           familyi={O\bibinitperiod},
+           given={Georg},
+           giveni={G\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {Nature Publishing Group}%
+      }
+      \strng{namehash}{aff24b211b34cdd515b2fd148ce0c920}
+      \strng{fullhash}{f89e15532af48684e334fe55cc553021}
+      \strng{fullhashraw}{f89e15532af48684e334fe55cc553021}
+      \strng{bibnamehash}{aff24b211b34cdd515b2fd148ce0c920}
+      \strng{authorbibnamehash}{aff24b211b34cdd515b2fd148ce0c920}
+      \strng{authornamehash}{aff24b211b34cdd515b2fd148ce0c920}
+      \strng{authorfullhash}{f89e15532af48684e334fe55cc553021}
+      \strng{authorfullhashraw}{f89e15532af48684e334fe55cc553021}
+      \field{sortinit}{8}
+      \field{sortinithash}{a231b008ebf0ecbe0b4d96dcc159445f}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Nature}
+      \field{number}{7540}
+      \field{title}{Human-level Control through Deep Reinforcement Learning}
+      \field{volume}{518}
+      \field{year}{2015}
+      \field{pages}{529\bibrangedash 533}
+      \range{pages}{5}
+    \endentry
+    \entry{vidali2021deep}{software}{}{}
+      \name{author}{1}{}{%
+        {{hash=b8aad2a3e41094ce9a4db0c9e273481d}{%
+           family={Vidali},
+           familyi={V\bibinitperiod},
+           given={Andrea},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{b8aad2a3e41094ce9a4db0c9e273481d}
+      \strng{fullhash}{b8aad2a3e41094ce9a4db0c9e273481d}
+      \strng{fullhashraw}{b8aad2a3e41094ce9a4db0c9e273481d}
+      \strng{bibnamehash}{b8aad2a3e41094ce9a4db0c9e273481d}
+      \strng{authorbibnamehash}{b8aad2a3e41094ce9a4db0c9e273481d}
+      \strng{authornamehash}{b8aad2a3e41094ce9a4db0c9e273481d}
+      \strng{authorfullhash}{b8aad2a3e41094ce9a4db0c9e273481d}
+      \strng{authorfullhashraw}{b8aad2a3e41094ce9a4db0c9e273481d}
+      \field{sortinit}{8}
+      \field{sortinithash}{a231b008ebf0ecbe0b4d96dcc159445f}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Deep {Q}-Learning Agent for Traffic Signal Control}
+      \field{year}{2021}
+      \verb{urlraw}
+      \verb https://github.com/AndreaVidali/Deep-QLearning-Agent-for-Traffic-Signal-Control
+      \endverb
+      \verb{url}
+      \verb https://github.com/AndreaVidali/Deep-QLearning-Agent-for-Traffic-Signal-Control
+      \endverb
+    \endentry
+    \entry{nguyen2021motorcycle}{article}{}{}
+      \name{author}{4}{}{%
+        {{hash=6e08164580cb4c5bd74dc51dd7d75c47}{%
+           family={Nguyen},
+           familyi={N\bibinitperiod},
+           given={Thi},
+           giveni={T\bibinitperiod}}}%
+        {{hash=d40c3afbc02532862866cf826aed9c19}{%
+           family={Sano},
+           familyi={S\bibinitperiod},
+           given={Kazushi},
+           giveni={K\bibinitperiod}}}%
+        {{hash=2a76a4b420c23c80e97c1fca840fd900}{%
+           family={Tran},
+           familyi={T\bibinitperiod},
+           given={Vu},
+           giveni={V\bibinitperiod}}}%
+        {{hash=94185858950bd814bdd78bf663d0a15e}{%
+           family={Nguyen},
+           familyi={N\bibinitperiod},
+           given={Ha},
+           giveni={H\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {Elsevier}%
+      }
+      \strng{namehash}{8c4b6b36c41abb3c85ca31a8303683f5}
+      \strng{fullhash}{dd213d94b0a4f0d2aa12ca0ef6cebacd}
+      \strng{fullhashraw}{dd213d94b0a4f0d2aa12ca0ef6cebacd}
+      \strng{bibnamehash}{8c4b6b36c41abb3c85ca31a8303683f5}
+      \strng{authorbibnamehash}{8c4b6b36c41abb3c85ca31a8303683f5}
+      \strng{authornamehash}{8c4b6b36c41abb3c85ca31a8303683f5}
+      \strng{authorfullhash}{dd213d94b0a4f0d2aa12ca0ef6cebacd}
+      \strng{authorfullhashraw}{dd213d94b0a4f0d2aa12ca0ef6cebacd}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Transportation Research Procedia}
+      \field{title}{Characteristics of Motorcycle Traffic in Hanoi and Microscopic Simulation Modeling Approaches}
+      \field{volume}{48}
+      \field{year}{2020}
+      \true{nocite}
+      \field{pages}{1560\bibrangedash 1574}
+      \range{pages}{15}
+    \endentry
+    \entry{le2022traffic}{article}{}{}
+      \name{author}{3}{}{%
+        {{hash=74970454fa775d361514176da656be5a}{%
+           family={Le},
+           familyi={L\bibinitperiod},
+           given={Van-Tu},
+           giveni={V\bibinithyphendelim T\bibinitperiod}}}%
+        {{hash=eb4c0776d12f77e288c22623c35193d9}{%
+           family={Pham},
+           familyi={P\bibinitperiod},
+           given={Hoang-Minh},
+           giveni={H\bibinithyphendelim M\bibinitperiod}}}%
+        {{hash=93480a6f43645203c89992a3846c8e48}{%
+           family={Do},
+           familyi={D\bibinitperiod},
+           given={Viet-Hai},
+           giveni={V\bibinithyphendelim H\bibinitperiod}}}%
+      }
+      \strng{namehash}{615c0ed6ac6a13d779e93ba4b6f4c062}
+      \strng{fullhash}{e272e4452aa95f353aac673f38b3af57}
+      \strng{fullhashraw}{e272e4452aa95f353aac673f38b3af57}
+      \strng{bibnamehash}{e272e4452aa95f353aac673f38b3af57}
+      \strng{authorbibnamehash}{e272e4452aa95f353aac673f38b3af57}
+      \strng{authornamehash}{615c0ed6ac6a13d779e93ba4b6f4c062}
+      \strng{authorfullhash}{e272e4452aa95f353aac673f38b3af57}
+      \strng{authorfullhashraw}{e272e4452aa95f353aac673f38b3af57}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Journal of Traffic and Transportation Engineering}
+      \field{number}{4}
+      \field{title}{Mixed Traffic Flow Analysis at Signalized Intersections under High Motorcycle Density in Urban Vietnam}
+      \field{volume}{9}
+      \field{year}{2022}
+      \true{nocite}
+      \field{pages}{512\bibrangedash 525}
+      \range{pages}{14}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+
