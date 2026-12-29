@@ -9,24 +9,24 @@ Trên cơ sở so sánh các nền tảng mô phỏng ở Mục \ref{section:2.3
 Trong mỗi chu kỳ điều khiển, môi trường \texttt{SumoIntersectionEnv} thực hiện ba bước:
 \begin{enumerate}
     \item Truy vấn dữ liệu đăng ký (\textit{subscriptions}) tại tần số 1 Hz trên toàn bộ làn vào và phương tiện đang hoạt động: số xe dừng chờ, độ chiếm dụng làn, vận tốc tức thời, tổn thất thời gian (\texttt{timeLoss}), thời gian chờ tích lũy và phát thải $\text{CO}_2$ theo mô hình HBEFA3.
-    \item Tổng hợp vector quan sát liên tục 32 chiều để bộ điều khiển đưa ra pha đèn tiếp theo $a_t \in \{0, 1, 2, 3\}$.
+    \item Tổng hợp vector quan sát liên tục 36 chiều để bộ điều khiển đưa ra pha đèn tiếp theo $a_t \in \{0, 1, 2, 3\}$.
     \item Gửi lệnh chuyển pha (\path{trafficlight.setPhase}) kèm ràng buộc thời gian đèn vàng chuyển tiếp $t_{\text{yellow}} = 3$ giây và thời gian xanh tối thiểu $t_{\text{min\_green}} = 15$ giây. Nếu giữ nguyên pha hiện hành, mô phỏng tiến một bước $\Delta t_{\text{stay}} = 5$ giây; nếu chuyển pha, mô phỏng thực thi trọn vẹn $3$ giây vàng cộng $15$ giây xanh tối thiểu ($\Delta t_{\text{switch}} = 18$ giây).
 \end{enumerate}
 
 \section{Mô hình phân làn phụ vi mô SL2015 và đội xe 3 nhóm}
 \label{section:3.2}
 
-Để mô phỏng hành vi len lỏi và xếp hàng song song của xe máy trong làn đường rộng $W_{\text{lane}} = 3,2$m, hệ thống kích hoạt mô hình phân làn phụ SL2015 \cite{erdmann2015sumo} qua tham số \path{--lateral-resolution 0.8}, chia mỗi làn đường vật lý thành bốn dải phụ danh định bề rộng $0,8$m. Chuyển động ngang của phương tiện $i$ tuân theo ràng buộc vận tốc ngang cực đại $v_{\text{lat}}^{\max}$ và khoảng hở ngang an toàn giữa hai xe liền kề $i, j$:
+Để mô phỏng hành vi len lỏi và xếp hàng song song của xe máy trong làn đường tiêu chuẩn rộng $W_{\text{lane}} = 3,75$m, hệ thống kích hoạt mô hình phân làn phụ SL2015 \cite{erdmann2015sumo} qua tham số \path{--lateral-resolution 0.75}, chia khít mỗi làn đường vật lý thành năm dải phụ danh định bề rộng $0,75$m. Chuyển động ngang của phương tiện $i$ tuân theo ràng buộc vận tốc ngang cực đại $v_{\text{lat}}^{\max}$ và khoảng hở ngang an toàn giữa hai xe liền kề $i, j$:
 \begin{equation}
     d_{\text{lat}}(i, j) \ge \frac{w_i + w_j}{2} + \min\left(\text{minGapLat}_i, \text{minGapLat}_j\right)
     \label{eq:sublane_gap}
 \end{equation}
 
-Đội xe hỗn hợp gồm ba nhóm phương tiện định nghĩa trong tệp \path{net/mixed_vehicles.add.xml}:
+Đội xe hỗn hợp gồm ba nhóm phương tiện định nghĩa trong tệp \path{net/mixed_vehicles.add.xml} với tỷ lệ quanh mốc chuẩn $70\%$ xe máy / $25\%$ ô tô con / $5\%$ xe buýt, được làm nhiễu biến thiên $\pm 5$ điểm phần trăm xác định theo từng kịch bản và hạt giống (xe máy $\in [65\%; 75\%]$, ô tô $\in [20\%; 30\%]$, xe buýt $\in [1\%; 10\%]$, tổng luôn bằng $100\%$) nhằm phản ánh biến động thực tế của dòng giao thông:
 \begin{enumerate}
-    \item \textbf{Xe máy (\path{vType_motorcycle}, 70\% lưu lượng, 0,25 PCU)}: Dài $1,9$m, rộng $0,85$m, khoảng cách dọc tối thiểu \texttt{minGap = 0,5}m, khoảng cách ngang \texttt{minGapLat = 0,6}m, vận tốc tối đa $16,6$ m/s ($\approx 60$ km/h), gia tốc $2,5$ m/s$^2$, hãm phanh $4,5$ m/s$^2$, \texttt{latAlignment = "nice"}, \texttt{lcSublane = 1,0}, \texttt{lcSpeedGain = 1,5}, hệ số phát thải \path{HBEFA3/LDV_G_EU4}. Với bề rộng $0,85$m và \texttt{minGapLat = 0,6}m, hai xe máy xếp song song chiếm $2 \times 0,85 + 0,60 = 2,30\text{m} \le 3,20\text{m}$ nên len lỏi và dừng thành 2 hàng, còn trường hợp 3 xe song song ($3 \times 0,85 + 2 \times 0,60 = 3,75\text{m} > 3,20\text{m}$) bị loại bỏ về mặt hình học.
-    \item \textbf{Ô tô con (\path{vType_car}, 25\% lưu lượng, 1,0 PCU)}: Dài $4,5$m, rộng $1,8$m, \texttt{minGap = 1,5}m, \texttt{minGapLat = 0,6}m, vận tốc tối đa $16,6$ m/s, gia tốc $2,0$ m/s$^2$, hãm phanh $4,0$ m/s$^2$, căn giữa làn (\texttt{latAlignment = "center"}), hệ số phát thải \path{HBEFA3/PC_G_EU4}.
-    \item \textbf{Xe buýt đô thị (\path{vType_bus}, 5\% lưu lượng, 2,0 PCU)}: Dài $10,5$m, rộng $2,5$m, \texttt{minGap = 2,0}m, vận tốc tối đa $13,89$ m/s ($\approx 50$ km/h), gia tốc $1,2$ m/s$^2$, hãm phanh $3,5$ m/s$^2$, hệ số phát thải \path{HBEFA3/Bus}.
+    \item \textbf{Xe máy (\path{vType_motorcycle}, $70\% \pm 5\%$, 0,25 PCU)}: Dài $1,9$m, rộng $0,85$m, khoảng cách dọc tối thiểu \texttt{minGap = 0,5}m, khoảng cách ngang \texttt{minGapLat = 0,6}m, vận tốc tối đa $16,6$ m/s ($\approx 60$ km/h), gia tốc $2,5$ m/s$^2$, hãm phanh $4,5$ m/s$^2$, \texttt{latAlignment = "nice"}, \texttt{lcSublane = 1,0}, \texttt{lcSpeedGain = 1,5}, hệ số phát thải \path{HBEFA3/LDV_G_EU4}. Với bề rộng $0,85$m và \texttt{minGapLat = 0,6}m trong làn $3,75$m, tối đa ba xe máy có thể xếp song song ($3 \times 0,85 + 2 \times 0,60 = 3,75\text{m} \le 3,75\text{m}$) và một xe máy có thể luồn song song cạnh một ô tô con ($0,85 + 0,60 + 1,80 = 3,25\text{m} \le 3,75\text{m}$), trong khi bốn xe máy song song ($5,20\text{m} > 3,75\text{m}$) bị loại bỏ về mặt hình học.
+    \item \textbf{Ô tô con (\path{vType_car}, $25\% \pm 5\%$, 1,0 PCU)}: Dài $4,5$m, rộng $1,8$m, \texttt{minGap = 1,5}m, \texttt{minGapLat = 0,6}m, vận tốc tối đa $16,6$ m/s, gia tốc $2,0$ m/s$^2$, hãm phanh $4,0$ m/s$^2$, căn giữa làn (\texttt{latAlignment = "center"}), hệ số phát thải \path{HBEFA3/PC_G_EU4}.
+    \item \textbf{Xe buýt đô thị (\path{vType_bus}, $5\% \pm 5\%$, sàn $\ge 1\%$, 2,0 PCU)}: Dài $10,5$m, rộng $2,5$m, \texttt{minGap = 2,0}m, vận tốc tối đa $13,89$ m/s ($\approx 50$ km/h), gia tốc $1,2$ m/s$^2$, hãm phanh $3,5$ m/s$^2$, hệ số phát thải \path{HBEFA3/Bus}.
 \end{enumerate}
 
 Hệ số quy đổi PCU trung bình kỳ vọng của dòng xe hỗn hợp là:
@@ -38,7 +38,7 @@ Hệ số quy đổi PCU trung bình kỳ vọng của dòng xe hỗn hợp là:
 \section{Hai cấu hình hình học nút giao 3x3, 5x3 và cơ chế RTOR}
 \label{section:3.3}
 
-Để kiểm chứng bài toán huấn luyện gốc và khả năng chuyển giao chính sách sang thực tế bất đối xứng, đồ án xây dựng hai mạng lưới nút giao 4 hướng vuông góc có nhánh tiếp cận dài $400$m và bề rộng làn $3,2$m:
+Để kiểm chứng bài toán huấn luyện gốc và khả năng chuyển giao chính sách sang thực tế bất đối xứng, đồ án xây dựng hai mạng lưới nút giao 4 hướng vuông góc có nhánh tiếp cận dài $400$m và bề rộng làn $3,75$m:
 
 \begin{enumerate}
     \item \textbf{Cấu hình gốc đối xứng \texttt{3x3} (\path{net/3x3/intersection_3x3.net.xml})}: Mỗi hướng tiếp cận gồm 3 làn vào và 3 làn ra phân làn chuyên biệt (Làn 0 rẽ phải, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng $12$ làn vào và $12$ làn ra. Hệ thống đèn điều phối $12$ liên kết tín hiệu (\texttt{linkIndex} $0..11$ theo chiều kim đồng hồ B $\rightarrow$ Đ $\rightarrow$ N $\rightarrow$ T), trong đó $4$ liên kết rẽ phải tại vị trí $[0, 3, 6, 9]$ sử dụng cơ chế RTOR \texttt{'s'}.
@@ -90,10 +90,10 @@ Cả hai cấu hình đều định nghĩa hai chương trình đèn 8 pha (\pat
 \end{table}
 \FloatBarrier
 
-\section{Không gian quan sát 32 chiều bất biến cấu trúc và hàm thưởng Semi-MDP}
+\section{Không gian quan sát 36 chiều bất biến cấu trúc và hàm thưởng Semi-MDP}
 \label{section:3.4}
 
-Nếu mã hóa trực tiếp từng làn vật lý, kích thước vector quan sát sẽ thay đổi khi chuyển từ 12 làn vào (\texttt{3x3}) sang 16 làn vào (\texttt{5x3}). Để bộ điều khiển học từ \texttt{3x3} có thể chuyển giao trực tiếp sang \texttt{5x3}, đồ án thiết kế không gian quan sát thống nhất 32 chiều ở cấp độ luồng chuyển động (\textit{movement-level}). Mười hai luồng chuyển động được sắp xếp cố định theo thứ tự:
+Nếu mã hóa trực tiếp từng làn vật lý, kích thước vector quan sát sẽ thay đổi khi chuyển từ 12 làn vào (\texttt{3x3}) sang 16 làn vào (\texttt{5x3}). Để bộ điều khiển học từ \texttt{3x3} có thể chuyển giao trực tiếp sang \texttt{5x3} đồng thời nhận biết đầy đủ cả trạng thái nội mạng lẫn tồn đọng tại biên đầu nhánh, đồ án thiết kế không gian quan sát thống nhất 36 chiều ở cấp độ luồng chuyển động (\textit{movement-level}) kết hợp tồn đọng biên. Mười hai luồng chuyển động được sắp xếp cố định theo thứ tự:
 \begin{center}
     $\mathcal{M} = (\text{N\_R}, \text{N\_S}, \text{N\_L}, \text{S\_R}, \text{S\_S}, \text{S\_L}, \text{E\_R}, \text{E\_S}, \text{E\_L}, \text{W\_R}, \text{W\_S}, \text{W\_L})$
 \end{center}
@@ -104,12 +104,13 @@ Trên mỗi luồng $m \in \mathcal{M}$, giá trị trạng thái được tính
     \item \texttt{obs[24:28]}: Vector one-hot 4 chiều biểu diễn pha xanh đang hoạt động.
     \item \texttt{obs[28:31]}: Tỷ lệ thành phần đội xe đang hiện diện trên các làn vào $[p_{\text{moto}}, p_{\text{car}}, p_{\text{bus}}]$.
     \item \texttt{obs[31]}: Thời gian đã duy trì pha xanh hiện tại, chuẩn hóa về $[0, 1]$ theo công thức $\min(t_{\text{green}} / 120,0;\; 1,0)$.
+    \item \texttt{obs[32:36]}: Số xe đã đến hạn xuất phát nhưng đang chờ ngoài biên theo 4 nhánh tiếp cận $[N_{\text{pending}}^{\text{N}}, N_{\text{pending}}^{\text{S}}, N_{\text{pending}}^{\text{E}}, N_{\text{pending}}^{\text{W}}]$ chia $200,0$ (cắt ngưỡng về $[0, 1]$), giúp tác tử nhận biết chính xác nhánh đang chịu tắc nghẽn biên mà vẫn bảo toàn tính bất biến hình học giữa \texttt{3x3} và \texttt{5x3}.
 \end{enumerate}
 
-Hàm phần thưởng cho cả Q-Learning và DQN sử dụng công thức Semi-MDP nhận thức tồn đọng đầu nhánh. Gọi $Q_{\text{ctrl}} = \sum_{l \notin \text{RTOR}} \left(q_{\text{pcu}}(l) + 0,1 q_{\text{veh}}(l)\right)$ là hàng đợi quy đổi trên các làn chịu điều khiển đèn (loại trừ 4 làn RTOR \path{_0}), và $\tilde{Q}_t = Q_{\text{ctrl}, t} + 0,25 N_{\text{pending}, t}$ là tổng tải có tính số xe đã tới giờ xuất phát nhưng chưa vào được mạng lưới ($N_{\text{pending}}$) để ngăn tác tử trì hoãn mở đèn ở hướng phụ. Với bước thời gian thực tế $\Delta t \in \{5, 18\}$ giây, thời lượng giữ tải hiệu dụng tính theo chiết khấu $\gamma = 0,92$ ($\Delta t_{\text{stay}} = 5$s, $\gamma_{\text{eff}} = \gamma^{\Delta t / \Delta t_{\text{stay}}}$) là $d_{\text{hold}} = \frac{1 - \gamma_{\text{eff}}}{1 - \gamma} \Delta t_{\text{stay}}$, đảm bảo tính nhất quán theo định luật Little giữa hành động giữ pha 5 giây và chuyển pha 18 giây:
+Hàm phần thưởng cho cả Q-Learning và DQN sử dụng công thức Semi-MDP nhận thức tồn đọng đầu nhánh đồng bộ theo trọng số PCU danh định ($0,525$ PCU/xe). Gọi $Q_{\text{ctrl}} = \sum_{l \notin \text{RTOR}} \left(q_{\text{pcu}}(l) + 0,1 q_{\text{veh}}(l)\right)$ là hàng đợi quy đổi trên các làn chịu điều khiển đèn (loại trừ 4 làn RTOR \path{_0}), và $\tilde{Q}_t = Q_{\text{ctrl}, t} + 0,525 N_{\text{pending}, t}$ là tổng tải toàn hệ thống gồm cả số xe chưa vào được mạng lưới ($N_{\text{pending}}$). Chi phí giữ tải theo thời lượng bước hiệu dụng $d_{\text{hold}} = \frac{1 - \gamma_{\text{eff}}}{1 - \gamma} \Delta t_{\text{stay}}$ ($\gamma = 0,92$, $\Delta t_{\text{stay}} = 5$s, $\gamma_{\text{eff}} = \gamma^{\Delta t / \Delta t_{\text{stay}}}$) được áp đồng đều lên toàn bộ $\tilde{Q}$ (cả nội mạng và tồn đọng biên) nhằm loại bỏ động cơ đẩy ùn tắc ra ngoài biên:
 \begin{equation}
 \begin{aligned}
-    r_t = 0,05 \Bigl[ (\tilde{Q}_t - \tilde{Q}_{t+1}) &- 0,015 \cdot d_{\text{hold}} \cdot \frac{Q_{\text{ctrl}, t} + Q_{\text{ctrl}, t+1}}{2} \\
+    r_t = 0,05 \Bigl[ (\tilde{Q}_t - \tilde{Q}_{t+1}) &- 0,015 \cdot d_{\text{hold}} \cdot \frac{\tilde{Q}_t + \tilde{Q}_{t+1}}{2} \\
     &- 0,5 \cdot t_{\text{yellow}} - 6,0 \cdot \mathbb{I}(a_t \ne a_{t-1}) \Bigr]
 \end{aligned}
 \label{eq:semi_mdp_reward}
@@ -118,7 +119,7 @@ Hàm phần thưởng cho cả Q-Learning và DQN sử dụng công thức Semi-
 \section{Cơ sở toán học của 4 thuật toán điều khiển}
 \label{section:3.5}
 
-Toàn bộ bốn thuật toán đều kế thừa lớp cơ sở chuẩn 32 chiều và tuân thủ ràng buộc xanh tối thiểu $15$ giây cùng đèn vàng $3$ giây.
+Toàn bộ bốn thuật toán đều kế thừa lớp cơ sở chuẩn 36 chiều và tuân thủ ràng buộc xanh tối thiểu $15$ giây cùng đèn vàng $3$ giây.
 
 \subsection{Thuật toán Fixed Time}
 
@@ -134,8 +135,8 @@ Fixed Time luân phiên cố định qua 4 pha xanh với bộ thời lượng t
 \midrule
 \texttt{3x3} & \texttt{split} & 25 / 35 & 25 / 35 & 25 / 35 & 25 / 35 \\
 \texttt{3x3} & \texttt{symmetric} & 35 / 45 & 15 / 20 & 35 / 45 & 15 / 20 \\
-\texttt{5x3} & \texttt{split} & 30 / 45 & 40 / 35 & 30 / 45 & 40 / 35 \\
-\texttt{5x3} & \texttt{symmetric} & 25 / 45 & 20 / 20 & 15 / 15 & 50 / 55 \\
+\texttt{5x3} & \texttt{split} & 25 / 30 & 45 / 50 & 25 / 30 & 45 / 50 \\
+\texttt{5x3} & \texttt{symmetric} & 25 / 30 & 25 / 30 & 15 / 20 & 45 / 60 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -165,9 +166,9 @@ Tổng kích thước bảng $Q$ là $|\mathcal{S}| = 4 \times 4 \times 3 \times
 
 \subsection{Thuật toán DQN}
 
-DQN xử lý trực tiếp vector liên tục 32 chiều qua kiến trúc tách nhánh giá trị và lợi thế \cite{mnih2015human, vidali2021deep}:
+DQN xử lý trực tiếp vector liên tục 36 chiều qua kiến trúc tách nhánh giá trị và lợi thế \cite{mnih2015human, vidali2021deep}:
 \begin{equation}
-    \text{Input}(32) \rightarrow \text{Linear}(128) \rightarrow \text{LayerNorm}(128) \rightarrow \text{ReLU} \rightarrow \text{Linear}(64) \rightarrow \text{ReLU}
+    \text{Input}(36) \rightarrow \text{Linear}(128) \rightarrow \text{LayerNorm}(128) \rightarrow \text{ReLU} \rightarrow \text{Linear}(64) \rightarrow \text{ReLU}
 \end{equation}
 Tầng đặc trưng tách thành nhánh giá trị trạng thái $V(s; \theta) \in \mathbb{R}$ và nhánh lợi thế hành động $A(s, a; \theta) \in \mathbb{R}^4$:
 \begin{equation}
@@ -179,7 +180,7 @@ Mục tiêu cập nhật tách bước chọn hành động bằng mạng chính
     y_t = r_t + \gamma_{\text{eff}} (1 - d_t)\, Q\left(s_{t+1}, \arg\max_{a'} Q(s_{t+1}, a'; \theta); \theta^-\right)
     \label{eq:double_dqn_target}
 \end{equation}
-Hệ thống sử dụng bộ đệm \texttt{BalancedReplayBuffer} dung lượng $30.000$ mẫu tách riêng theo kịch bản để cân bằng mini-batch kích thước $128$, hàm mất mát Smooth L1 Loss ($\beta = 1,0$), cắt ngưỡng gradient $1,0$, bộ tối ưu Adam ($\text{lr} = 2 \times 10^{-4}$ khi học gốc và $5 \times 10^{-5}$ khi tinh chỉnh), cập nhật mềm mạng đích $\tau = 0,005$ và bộ bảo vệ chống bỏ đói $t_{\max\_\text{red}} = 120$ giây. Khi đánh giá và chạy benchmark, mạng chuyển sang \path{torch.inference_mode()}.
+Hệ thống sử dụng bộ đệm \texttt{BalancedReplayBuffer} tổng dung lượng $60.000$ mẫu ($30.000$ mẫu/kịch bản) tách riêng theo kịch bản để cân bằng mini-batch kích thước $128$, hàm mất mát Smooth L1 Loss ($\beta = 1,0$), cắt ngưỡng gradient $1,0$, bộ tối ưu Adam ($\text{lr} = 2 \times 10^{-4}$ khi học gốc và $5 \times 10^{-5}$ khi tinh chỉnh), cập nhật mềm mạng đích $\tau = 0,005$ và bộ bảo vệ chống bỏ đói $t_{\max\_\text{red}} = 120$ giây. Khi đánh giá và chạy benchmark, mạng chuyển sang \path{torch.inference_mode()}.
 
 \section{Giao thức huấn luyện và chuyển giao từ 3x3 sang 5x3}
 \label{section:3.6}
@@ -195,10 +196,10 @@ Tập hạt giống kiểm định nội bộ (\path{VALIDATION_SEEDS = [9001, 9
 
 \subsection{Chuyển giao Zero-Shot và Fine-Tuned từ 3x3 sang 5x3}
 
-Nhờ biểu diễn 32 chiều và bảng $Q$ 864 trạng thái đồng nhất, mô hình đã huấn luyện trên \texttt{3x3} (\path{models/saved_models/3x3/}) được nạp thẳng sang \texttt{5x3} ở hai chế độ:
+Nhờ biểu diễn 36 chiều và bảng $Q$ 864 trạng thái đồng nhất, mô hình đã huấn luyện trên \texttt{3x3} (\path{models/saved_models/3x3/}) được nạp thẳng sang \texttt{5x3} ở hai chế độ:
 \begin{enumerate}
     \item \textbf{Zero-Shot}: Đóng băng toàn bộ trọng số mạng hoặc bảng $Q$ học từ \texttt{3x3} ($\epsilon = 0$) và chạy đánh giá trực tiếp trên \texttt{5x3}.
-    \item \textbf{Fine-Tuned}: Khởi tạo tác tử trên \texttt{5x3} từ checkpoint \texttt{3x3}, đặt tốc độ học nhỏ hơn ($\alpha = 0,10$ cho Q-Learning, $\text{lr} = 5 \times 10^{-5}$ cho DQN) và độ thăm dò khởi đầu thấp ($\epsilon = 0,30$ cho Q-Learning, $0,35$ cho DQN) để thích nghi nhanh với lưu lượng bất đối xứng 60/40 và tỷ lệ rẽ trái 65\% trên trục Đông - Tây.
+    \item \textbf{Fine-Tuned}: Khởi tạo tác tử trên \texttt{5x3} từ checkpoint \texttt{3x3}, đặt tốc độ học nhỏ hơn ($\alpha = 0,10$ cho Q-Learning, $\text{lr} = 5 \times 10^{-5}$ cho DQN) và độ thăm dò khởi đầu thấp ($\epsilon = 0,30$ cho Q-Learning, $0,35$ cho DQN) để thích nghi nhanh với lưu lượng bất đối xứng 60/40 và tỷ lệ rẽ trái 60\% trên trục Đông - Tây.
 \end{enumerate}
 
 \section{Quy trình thu thập dữ liệu và khớp mô hình biểu đồ cơ bản}
@@ -209,8 +210,8 @@ Nhờ biểu diễn 32 chiều và bảng $Q$ 864 trạng thái đồng nhất, 
 \begin{enumerate}
     \item \textbf{Thiết kế dải nhu cầu quét (\path{FD_DEMAND_LEVELS})}: Mỗi cấu hình mạng lưới được quét qua $10$ mức lưu lượng đầu vào từ thông thoáng đến quá tải với cùng chế độ pha \path{symmetric_4phase}, hạt giống \path{seed = 42} và thời lượng $T_{\text{sim}} = 3.600$ giây/lượt:
     \begin{itemize}
-        \item Cấu hình \texttt{3x3} ($12$ làn vào, tổng chiều dài làn $L_{\text{lane}} = 12 \times 0,4 = 4,8$ làn-km): $\{1.500;\; 3.000;\; 4.500;\; 6.000;\; 7.500;\; 9.000;\; 10.500;\; 11.100;\; 12.300;\; 13.500\}$ xe/giờ.
-        \item Cấu hình \texttt{5x3} ($16$ làn vào, tổng chiều dài làn $L_{\text{lane}} = 16 \times 0,4 = 6,4$ làn-km): $\{2.000;\; 4.000;\; 6.000;\; 8.000;\; 10.000;\; 12.000;\; 14.000;\; 14.800;\; 16.400;\; 18.000\}$ xe/giờ.
+        \item Cấu hình \texttt{3x3} ($12$ làn vào, tổng chiều dài làn $L_{\text{lane}} = 12 \times 0,4 = 4,8$ làn-km): $\{1.500;\; 3.000;\; 4.500;\; 6.000;\; 7.500;\; 9.000;\; 10.500;\; 11.500;\; 12.500;\; 13.500\}$ xe/giờ.
+        \item Cấu hình \texttt{5x3} ($16$ làn vào, tổng chiều dài làn $L_{\text{lane}} = 16 \times 0,4 = 6,4$ làn-km): $\{2.000;\; 4.000;\; 6.000;\; 8.000;\; 10.000;\; 11.500;\; 13.000;\; 14.800;\; 16.400;\; 18.000\}$ xe/giờ.
     \end{itemize}
     Với \path{warmup_s = 300} giây và cửa sổ tổng hợp \path{window_s = 60} giây, mỗi lượt mô phỏng sinh $55$ mẫu đo, tương ứng $550$ mẫu/thuật toán ($2.200$ mẫu/cấu hình, tổng cộng $4.400$ mẫu cho cả hai mạng lưới).
 

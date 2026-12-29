@@ -8,53 +8,53 @@
 Phần lớn bộ benchmark quốc tế như RESCO \cite{ault2021resco} hoặc \texttt{sumo-rl} \cite{alegre2020sumo} giả định dòng xe gồm 100\% ô tô con bám theo tâm làn đơn nhất. Cách thiết lập này bỏ qua hai đặc trưng phổ biến tại đô thị Việt Nam: xe máy thường xuyên len lỏi qua khe hở giữa ô tô con và xe buýt, đồng thời xếp hai hàng song song trong cùng làn đường khi chờ đèn đỏ. Bên cạnh đó, các nghiên cứu trước thường đánh giá độc lập trên một cấu hình hình học cố định, chưa kiểm chứng tính thích nghi khi chuyển đổi quy mô làn đường.
 
 \subsection{Giải pháp mô hình hóa hai cấu hình đề xuất}
-Đồ án xây dựng đồng bộ hai mạng lưới nút giao nhánh dài 400m trên SUMO: nút giao chuẩn đối xứng \texttt{3x3} (12 làn vào/ra, 12 liên kết tín hiệu) làm nền tảng huấn luyện gốc, và nút giao bất đối xứng \texttt{5x3} lấy ý tưởng từ nút giao Đại La - Giải Phóng - Trường Chinh tại Hà Nội (16 làn vào/ra, 16 liên kết tín hiệu) mô phỏng đại lộ 5 làn giao cắt đường gom 3 làn có tỷ lệ rẽ trái cao. Đội xe gồm 70\% xe máy ($0,25$ PCU, rộng $0,85$m, \texttt{minGapLat = 0,6}m), 25\% ô tô con ($1,0$ PCU) và 5\% xe buýt ($2,0$ PCU, dài $10,5$m). Tham số \path{--lateral-resolution 0.8} của mô hình SL2015 cho phép 2 xe máy đi song song ($2,30\text{m} \le 3,20\text{m}$) trong khi chặn hình học trường hợp 3 xe song song ($3,75\text{m} > 3,20\text{m}$). Cả hai mạng lưới đều trang bị làn rẽ phải riêng kích hoạt RTOR \texttt{'s'} và hai chương trình đèn 8 pha (\path{split_4phase} và \path{symmetric_4phase}).
+Đồ án xây dựng đồng bộ hai mạng lưới nút giao nhánh dài 400m trên SUMO với bề rộng làn tiêu chuẩn $3,75$m: nút giao chuẩn đối xứng \texttt{3x3} (12 làn vào/ra, 12 liên kết tín hiệu) làm nền tảng huấn luyện gốc, và nút giao bất đối xứng \texttt{5x3} lấy ý tưởng từ nút giao Đại La - Giải Phóng - Trường Chinh tại Hà Nội (16 làn vào/ra, 16 liên kết tín hiệu) mô phỏng đại lộ 5 làn giao cắt đường gom 3 làn có tỷ lệ rẽ trái cao ($60\%$ trên nhánh Đông - Tây). Đội xe dao động $\pm 5$ điểm phần trăm theo hạt giống quanh mốc chuẩn 70\% xe máy ($0,25$ PCU, rộng $0,85$m, \texttt{minGapLat = 0,6}m), 25\% ô tô con ($1,0$ PCU) và 5\% xe buýt ($2,0$ PCU, dài $10,5$m, sàn $\ge 1\%$). Tham số \path{--lateral-resolution 0.75} của mô hình SL2015 chia khít 5 dải phụ/làn, cho phép tối đa 3 xe máy đi song song ($3,75\text{m} \le 3,75\text{m}$) hoặc 1 xe máy luồn cạnh 1 ô tô con ($3,25\text{m} \le 3,75\text{m}$) trong khi chặn hình học trường hợp 4 xe máy song song ($5,20\text{m} > 3,75\text{m}$). Cả hai mạng lưới đều trang bị làn rẽ phải riêng kích hoạt RTOR \texttt{'s'} và hai chương trình đèn 8 pha (\path{split_4phase} và \path{symmetric_4phase}).
 
 \subsection{Kết quả đạt được}
 Mô hình tái hiện sát hành vi len lỏi, nhường đường khi rẽ phải đèn đỏ và độ trễ khởi hành của xe buýt mà không phát sinh bất kỳ va chạm hay dịch chuyển cưỡng bức (\texttt{collisions = 0}, \texttt{teleports = 0}) nào qua toàn bộ 120 lượt benchmark.
 
-\section{Biểu diễn 32 chiều bất biến cấu trúc và hàm thưởng Semi-MDP}
+\section{Biểu diễn 36 chiều bất biến cấu trúc và hàm thưởng Semi-MDP}
 \label{section:5.2}
 
 \subsection{Vấn đề lệ thuộc hình học làn đường và tồn đọng đầu nhánh}
-Nếu đưa trực tiếp số lượng xe trên từng làn vật lý vào mạng nơ-ron, mô hình học được trên \texttt{3x3} (12 làn vào) sẽ không tương thích với \texttt{5x3} (16 làn vào). Bên cạnh đó, nếu hàm thưởng chỉ trừ số xe dừng chờ bên trong mạng lưới, tác tử có thể trì hoãn giải phóng xe ở nhánh phụ để giữ hàng đợi nội mạng thấp giả tạo khi đầu vào bị nghẽn.
+Nếu đưa trực tiếp số lượng xe trên từng làn vật lý vào mạng nơ-ron, mô hình học được trên \texttt{3x3} (12 làn vào) sẽ không tương thích với \texttt{5x3} (16 làn vào). Bên cạnh đó, nếu trạng thái quan sát và thành phần phạt giữ tải trong hàm thưởng chỉ xét hàng đợi nội mạng, tác tử có xu hướng giữ hàng đợi nội mạng thấp giả tạo trong khi đẩy tắc nghẽn ra ngoài biên đầu nhánh.
 
-\subsection{Giải pháp thống nhất không gian 32 chiều và chuẩn hóa Semi-MDP}
+\subsection{Giải pháp thống nhất không gian 36 chiều và chuẩn hóa Semi-MDP}
 Đồ án đề xuất hai cơ chế kết hợp:
 \begin{enumerate}
-    \item \textbf{Vector quan sát 32 chiều theo luồng chuyển động}: Toàn bộ 12 luồng chuyển động trên 4 hướng được gom nhóm theo trung bình mỗi làn, giúp cùng một kiến trúc mạng của DQN ($32 \rightarrow 128 \rightarrow 64 \rightarrow 4$) và bảng của Q-Learning ($864 \times 4$) vận hành trực tiếp trên cả \texttt{3x3} lẫn \texttt{5x3} mà không cần thay đổi cấu trúc đầu vào.
-    \item \textbf{Hàm thưởng Semi-MDP nhận thức tồn đọng và bộ đệm cân bằng}: Hàm thưởng tích hợp thêm đại lượng xe tồn đọng chưa xuất phát ($0,25 \cdot N_{\text{pending}}$), loại trừ 4 làn RTOR tự do \path{_0} và quy đổi chi phí giữ hàng đợi theo thời lượng bước chiết khấu $\gamma = 0,92$ giữa giữ pha 5 giây và chuyển pha 18 giây. Trong huấn luyện DQN, \texttt{BalancedReplayBuffer} tách riêng bộ đệm cho tải bình thường và cao điểm để cân bằng mini-batch.
+    \item \textbf{Vector quan sát 36 chiều theo luồng chuyển động và tồn đọng biên}: Toàn bộ 12 luồng chuyển động trên 4 hướng được gom nhóm theo trung bình mỗi làn (32 chiều), kết hợp thêm 4 đặc trưng lượng xe tồn đọng ngoài biên theo 4 nhánh \texttt{N/S/E/W} (\texttt{obs[32:36]}), giúp cùng một kiến trúc mạng của DQN ($36 \rightarrow 128 \rightarrow 64 \rightarrow 4$) và bảng của Q-Learning ($864 \times 4$) vận hành trực tiếp trên cả \texttt{3x3} lẫn \texttt{5x3} mà không cần thay đổi cấu trúc đầu vào.
+    \item \textbf{Hàm thưởng Semi-MDP đồng bộ tồn đọng theo PCU và bộ đệm cân bằng}: Hàm thưởng tích hợp lượng xe tồn đọng ngoài biên theo trọng số PCU danh định ($0,525 \cdot N_{\text{pending}}$) vào cả độ biến thiên tổng tải lẫn thành phần phạt giữ tải $d_{\text{hold}}$, loại trừ 4 làn RTOR tự do \path{_0} và quy đổi chiết khấu $\gamma = 0,92$ giữa giữ pha 5 giây và chuyển pha 18 giây. Trong huấn luyện DQN, \texttt{BalancedReplayBuffer} tổng dung lượng $60.000$ mẫu tách riêng bộ đệm cho tải bình thường và cao điểm để cân bằng mini-batch.
 \end{enumerate}
 
 \subsection{Kết quả đạt được}
-Khi chuyển giao từ \texttt{3x3} sang \texttt{5x3}, tinh chỉnh DQN giảm $67,6\%$ thời gian chờ hệ thống ở \texttt{S1 Normal} ($225,3$s xuống $72,9$s) và $7,3\%$ ở \texttt{S2 Peak} ($493,6$s xuống $457,3$s) so với Zero-Shot, đồng thời rút $38,7\%$ chiều dài hàng đợi so với Fixed Time ở giờ cao điểm.
+Khi chuyển giao từ \texttt{3x3} sang \texttt{5x3}, tinh chỉnh DQN giảm $26,1\%$ thời gian chờ hệ thống ở \texttt{S1 Normal} ($51,1$s xuống $37,8$s, đứng đầu toàn bộ 6 cấu hình) và $7,5\%$ ở \texttt{S2 Peak} ($277,9$s xuống $257,1$s) so với Zero-Shot, đồng thời cắt giảm $27,5\%$ chiều dài hàng đợi và $12,3\%$ phát thải $\text{CO}_2$ bình quân so với Fixed Time ở giờ cao điểm.
 
 \section{Quy trình đánh giá 2 giai đoạn và kiểm định thống kê}
 \label{section:5.3}
 
 Thay vì thử nghiệm đơn lẻ trên một chế độ pha hoặc một kích thước nút giao, đồ án thiết lập quy trình chuẩn hóa gồm:
 \begin{enumerate}
-    \item \textbf{Bước sàng lọc pha đèn (20 lượt)}: Dùng kiểm định ghép cặp trên \texttt{3x3} để chọn khách quan chế độ \path{symmetric_4phase} ($371,38$s so với $562,11$s của \path{split_4phase}, $p = 7,23 \times 10^{-5}$).
-    \item \textbf{Đối chứng gốc \texttt{3x3} (40 lượt), chuyển giao \texttt{5x3} (60 lượt) và quét biểu đồ cơ bản}: Đánh giá thống nhất qua 6 chỉ số chính (thời gian chờ hệ thống, độ trễ hành trình, thông lượng, hàng đợi, $\text{CO}_2$ bình quân và thời gian suy luận), kèm kiểm định ANOVA, Paired Student's t-test và Cohen's $d$.
+    \item \textbf{Bước sàng lọc pha đèn (20 lượt)}: Dùng kiểm định ghép cặp trên \texttt{3x3} để chọn khách quan chế độ \path{symmetric_4phase} ($169,62$s so với $403,57$s của \path{split_4phase}, $p = 1,33 \times 10^{-9}$).
+    \item \textbf{Đối chứng gốc \texttt{3x3} (40 lượt), chuyển giao \texttt{5x3} (60 lượt) và quét biểu đồ cơ bản}: Đánh giá thống nhất qua 6 chỉ số chính (thời gian chờ hệ thống, độ trễ hành trình, thông lượng, hàng đợi, $\text{CO}_2$ bình quân và thời gian suy luận), kèm kiểm định ANOVA, Paired Student's t-test (đầy đủ cả cặp Fine-Tuned và Zero-Shot) và Cohen's $d$.
 \end{enumerate}
 
-Kiểm định ANOVA trên 6 chỉ số chính xác nhận sự khác biệt có ý nghĩa thống kê ở 11/12 phép thử tại \texttt{3x3} ($p < 0,05$) và cả 12/12 phép thử tại \texttt{5x3} ($p < 0,001$).
+Kiểm định ANOVA trên 6 chỉ số chính xác nhận sự khác biệt có ý nghĩa thống kê ở 11/12 phép thử tại \texttt{5x3} ($p < 0,05$, 9/12 ở $p < 0,001$) và 4/12 phép thử tại \texttt{3x3}.
 
 \section{Đối chiếu đặc tính kỹ thuật giữa Q-Learning, DQN và Max Pressure}
 \label{section:5.4}
 
 Kết quả thực nghiệm trên hai cấu hình làm rõ sự đánh đổi giữa ba thuật toán thích nghi:
 \begin{itemize}
-    \item \textbf{Hiệu năng chuyển giao hai chế độ tải}: DQN kết hợp \texttt{BalancedReplayBuffer} thích nghi đồng đều cả tải bình thường và cao điểm sau tinh chỉnh, tránh được hiện tượng quên thảm họa ở tải bình thường của Q-Learning dạng bảng 864 trạng thái (vốn tăng chờ hệ thống từ $74,3$s lên $217,6$s ở \texttt{S1 Normal}).
-    \item \textbf{Hiệu quả giờ cao điểm bất đối xứng}: Ở tải cao điểm \texttt{S2 Peak} trên \texttt{5x3}, Q-Learning sau tinh chỉnh đạt thông lượng cao nhất ($11.023,4$ xe/giờ), độ trễ thấp nhất ($193,0$s) và $\text{CO}_2$ bình quân thấp nhất ($562.011$ mg/xe); Max Pressure đạt chờ hệ thống thấp nhất ($417,8$s) mà không cần huấn luyện trước; DQN sau tinh chỉnh giữ hàng đợi ngắn nhất ($438,5$ xe).
-    \item \textbf{Chi phí suy luận thời gian thực}: Tra bảng Q-Learning ($0,0624$--$0,0812$ ms) và Max Pressure ($0,0259$--$0,0355$ ms) nhanh hơn mạng nơ-ron DQN ($0,3712$--$0,4327$ ms), nhưng cả ba đều thấp hơn nhiều so với chu kỳ quyết định 5.000 ms.
+    \item \textbf{Hiệu năng chuyển giao hai chế độ tải}: DQN 36 chiều kết hợp \texttt{BalancedReplayBuffer} dẫn đầu toàn diện ở \texttt{S1 Normal} trên \texttt{5x3} ($37,8$s) và vượt Q-Learning Fine-Tuned có ý nghĩa thống kê về chờ hệ thống trên cả hai chế độ tải ($-48,3\%$ ở Normal và $-12,2\%$ ở Peak, $p < 0,04$), tránh được hiện tượng quên tải bình thường của bảng $Q$ rời rạc 864 trạng thái ($46,9$s $\rightarrow$ $73,1$s).
+    \item \textbf{Hiệu quả giờ cao điểm bất đối xứng}: Ở tải cao điểm \texttt{S2 Peak} ($11.500$ xe/giờ) trên \texttt{5x3}, Max Pressure giữ chờ hệ thống thấp nhất trong nhóm thích nghi ($241,9$s) mà không cần huấn luyện trước; Q-Learning sau tinh chỉnh đạt độ trễ ($135,0$s), hàng đợi ($291,7$ xe) và $\text{CO}_2$ bình quân ($487.407$ mg/xe) thấp nhất; DQN sau tinh chỉnh cân bằng tốt giữa chờ hệ thống ($257,1$s) với cắt giảm $27,5\%$ hàng đợi và $12,3\%$ $\text{CO}_2$ so với Fixed Time.
+    \item \textbf{Chi phí suy luận thời gian thực}: Max Pressure ($0,0211$--$0,0297$ ms) và tra bảng Q-Learning ($0,0528$--$0,0765$ ms) nhanh hơn mạng nơ-ron DQN ($0,2433$--$0,4575$ ms), nhưng cả ba đều thấp hơn hàng nghìn lần so với chu kỳ quyết định 5.000 ms.
 \end{itemize}
 
 \section{Mở rộng mô phỏng 3D đa tầng cho cụm 5 nút giao quanh Ngã tư Vọng}
 \label{section:5.5}
 
 \subsection{Mục tiêu và ranh giới cách ly với đồ án chính}
-Các thí nghiệm đánh giá thuật toán ở Chương 4 tập trung vào nút giao đơn lập chuẩn hóa (\texttt{3x3} và \texttt{5x3}) để tách bạch tác động của giải thuật điều khiển. Để kiểm chứng khả năng mở rộng của nền tảng SUMO sang không gian đô thị Hà Nội thực tế và tạo hạ tầng cho hướng học tăng cường đa tác tử (MARL), đồ án xây dựng bổ sung một phân hệ mô phỏng 3D đa tầng đặt cách ly hoàn toàn trong thư mục \path{extension_ngatuvong/}. Phân hệ này giữ nguyên độc lập với toàn bộ mã nguồn, mô hình và bộ 97 kiểm thử của bài toán chính \texttt{3x3}/\texttt{5x3}.
+Các thí nghiệm đánh giá thuật toán ở Chương 4 tập trung vào nút giao đơn lập chuẩn hóa (\texttt{3x3} và \texttt{5x3}) để tách bạch tác động của giải thuật điều khiển. Để kiểm chứng khả năng mở rộng của nền tảng SUMO sang không gian đô thị Hà Nội thực tế và tạo hạ tầng cho hướng học tăng cường đa tác tử (MARL), đồ án xây dựng bổ sung một phân hệ mô phỏng 3D đa tầng đặt cách ly hoàn toàn trong thư mục \path{extension_ngatuvong/}. Phân hệ này giữ nguyên độc lập với toàn bộ mã nguồn, mô hình và bộ 99 kiểm thử của bài toán chính \texttt{3x3}/\texttt{5x3}.
 
 \subsection{Kiến trúc mạng lưới 5 nút giao, 4 tầng cao độ và trình xem WebGL 3D}
 Mạng lưới mở rộng trích xuất tọa độ 1:1 từ OpenStreetMap quanh tâm Ngã tư Vọng ($20,99780^\circ\text{N}, 105,84130^\circ\text{E}$, hệ chiếu UTM Zone 48N WGS84), kết hợp $130$ mảnh ảnh vệ tinh Esri mức phóng đại 17 phủ diện tích $2,87\text{ km} \times 3,67\text{ km}$ với sai số chiếu $1,1\text{ cm}$. Hệ thống liên kết năm nút giao trọng điểm trải trên bốn tầng cao độ từ $-6,0\text{ m}$ đến $+14,0\text{ m}$ (Bảng \ref{tab:ext_ngatuvong_nodes}).
@@ -83,7 +83,7 @@ Mạng lưới mở rộng trích xuất tọa độ 1:1 từ OpenStreetMap quan
 \end{table}
 \FloatBarrier
 
-Toàn bộ tầng mặt đất ($0,0\text{ m}$) duy trì bề rộng làn $3,2\text{ m}$ và mô hình phân làn phụ SL2015 (\path{--lateral-resolution 0.8}) đồng nhất với đồ án chính, giao cắt tuyến Đường sắt Bắc - Nam qua $10$ đường ngang có gác chắn (\texttt{rail\_crossing}). Tầng cầu vượt ($+5,5\text{ m}$ đến $+6,0\text{ m}$) và hai hầm chui ($-6,0\text{ m}$) phục vụ dòng hỗn hợp có tỷ lệ ô tô cao hơn, còn Vành đai 2 trên cao ($+14,0\text{ m}$, tốc độ thiết kế $80\text{ km/h}$) chỉ cho phép ô tô và xe buýt lưu thông. Tệp mạng lưới và cảnh quan SUMO tích hợp $17$ bộ điều khiển tín hiệu (\texttt{tlLogic}), $4.774$ khối tòa nhà 3D và $101$ trụ cầu bê tông.
+Toàn bộ tầng mặt đất ($0,0\text{ m}$) trong phân hệ mở rộng duy trì bề rộng làn đô thị $3,2\text{ m}$ và mô hình phân làn phụ SL2015 (\path{--lateral-resolution 0.8}), giao cắt tuyến Đường sắt Bắc - Nam qua $10$ đường ngang có gác chắn (\texttt{rail\_crossing}). Tầng cầu vượt ($+5,5\text{ m}$ đến $+6,0\text{ m}$) và hai hầm chui ($-6,0\text{ m}$) phục vụ dòng hỗn hợp có tỷ lệ ô tô cao hơn, còn Vành đai 2 trên cao ($+14,0\text{ m}$, tốc độ thiết kế $80\text{ km/h}$) chỉ cho phép ô tô và xe buýt lưu thông. Tệp mạng lưới và cảnh quan SUMO tích hợp $17$ bộ điều khiển tín hiệu (\texttt{tlLogic}), $4.774$ khối tòa nhà 3D và $101$ trụ cầu bê tông.
 
 Bên cạnh giao diện \texttt{sumo-gui} 2D/3D gốc, hệ thống bổ sung bộ xuất dữ liệu (\path{export_viewer_data.py}) kết nối với trình xem WebGL 3D ngoại tuyến viết bằng Three.js (\path{extension_ngatuvong/viewer3d/}). Trình xem đọc trực tiếp hình học mạng ($540$ đoạn đường, $259$ nút giao, $4.774$ tòa nhà, $23$ cụm đèn tín hiệu) và quỹ đạo phương tiện xuất từ SUMO, hỗ trợ chuyển nhanh góc nhìn tới từng nút giao trong 5 nút và bật chế độ nhìn xuyên lòng đất để quan sát dòng xe trong hai hầm chui tại cao độ $-6,0\text{ m}$.
 
@@ -92,7 +92,7 @@ Kịch bản lưu lượng (\path{generate_traffic.py}) định nghĩa $55$ lu�
 \begin{itemize}
     \item \textbf{Khả năng tiếp nhận mạng lưới}: $6.944 / 6.947$ phương tiện nhập mạng thành công ($99,96\%$), chỉ còn $1$ xe chờ nhập biên với độ trễ xuất phát trung bình $0,66$ giây, cho thấy mạng 5 nút giao vận hành thông suốt mà không phát sinh tắc nghẽn biên.
     \item \textbf{Hiệu năng lưu thông}: $4.428$ chuyến hoàn tất hành trình trong cửa sổ đo với quãng đường trung bình $2.955,54\text{ m}$, vận tốc trung bình $10,50\text{ m/s}$ ($\approx 37,8\text{ km/h}$), thời gian di chuyển trung bình $338,42$ giây và thời gian chờ trung bình $98,42$ giây.
-    \item \textbf{Độ ổn định và tính cách ly}: Ghi nhận $0$ lượt phanh dừng khẩn cấp (\texttt{emergencyStops = 0}), $0$ teleport do sai làn (\texttt{wrongLane = 0}), $8$ teleport cục bộ ($7$ do ùn ứ tại nút đông và $1$ do nhường đường) cùng $2$ cảnh báo va chạm ở mật độ lưu lượng cao. Toàn bộ $97/97$ bài kiểm thử \texttt{pytest} của đồ án chính vẫn vượt qua hoàn toàn, xác nhận phân hệ mở rộng không gây ảnh hưởng chéo tới kết quả lõi.
+    \item \textbf{Độ ổn định và tính cách ly}: Ghi nhận $0$ lượt phanh dừng khẩn cấp (\texttt{emergencyStops = 0}), $0$ teleport do sai làn (\texttt{wrongLane = 0}), $8$ teleport cục bộ ($7$ do ùn ứ tại nút đông và $1$ do nhường đường) cùng $2$ cảnh báo va chạm ở mật độ lưu lượng cao. Toàn bộ $99/99$ bài kiểm thử \texttt{pytest} của đồ án chính vẫn vượt qua hoàn toàn, xác nhận phân hệ mở rộng không gây ảnh hưởng chéo tới kết quả lõi.
 \end{itemize}
 
 \end{document}
