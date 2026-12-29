@@ -1383,4 +1383,114 @@ def test_36d_phase_slicing_and_pending_holding_reward_and_stale_cache(tmp_path, 
     assert fresh["config_fingerprint"] != "stale_old_hash_3_2m"
 
 
+def test_q_candidate_restricted_bellman_double_q_and_symmetry():
+    """Verify candidate-restricted Bellman updates ignore starvation overrides and symmetry swaps are involutions."""
+    from experiments.train_agents import (
+        _double_bellman_update_q_tables,
+        _q_state_legal_candidates,
+        _swap_dqn_obs_ns_ew,
+        _swap_q_state_ns_ew,
+    )
+
+    # State s with curr_ph=0, max_ph=1 -> legal candidates are strictly (0, 1)
+    s_src = (0 * 4 + 1) * 54
+    # Next state s_next with curr_ph=1, max_ph=2 -> legal candidates are strictly (1, 2)
+    s_next = (1 * 4 + 2) * 54
+    assert _q_state_legal_candidates(s_src) == (0, 1)
+    assert _q_state_legal_candidates(s_next) == (1, 2)
+    assert _q_state_legal_candidates((2 * 4 + 2) * 54) is None
+
+    ctrl = QLearningController(learning_rate=0.5, min_learning_rate=0.1, lr_decay_rate=0.0, discount_factor=0.90)
+    # Poison non-candidate action 3 at s_next with a spuriously high Q-value
+    ctrl.visit_counts[s_next, 1] = 10
+    ctrl.q_table[s_next, 1] = -8.0
+    ctrl.visit_counts[s_next, 3] = 1  # illegal starvation override at s_next
+    ctrl.q_table[s_next, 3] = 0.5
+
+    transitions = [
+        (s_src, 3, -1.0, s_next, False, 0.90),  # illegal starvation override at s_src -> must be skipped
+        (s_src, 1, -1.0, s_next, False, 0.90),  # legal switch 0 -> 1 -> must bootstrap from action 1 (-8.0), NOT 3 (+0.5)
+    ]
+    _bellman_update_q_table(ctrl, transitions, update_visits=True, restrict_candidates=True)
+    assert ctrl.visit_counts[s_src, 3] == 0
+    assert float(ctrl.q_table[s_src, 3]) == 0.0
+    assert ctrl.visit_counts[s_src, 1] == 1
+    # Target = -1.0 + 0.9 * (-8.0) = -8.2; alpha=0.5 -> Q(s_src, 1) = -4.1 (would be -0.275 if poisoned by action 3!)
+    assert np.isclose(float(ctrl.q_table[s_src, 1]), -4.1, atol=1e-4)
+
+    # Double Q-Learning twin-table backup respects candidate restriction and skips illegal actions
+    ctrl2 = QLearningController(learning_rate=0.5, min_learning_rate=0.1, lr_decay_rate=0.0, discount_factor=0.90)
+    q_a = np.zeros_like(ctrl2.q_table, dtype=np.float64)
+    q_b = np.zeros_like(ctrl2.q_table, dtype=np.float64)
+    ctrl2.visit_counts[s_next, 1] = 10
+    q_a[s_next, 1] = -8.0
+    q_b[s_next, 1] = -8.0
+    ctrl2.visit_counts[s_next, 3] = 1
+    q_a[s_next, 3] = 0.5
+    q_b[s_next, 3] = 0.5
+    rng = np.random.default_rng(7)
+    _double_bellman_update_q_tables(
+        ctrl2, q_a, q_b, transitions, rng, update_visits=True, restrict_candidates=True
+    )
+    assert ctrl2.visit_counts[s_src, 3] == 0
+    assert ctrl2.visit_counts[s_src, 1] == 1
+    assert np.isclose(0.5 * (q_a[s_src, 1] + q_b[s_src, 1]), -2.05, atol=1e-4)
+
+    # Symmetry swaps must be exact involutions across all 864 states and 36D observations
+    for st in range(QLearningController.NUM_STATES):
+        assert _swap_q_state_ns_ew(_swap_q_state_ns_ew(st)) == st
+    obs = np.arange(36, dtype=np.float32)
+    swapped = _swap_dqn_obs_ns_ew(obs)
+    assert np.allclose(_swap_dqn_obs_ns_ew(swapped), obs)
+    assert np.allclose(swapped[0:6], obs[6:12])
+    assert np.allclose(swapped[24:26], obs[26:28])
+    assert np.allclose(swapped[32:34], obs[34:36])
+
+    # Rate-normalized reward must favor switching (18s) over staying on an empty phase (5s) even under oversaturation
+    from experiments.train_agents import _compute_semi_mdp_reward
+    prev_over = {"lane_queues_pcu": {"N2J0_1": 100.0}, "lane_queues": {"N2J0_1": 100}, "pending_vehicles_end": 200}
+    next_stay_empty = {"lane_queues_pcu": {"N2J0_1": 117.5}, "lane_queues": {"N2J0_1": 117}, "pending_vehicles_end": 200, "step_yellow_time_s": 0.0}
+    next_switch_full = {"lane_queues_pcu": {"N2J0_1": 118.0}, "lane_queues": {"N2J0_1": 118}, "pending_vehicles_end": 200, "step_yellow_time_s": 3.0}
+    r_stay_rn = _compute_semi_mdp_reward(prev_over, next_stay_empty, action=0, prev_phase=0, dt=5.0, switch_penalty=4.0, holding_weight=0.005, rate_normalize=True)
+    r_sw_rn = _compute_semi_mdp_reward(prev_over, next_switch_full, action=1, prev_phase=0, dt=18.0, switch_penalty=4.0, holding_weight=0.005, rate_normalize=True)
+    assert r_sw_rn > r_stay_rn, f"Rate-normalized reward must prefer switching off empty phase ({r_sw_rn} vs {r_stay_rn})"
+
+    # Lyapunov quadratic potential must prefer clearing a 2-lane overloaded bottleneck (EW_LEFT) over 6-lane light NS_STRAIGHT
+    prev_5x3 = {
+        "lane_queues_pcu": {
+            "N2J0_1": 15.0, "N2J0_2": 15.0, "N2J0_3": 15.0, "N2J0_4": 5.0,
+            "S2J0_1": 15.0, "S2J0_2": 15.0, "S2J0_3": 15.0, "S2J0_4": 5.0,
+            "E2J0_1": 10.0, "E2J0_2": 35.0, "W2J0_1": 10.0, "W2J0_2": 35.0,
+        },
+        "pending_vehicles_end": 600,
+        "pending_by_direction": {"N": 0, "S": 0, "E": 300, "W": 300},
+    }
+    next_serve_ns = {
+        "lane_queues_pcu": {
+            "N2J0_1": 10.0, "N2J0_2": 10.0, "N2J0_3": 10.0, "N2J0_4": 5.0,
+            "S2J0_1": 10.0, "S2J0_2": 10.0, "S2J0_3": 10.0, "S2J0_4": 5.0,
+            "E2J0_1": 10.0, "E2J0_2": 35.0, "W2J0_1": 10.0, "W2J0_2": 35.0,
+        },
+        "pending_vehicles_end": 612,
+        "pending_by_direction": {"N": 0, "S": 0, "E": 306, "W": 306},
+        "step_yellow_time_s": 0.0,
+    }
+    next_serve_ew = {
+        "lane_queues_pcu": {
+            "N2J0_1": 18.0, "N2J0_2": 18.0, "N2J0_3": 18.0, "N2J0_4": 6.0,
+            "S2J0_1": 18.0, "S2J0_2": 18.0, "S2J0_3": 18.0, "S2J0_4": 6.0,
+            "E2J0_1": 10.0, "E2J0_2": 25.0, "W2J0_1": 10.0, "W2J0_2": 25.0,
+        },
+        "pending_vehicles_end": 560,
+        "pending_by_direction": {"N": 0, "S": 0, "E": 280, "W": 280},
+        "step_yellow_time_s": 3.0,
+    }
+    r_ns = _compute_semi_mdp_reward(prev_5x3, next_serve_ns, action=0, prev_phase=0, dt=5.0, switch_penalty=5.0, holding_weight=0.0, pending_weight=0.85, rate_normalize=True, quad_weight=0.08)
+    r_ew = _compute_semi_mdp_reward(prev_5x3, next_serve_ew, action=3, prev_phase=0, dt=18.0, switch_penalty=5.0, holding_weight=0.0, pending_weight=0.85, rate_normalize=True, quad_weight=0.08)
+    assert r_ew > r_ns, f"Lyapunov reward must prioritize overloaded EW_LEFT bottleneck over light NS_STRAIGHT ({r_ew} vs {r_ns})"
+
+
+
+
+
 
