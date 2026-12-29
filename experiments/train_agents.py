@@ -1447,6 +1447,39 @@ def _swap_dqn_obs_ns_ew(obs: np.ndarray) -> np.ndarray:
     return out
 
 
+def _swap_dqn_obs_straight_left(obs: np.ndarray) -> np.ndarray:
+    """Apply Straight <-> Left phase permutation (0<->1, 2<->3) on 36D obs (3x3 symmetric equivariance).
+
+    Ensures all 4 equal-geometry 2-lane phases on 3x3 share identical high-queue exposure,
+    preventing OOD blindspots on EW_LEFT when transferring Zero-Shot from 3x3 to 5x3.
+    """
+    out = obs.copy()
+    # Queues: (N_S=1 <-> N_L=2), (S_S=4 <-> S_L=5), (E_S=7 <-> E_L=8), (W_S=10 <-> W_L=11)
+    for s_idx, l_idx in ((1, 2), (4, 5), (7, 8), (10, 11)):
+        out[s_idx], out[l_idx] = obs[l_idx], obs[s_idx]
+        out[12 + s_idx], out[12 + l_idx] = obs[12 + l_idx], obs[12 + s_idx]
+    # One-hot phases: (0 <-> 1) and (2 <-> 3)
+    out[24], out[25] = obs[25], obs[24]
+    out[26], out[27] = obs[27], obs[26]
+    return out
+
+
+def _swap_dqn_obs_180(obs: np.ndarray) -> np.ndarray:
+    """Apply exact 180-degree (N<->S, E<->W) symmetry swap on 36D obs (valid for both 3x3 & 5x3 symmetric)."""
+    out = obs.copy()
+    # Queues: N [0:3] <-> S [3:6], E [6:9] <-> W [9:12]
+    out[0:3], out[3:6] = obs[3:6], obs[0:3]
+    out[6:9], out[9:12] = obs[9:12], obs[6:9]
+    # Occupancies: N [12:15] <-> S [15:18], E [18:21] <-> W [21:24]
+    out[12:15], out[15:18] = obs[15:18], obs[12:15]
+    out[18:21], out[21:24] = obs[21:24], obs[18:21]
+    # Pending backlog: N(32) <-> S(33), E(34) <-> W(35)
+    if len(out) >= 36:
+        out[32], out[33] = obs[33], obs[32]
+        out[34], out[35] = obs[35], obs[34]
+    return out
+
+
 def _q_state_legal_candidates(state_idx: int) -> tuple[int, int] | None:
     """Return exact legal action pair (curr_ph, max_ph) when max_ph != curr_ph, else None."""
     curr_ph = int(state_idx) // 216
@@ -1631,6 +1664,8 @@ def train_q_learning(
 
     if finetune and warmup_cycles == 3:
         warmup_cycles = 2
+    if finetune and patience_bad == 5:
+        patience_bad = 6
 
     eff_replay_sweeps = int(replay_sweeps) if replay_sweeps is not None else (1 if finetune else 2)
     eff_replay_capacity = int(replay_capacity) if replay_capacity is not None else (4000 if finetune else 6000)
@@ -1647,7 +1682,7 @@ def train_q_learning(
     eff_use_sym = (
         bool(use_symmetry_aug)
         if use_symmetry_aug is not None
-        else (norm_topo == "3x3" and norm_mode == "symmetric")
+        else (norm_mode == "symmetric" and norm_topo in ("3x3", "5x3"))
     )
     eff_visit_cap = int(finetune_visit_cap) if finetune_visit_cap is not None else (30 if finetune else None)
 
@@ -2072,6 +2107,8 @@ def train_dqn(
 
     if finetune and warmup_cycles == 6:
         warmup_cycles = 2
+    if finetune and patience_bad == 6:
+        patience_bad = 8
 
     eff_buffer_capacity = int(buffer_capacity) if buffer_capacity is not None else (40000 if finetune else 60000)
     eff_gamma = float(gamma) if gamma is not None else 0.92
@@ -2088,7 +2125,7 @@ def train_dqn(
     eff_use_sym = (
         bool(use_symmetry_aug)
         if use_symmetry_aug is not None
-        else (norm_topo == "3x3" and norm_mode == "symmetric")
+        else (norm_mode == "symmetric" and norm_topo in ("3x3", "5x3"))
     )
 
     baseline = measure_fixed_time_baseline(
@@ -2234,19 +2271,43 @@ def train_dqn(
             results = [by_seed[int(t["seed"])] for t in tasks]
             rollout_nan = any(bool(r.get("has_nan", False)) for r in results)
 
-            apply_sym = bool(eff_use_sym and norm_topo == "3x3" and norm_mode == "symmetric")
+            apply_sym_3x3 = bool(eff_use_sym and norm_topo == "3x3" and norm_mode == "symmetric")
+            apply_sym_5x3 = bool(eff_use_sym and norm_topo == "5x3" and norm_mode == "symmetric")
             cycle_transitions = 0
             for res in results:
                 res_scen = str(res["scenario"])
                 for obs, action, scaled_reward, next_obs, done, gamma_eff in res["transitions"]:
-                    agent.buffer.push(obs, action, scaled_reward, next_obs, done, gamma_eff, scenario=res_scen)
+                    act_i = int(action)
+                    agent.buffer.push(obs, act_i, scaled_reward, next_obs, done, gamma_eff, scenario=res_scen)
                     cycle_transitions += 1
-                    if apply_sym:
+                    if apply_sym_3x3:
+                        # Full 4-phase equivariance (V4 Klein group: 90-deg NS<->EW and Straight<->Left)
+                        obs_rot = _swap_dqn_obs_ns_ew(obs)
+                        nobs_rot = _swap_dqn_obs_ns_ew(next_obs)
                         agent.buffer.push(
-                            _swap_dqn_obs_ns_ew(obs),
-                            (int(action) + 2) % 4,
+                            obs_rot, (act_i + 2) % 4, scaled_reward, nobs_rot, done, gamma_eff, scenario=res_scen
+                        )
+                        obs_sl = _swap_dqn_obs_straight_left(obs)
+                        nobs_sl = _swap_dqn_obs_straight_left(next_obs)
+                        agent.buffer.push(
+                            obs_sl, act_i ^ 1, scaled_reward, nobs_sl, done, gamma_eff, scenario=res_scen
+                        )
+                        agent.buffer.push(
+                            _swap_dqn_obs_ns_ew(obs_sl),
+                            ((act_i ^ 1) + 2) % 4,
                             scaled_reward,
-                            _swap_dqn_obs_ns_ew(next_obs),
+                            _swap_dqn_obs_ns_ew(nobs_sl),
+                            done,
+                            gamma_eff,
+                            scenario=res_scen,
+                        )
+                    elif apply_sym_5x3:
+                        # Exact 180-degree (N<->S, E<->W) symmetry preserves all 4 phase actions on 5x3
+                        agent.buffer.push(
+                            _swap_dqn_obs_180(obs),
+                            act_i,
+                            scaled_reward,
+                            _swap_dqn_obs_180(next_obs),
                             done,
                             gamma_eff,
                             scenario=res_scen,

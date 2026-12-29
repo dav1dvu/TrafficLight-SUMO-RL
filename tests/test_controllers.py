@@ -1388,7 +1388,9 @@ def test_q_candidate_restricted_bellman_double_q_and_symmetry():
     from experiments.train_agents import (
         _double_bellman_update_q_tables,
         _q_state_legal_candidates,
+        _swap_dqn_obs_180,
         _swap_dqn_obs_ns_ew,
+        _swap_dqn_obs_straight_left,
         _swap_q_state_ns_ew,
     )
 
@@ -1445,6 +1447,13 @@ def test_q_candidate_restricted_bellman_double_q_and_symmetry():
     assert np.allclose(swapped[0:6], obs[6:12])
     assert np.allclose(swapped[24:26], obs[26:28])
     assert np.allclose(swapped[32:34], obs[34:36])
+
+    swapped_sl = _swap_dqn_obs_straight_left(obs)
+    assert np.allclose(_swap_dqn_obs_straight_left(swapped_sl), obs)
+    assert swapped_sl[1] == obs[2] and swapped_sl[8] == obs[7] and swapped_sl[24] == obs[25]
+    swapped_180 = _swap_dqn_obs_180(obs)
+    assert np.allclose(_swap_dqn_obs_180(swapped_180), obs)
+    assert np.allclose(swapped_180[0:3], obs[3:6]) and swapped_180[34] == obs[35]
 
     # Rate-normalized reward must favor switching (18s) over staying on an empty phase (5s) even under oversaturation
     from experiments.train_agents import _compute_semi_mdp_reward
