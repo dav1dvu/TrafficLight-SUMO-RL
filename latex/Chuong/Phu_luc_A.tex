@@ -1,69 +1,94 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-\section{Cấu hình hình học hai mạng lưới \texttt{3x3} và \texttt{5x3}}
-Hệ thống sử dụng hai mạng lưới nút giao nhánh dài 400m, bề rộng mỗi làn $3,2$m, vận tốc thiết kế $16,67$ m/s ($\approx 60$ km/h):
+\section{Hình học hai mạng lưới \texttt{3x3} và \texttt{5x3}}
+Hệ thống sử dụng hai mạng lưới nút giao 4 hướng nhánh dài $400$ m, bề rộng mỗi làn $3,75$ m, độ phân giải ngang SL2015 là $0,75$ m ($5$ dải phụ/làn) và vận tốc thiết kế $16,67$ m/s ($\approx 60$ km/h):
 \begin{itemize}
-    \item \textbf{Mạng lưới gốc \texttt{3x3} (\texttt{net/3x3/intersection\_3x3.edg.xml})}: Cả 4 hướng vào (\texttt{N2J0}, \texttt{S2J0}, \texttt{E2J0}, \texttt{W2J0}) và 4 hướng ra (\texttt{J02N}, \texttt{J02S}, \texttt{J02E}, \texttt{J02W}) đều có 3 làn chuyên biệt (Làn 0 rẽ phải RTOR, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng 12 làn vào, 12 làn ra và 12 liên kết tín hiệu (\texttt{linkIndex} $0..11$).
-    \item \textbf{Mạng lưới chuyển giao \texttt{5x3} (\texttt{net/intersection.edg.xml})}: Trục chính Bắc - Nam (\texttt{N2J0}, \texttt{S2J0}, \texttt{J02N}, \texttt{J02S}) có 5 làn mỗi hướng (Làn 0 rẽ phải RTOR, Làn 1--3 đi thẳng, Làn 4 rẽ trái); trục phụ Đông - Tây (\texttt{E2J0}, \texttt{W2J0}, \texttt{J02E}, \texttt{J02W}) có 3 làn mỗi hướng (Làn 0 rẽ phải RTOR, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng 16 làn vào, 16 làn ra và 16 liên kết tín hiệu (\texttt{linkIndex} $0..15$).
+    \item \textbf{Cấu hình gốc \texttt{3x3} (\path{net/3x3/intersection_3x3.edg.xml})}: Cả 4 hướng vào và 4 hướng ra đều có $3$ làn chuyên biệt (Làn 0 rẽ phải RTOR, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng $12$ làn vào, $12$ làn ra và $12$ liên kết tín hiệu (\texttt{linkIndex} $0..11$).
+    \item \textbf{Cấu hình chuyển giao \texttt{5x3} (\path{net/5x3/intersection_5x3.edg.xml})}: Trục chính Bắc - Nam có $5$ làn mỗi hướng (Làn 0 rẽ phải RTOR, Làn 1--3 đi thẳng, Làn 4 rẽ trái); trục phụ Đông - Tây có $3$ làn mỗi hướng (Làn 0 rẽ phải RTOR, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng $16$ làn vào, $16$ làn ra và $16$ liên kết tín hiệu (\texttt{linkIndex} $0..15$).
 \end{itemize}
 
 \section{Định nghĩa đội xe 3 nhóm (\texttt{net/mixed\_vehicles.add.xml})}
-Đoạn cấu hình XML định nghĩa 3 nhóm phương tiện (70\% xe máy, 25\% ô tô con, 5\% xe buýt) với mô hình phân làn phụ SL2015 và hệ số phát thải HBEFA3:
+Đoạn cấu hình XML dưới đây định nghĩa đội xe quanh mốc chuẩn $70\%$ xe máy ($0,25$ PCU), $25\%$ ô tô con ($1,0$ PCU) và $5\%$ xe buýt ($2,0$ PCU), sử dụng mô hình phân làn phụ SL2015 và hệ số phát thải HBEFA3. Trong làn rộng $3,75$ m, tối đa ba xe máy ($3 \times 0,85 + 2 \times 0,60 = 3,75$ m) hoặc một xe máy cạnh một ô tô con ($1,80 + 0,60 + 0,85 = 3,25$ m) có thể xếp song song:
 {\scriptsize
 \begin{verbatim}
 <additional>
-    <!-- Xe may (70%, 0.25 PCU): rong 0.85m, minGapLat 0.6m
-         Toi da 2 xe song song trong lan 3.2m -->
     <vType id="vType_motorcycle" vClass="motorcycle" guiShape="motorcycle"
            length="1.9" width="0.85" minGap="0.5" maxSpeed="16.6"
            accel="2.5" decel="4.5" emergencyDecel="6.0" sigma="0.0" tau="1.2"
            latAlignment="nice" minGapLat="0.6" maxSpeedLat="1.0"
-           laneChangeModel="SL2015" lcSublane="1.0" lcSpeedGain="1.5"
+           laneChangeModel="SL2015" lcSublane="1.0" lcPushy="0.0"
+           lcAssertive="0.5" lcImpatience="0.0" lcStrategic="1.0"
+           lcCooperative="1.0" lcSpeedGain="1.5" lcKeepRight="0.0"
            emissionClass="HBEFA3/LDV_G_EU4"/>
 
-    <!-- O to con (25%, 1.0 PCU) -->
     <vType id="vType_car" vClass="passenger" guiShape="passenger"
            length="4.5" width="1.8" minGap="1.5" maxSpeed="16.6"
            accel="2.0" decel="4.0" emergencyDecel="5.5" sigma="0.0" tau="1.2"
            latAlignment="center" minGapLat="0.6" maxSpeedLat="0.8"
-           laneChangeModel="SL2015" lcSublane="0.2"
+           laneChangeModel="SL2015" lcSublane="0.2" lcPushy="0.0"
+           lcAssertive="0.5" lcImpatience="0.0" lcStrategic="1.0"
+           lcCooperative="1.0" lcSpeedGain="0.0" lcKeepRight="0.0"
            emissionClass="HBEFA3/PC_G_EU4"/>
 
-    <!-- Xe buyt (5%, 2.0 PCU) -->
     <vType id="vType_bus" vClass="bus" guiShape="bus"
            length="10.5" width="2.5" minGap="2.0" maxSpeed="13.89"
            accel="1.2" decel="3.5" emergencyDecel="5.0" sigma="0.0" tau="1.4"
            latAlignment="center" minGapLat="0.6" maxSpeedLat="0.8"
-           laneChangeModel="SL2015" lcSublane="0.2"
+           laneChangeModel="SL2015" lcSublane="0.2" lcCooperative="1.0"
            emissionClass="HBEFA3/Bus"/>
 </additional>
 \end{verbatim}
 }
 
-\section{Chương trình tín hiệu đèn (\texttt{intersection\_3x3.tll.xml} và \texttt{intersection.tll.xml})}
-Dưới đây là cấu hình chương trình \texttt{symmetric\_4phase} (được chọn ở Bước 1) và \texttt{split\_4phase} với trạng thái RTOR \texttt{'s'} trên cấu hình \texttt{5x3} (16 ký tự; cấu hình \texttt{3x3} có cấu trúc pha tương ứng dài 12 ký tự):
+\section{Chương trình tín hiệu đèn (\texttt{3x3} và \texttt{5x3})}
+Dưới đây là cấu hình \path{split_4phase} và \path{symmetric_4phase} có trạng thái RTOR \texttt{'s'} trích xuất trực tiếp từ hai tệp tín hiệu của mô phỏng:
 {\scriptsize
 \begin{verbatim}
+<!-- Cau hinh 3x3 (12 lien ket) -->
 <tlLogics>
     <tlLogic id="J0" type="static" programID="split_4phase" offset="0">
-        <phase duration="30" state="GGGGGsrrsrrrrsrr"/> <!-- NORTH_ALL -->
+        <phase duration="25" state="GGGsrrsrrsrr"/> <!-- NORTH_ALL -->
+        <phase duration="3"  state="yyysrrsrrsrr"/>
+        <phase duration="25" state="srrGGGsrrsrr"/> <!-- EAST_ALL -->
+        <phase duration="3"  state="srryyysrrsrr"/>
+        <phase duration="25" state="srrsrrGGGsrr"/> <!-- SOUTH_ALL -->
+        <phase duration="3"  state="srrsrryyysrr"/>
+        <phase duration="25" state="srrsrrsrrGGG"/> <!-- WEST_ALL -->
+        <phase duration="3"  state="srrsrrsrryyy"/>
+    </tlLogic>
+    <tlLogic id="J0" type="static" programID="symmetric_4phase" offset="0">
+        <phase duration="35" state="GGrsrrGGrsrr"/> <!-- NS_STRAIGHT -->
+        <phase duration="3"  state="yyrsrryyrsrr"/>
+        <phase duration="15" state="srGsrrsrGsrr"/> <!-- NS_LEFT -->
+        <phase duration="3"  state="srysrrsrysrr"/>
+        <phase duration="35" state="srrGGrsrrGGr"/> <!-- EW_STRAIGHT -->
+        <phase duration="3"  state="srryyrsrryyr"/>
+        <phase duration="15" state="srrsrGsrrsrG"/> <!-- EW_LEFT -->
+        <phase duration="3"  state="srrsrysrrsry"/>
+    </tlLogic>
+</tlLogics>
+
+<!-- Cau hinh 5x3 (16 lien ket) -->
+<tlLogics>
+    <tlLogic id="J0" type="static" programID="split_4phase" offset="0">
+        <phase duration="25" state="GGGGGsrrsrrrrsrr"/> <!-- NORTH_ALL -->
         <phase duration="3"  state="yyyyysrrsrrrrsrr"/>
-        <phase duration="40" state="srrrrGGGsrrrrsrr"/> <!-- EAST_ALL -->
+        <phase duration="45" state="srrrrGGGsrrrrsrr"/> <!-- EAST_ALL -->
         <phase duration="3"  state="srrrryyysrrrrsrr"/>
-        <phase duration="30" state="srrrrsrrGGGGGsrr"/> <!-- SOUTH_ALL -->
+        <phase duration="25" state="srrrrsrrGGGGGsrr"/> <!-- SOUTH_ALL -->
         <phase duration="3"  state="srrrrsrryyyyysrr"/>
-        <phase duration="40" state="srrrrsrrsrrrrGGG"/> <!-- WEST_ALL -->
+        <phase duration="45" state="srrrrsrrsrrrrGGG"/> <!-- WEST_ALL -->
         <phase duration="3"  state="srrrrsrrsrrrryyy"/>
     </tlLogic>
     <tlLogic id="J0" type="static" programID="symmetric_4phase" offset="0">
         <phase duration="25" state="GGGGrsrrGGGGrsrr"/> <!-- NS_STRAIGHT -->
         <phase duration="3"  state="yyyyrsrryyyyrsrr"/>
-        <phase duration="20" state="srrrGsrrsrrrGsrr"/> <!-- NS_LEFT -->
+        <phase duration="25" state="srrrGsrrsrrrGsrr"/> <!-- NS_LEFT -->
         <phase duration="3"  state="srrrysrrsrrrysrr"/>
         <phase duration="15" state="srrrrGGrsrrrrGGr"/> <!-- EW_STRAIGHT -->
         <phase duration="3"  state="srrrryyrsrrrryyr"/>
-        <phase duration="50" state="srrrrsrGsrrrrsrG"/> <!-- EW_LEFT -->
+        <phase duration="45" state="srrrrsrGsrrrrsrG"/> <!-- EW_LEFT -->
         <phase duration="3"  state="srrrrsrysrrrrsry"/>
     </tlLogic>
 </tlLogics>

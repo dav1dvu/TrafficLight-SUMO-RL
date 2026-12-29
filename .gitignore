@@ -25,3 +25,6 @@ latex/*.toc
 latex/*.synctex.gz
 latex/*.fls
 latex/*.fdb_latexmk
+latex/*.idx
+latex/*.ilg
+latex/*.ind

@@ -9,7 +9,7 @@
 
 
 % =================== GÓI LỆNH BỐ CỤC & TRANG ===================
-\usepackage[top=2cm, bottom=2cm, left=3.5cm, right=2.5cm]{geometry} %Thiết lập lề trang (trên, dưới, trái, phải).
+\usepackage[top=2cm, bottom=2cm, left=2cm, right=2cm]{geometry} %Thiết lập lề trang đều 2cm theo yêu cầu tạm thời.
 \usepackage{fancyhdr} % Tùy biến header và footer
 \fancypagestyle{plain}{%
 	\fancyhf{} % Xóa toàn bộ nội dung, định dạng của header và footer.
@@ -73,6 +73,9 @@
 \DefineBibliographyStrings{english}{
 	bibliography = {TÀI LIỆU THAM KHẢO},
 } % Việt hóa tiêu đề của danh mục tài liệu tham khảo.
+\setlength{\bibitemsep}{2pt}
+\usepackage{imakeidx}
+\makeindex[title={CHỈ MỤC}, intoc]
 \usepackage{appendix} % Hỗ trợ tạo và quản lý phần Phụ lục.
 \renewcommand\appendixname{PHỤ LỤC} % Việt hóa tiêu đề trang bắt đầu phụ lục.
 \renewcommand\appendixpagename{PHỤ LỤC} % Việt hóa tên chương phụ lục trong header.
@@ -128,8 +131,14 @@
 
 \begin{document}
 	
-	\subfile{Bia} % Phần bìa
+	\subfile{Bia} % Phần bìa trước
+	% Đã bỏ trang lót (p.2/60) theo yêu cầu
+	% \subfile{Bia_lot}
 	\pagestyle{plain} % Chỉ hiển thị số trang ở cuối trang
+	
+	\newpage
+	\pagenumbering{gobble}
+	\subfile{Chuong/0_0_Nhan_xet_GVHD.tex}
 	
 	\newpage
 	\pagenumbering{gobble}
@@ -146,19 +155,21 @@
 	\newpage
 	\subfile{Chuong/0_3_Tom_tat_noi_dung.tex}
 	
-	\newpage
-	\subfile{Chuong/0_4_Tom_tat_noi_dung_English.tex}
+	% Đã bỏ phần Abstract tiếng Anh theo yêu cầu
+	% \newpage
+	% \subfile{Chuong/0_4_Tom_tat_noi_dung_English.tex}
 	
 	% ===================================================
 	% --- CÁC TRANG DANH MỤC ---
 	% Mục lục, Danh mục hình vẽ/bảng biểu giữ ẩn số trang (pagenumbering{gobble}) theo lựa chọn của tác giả.
 	\newpage
 	\renewcommand*\contentsname{MỤC LỤC}
+	\titleformat{\chapter}[hang]{\centering\Large\bfseries}{CHƯƠNG \thechapter. }{0pt}{}
 	
 	
 	\titlecontents{chapter}
 	[0.0cm]             % left margin
-	{\bfseries\vspace{0.3cm}}                  % above code
+	{\bfseries\vspace{0.18cm}}                  % above code
 	{{\bfseries{\scshape}
 			CHƯƠNG \thecontentslabel.\ }}
 	% numbered format
@@ -168,21 +179,22 @@
 	
 	\titlecontents{section}
 	[0.0cm]             % left margin
-	{\vspace{0.3cm}}                  % above code
+	{\vspace{0.14cm}}                  % above code
 	{\thecontentslabel \ } % numbered format
 	{}         % unnumbered format
 	{\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
 	
 	\titlecontents{subsection}
 	[1.0cm]             % left margin
-	{\vspace{0.3cm}}                  % above code
+	{\vspace{0.12cm}}                  % above code
 	{\thecontentslabel \ } % numbered format
 	{}         % unnumbered format
 	{\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
 	
 	\tableofcontents
+	\setcounter{tocdepth}{1} % Khôi phục tocdepth sau khi DoAn.toc đặt về 0 ở phần Phụ lục để LOF/LOT không bị trống
 	\thispagestyle{empty}
-	\cleardoublepage
+	\newpage
 	
 	%Tạo danh mục hình vẽ.
 	\newpage
@@ -221,6 +233,7 @@
 	
 	\newpage
 	\pagenumbering{arabic}
+	\titleformat{\chapter}[hang]{\centering\bfseries}{CHƯƠNG \thechapter. }{0pt}{}
 	
 	\pagestyle{fancy}
 	\fancyhf{}
@@ -235,61 +248,63 @@
 	
 	
 	\newpage
-	%\pagestyle{fancy} % Áp dụng header và footer
 	\chapter{KHẢO SÁT NGHIÊN CỨU LIÊN QUAN}
 	\label{chapter:Related_works}
 	\subfile{Chuong/2_Khao_sat}
 	
 	
 	\newpage
-	%\pagestyle{fancy} % Áp dụng header và footer
 	\chapter{CÔNG NGHỆ VÀ MÔ HÌNH HÓA HỆ THỐNG}
 	\label{chapter:Methodology}
 	\subfile{Chuong/3_Cong_nghe}
 	
 	\newpage
-	%\pagestyle{fancy} % Áp dụng header và footer
-	\chapter{THIẾT KẾ THỰC NGHIỆM VÀ ĐÁNH GIÁ KẾT QUẢ}
+	\chapter{THỰC NGHIỆM VÀ ĐÁNH GIÁ KẾT QUẢ}
 	\label{chapter:Experiment}
 	\subfile{Chuong/4_Ket_qua_thuc_nghiem}
 	
 	\newpage
-	%\pagestyle{fancy} % Áp dụng header và footer
-	\chapter{CÁC GIẢI PHÁP VÀ ĐÓNG GÓP NỔI BẬT}
+	\chapter{TỔNG HỢP ĐÓNG GÓP VÀ MỞ RỘNG MÔ PHỎNG}
 	\label{chapter:SolutionAndContribution}
 	\subfile{Chuong/5_Giai_phap_dong_gop}
 	\newpage
-	%\pagestyle{fancy} % Áp dụng header và footer
-	\chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN} %Kết luận và hướng phát triển}
+	\chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
 	\label{chapter:conclusion}
 	\subfile{Chuong/6_Ket_luan}
 	
 	% ===================================================
+	% Thứ tự cuối tài liệu: Phụ lục -> Chỉ mục -> Tài liệu tham khảo -> Bìa cuối
+	\appendixpage
+	\appendices
+	\addappheadtotoc
+	\addtocontents{toc}{\protect\setcounter{tocdepth}{0}}
 	
-	\printbibliography[heading=bibintoc] % Tùy chọn [heading=bibintoc] để thêm mục này vào Mục lục
+	\titleformat{\chapter}[hang]{\centering\bfseries}{PHỤ LỤC \thechapter.\ }{0pt}{}
+	\titlespacing*{\chapter}{0pt}{-20pt}{20pt}
 	
-	% === Ẩn toàn bộ phần PHỤ LỤC theo yêu cầu (giữ nguyên file nguồn) ===
-	% \appendixpage % (*) Lệnh này tạo ra một trang bìa riêng cho phần Phụ lục.
-	% \appendices % (*) Lệnh này báo cho LaTeX biết rằng tất cả các \chapter sau đó sẽ được coi là Phụ lục.
-	% \addappheadtotoc % (*) Lệnh này thêm một dòng tiêu đề chung cho phần Phụ lục vào Bảng Mục lục, giúp phân tách rõ ràng phần nội dung chính và phần phụ lục.
-	%
-	% \titleformat{\chapter}[hang]{\centering\bfseries}{ \thechapter.\ }{0pt}{}[]
-	% \titlespacing*{\chapter}{0pt}{-20pt}{20pt}
-	%
-	% \titlecontents{chapter}
-	% [0.0cm]             % left margin
-	% {\bfseries\vspace{0.3cm}}                  % above code
-	% {{\bfseries{\scshape} \thecontentslabel.\ }} % numbered format
-	% {}         % unnumbered format
-	% {\titlerule*[0.3pc]{.}\contentspage}         % filler-page-format, e.g dots
-	%
-	% \chapter{CẤU HÌNH MẠNG LƯỚI VÀ THAM SỐ MÔ PHỎNG SUMO}
-	% \subfile{Chuong/Phu_luc_A}
-	%
-	% \newpage
-	%
-	% \chapter{CHI TIẾT KẾT QUẢ KIỂM ĐỊNH THỐNG KÊ ANOVA VÀ T-TEST}
-	% \subfile{Chuong/Phu_luc_B}
+	\titlecontents{chapter}
+	[0.0cm]
+	{\bfseries\vspace{0.18cm}}
+	{{\bfseries{\scshape} PHỤ LỤC \thecontentslabel.\ }}
+	{}
+	{\titlerule*[0.3pc]{.}\contentspage}
+	
+	\chapter{CẤU HÌNH MẠNG LƯỚI VÀ THAM SỐ SUMO}
+	\subfile{Chuong/Phu_luc_A}
+	
+	\newpage
+	
+	\chapter{CHI TIẾT KIỂM ĐỊNH THỐNG KÊ}
+	\subfile{Chuong/Phu_luc_B}
+	\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+	
+	\newpage
+	\printindex
+	
+	\newpage
+	\printbibliography[heading=bibintoc]
+	
+	\subfile{Bia_cuoi}
 	
 \end{document}
 

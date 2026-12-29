@@ -1,14 +1,14 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-\section{Các phương pháp điều khiển đèn tín hiệu giao thông kinh điển}
+\section{Điều khiển đèn tín hiệu kinh điển}
 \label{section:2.1}
 
 Hệ thống điều khiển tín hiệu đèn tại các nút giao đồng mức phát triển từ điều phối cố định theo thời gian sang điều khiển thích nghi dựa trên cảm biến giao thông. Hai phương pháp nền tảng thường dùng làm mốc đối chứng trong nghiên cứu học thuật là Fixed Time và Max Pressure.
 
 \subsection{Thuật toán Fixed Time và công thức Webster}
 
-Fixed Time giữ nguyên trình tự pha, thời lượng từng pha xanh và tổng chu kỳ đèn $C$ qua các chu kỳ liên tiếp. Năm 1958, F. V. Webster đã đề xuất công thức kinh điển tính chu kỳ đèn tối ưu $C_0$ (giây) nhằm cực tiểu hóa độ trễ trung bình của phương tiện \cite{webster1958traffic}:
+Fixed Time giữ nguyên trình tự pha, thời lượng từng pha xanh và tổng chu kỳ đèn $C$ qua các chu kỳ liên tiếp. Năm 1958, F. V. Webster\index{Webster} đã đề xuất công thức kinh điển tính chu kỳ đèn tối ưu $C_0$ (giây) nhằm cực tiểu hóa độ trễ trung bình của phương tiện \cite{webster1958traffic}:
 \begin{equation}
     C_0 = \frac{1,5 L + 5}{1 - Y}
     \label{eq:webster_cycle}
@@ -32,7 +32,7 @@ trong đó $q(l)$ là số phương tiện trên làn $l$. Tại thời điểm 
 
 Varaiya đã chứng minh Max Pressure đảm bảo ổn định thông lượng cực đại của mạng lưới khi nhu cầu nằm trong vùng sức chứa khả thi mà không đòi hỏi ma trận gốc-đích \cite{varaiya2013max}. Tuy nhiên, biểu thức gốc coi mọi phương tiện có trọng số ngang nhau và xét chung các phương tiện đang di chuyển lẫn đang dừng chờ. PressLight \cite{wei2019presslight} và biến thể Advanced-MP \cite{zhang2022advancedmp} chỉ ra rằng cần phân biệt giữa xe đang thoát trong pha xanh với xe dừng ở pha đỏ, đồng thời xử lý đúng điều kiện biên thoát tự do tại nút giao đơn lập.
 
-\section{Tổng quan các nghiên cứu ứng dụng Học tăng cường trong điều khiển giao thông}
+\section{Học tăng cường trong điều khiển giao thông}
 \label{section:2.2}
 
 Học tăng cường (RL) đào tạo tác tử học chính sách ra quyết định tối ưu qua quá trình thử và sai trong môi trường tương tác \cite{sutton2018reinforcement}. Bài toán điều khiển đèn giao thông được mô hình hóa bằng Quá trình quyết định Markov (MDP) hoặc Quá trình quyết định bán-Markov (Semi-MDP) khi thời gian duy trì pha và thời gian chuyển pha không bằng nhau, gồm không gian trạng thái $\mathcal{S}$, tập hành động $\mathcal{A}$, xác suất chuyển $\mathcal{P}$ và hàm phần thưởng $\mathcal{R}$.
@@ -58,10 +58,10 @@ Năm 2015, Mnih và cộng sự giới thiệu kiến trúc DQN \cite{mnih2015hu
 
 Genders và Razavi (2016) \cite{genders2016using}, Zheng và cộng sự (2019) \cite{zheng2019diagnosing}, Chen và cộng sự (2020) \cite{chen2020toward} cùng Vidali (2021) \cite{vidali2021deep} đều ghi nhận DQN rút ngắn đáng kể thời gian chờ và chiều dài hàng đợi tại nút giao 4 hướng so với điều khiển chu kỳ cố định. Trong các biến thể cải tiến, nhánh giá trị trạng thái $V(s)$ và nhánh lợi thế hành động $A(s, a)$ được tách riêng (kiến trúc Dueling), kết hợp cập nhật kép (Double) để giảm sai lệch đánh giá quá cao giá trị $Q$.
 
-\section{Các nền tảng mô phỏng, tiêu chí lựa chọn SUMO và bộ benchmark quốc tế}
+\section{Nền tảng mô phỏng và bộ chuẩn đánh giá}
 \label{section:2.3}
 
-Việc đánh giá thuật toán điều khiển tín hiệu cho dòng xe hỗn hợp đòi hỏi một môi trường mô phỏng tái hiện đúng động học vi mô của xe máy len lỏi, đồng thời đạt tốc độ đủ nhanh để huấn luyện học tăng cường qua hàng trăm tập mô phỏng. Hiện nay có năm nhóm nền tảng phổ biến trong nghiên cứu giao thông đô thị gồm SUMO \cite{lopez2018microscopic, krajzewicz2012recent}, PTV VISSIM/Aimsun \cite{fellendorf2010vissim}, CityFlow \cite{zhang2019cityflow}, MATSim \cite{horni2016matsim} và GAMA \cite{taillandier2019gama}. Bảng \ref{tab:sim_platform_comparison} đối chiếu năm nền tảng này theo các yêu cầu kỹ thuật trực tiếp của Đồ án 2.
+Việc đánh giá thuật toán điều khiển tín hiệu cho dòng xe hỗn hợp đòi hỏi một môi trường mô phỏng tái hiện đúng động học vi mô của xe máy len lỏi, đồng thời đạt tốc độ đủ nhanh để huấn luyện học tăng cường qua hàng trăm tập mô phỏng. Hiện nay có năm nhóm nền tảng phổ biến trong nghiên cứu giao thông đô thị gồm SUMO \cite{lopez2018microscopic, krajzewicz2012recent}, PTV VISSIM/Aimsun\index{VISSIM} \cite{fellendorf2010vissim}, CityFlow\index{CityFlow} \cite{zhang2019cityflow}, MATSim\index{MATSim} \cite{horni2016matsim} và GAMA\index{GAMA} \cite{taillandier2019gama}. Bảng \ref{tab:sim_platform_comparison} đối chiếu năm nền tảng này theo các yêu cầu kỹ thuật trực tiếp của Đồ án 2.
 
 \begin{table}[htbp]
 \centering
@@ -89,12 +89,12 @@ Việc đánh giá thuật toán điều khiển tín hiệu cho dòng xe hỗn 
 
 Bảng \ref{tab:sim_platform_comparison} cho thấy rõ lý do loại từng phương án thay thế: VISSIM/Aimsun vướng bản quyền đóng và độ trễ giao tiếp COM trên Windows nên khó tự động hóa huấn luyện RL hàng trăm tập trên Linux/CI; CityFlow nhanh cho MARL nhưng bám cứng tâm làn thuần ô tô nên không mô phỏng được xe máy len lỏi và xếp tối đa ba xe song song, đồng thời thiếu HBEFA3 và hạ tầng đa tầng; MATSim là mô hình trung mô hàng đợi nên lược bỏ động học ngang từng giây; còn GAMA tuy linh hoạt với dữ liệu GIS (nhóm từng thử dựng một nút giao ban đầu bằng GAML) nhưng phải tự cài đặt lại toàn bộ luật di chuyển, đèn và phát thải.
 
-Trên cơ sở đó, đồ án chọn \textbf{SUMO (Simulation of Urban MObility)} do DLR phát triển \cite{lopez2018microscopic, krajzewicz2012recent}. SUMO có sẵn mô hình bám đuôi Krauss, mô hình phân làn phụ SL2015 cho xe máy \cite{erdmann2015sumo}, trạng thái RTOR \texttt{'s'} và bộ tính phát thải HBEFA3 \cite{hausberger2009hbefa}. Hệ sinh thái RL đi kèm gồm \texttt{sumo-rl} \cite{alegre2020sumo}, bộ benchmark RESCO \cite{ault2021resco} và thư viện nhúng C++ \texttt{libsumo} giúp tăng tốc toàn bộ 120 lượt benchmark trên đám mây. Chuỗi công cụ \texttt{netconvert} và \texttt{duarouter} cũng hỗ trợ mở rộng trực tiếp từ nút giao đơn lập sang mạng lưới đô thị nhiều nút giao có cao độ 3D và đường sắt nhập từ OpenStreetMap.
+Trên cơ sở đó, đồ án chọn \textbf{SUMO (Simulation of Urban MObility)} do DLR phát triển \cite{lopez2018microscopic, krajzewicz2012recent}. SUMO có sẵn mô hình bám đuôi Krauss, mô hình phân làn phụ SL2015 cho xe máy \cite{erdmann2015sumo}, trạng thái RTOR \texttt{'s'} và bộ tính phát thải HBEFA3 \cite{hausberger2009hbefa}. Hệ sinh thái RL đi kèm gồm \texttt{sumo-rl} \cite{alegre2020sumo}, bộ benchmark RESCO\index{RESCO} \cite{ault2021resco} và thư viện nhúng C++ \texttt{libsumo} giúp tăng tốc toàn bộ 120 lượt benchmark trên đám mây. Chuỗi công cụ \texttt{netconvert} và \texttt{duarouter} cũng hỗ trợ mở rộng trực tiếp từ nút giao đơn lập sang mạng lưới đô thị nhiều nút giao có cao độ 3D và đường sắt nhập từ OpenStreetMap.
 
 \section{Biểu đồ cơ bản dòng giao thông}
 \label{section:2.fd}
 
-Trong kỹ thuật giao thông vĩ mô, biểu đồ cơ bản (\textit{Fundamental Diagram} -- FD) mô tả mối quan hệ trạng thái dừng giữa ba đại lượng đặc trưng của dòng xe: lưu lượng thoát $q$, mật độ dòng xe $k$ và vận tốc trung bình không gian $v$ theo đồng nhất thức cơ bản (được tổng quát hóa theo định nghĩa vùng không--thời gian của Edie \cite{edie1963discussion}):
+Trong kỹ thuật giao thông vĩ mô, biểu đồ cơ bản\index{Biểu đồ cơ bản} (\textit{Fundamental Diagram} -- FD) mô tả mối quan hệ trạng thái dừng giữa ba đại lượng đặc trưng của dòng xe: lưu lượng thoát $q$, mật độ dòng xe $k$ và vận tốc trung bình không gian $v$ theo đồng nhất thức cơ bản (được tổng quát hóa theo định nghĩa vùng không--thời gian của Edie \cite{edie1963discussion}):
 \begin{equation}
     q = k \cdot v
     \label{eq:fd_identity}
@@ -102,13 +102,13 @@ Trong kỹ thuật giao thông vĩ mô, biểu đồ cơ bản (\textit{Fundamen
 
 Để tham số hóa các đặc trưng vật lý gồm vận tốc dòng tự do $v_f$, mật độ kẹt cứng $k_j$, mật độ tới hạn $k_c$ và năng lực thông hành cực đại $q_{\max}$, đồ án tham chiếu hai mô hình kinh điển:
 \begin{enumerate}
-    \item \textbf{Mô hình Greenshields (1935)} \cite{greenshields1935study}: Giả định vận tốc giảm tuyến tính theo mật độ, dẫn đến đường cong lưu lượng--mật độ dạng parabol đối xứng:
+    \item \textbf{Mô hình Greenshields\index{Greenshields} (1935)} \cite{greenshields1935study}: Giả định vận tốc giảm tuyến tính theo mật độ, dẫn đến đường cong lưu lượng--mật độ dạng parabol đối xứng:
     \begin{equation}
         v(k) = v_f \left(1 - \frac{k}{k_j}\right), \qquad q(k) = v_f \, k \left(1 - \frac{k}{k_j}\right)
         \label{eq:greenshields}
     \end{equation}
     Trong đó cực đại năng lực thông hành đạt tại $k_c = \frac{1}{2}k_j$ với $q_{\max} = \frac{1}{4} v_f k_j$.
-    \item \textbf{Mô hình biểu đồ cơ bản vĩ mô dạng tam giác (Triangular MFD)} \cite{daganzo2008analytical}: Phân tách dòng xe thành nhánh tự do (độ dốc $v_f$) và nhánh ùn tắc (tốc độ lan truyền sóng kẹt $w$):
+    \item \textbf{Mô hình biểu đồ cơ bản vĩ mô dạng tam giác (Triangular MFD\index{Triangular MFD})} \cite{daganzo2008analytical}: Phân tách dòng xe thành nhánh tự do (độ dốc $v_f$) và nhánh ùn tắc (tốc độ lan truyền sóng kẹt $w$):
     \begin{equation}
         q(k) = \min\Big(v_f \, k,\; w\,(k_j - k)\Big), \qquad q_{\max} = v_f \, k_c, \qquad k_j = k_c + \frac{q_{\max}}{w}
         \label{eq:triangular_mfd}

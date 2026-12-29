@@ -4,32 +4,69 @@
 \begin{center}
     \Large{\textbf{DANH MỤC KÝ HIỆU VÀ TỪ VIẾT TẮT}}
 \end{center}
-\vspace{0.5cm}
+\vspace{0.3cm}
 
-\begin{longtable}{l p{5.1cm} p{5.1cm}}
+\noindent\textbf{A. Từ viết tắt}
+\begin{longtable}{p{2.0cm} p{6.6cm} p{6.6cm}}
     \toprule
-    \textbf{Ký hiệu / Viết tắt} & \textbf{Thuật ngữ tiếng Anh} & \textbf{Thuật ngữ tiếng Việt} \\
+    \textbf{Viết tắt} & \textbf{Thuật ngữ tiếng Anh} & \textbf{Thuật ngữ tiếng Việt} \\
     \midrule
     \endhead
     \textbf{ANOVA} & Analysis of Variance & Phân tích phương sai \\
     \textbf{API} & Application Programming Interface & Giao diện lập trình ứng dụng \\
     \textbf{ATSC} & Adaptive Traffic Signal Control & Điều khiển đèn tín hiệu thích nghi \\
     \textbf{CI} & Confidence Interval & Khoảng tin cậy \\
+    \textbf{COM} & Component Object Model & Mô hình đối tượng thành phần (API Windows) \\
+    \textbf{DLR} & Deutsches Zentrum f\"ur Luft- und Raumfahrt & Trung tâm Hàng không Vũ trụ Đức \\
     \textbf{DQN} & Deep Q-Network & Mạng Q học tăng cường sâu \\
     \textbf{DRL} & Deep Reinforcement Learning & Học tăng cường sâu \\
+    \textbf{EPL} & Eclipse Public License & Giấy phép công cộng Eclipse \\
     \textbf{FD} & Fundamental Diagram & Biểu đồ cơ bản dòng giao thông \\
-    \textbf{HBEFA} & Handbook Emission Factors for Road Transport & Sổ tay hệ số phát thải giao thông đường bộ \\
+    \textbf{GIS} & Geographic Information System & Hệ thống thông tin địa lý \\
+    \textbf{GPL} & GNU General Public License & Giấy phép công cộng GNU \\
+    \textbf{GS} & Greenshields Model & Mô hình Greenshields \\
+    \textbf{HBEFA3} & Handbook Emission Factors for Road Transport v3 & Sổ tay hệ số phát thải đường bộ phiên bản 3 \\
+    \textbf{MAPPO} & Multi-Agent Proximal Policy Optimization & Tối ưu chính sách lân cận đa tác tử \\
     \textbf{MARL} & Multi-Agent Reinforcement Learning & Học tăng cường đa tác tử \\
     \textbf{MDP} & Markov Decision Process & Quá trình quyết định Markov \\
     \textbf{MFD} & Macroscopic Fundamental Diagram & Biểu đồ cơ bản vĩ mô \\
+    \textbf{MP} & Max Pressure & Điều khiển theo áp lực cực đại \\
+    \textbf{OSM} & OpenStreetMap & Bản đồ mở OpenStreetMap \\
     \textbf{PCU} & Passenger Car Unit & Đơn vị xe con quy đổi \\
+    \textbf{QMIX} & Q-Mixing Multi-Agent Network & Mạng trộn giá trị Q đa tác tử \\
     \textbf{RL} & Reinforcement Learning & Học tăng cường \\
     \textbf{RTOR} & Right-Turn-On-Red & Rẽ phải khi đèn đỏ \\
     \textbf{Semi-MDP} & Semi-Markov Decision Process & Quá trình quyết định bán-Markov \\
     \textbf{SL2015} & Sublane Model 2015 & Mô hình phân làn phụ vi mô năm 2015 \\
     \textbf{SUMO} & Simulation of Urban MObility & Phần mềm mô phỏng di chuyển đô thị \\
+    \textbf{TCP} & Transmission Control Protocol & Giao thức điều khiển truyền vận \\
     \textbf{TraCI} & Traffic Control Interface & Giao diện điều khiển giao thông vi mô \\
+    \textbf{TSP} & Transit Signal Priority & Ưu tiên tín hiệu cho vận tải công cộng \\
+    \textbf{UTM} & Universal Transverse Mercator & Hệ chiếu trụ ngang UTM \\
+    \textbf{WGS84} & World Geodetic System 1984 & Hệ tọa độ trắc địa thế giới 1984 \\
     \bottomrule
 \end{longtable}
+
+\vspace{0.3cm}
+\noindent\textbf{B. Ký hiệu toán học chính}
+{\small
+\begin{longtable}{p{3.9cm} p{7.8cm} p{3.6cm}}
+    \toprule
+    \textbf{Ký hiệu} & \textbf{Ý nghĩa} & \textbf{Đơn vị} \\
+    \midrule
+    \endhead
+    $C_0, L, Y, y_i, s_i, g_i$ & Chu kỳ tối ưu, thời gian hao phí, tổng tỷ số lưu lượng, lưu lượng bão hòa và thời gian xanh pha $i$ (Webster) & s, -- \\
+    $P_m, In(m), Out(m)$ & Áp lực pha $m$, tập làn vào và tập làn thoát của pha $m$ & PCU \\
+    $\mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R}$ & Không gian trạng thái, tập hành động, xác suất chuyển và hàm phần thưởng & -- \\
+    $Q(s, a), V(s), A(s, a)$ & Hàm giá trị hành động, hàm giá trị trạng thái và hàm lợi thế & -- \\
+    $\alpha, \gamma, \gamma_{\text{eff}}, \epsilon, \tau$ & Tốc độ học, hệ số chiết khấu, chiết khấu hiệu dụng, xác suất thăm dò và hệ số cập nhật mềm & -- \\
+    $\tilde{Q}_t, N_{\text{pending}}, d_{\text{hold}}$ & Tổng tải hệ thống, số xe chờ ngoài biên và thời lượng giữ tải hiệu dụng & PCU, xe, s \\
+    $q, k, v, v_f, k_c, k_j, w$ & Lưu lượng, mật độ, vận tốc không gian, vận tốc tự do, mật độ tới hạn, mật độ kẹt cứng và tốc độ sóng kẹt & PCU/giờ, PCU/km, km/h \\
+    $W_{\text{sys}}, \bar{D}, Q_{\text{thru}}$ & Thời gian chờ toàn hệ thống, độ trễ hành trình và thông lượng giải tỏa & s, s, xe/giờ \\
+    $\bar{Q}_{\text{veh}}, \overline{\text{CO}}_2, \bar{t}_{\text{inf}}$ & Hàng đợi trung bình, phát thải $\text{CO}_2$ trung bình mỗi xe và thời gian suy luận & xe, mg/xe, ms \\
+    $F, t, p, d, R^2$ & Thống kê ANOVA, thống kê $t$ ghép cặp, mức ý nghĩa, cỡ hiệu ứng pooled-SD Cohen's $d$ và hệ số xác định & -- \\
+    \bottomrule
+\end{longtable}
+}
 
 \end{document}
