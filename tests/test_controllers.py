@@ -1537,6 +1537,14 @@ def test_q_candidate_restricted_bellman_double_q_and_symmetry():
     assert np.isclose(dpsi_n, dpsi_e, atol=1e-6), f"Cross-coupled stop-line marginal gain must be symmetric ({dpsi_n} vs {dpsi_e})"
     assert dpsi_e > 1.0 + 0.06 * 10.0, "Cross-coupled stop-line marginal gain must include instantaneous pending urgency"
 
+    # Movement-mean Lyapunov potential must treat 3-lane N_S and 1-lane N_L / E_L identically per unit per-lane drop
+    ns_s_drop = {"lane_total_pcu": {**base_lanes_5x3, "N2J0_1": 9.0, "N2J0_2": 9.0, "N2J0_3": 9.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}}
+    dpsi_mv_ns_s = _controlled_lyapunov_potential(n_base, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True) - _controlled_lyapunov_potential(ns_s_drop, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True)
+    dpsi_mv_ns_l = _controlled_lyapunov_potential(n_base, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True) - _controlled_lyapunov_potential(n_drop, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True)
+    dpsi_mv_ew_l = _controlled_lyapunov_potential(e_base, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True) - _controlled_lyapunov_potential(e_drop, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True)
+    assert np.isclose(dpsi_mv_ns_s, dpsi_mv_ns_l, atol=1e-6), f"Movement-mean must equalize 3-lane N_S vs 1-lane N_L ({dpsi_mv_ns_s} vs {dpsi_mv_ns_l})"
+    assert np.isclose(dpsi_mv_ns_l, dpsi_mv_ew_l, atol=1e-6), f"Movement-mean must equalize N_L vs E_L ({dpsi_mv_ns_l} vs {dpsi_mv_ew_l})"
+
 
 
 
