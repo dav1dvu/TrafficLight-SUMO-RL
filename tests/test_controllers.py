@@ -1498,6 +1498,33 @@ def test_q_candidate_restricted_bellman_double_q_and_symmetry():
     r_ew = _compute_semi_mdp_reward(prev_5x3, next_serve_ew, action=3, prev_phase=0, dt=18.0, switch_penalty=5.0, holding_weight=0.0, pending_weight=0.85, rate_normalize=True, quad_weight=0.08)
     assert r_ew > r_ns, f"Lyapunov reward must prioritize overloaded EW_LEFT bottleneck over light NS_STRAIGHT ({r_ew} vs {r_ns})"
 
+    # Decoupled Lyapunov potential must treat N (4 controlled lanes) and E (2 controlled lanes) pending identically
+    from experiments.train_agents import _controlled_lyapunov_potential
+    base_lanes_5x3 = {
+        "N2J0_1": 10.0, "N2J0_2": 10.0, "N2J0_3": 10.0, "N2J0_4": 10.0,
+        "S2J0_1": 10.0, "S2J0_2": 10.0, "S2J0_3": 10.0, "S2J0_4": 10.0,
+        "E2J0_1": 10.0, "E2J0_2": 10.0, "W2J0_1": 10.0, "W2J0_2": 10.0,
+    }
+    pot_n = _controlled_lyapunov_potential(
+        {"lane_total_pcu": base_lanes_5x3, "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}},
+        pending_weight=0.85, quad_weight=0.08, use_total_in_network=True, decouple_pending=True, pending_quad_weight=0.015,
+    )
+    pot_e = _controlled_lyapunov_potential(
+        {"lane_total_pcu": base_lanes_5x3, "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}},
+        pending_weight=0.85, quad_weight=0.08, use_total_in_network=True, decouple_pending=True, pending_quad_weight=0.015,
+    )
+    assert np.isclose(pot_n, pot_e, atol=1e-6), f"Decoupled pending potential must be lane-count invariant ({pot_n} vs {pot_e})"
+
+    # Exact Semi-MDP discounted integral must eliminate finite-horizon skip bias for constant queue-growth rates
+    g = 0.92
+    disc_sum = (1.0 - g ** (18.0 / 5.0)) / (1.0 - g)
+    info_0 = {"lane_total_pcu": {"N2J0_1": 20.0}, "pending_vehicles_end": 0}
+    info_5 = {"lane_total_pcu": {"N2J0_1": 25.0}, "pending_vehicles_end": 0, "step_yellow_time_s": 0.0}
+    info_18 = {"lane_total_pcu": {"N2J0_1": 38.0}, "pending_vehicles_end": 0, "step_yellow_time_s": 0.0}
+    r_5 = _compute_semi_mdp_reward(info_0, info_5, action=0, prev_phase=0, dt=5.0, gamma=g, switch_penalty=8.0, reward_scale=0.02, holding_weight=0.0, use_total_in_network_delta=True, exact_semimdp_integral=True)
+    r_18 = _compute_semi_mdp_reward(info_0, info_18, action=1, prev_phase=0, dt=18.0, gamma=g, switch_penalty=8.0, reward_scale=0.02, holding_weight=0.0, use_total_in_network_delta=True, exact_semimdp_integral=True)
+    assert np.isclose(r_18 - disc_sum * r_5, -8.0 * 0.02, atol=1e-6), f"Exact Semi-MDP integral violated ({r_18} vs {disc_sum * r_5})"
+
 
 
 
