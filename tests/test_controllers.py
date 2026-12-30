@@ -1525,6 +1525,18 @@ def test_q_candidate_restricted_bellman_double_q_and_symmetry():
     r_18 = _compute_semi_mdp_reward(info_0, info_18, action=1, prev_phase=0, dt=18.0, gamma=g, switch_penalty=8.0, reward_scale=0.02, holding_weight=0.0, use_total_in_network_delta=True, exact_semimdp_integral=True)
     assert np.isclose(r_18 - disc_sum * r_5, -8.0 * 0.02, atol=1e-6), f"Exact Semi-MDP integral violated ({r_18} vs {disc_sum * r_5})"
 
+    # Symmetric cross-coupled Lyapunov potential (pending_cross_divisor=4.0) must give identical
+    # instantaneous stop-line marginal reward for 1 PCU discharged on N (4 lanes) vs E (2 lanes)
+    # under equal pending backlog, avoiding 4-lane vs 2-lane distortion while keeping shockwave-free urgency.
+    n_base = {"lane_total_pcu": dict(base_lanes_5x3), "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}}
+    n_drop = {"lane_total_pcu": {**base_lanes_5x3, "N2J0_4": 9.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}}
+    e_base = {"lane_total_pcu": dict(base_lanes_5x3), "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}}
+    e_drop = {"lane_total_pcu": {**base_lanes_5x3, "E2J0_2": 9.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}}
+    dpsi_n = _controlled_lyapunov_potential(n_base, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_quad_weight=0.025, pending_cross_divisor=4.0) - _controlled_lyapunov_potential(n_drop, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_quad_weight=0.025, pending_cross_divisor=4.0)
+    dpsi_e = _controlled_lyapunov_potential(e_base, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_quad_weight=0.025, pending_cross_divisor=4.0) - _controlled_lyapunov_potential(e_drop, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_quad_weight=0.025, pending_cross_divisor=4.0)
+    assert np.isclose(dpsi_n, dpsi_e, atol=1e-6), f"Cross-coupled stop-line marginal gain must be symmetric ({dpsi_n} vs {dpsi_e})"
+    assert dpsi_e > 1.0 + 0.06 * 10.0, "Cross-coupled stop-line marginal gain must include instantaneous pending urgency"
+
 
 
 

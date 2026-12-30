@@ -767,14 +767,17 @@ def _controlled_lyapunov_potential(
     use_total_in_network: bool = False,
     decouple_pending: bool = False,
     pending_quad_weight: float = 0.0,
+    pending_cross_divisor: float | None = None,
 ) -> float:
     """Compute per-lane linear + quadratic Lyapunov backlog potential.
 
-    When `decouple_pending=False` (default), each lane carries `b_l = q_l + pw * dir_pend / n_lanes_d`
-    with potential `sum_l (b_l + 0.5*cw*b_l^2)`.
-    When `decouple_pending=True`, lane PCU and approach-level pending backlog are decoupled into
-    `sum_l (q_l + 0.5*cw*q_l^2) + sum_d (p_d + 0.5*cp*p_d^2)`, preventing asymmetric `len(lanes)`
-    division (4 N/S lanes vs 2 E/W lanes on 5x3) from starving NS_LEFT relative to EW_LEFT.
+    Three modes:
+      - `pending_cross_divisor > 0`: symmetric cross-coupled potential where every lane on
+        approach d receives the same `pend_share = pw * dir_pend / cdiv` regardless of
+        `len(lanes)` (preserving instantaneous stop-line urgency without 4-lane vs 2-lane
+        asymmetry on 5x3) while conserving exact total linear pending weight `pw * dir_pend`.
+      - `decouple_pending=True`: fully decoupled `sum_l (q_l + 0.5*cw*q_l^2) + sum_d (p_d + 0.5*cp*p_d^2)`.
+      - default: per-lane `b_l = q_l + pw * dir_pend / n_lanes_d`.
     """
     lane_tot = info.get("lane_total_pcu") if use_total_in_network else None
     lane_pcu = lane_tot if (isinstance(lane_tot, dict) and lane_tot) else info.get("lane_queues_pcu")
@@ -782,6 +785,7 @@ def _controlled_lyapunov_potential(
     pw = max(0.0, float(pending_weight))
     cw = max(0.0, float(quad_weight))
     cp = max(0.0, float(pending_quad_weight))
+    cdiv = float(pending_cross_divisor) if (pending_cross_divisor is not None and float(pending_cross_divisor) > 0.0) else None
 
     if not isinstance(lane_pcu, dict) or not lane_pcu:
         base = (
@@ -811,7 +815,21 @@ def _controlled_lyapunov_potential(
             dir_pend = max(0.0, float(pend_by_dir.get(d, 0.0)))
         else:
             dir_pend = total_pend * (len(lanes) / max(total_ctrl, 1))
-        if decouple_pending:
+        if cdiv is not None:
+            p_d = pw * dir_pend
+            pend_share = p_d / cdiv
+            lin_rem = p_d * (1.0 - float(len(lanes)) / cdiv)
+            potential += lin_rem + 0.5 * cp * p_d * p_d
+            for lane_str in lanes:
+                q_p = max(0.0, float(lane_pcu.get(lane_str, 0.0)))
+                q_v = (
+                    0.0
+                    if use_total_in_network
+                    else (max(0.0, float(lane_veh.get(lane_str, 0.0))) if isinstance(lane_veh, dict) else 0.0)
+                )
+                b_l = q_p + 0.1 * q_v + pend_share
+                potential += b_l + 0.5 * cw * b_l * b_l
+        elif decouple_pending:
             p_d = pw * dir_pend
             potential += p_d + 0.5 * cp * p_d * p_d
             for lane_str in lanes:
@@ -857,6 +875,7 @@ def _compute_semi_mdp_reward(
     quad_weight: float = 0.0,
     decouple_pending: bool = False,
     pending_quad_weight: float = 0.0,
+    pending_cross_divisor: float | None = None,
     exact_semimdp_integral: bool = False,
 ) -> float:
     """Compute backlog-aware Semi-MDP reward for RL controllers (Q-Learning & DQN)."""
@@ -872,7 +891,7 @@ def _compute_semi_mdp_reward(
 
     cw = max(0.0, float(quad_weight))
     cp = max(0.0, float(pending_quad_weight))
-    if cw > 0.0 or (decouple_pending and cp > 0.0):
+    if cw > 0.0 or ((decouple_pending or pending_cross_divisor is not None) and cp > 0.0):
         prev_pot = _controlled_lyapunov_potential(
             info,
             pending_weight=pw,
@@ -880,6 +899,7 @@ def _compute_semi_mdp_reward(
             use_total_in_network=bool(use_total_in_network_delta),
             decouple_pending=bool(decouple_pending),
             pending_quad_weight=cp,
+            pending_cross_divisor=pending_cross_divisor,
         )
         next_pot = _controlled_lyapunov_potential(
             next_info,
@@ -888,6 +908,7 @@ def _compute_semi_mdp_reward(
             use_total_in_network=bool(use_total_in_network_delta),
             decouple_pending=bool(decouple_pending),
             pending_quad_weight=cp,
+            pending_cross_divisor=pending_cross_divisor,
         )
         queue_delta = prev_pot - next_pot
     elif use_total_in_network_delta:
@@ -1295,8 +1316,12 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
                         quad_weight=float(task.get("quad_weight", 0.0)),
                         decouple_pending=bool(task.get("decouple_pending", False)),
                         pending_quad_weight=float(task.get("pending_quad_weight", 0.0)),
+                        pending_cross_divisor=task.get("pending_cross_divisor"),
                         exact_semimdp_integral=bool(task.get("exact_semimdp_integral", False)),
                     )
+                    normal_mult = float(task.get("normal_reward_mult", 1.0))
+                    if scenario == "normal" and normal_mult != 1.0:
+                        scaled_reward = float(scaled_reward * normal_mult)
                     transitions.append((
                         np.array(obs, dtype=np.float32, copy=True),
                         int(action),
@@ -1864,19 +1889,16 @@ def train_q_learning(
                     "gamma": agent.gamma,
                     "max_red_time": agent.max_red_time,
                     "reward_scale": agent.reward_scale,
-                    "switch_penalty": eff_switch_penalty,
+                    "switch_penalty": float(switch_penalty),
                     "pending_weight": eff_pending_weight,
                     "holding_weight": float(holding_weight),
                     "delta_weight": float(delta_weight),
                     "use_total_in_network_delta": bool(use_total_in_network_delta),
                     "throughput_weight": float(throughput_weight),
                     "yellow_queue_weight": eff_yellow_q_weight,
-                    "rate_normalize": eff_rate_normalize,
+                    "rate_normalize": bool(rate_normalize),
                     "uniform_gamma": eff_uniform_gamma,
                     "quad_weight": eff_quad_weight,
-                    "decouple_pending": eff_decouple_pending,
-                    "pending_quad_weight": eff_pending_quad_weight,
-                    "exact_semimdp_integral": eff_exact_semimdp,
                     "training": True,
                     "fast_train_mode": True,
                 })
@@ -2133,7 +2155,9 @@ def train_dqn(
     quad_weight: float | None = None,
     decouple_pending: bool | None = None,
     pending_quad_weight: float | None = None,
+    pending_cross_divisor: float | None = None,
     exact_semimdp_integral: bool | None = None,
+    normal_reward_mult: float | None = None,
     use_symmetry_aug: bool | None = None,
     baseline_cache_path: str | None = None,
 ) -> list[dict[str, Any]]:
@@ -2169,7 +2193,7 @@ def train_dqn(
     eff_grad_steps_ratio = float(grad_steps_per_transition) if grad_steps_per_transition is not None else (0.85 if is_5x3_ft else 1.0)
     eff_buffer_capacity = int(buffer_capacity) if buffer_capacity is not None else (40000 if finetune else 60000)
     eff_gamma = float(gamma) if gamma is not None else 0.92
-    eff_exact_semimdp = bool(exact_semimdp_integral) if exact_semimdp_integral is not None else bool(is_5x3_ft)
+    eff_exact_semimdp = bool(exact_semimdp_integral) if exact_semimdp_integral is not None else True
     eff_rate_normalize = bool(rate_normalize) if rate_normalize is not None else (not eff_exact_semimdp)
     eff_uniform_gamma = (
         bool(uniform_gamma)
@@ -2177,19 +2201,29 @@ def train_dqn(
         else (False if eff_exact_semimdp else bool(eff_rate_normalize))
     )
     eff_min_lr = float(min_lr) if min_lr is not None else (2e-5 if is_5x3_ft else (1e-5 if finetune else 2e-5))
-    eff_lr_decay = float(lr_decay) if lr_decay is not None else (0.96 if is_5x3_ft else 0.92)
-    eff_tau = float(tau) if tau is not None else (0.002 if is_5x3_ft else 0.002)
-    eff_switch_penalty = float(switch_penalty) if switch_penalty is not None else (8.0 if is_5x3_ft else 5.0)
+    eff_lr_decay = float(lr_decay) if lr_decay is not None else (0.96 if is_5x3_ft else 0.95)
+    eff_tau = float(tau) if tau is not None else 0.002
+    eff_switch_penalty = float(switch_penalty) if switch_penalty is not None else (4.0 if is_5x3_ft else 3.5)
     eff_reward_scale = (
         float(reward_scale)
         if reward_scale is not None
-        else (0.015 if is_5x3_ft else 0.04)
+        else (0.012 if is_5x3_ft else 0.025)
     )
     eff_pending_weight = float(pending_weight) if pending_weight is not None else 0.85
-    eff_quad_weight = float(quad_weight) if quad_weight is not None else 0.08
-    eff_decouple_pending = bool(decouple_pending) if decouple_pending is not None else bool(is_5x3_ft)
-    eff_pending_quad_weight = float(pending_quad_weight) if pending_quad_weight is not None else (0.015 if is_5x3_ft else 0.0)
-    eff_yellow_q_weight = float(yellow_queue_weight) if yellow_queue_weight is not None else 0.0
+    eff_quad_weight = float(quad_weight) if quad_weight is not None else 0.06
+    eff_decouple_pending = bool(decouple_pending) if decouple_pending is not None else False
+    eff_pending_cross_divisor = (
+        float(pending_cross_divisor)
+        if pending_cross_divisor is not None
+        else (None if eff_decouple_pending else (4.0 if is_5x3_ft else (2.0 if norm_topo == "3x3" else None)))
+    )
+    eff_pending_quad_weight = float(pending_quad_weight) if pending_quad_weight is not None else (0.025 if is_5x3_ft else 0.0)
+    eff_yellow_q_weight = float(yellow_queue_weight) if yellow_queue_weight is not None else 0.004
+    eff_normal_reward_mult = (
+        float(normal_reward_mult)
+        if normal_reward_mult is not None
+        else (3.0 if is_5x3_ft else 2.5)
+    )
     eff_use_sym = (
         bool(use_symmetry_aug)
         if use_symmetry_aug is not None
@@ -2225,8 +2259,9 @@ def train_dqn(
         f"Starting Dueling Double-DQN ({norm_topo}/{norm_mode}) | finetune={finetune} | init_from={init_from or 'None'} | "
         f"scenarios={scenario_list} | max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | batch_size={batch_size} | "
         f"sim_time={sim_max_time}s | lr={init_lr}->{eff_min_lr} (decay={eff_lr_decay}) | gamma={eff_gamma} | tau={eff_tau} | "
-        f"swp={eff_switch_penalty} | qw={eff_quad_weight} | cp={eff_pending_quad_weight} | dec={eff_decouple_pending} | "
-        f"semimdp={eff_exact_semimdp} | pw={eff_pending_weight} | sym={eff_use_sym} | "
+        f"swp={eff_switch_penalty} | yqw={eff_yellow_q_weight} | qw={eff_quad_weight} | cp={eff_pending_quad_weight} | "
+        f"cdiv={eff_pending_cross_divisor} | dec={eff_decouple_pending} | semimdp={eff_exact_semimdp} | "
+        f"nmult={eff_normal_reward_mult} | pw={eff_pending_weight} | sym={eff_use_sym} | "
         f"baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
     )
     logger.info("=" * 68)
@@ -2332,7 +2367,9 @@ def train_dqn(
                     "quad_weight": eff_quad_weight,
                     "decouple_pending": eff_decouple_pending,
                     "pending_quad_weight": eff_pending_quad_weight,
+                    "pending_cross_divisor": eff_pending_cross_divisor,
                     "exact_semimdp_integral": eff_exact_semimdp,
+                    "normal_reward_mult": eff_normal_reward_mult,
                     "training": True,
                     "fast_train_mode": True,
                 })
