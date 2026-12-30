@@ -1816,7 +1816,7 @@ def train_q_learning(
                     "gamma": agent.gamma,
                     "max_red_time": agent.max_red_time,
                     "reward_scale": agent.reward_scale,
-                    "switch_penalty": float(switch_penalty),
+                    "switch_penalty": eff_switch_penalty,
                     "pending_weight": eff_pending_weight,
                     "holding_weight": float(holding_weight),
                     "delta_weight": float(delta_weight),
@@ -2043,9 +2043,9 @@ def train_dqn(
     sim_max_time: int = 3600,
     seed: int = 20000,
     workers: int = DEFAULT_WORKERS,
-    replay_start_size: int = 512,
+    replay_start_size: int | None = None,
     batch_size: int = 256,
-    grad_steps_per_transition: float = 1.0,
+    grad_steps_per_transition: float | None = None,
     use_libsumo: bool = True,
     output_model_path: str | None = None,
     compat_model_path: str | None = None,
@@ -2063,13 +2063,13 @@ def train_dqn(
     finetune: bool = False,
     lr: float | None = None,
     min_lr: float | None = None,
-    lr_decay: float = 0.92,
+    lr_decay: float | None = None,
     gamma: float | None = None,
-    tau: float = 0.002,
+    tau: float | None = None,
     init_epsilon: float | None = None,
     epsilon_min: float = 0.05,
     cycle_eps_decay: float = 0.84,
-    switch_penalty: float = 5.0,
+    switch_penalty: float | None = None,
     reward_scale: float | None = None,
     pending_weight: float | None = None,
     holding_weight: float = 0.0,
@@ -2110,17 +2110,23 @@ def train_dqn(
     if finetune and patience_bad == 6:
         patience_bad = 8
 
+    is_5x3_ft = bool(norm_topo == "5x3" and (finetune or init_from))
+    eff_replay_start = int(replay_start_size) if replay_start_size is not None else (2048 if is_5x3_ft else 512)
+    eff_grad_steps_ratio = float(grad_steps_per_transition) if grad_steps_per_transition is not None else (0.75 if is_5x3_ft else 1.0)
     eff_buffer_capacity = int(buffer_capacity) if buffer_capacity is not None else (40000 if finetune else 60000)
     eff_gamma = float(gamma) if gamma is not None else 0.92
     eff_uniform_gamma = bool(uniform_gamma) if uniform_gamma is not None else bool(rate_normalize)
-    eff_min_lr = float(min_lr) if min_lr is not None else (1e-5 if finetune else 2e-5)
+    eff_min_lr = float(min_lr) if min_lr is not None else (2e-5 if is_5x3_ft else (1e-5 if finetune else 2e-5))
+    eff_lr_decay = float(lr_decay) if lr_decay is not None else (0.96 if is_5x3_ft else 0.92)
+    eff_tau = float(tau) if tau is not None else (0.0015 if is_5x3_ft else 0.002)
+    eff_switch_penalty = float(switch_penalty) if switch_penalty is not None else (9.0 if is_5x3_ft else 5.0)
     eff_reward_scale = (
         float(reward_scale)
         if reward_scale is not None
-        else (0.025 if (norm_topo == "5x3" and (finetune or init_from)) else 0.04)
+        else (0.03 if is_5x3_ft else 0.04)
     )
     eff_pending_weight = float(pending_weight) if pending_weight is not None else 0.85
-    eff_quad_weight = float(quad_weight) if quad_weight is not None else 0.08
+    eff_quad_weight = float(quad_weight) if quad_weight is not None else (0.03 if is_5x3_ft else 0.08)
     eff_yellow_q_weight = float(yellow_queue_weight) if yellow_queue_weight is not None else 0.0
     eff_use_sym = (
         bool(use_symmetry_aug)
@@ -2149,15 +2155,15 @@ def train_dqn(
         regime_baselines=baseline.get("by_regime"),
     )
 
-    init_lr = float(lr) if lr is not None else (1e-4 if finetune else 2e-4)
+    init_lr = float(lr) if lr is not None else (1.5e-4 if is_5x3_ft else (1e-4 if finetune else 2e-4))
     init_eps = float(init_epsilon) if init_epsilon is not None else (0.25 if finetune else 1.0)
 
     logger.info("=" * 68)
     logger.info(
         f"Starting Dueling Double-DQN ({norm_topo}/{norm_mode}) | finetune={finetune} | init_from={init_from or 'None'} | "
         f"scenarios={scenario_list} | max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | batch_size={batch_size} | "
-        f"sim_time={sim_max_time}s | lr={init_lr}->{eff_min_lr} | gamma={eff_gamma} | tau={tau} | "
-        f"pw={eff_pending_weight} | yqw={eff_yellow_q_weight} | sym={eff_use_sym} | "
+        f"sim_time={sim_max_time}s | lr={init_lr}->{eff_min_lr} (decay={eff_lr_decay}) | gamma={eff_gamma} | tau={eff_tau} | "
+        f"swp={eff_switch_penalty} | qw={eff_quad_weight} | pw={eff_pending_weight} | sym={eff_use_sym} | "
         f"baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
     )
     logger.info("=" * 68)
@@ -2169,10 +2175,10 @@ def train_dqn(
         gamma=eff_gamma,
         buffer_capacity=eff_buffer_capacity,
         batch_size=batch_size,
-        replay_start_size=replay_start_size,
+        replay_start_size=eff_replay_start,
         target_update_freq=500,
         grad_clip_norm=1.0,
-        tau=tau,
+        tau=eff_tau,
         use_soft_update=True,
         reward_scale=eff_reward_scale,
         dt_stay=5.0,
@@ -2196,7 +2202,7 @@ def train_dqn(
             epsilon=init_eps,
         )
         agent.gamma = eff_gamma
-        agent.tau = float(tau)
+        agent.tau = eff_tau
         agent.reward_scale = eff_reward_scale
         agent.epsilon_min = float(epsilon_min)
         logger.info(
@@ -2251,7 +2257,7 @@ def train_dqn(
                     "gamma": agent.gamma,
                     "max_red_time": agent.max_red_time,
                     "reward_scale": agent.reward_scale,
-                    "switch_penalty": float(switch_penalty),
+                    "switch_penalty": eff_switch_penalty,
                     "pending_weight": eff_pending_weight,
                     "holding_weight": float(holding_weight),
                     "delta_weight": float(delta_weight),
@@ -2314,7 +2320,7 @@ def train_dqn(
                         )
 
             cycle_losses: list[float] = []
-            num_grad_steps = max(1, int(round(cycle_transitions * max(0.05, float(grad_steps_per_transition)))))
+            num_grad_steps = max(1, int(round(cycle_transitions * max(0.05, eff_grad_steps_ratio))))
             loss_has_nan = False
             for _ in range(num_grad_steps):
                 opt_res = agent.optimize_step()
@@ -2333,7 +2339,7 @@ def train_dqn(
 
             if cycle >= warmup_cycles and agent.epsilon <= 0.20:
                 for pg in agent.optimizer.param_groups:
-                    pg["lr"] = max(eff_min_lr, float(pg["lr"]) * float(lr_decay))
+                    pg["lr"] = max(eff_min_lr, float(pg["lr"]) * eff_lr_decay)
 
             stop_decision = "CONTINUE"
             stop_reason = ""
