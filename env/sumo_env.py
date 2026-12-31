@@ -282,12 +282,12 @@ class SumoIntersectionEnv(gym.Env):
         self.action_space = spaces.Discrete(4)
 
         # Unified 36D Movement-Level Observation Space (Box of shape 36, bounded in [0, 1]):
-        # - 12 normalized mean halting queues per lane across 12 movements (queue / 60.0)
+        # - 12 unsaturated mean halting queues per lane across 12 movements: q / (q + 40.0)
         # - 12 normalized mean lane occupancies across 12 movements (occupancy / 100.0)
         # - 4 one-hot encoded vector of current active green phase
         # - 3 fleet ratios [moto_ratio, car_ratio, bus_ratio]
         # - 1 normalized time in current green phase (time / 120.0)
-        # - 4 normalized external boundary pending backlog per approach [N, S, E, W] / 200.0
+        # - 4 unsaturated external boundary pending backlog per approach [N, S, E, W]: p / (p + 120.0)
         obs_dim = len(BaseTrafficController.ORDERED_MOVEMENTS) * 2 + 4 + 3 + 1 + 4  # 36 features
         self.observation_space = spaces.Box(
             low=0.0, high=1.0, shape=(obs_dim,), dtype=np.float32
@@ -1021,7 +1021,7 @@ class SumoIntersectionEnv(gym.Env):
             n_lanes = max(len(group), 1)
             mean_halting = sum(lane_halting.get(lane, 0.0) for lane in group) / float(n_lanes)
             mean_occ = sum(lane_occ.get(lane, 0.0) for lane in group) / float(n_lanes)
-            queues.append(mean_halting / 60.0)
+            queues.append(mean_halting / (mean_halting + 40.0))
             densities.append(mean_occ / 100.0)
 
         # 24..27: One-hot vector of current active green action (size 4)
@@ -1070,10 +1070,10 @@ class SumoIntersectionEnv(gym.Env):
         # 31: Normalized time in current green phase (capped at 120s)
         phase_time_norm = min(float(self.current_phase_time) / 120.0, 1.0)
 
-        # 32..35: Normalized external boundary pending backlog per approach [N, S, E, W] / 200.0
+        # 32..35: Unsaturated external boundary pending backlog per approach [N, S, E, W]
         pending_by_dir = self._compute_pending_by_direction()
         pending_norm = [
-            float(pending_by_dir[d]) / 200.0
+            float(pending_by_dir[d]) / (float(pending_by_dir[d]) + 120.0)
             for d in BaseTrafficController.ORDERED_APPROACHES
         ]
 

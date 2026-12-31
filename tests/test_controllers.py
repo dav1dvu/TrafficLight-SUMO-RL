@@ -1546,6 +1546,35 @@ def test_q_candidate_restricted_bellman_double_q_and_symmetry():
     assert np.isclose(dpsi_mv_ns_l, dpsi_mv_ew_l, atol=1e-6), f"Movement-mean must equalize N_L vs E_L ({dpsi_mv_ns_l} vs {dpsi_mv_ew_l})"
 
 
+def test_n_step_semi_mdp_dqn_transitions():
+    """Verify Semi-MDP n-step return aggregation compounds variable gamma_eff accurately."""
+    from experiments.train_agents import _compute_n_step_dqn_transitions
+
+    o0 = np.full(36, 0.0, dtype=np.float32)
+    o1 = np.full(36, 0.1, dtype=np.float32)
+    o2 = np.full(36, 0.2, dtype=np.float32)
+    o3 = np.full(36, 0.3, dtype=np.float32)
+    raw = [
+        (o0, 0, -1.0, o1, False, 0.96),
+        (o1, 1, -2.0, o2, False, 0.86),
+        (o2, 1, -3.0, o3, True, 0.96),
+    ]
+    n3 = _compute_n_step_dqn_transitions(raw, n_step=3)
+    assert len(n3) == 3
+    # Transition 0: r = -1 + 0.96*(-2) + 0.96*0.86*(-3), gamma = 0.96*0.86*0.96, next_obs = o3, done = True
+    exp_r0 = -1.0 + 0.96 * (-2.0) + 0.96 * 0.86 * (-3.0)
+    exp_g0 = 0.96 * 0.86 * 0.96
+    assert np.isclose(n3[0][2], exp_r0, atol=1e-6)
+    assert np.isclose(n3[0][5], exp_g0, atol=1e-6)
+    assert np.allclose(n3[0][3], o3)
+    assert n3[0][4] is True
+    # Transition 1: r = -2 + 0.86*(-3), gamma = 0.86*0.96
+    assert np.isclose(n3[1][2], -2.0 + 0.86 * (-3.0), atol=1e-6)
+    assert np.isclose(n3[1][5], 0.86 * 0.96, atol=1e-6)
+    # n_step=1 returns identical transitions
+    assert _compute_n_step_dqn_transitions(raw, n_step=1) == raw
+
+
 
 
 
