@@ -28,37 +28,24 @@ from controllers.base_controller import BaseTrafficController
 
 
 class QNetwork(nn.Module):
-    """Dueling Residual Multi-Layer Perceptron for Deep Q-Learning (36D -> 4 actions)."""
+    """Dueling Multi-Layer Perceptron for Deep Q-Learning (36D -> 4 actions)."""
 
     def __init__(self, obs_dim: int = 36, action_dim: int = 4) -> None:
-        """Initialize Dueling Residual Q-Network: V(s) + A(s, a) - mean(A(s, .))."""
+        """Initialize Dueling Q-Network layers: V(s) + A(s, a) - mean(A(s, .))."""
         super().__init__()
-        self.input_layer = nn.Sequential(
-            nn.Linear(obs_dim, 256),
-            nn.LayerNorm(256),
+        self.feature = nn.Sequential(
+            nn.Linear(obs_dim, 128),
+            nn.LayerNorm(128),
+            nn.SiLU(),
+            nn.Linear(128, 128),
+            nn.LayerNorm(128),
             nn.SiLU(),
         )
-        self.res_block = nn.Sequential(
-            nn.Linear(256, 256),
-            nn.LayerNorm(256),
-            nn.SiLU(),
-            nn.Linear(256, 256),
-            nn.LayerNorm(256),
-        )
-        self.act_fn = nn.SiLU()
-        self.value_stream = nn.Sequential(
-            nn.Linear(256, 128),
-            nn.SiLU(),
-            nn.Linear(128, 1),
-        )
-        self.advantage_stream = nn.Sequential(
-            nn.Linear(256, 128),
-            nn.SiLU(),
-            nn.Linear(128, action_dim),
-        )
+        self.value_stream = nn.Linear(128, 1)
+        self.advantage_stream = nn.Linear(128, action_dim)
         self.apply(self._init_weights)
-        nn.init.orthogonal_(self.value_stream[-1].weight, gain=0.01)
-        nn.init.orthogonal_(self.advantage_stream[-1].weight, gain=0.01)
+        nn.init.orthogonal_(self.value_stream.weight, gain=0.01)
+        nn.init.orthogonal_(self.advantage_stream.weight, gain=0.01)
 
     @staticmethod
     def _init_weights(module: nn.Module) -> None:
@@ -70,10 +57,9 @@ class QNetwork(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Forward pass computing Dueling Q-values for all discrete actions."""
-        h = self.input_layer(x)
-        h = self.act_fn(h + self.res_block(h))
-        value = self.value_stream(h)
-        advantage = self.advantage_stream(h)
+        features = self.feature(x)
+        value = self.value_stream(features)
+        advantage = self.advantage_stream(features)
         return value + (advantage - advantage.mean(dim=1, keepdim=True))
 
 
