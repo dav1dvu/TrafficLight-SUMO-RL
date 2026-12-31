@@ -1575,6 +1575,31 @@ def test_n_step_semi_mdp_dqn_transitions():
     assert _compute_n_step_dqn_transitions(raw, n_step=1) == raw
 
 
+def test_bottleneck_pending_cross_potential_monotonic_and_targeted():
+    """Verify bottleneck-targeted pending cross-term is strictly monotonic, lane-count invariant, and targets max lane."""
+    from experiments.train_agents import _controlled_lyapunov_potential
+
+    base_5x3 = {
+        "N2J0_1": 15.0, "N2J0_2": 15.0, "N2J0_3": 15.0, "N2J0_4": 50.0,
+        "S2J0_1": 15.0, "S2J0_2": 15.0, "S2J0_3": 15.0, "S2J0_4": 50.0,
+        "E2J0_1": 10.0, "E2J0_2": 50.0, "W2J0_1": 10.0, "W2J0_2": 50.0,
+    }
+    kw = dict(pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, decouple_pending=True, pending_quad_weight=0.015, bottleneck_pending_cross_weight=0.08)
+
+    # 1. Lane-count invariance: N (4 lanes, max=50) and E (2 lanes, max=50) get identical marginal reward per PCU discharged on bottleneck lane
+    n_base = {"lane_total_pcu": dict(base_5x3), "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}}
+    n_drop = {"lane_total_pcu": {**base_5x3, "N2J0_4": 45.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}}
+    e_base = {"lane_total_pcu": dict(base_5x3), "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}}
+    e_drop_l = {"lane_total_pcu": {**base_5x3, "E2J0_2": 45.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}}
+    e_drop_s = {"lane_total_pcu": {**base_5x3, "E2J0_1": 5.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}}
+
+    gain_nl = _controlled_lyapunov_potential(n_base, **kw) - _controlled_lyapunov_potential(n_drop, **kw)
+    gain_el = _controlled_lyapunov_potential(e_base, **kw) - _controlled_lyapunov_potential(e_drop_l, **kw)
+    gain_es = _controlled_lyapunov_potential(e_base, **kw) - _controlled_lyapunov_potential(e_drop_s, **kw)
+    assert np.isclose(gain_nl, gain_el, atol=1e-6), f"NS_LEFT and EW_LEFT must have identical bottleneck urgency ({gain_nl} vs {gain_el})"
+    assert gain_el > 3.0 * gain_es > 0.0, f"EW_LEFT bottleneck must dominate light EW_STRAIGHT while staying monotonic ({gain_el} vs {gain_es})"
+
+
 
 
 
