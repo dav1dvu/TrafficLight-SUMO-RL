@@ -2277,21 +2277,21 @@ def train_dqn(
     eff_min_lr = float(min_lr) if min_lr is not None else (1.5e-5 if is_5x3_ft else 2e-5)
     eff_lr_decay = float(lr_decay) if lr_decay is not None else 0.95
     eff_tau = float(tau) if tau is not None else 0.002
-    eff_switch_penalty = float(switch_penalty) if switch_penalty is not None else 5.0
+    eff_switch_penalty = float(switch_penalty) if switch_penalty is not None else 8.0
     eff_holding_weight = float(holding_weight) if holding_weight is not None else 0.0
     eff_throughput_weight = float(throughput_weight) if throughput_weight is not None else 0.0
     eff_reward_scale = float(reward_scale) if reward_scale is not None else (0.02 if is_5x3_ft else 0.03)
-    eff_pending_weight = float(pending_weight) if pending_weight is not None else (1.0 if is_5x3_ft else 0.85)
-    eff_quad_weight = float(quad_weight) if quad_weight is not None else 0.08
+    eff_pending_weight = float(pending_weight) if pending_weight is not None else (1.0 if is_5x3_ft else 0.60)
+    eff_quad_weight = float(quad_weight) if quad_weight is not None else (0.08 if is_5x3_ft else 0.06)
     eff_decouple_pending = bool(decouple_pending) if decouple_pending is not None else False
     eff_use_movement_mean = bool(use_movement_mean) if use_movement_mean is not None else False
     eff_pending_cross_divisor = (
         float(pending_cross_divisor)
         if pending_cross_divisor is not None
-        else None
+        else (None if is_5x3_ft else (2.0 if norm_topo == "3x3" else None))
     )
     eff_pending_quad_weight = float(pending_quad_weight) if pending_quad_weight is not None else 0.0
-    eff_yellow_q_weight = float(yellow_queue_weight) if yellow_queue_weight is not None else 0.002
+    eff_yellow_q_weight = float(yellow_queue_weight) if yellow_queue_weight is not None else 0.006
     eff_normal_reward_mult = (
         float(normal_reward_mult)
         if normal_reward_mult is not None

@@ -283,7 +283,7 @@ class SumoIntersectionEnv(gym.Env):
 
         # Unified 36D Movement-Level Observation Space (Box of shape 36, bounded in [0, 1]):
         # - 12 unsaturated PCU-weighted halting queues per lane across 12 movements: q_pcu / (q_pcu + 20.0)
-        # - 12 unsaturated mean lane occupancies across 12 movements: occ / (occ + 18.0)
+        # - 12 unsaturated PCU-weighted total densities (halting + moving) per lane: tot_pcu / (tot_pcu + 30.0)
         # - 4 one-hot encoded vector of current active green phase
         # - 3 fleet ratios [moto_ratio, car_ratio, bus_ratio]
         # - 1 normalized time in current green phase (time / 120.0)
@@ -1014,8 +1014,9 @@ class SumoIntersectionEnv(gym.Env):
                 lane_halting[lane] = float(self.traci_conn.lane.getLastStepHaltingNumber(lane))
                 lane_occ[lane] = float(self.traci_conn.lane.getLastStepOccupancy(lane))
 
-        # Compute exact PCU-weighted halting queues per incoming lane from vehicle subscriptions
+        # Compute exact PCU-weighted halting queues and total PCU densities (halting + moving) per lane
         lane_halting_pcu: dict[str, float] = {lane: 0.0 for lane in self.INCOMING_LANES}
+        lane_total_pcu: dict[str, float] = {lane: 0.0 for lane in self.INCOMING_LANES}
         has_veh_subs = bool(self._last_veh_subs)
         if has_veh_subs:
             for vid, vals in self._last_veh_subs.items():
@@ -1024,12 +1025,15 @@ class SumoIntersectionEnv(gym.Env):
                 lane_id = str(vals.get(tc.VAR_LANE_ID, ""))
                 if lane_id not in self.INCOMING_LANE_SET:
                     continue
+                vtype = vals.get(tc.VAR_TYPE) or self._get_vehicle_vtype(vid)
+                pcu = _PCU_WEIGHTS[_classify_vtype(vtype)]
+                lane_total_pcu[lane_id] += pcu
                 if float(vals.get(tc.VAR_SPEED, 0.0)) < 0.1:
-                    vtype = vals.get(tc.VAR_TYPE) or self._get_vehicle_vtype(vid)
-                    lane_halting_pcu[lane_id] += _PCU_WEIGHTS[_classify_vtype(vtype)]
+                    lane_halting_pcu[lane_id] += pcu
         else:
             for lane in self.INCOMING_LANES:
                 lane_halting_pcu[lane] = lane_halting[lane] * 0.525
+                lane_total_pcu[lane] = max(lane_halting_pcu[lane], lane_occ[lane] * 0.5)
 
         queues: list[float] = []
         densities: list[float] = []
@@ -1037,9 +1041,9 @@ class SumoIntersectionEnv(gym.Env):
             group = self.MOVEMENT_LANE_GROUPS[movement]
             n_lanes = max(len(group), 1)
             mean_halting_pcu = sum(lane_halting_pcu.get(lane, 0.0) for lane in group) / float(n_lanes)
-            mean_occ = sum(lane_occ.get(lane, 0.0) for lane in group) / float(n_lanes)
+            mean_total_pcu = sum(lane_total_pcu.get(lane, 0.0) for lane in group) / float(n_lanes)
             queues.append(mean_halting_pcu / (mean_halting_pcu + 20.0))
-            densities.append(mean_occ / (mean_occ + 18.0))
+            densities.append(mean_total_pcu / (mean_total_pcu + 30.0))
 
         # 24..27: One-hot vector of current active green action (size 4)
         one_hot_phase = [0.0] * 4
