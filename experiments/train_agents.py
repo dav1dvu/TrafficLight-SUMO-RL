@@ -2264,10 +2264,10 @@ def train_dqn(
     eff_replay_start = int(replay_start_size) if replay_start_size is not None else (1024 if is_5x3_ft else 512)
     eff_grad_steps_ratio = float(grad_steps_per_transition) if grad_steps_per_transition is not None else (0.80 if is_5x3_ft else 1.0)
     eff_buffer_capacity = int(buffer_capacity) if buffer_capacity is not None else (50000 if finetune else 60000)
-    eff_gamma = float(gamma) if gamma is not None else (0.93 if is_5x3_ft else 0.92)
+    eff_gamma = float(gamma) if gamma is not None else 0.92
     eff_n_step = int(n_step) if n_step is not None else 1
     eff_cycle_eps_decay = float(cycle_eps_decay) if cycle_eps_decay is not None else (0.84 if is_5x3_ft else 0.85)
-    eff_exact_semimdp = bool(exact_semimdp_integral) if exact_semimdp_integral is not None else True
+    eff_exact_semimdp = bool(exact_semimdp_integral) if exact_semimdp_integral is not None else False
     eff_rate_normalize = bool(rate_normalize) if rate_normalize is not None else (not eff_exact_semimdp)
     eff_uniform_gamma = (
         bool(uniform_gamma)
@@ -2277,25 +2277,25 @@ def train_dqn(
     eff_min_lr = float(min_lr) if min_lr is not None else (1.5e-5 if is_5x3_ft else 2e-5)
     eff_lr_decay = float(lr_decay) if lr_decay is not None else 0.95
     eff_tau = float(tau) if tau is not None else 0.002
-    eff_switch_penalty = float(switch_penalty) if switch_penalty is not None else 0.5
+    eff_switch_penalty = float(switch_penalty) if switch_penalty is not None else 5.0
     eff_holding_weight = float(holding_weight) if holding_weight is not None else 0.0
     eff_throughput_weight = float(throughput_weight) if throughput_weight is not None else 0.0
-    eff_reward_scale = float(reward_scale) if reward_scale is not None else (0.015 if is_5x3_ft else 0.025)
-    eff_pending_weight = float(pending_weight) if pending_weight is not None else (1.0 if is_5x3_ft else 0.65)
-    eff_quad_weight = float(quad_weight) if quad_weight is not None else (0.08 if is_5x3_ft else 0.06)
+    eff_reward_scale = float(reward_scale) if reward_scale is not None else (0.02 if is_5x3_ft else 0.03)
+    eff_pending_weight = float(pending_weight) if pending_weight is not None else (1.0 if is_5x3_ft else 0.85)
+    eff_quad_weight = float(quad_weight) if quad_weight is not None else 0.08
     eff_decouple_pending = bool(decouple_pending) if decouple_pending is not None else False
     eff_use_movement_mean = bool(use_movement_mean) if use_movement_mean is not None else False
     eff_pending_cross_divisor = (
         float(pending_cross_divisor)
         if pending_cross_divisor is not None
-        else (None if (eff_decouple_pending or is_5x3_ft) else (2.0 if norm_topo == "3x3" else None))
+        else None
     )
     eff_pending_quad_weight = float(pending_quad_weight) if pending_quad_weight is not None else 0.0
-    eff_yellow_q_weight = float(yellow_queue_weight) if yellow_queue_weight is not None else 0.003
+    eff_yellow_q_weight = float(yellow_queue_weight) if yellow_queue_weight is not None else 0.002
     eff_normal_reward_mult = (
         float(normal_reward_mult)
         if normal_reward_mult is not None
-        else (3.0 if is_5x3_ft else 3.5)
+        else 3.0
     )
     eff_use_sym = (
         bool(use_symmetry_aug)
