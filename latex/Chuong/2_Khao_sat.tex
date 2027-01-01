@@ -4,7 +4,7 @@
 \section{Điều khiển đèn tín hiệu kinh điển}
 \label{section:2.1}
 
-Hệ thống điều khiển tín hiệu đèn tại các nút giao đồng mức phát triển từ điều phối cố định theo thời gian sang điều khiển thích nghi dựa trên cảm biến giao thông. Hai phương pháp nền tảng thường dùng làm mốc đối chứng trong nghiên cứu học thuật là Fixed Time và Max Pressure.
+Điều khiển đèn tín hiệu tại nút giao đồng mức đi từ các kế hoạch định giờ cố định sang những thuật toán thích nghi dựa vào dữ liệu cảm biến. Trong các bài kiểm chứng học thuật, Fixed Time và Max Pressure thường được dùng làm hai mốc đối chứng cơ bản.
 
 \subsection{Thuật toán Fixed Time và công thức Webster}
 
@@ -23,19 +23,19 @@ Phương pháp Fixed Time có ưu điểm là cấu trúc đơn giản, ổn đ�
 
 \subsection{Thuật toán Max Pressure}
 
-Để đáp ứng sự thay đổi lưu lượng theo thời gian thực, điều khiển thích nghi sử dụng thông tin đo đếm từ cảm biến mặt đường hoặc camera. Trong nhóm giải thuật có cơ sở lý thuyết chặt chẽ, Max Pressure do Varaiya đề xuất năm 2013 \cite{varaiya2013max} xem mạng lưới giao thông như hệ thống hàng đợi và chọn pha có áp lực giải tỏa cao nhất. Với tập làn vào $In(m)$ và tập làn thoát $Out(m)$ của pha $m$, áp lực $P_m$ theo công thức gốc được tính bằng:
+Điều khiển thích nghi khai thác số liệu đếm xe theo thời gian thực từ cảm biến vòng từ hoặc camera. Trong số các phương pháp có chứng minh lý thuyết rõ ràng, Max Pressure do Varaiya đưa ra năm 2013 \cite{varaiya2013max} coi mạng đường như một hệ hàng đợi và chọn pha có chênh lệch tải lớn nhất để giải tỏa. Gọi $In(m)$ là tập làn vào và $Out(m)$ là tập làn thoát của pha $m$, áp lực $P_m$ theo công thức gốc viết là:
 \begin{equation}
     P_m = \sum_{l \in In(m)} q(l) - \sum_{l' \in Out(m)} q(l')
     \label{eq:max_pressure_classic}
 \end{equation}
 trong đó $q(l)$ là số phương tiện trên làn $l$. Tại thời điểm ra quyết định, bộ điều khiển chọn pha $m^* = \arg\max_m P_m$.
 
-Varaiya đã chứng minh Max Pressure đảm bảo ổn định thông lượng cực đại của mạng lưới khi nhu cầu nằm trong vùng sức chứa khả thi mà không đòi hỏi ma trận gốc-đích \cite{varaiya2013max}. Tuy nhiên, biểu thức gốc coi mọi phương tiện có trọng số ngang nhau và xét chung các phương tiện đang di chuyển lẫn đang dừng chờ. PressLight \cite{wei2019presslight} và biến thể Advanced-MP \cite{zhang2022advancedmp} chỉ ra rằng cần phân biệt giữa xe đang thoát trong pha xanh với xe dừng ở pha đỏ, đồng thời xử lý đúng điều kiện biên thoát tự do tại nút giao đơn lập.
+Varaiya chứng minh được rằng Max Pressure giữ ổn định thông lượng toàn mạng khi nhu cầu còn nằm trong miền sức chứa mà không cần biết ma trận gốc-đích \cite{varaiya2013max}. Dù vậy, công thức gốc đánh trọng số các loại xe như nhau và gộp chung xe đang chạy lẫn xe đang dừng. Các nghiên cứu nối tiếp như PressLight \cite{wei2019presslight} cho thấy việc gắn khái niệm áp lực vào bài toán học tăng cường giúp tác tử tối ưu thông lượng hiệu quả hơn, đồng thời cần xử lý đúng điều kiện biên thoát tự do khi mô phỏng một ngã tư đơn lẻ.
 
 \section{Học tăng cường trong điều khiển giao thông}
 \label{section:2.2}
 
-Học tăng cường (RL) đào tạo tác tử học chính sách ra quyết định tối ưu qua quá trình thử và sai trong môi trường tương tác \cite{sutton2018reinforcement}. Bài toán điều khiển đèn giao thông được mô hình hóa bằng Quá trình quyết định Markov (MDP) hoặc Quá trình quyết định bán-Markov (Semi-MDP) khi thời gian duy trì pha và thời gian chuyển pha không bằng nhau, gồm không gian trạng thái $\mathcal{S}$, tập hành động $\mathcal{A}$, xác suất chuyển $\mathcal{P}$ và hàm phần thưởng $\mathcal{R}$.
+Trong học tăng cường (RL), tác tử học cách chọn hành động thông qua tương tác lặp với môi trường \cite{sutton2018reinforcement}. Bài toán điều khiển đèn giao thông thường được phát biểu dưới dạng Quá trình quyết định Markov (MDP), hoặc Semi-MDP khi bước giữ pha và bước chuyển pha có độ dài thời gian khác nhau, gồm tập trạng thái $\mathcal{S}$, tập hành động $\mathcal{A}$, quy luật chuyển trạng thái $\mathcal{P}$ và hàm phần thưởng $\mathcal{R}$.
 
 \subsection{Thuật toán Q-Learning}
 
@@ -46,22 +46,18 @@ Q-Learning do Watkins đề xuất năm 1992 \cite{watkins1992q} là thuật to�
 \end{equation}
 với $\alpha \in (0, 1]$ là tốc độ học và $\gamma \in [0, 1)$ là hệ số chiết khấu.
 
-Do không gian giao thông thực tế liên tục, Q-Learning dạng bảng phải rời rạc hóa mật độ và độ dài hàng đợi thành các mức hữu hạn \cite{wei2019survey}. Nếu chia khoảng quá mịn, số lượng ô trong bảng $Q$ tăng nhanh khiến tác tử khó hội tụ; ngược lại, nếu chia quá thô theo trạng thái tương đối giữa các pha, bảng $Q$ dễ bị bão hòa hoặc mất thông tin phân biệt giữa chế độ tải bình thường và cao điểm khi tinh chỉnh.
+Vì trạng thái giao thông thực tế nhận giá trị liên tục, Q-Learning dạng bảng buộc phải rời rạc hóa mật độ và hàng đợi thành các mức hữu hạn \cite{wei2019survey}. Chia khoảng quá mịn làm kích thước bảng $Q$ phình to và chậm hội tụ; ngược lại, chia quá thô dễ làm mất thông tin phân biệt giữa tải bình thường và tải cao điểm khi đem mô hình đi tinh chỉnh.
 
 \subsection{Thuật toán DQN}
 
-Năm 2015, Mnih và cộng sự giới thiệu kiến trúc DQN \cite{mnih2015human}, dùng mạng nơ-ron sâu trọng số $\theta$ xấp xỉ hàm giá trị $Q(s, a; \theta)$ trên vector quan sát liên tục. Hai thành phần giúp ổn định quá trình huấn luyện gồm:
-\begin{enumerate}
-    \item \textbf{Bộ đệm tái lặp trải nghiệm (Experience Replay Buffer)}: Lưu các mẫu chuyển trạng thái $(s_t, a_t, r_t, s_{t+1}, d_t)$ vào bộ nhớ vòng và lấy mẫu mini-batch ngẫu nhiên để giảm tương quan chuỗi thời gian.
-    \item \textbf{Mạng đích (Target Network)}: Sử dụng bộ trọng số $\theta^-$ tách biệt để tính giá trị mục tiêu $y_t = r_t + \gamma \max_{a'} Q(s_{t+1}, a'; \theta^-)$ nhằm tránh dao động khi cập nhật đồng thời cả ước lượng và mục tiêu.
-\end{enumerate}
+Mnih và cộng sự (2015) đề xuất DQN \cite{mnih2015human}, dùng mạng nơ-ron trọng số $\theta$ xấp xỉ $Q(s, a; \theta)$ trực tiếp trên vector đầu vào liên tục. Quá trình học được ổn định nhờ hai cơ chế: bộ đệm tái lặp trải nghiệm (Experience Replay Buffer) lưu các chuyển tiếp $(s_t, a_t, r_t, s_{t+1}, d_t)$ vào bộ nhớ vòng rồi lấy mẫu mini-batch ngẫu nhiên để phá tương quan thời gian, và mạng đích (Target Network) giữ bộ trọng số riêng $\theta^-$ khi tính mục tiêu $y_t = r_t + \gamma \max_{a'} Q(s_{t+1}, a'; \theta^-)$ để tránh dao động.
 
-Genders và Razavi (2016) \cite{genders2016using}, Zheng và cộng sự (2019) \cite{zheng2019diagnosing}, Chen và cộng sự (2020) \cite{chen2020toward} cùng Vidali (2021) \cite{vidali2021deep} đều ghi nhận DQN rút ngắn đáng kể thời gian chờ và chiều dài hàng đợi tại nút giao 4 hướng so với điều khiển chu kỳ cố định. Trong các biến thể cải tiến, nhánh giá trị trạng thái $V(s)$ và nhánh lợi thế hành động $A(s, a)$ được tách riêng (kiến trúc Dueling), kết hợp cập nhật kép (Double) để giảm sai lệch đánh giá quá cao giá trị $Q$.
+Nhiều thực nghiệm trên nút giao 4 hướng của Zheng và cộng sự \cite{zheng2019frap}, Kanis và cộng sự \cite{kanis2021rlight} cùng Vidali \cite{vidali2021deep} cho thấy DQN giảm rõ thời gian chờ và độ dài hàng đợi so với đèn cố định. Các bản cải tiến về sau thường tách riêng nhánh giá trị trạng thái $V(s)$ và lợi thế hành động $A(s, a)$ (kiến trúc Dueling), kết hợp cập nhật Double DQN nhằm hạn chế xu hướng ước lượng quá cao giá trị $Q$. Ở hướng học tăng cường cho bối cảnh trong nước, Thanh và cộng sự \cite{canh2023twsac} triển khai thuật toán Soft Actor-Critic cho ngã tư ba nhánh trong Unity nhưng mới xét dòng xe đồng nhất và để ngỏ việc tích hợp xe máy, xe buýt cho hướng tiếp theo.
 
 \section{Nền tảng mô phỏng và bộ chuẩn đánh giá}
 \label{section:2.3}
 
-Việc đánh giá thuật toán điều khiển tín hiệu cho dòng xe hỗn hợp đòi hỏi một môi trường mô phỏng tái hiện đúng động học vi mô của xe máy len lỏi, đồng thời đạt tốc độ đủ nhanh để huấn luyện học tăng cường qua hàng trăm tập mô phỏng. Hiện nay có năm nhóm nền tảng phổ biến trong nghiên cứu giao thông đô thị gồm SUMO \cite{lopez2018microscopic, krajzewicz2012recent}, PTV VISSIM/Aimsun\index{VISSIM} \cite{fellendorf2010vissim}, CityFlow\index{CityFlow} \cite{zhang2019cityflow}, MATSim\index{MATSim} \cite{horni2016matsim} và GAMA\index{GAMA} \cite{taillandier2019gama}. Bảng \ref{tab:sim_platform_comparison} đối chiếu năm nền tảng này theo các yêu cầu kỹ thuật trực tiếp của Đồ án 2.
+Để thử nghiệm thuật toán điều khiển cho dòng xe hỗn hợp, môi trường mô phỏng cần mô tả được xe máy đi xen kẽ theo phương ngang và chạy đủ nhanh cho hàng trăm tập huấn luyện RL. Năm nền tảng phổ biến trong nghiên cứu giao thông đô thị gồm SUMO \cite{lopez2018microscopic}, PTV VISSIM/Aimsun\index{VISSIM}, CityFlow\index{CityFlow}, MATSim\index{MATSim} và GAMA\index{GAMA}. Bảng \ref{tab:sim_platform_comparison} so sánh năm công cụ này theo các yêu cầu kỹ thuật của đồ án.
 
 \begin{table}[htbp]
 \centering
@@ -70,26 +66,26 @@ Việc đánh giá thuật toán điều khiển tín hiệu cho dòng xe hỗn 
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{3.0cm}}
 \toprule
-\textbf{Nền tảng} & \textbf{Giấy phép \& tái lập} & \textbf{Vi mô \& xe máy hỗn hợp} & \textbf{Tích hợp RL \& tốc độ} & \textbf{Phát thải \& RTOR} & \textbf{OSM \& mạng 3D/đường sắt} \\
+\textbf{Nền tảng} & \textbf{Giấy phép \& tái lập} & \textbf{Vi mô \& xe máy hỗn hợp} & \textbf{Tích hợp RL \& tốc độ} & \textbf{RTOR \& mở rộng} & \textbf{OSM \& mạng 3D/đường sắt} \\
 \midrule
-\textbf{SUMO} \cite{lopez2018microscopic} & Mã nguồn mở (EPL-2.0), chạy đa nền tảng và CI đám mây & Vi mô 1 Hz, có Sublane SL2015 \cite{erdmann2015sumo} cho xe máy len lỏi và xếp song song & \texttt{libsumo} C++ tốc độ cao, chuẩn \texttt{sumo-rl} \cite{alegre2020sumo} và RESCO \cite{ault2021resco} & Tích hợp HBEFA3 \cite{hausberger2009hbefa} và trạng thái RTOR \texttt{'s'} & Hỗ trợ \texttt{netconvert} từ OSM, cao độ $z$, hầm, cầu vượt và đường sắt \\
+\textbf{SUMO} \cite{lopez2018microscopic} & Mã nguồn mở (EPL-2.0), chạy đa nền tảng và CI đám mây & Vi mô 1 Hz, có Sublane SL2015 \cite{erdmann2015sumo} cho xe máy len lỏi và xếp song song & \texttt{libsumo} C++ tốc độ cao, chuẩn \texttt{sumo-rl} \cite{alegre2020sumo} và RESCO \cite{ault2021resco} & Tích hợp trạng thái RTOR \texttt{'s'} và bộ đo chi tiết từng xe & Hỗ trợ \texttt{netconvert} từ OSM, cao độ $z$, hầm, cầu vượt và đường sắt \\
 \midrule
-\textbf{PTV VISSIM / Aimsun} \cite{fellendorf2010vissim} & Thương mại, bản quyền đóng, khó tái lập mở & Vi mô mạnh, hỗ trợ dòng xe hỗn hợp không theo làn & API COM trên Windows chậm khi huấn luyện hàng trăm tập RL & Có mô-đun phát thải và RTOR (cấu hình thủ công) & Hỗ trợ bản đồ 3D tốt nhưng khó tự động hóa pipeline CI Linux \\
+\textbf{PTV VISSIM / Aimsun} & Thương mại, bản quyền đóng, khó tái lập mở & Vi mô mạnh, hỗ trợ dòng xe hỗn hợp không theo làn & API COM trên Windows chậm khi huấn luyện hàng trăm tập RL & Có RTOR nhưng cần cấu hình thủ công & Hỗ trợ bản đồ 3D tốt nhưng khó tự động hóa pipeline CI Linux \\
 \midrule
-\textbf{CityFlow} \cite{zhang2019cityflow} & Mã nguồn mở (Apache-2.0) & Vi mô tối giản, chỉ bám tâm làn thuần ô tô, thiếu Sublane & C++ rất nhanh cho MARL quy mô lớn & Thiếu mô hình phát thải HBEFA3, hạn chế RTOR hỗn hợp & Chủ yếu dùng lưới đường 2D, chưa hỗ trợ 3D đa tầng và đường sắt \\
+\textbf{CityFlow} & Mã nguồn mở (Apache-2.0) & Vi mô tối giản, chỉ bám tâm làn thuần ô tô, thiếu Sublane & C++ rất nhanh cho MARL quy mô lớn & Hạn chế RTOR cho dòng xe hỗn hợp & Chủ yếu dùng lưới đường 2D, chưa hỗ trợ 3D đa tầng và đường sắt \\
 \midrule
-\textbf{MATSim} \cite{horni2016matsim} & Mã nguồn mở (GPL-2.0) & Trung mô hàng đợi theo tác tử toàn ngày, không mô tả len lỏi ngang & Không tối ưu cho điều khiển pha đèn RL ở tần số 1 Hz & Có mô-đun phát thải vĩ mô, không có RTOR vi mô & Nhập OSM quy mô vùng, thiên về quy hoạch nhu cầu đi lại \\
+\textbf{MATSim} & Mã nguồn mở (GPL-2.0) & Trung mô hàng đợi theo tác tử toàn ngày, không mô tả len lỏi ngang & Không tối ưu cho điều khiển pha đèn RL ở tần số 1 Hz & Không có RTOR vi mô theo từng làn & Nhập OSM quy mô vùng, thiên về quy hoạch nhu cầu đi lại \\
 \midrule
-\textbf{GAMA} \cite{taillandier2019gama} & Mã nguồn mở (GPL-3.0) & Đa tác tử không gian linh hoạt, phải tự viết luật di chuyển và đèn & Không có thư viện nhúng C++ kiểu \texttt{libsumo} hay benchmark RL chuẩn & Tự xây dựng công thức, thiếu chuẩn HBEFA3 tích hợp & Đọc dữ liệu GIS tốt nhưng thiếu bộ định tuyến \texttt{duarouter} giao thông \\
+\textbf{GAMA} & Mã nguồn mở (GPL-3.0) & Đa tác tử không gian linh hoạt, phải tự viết luật di chuyển và đèn & Không có thư viện nhúng C++ kiểu \texttt{libsumo} hay benchmark RL chuẩn & Tự xây dựng quy tắc đèn và rẽ phải & Đọc dữ liệu GIS tốt nhưng thiếu bộ định tuyến \texttt{duarouter} giao thông \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 \FloatBarrier
 
-Bảng \ref{tab:sim_platform_comparison} cho thấy rõ lý do loại từng phương án thay thế: VISSIM/Aimsun vướng bản quyền đóng và độ trễ giao tiếp COM trên Windows nên khó tự động hóa huấn luyện RL hàng trăm tập trên Linux/CI; CityFlow nhanh cho MARL nhưng bám cứng tâm làn thuần ô tô nên không mô phỏng được xe máy len lỏi và xếp tối đa ba xe song song, đồng thời thiếu HBEFA3 và hạ tầng đa tầng; MATSim là mô hình trung mô hàng đợi nên lược bỏ động học ngang từng giây; còn GAMA tuy linh hoạt với dữ liệu GIS (nhóm từng thử dựng một nút giao ban đầu bằng GAML) nhưng phải tự cài đặt lại toàn bộ luật di chuyển, đèn và phát thải.
+Bảng \ref{tab:sim_platform_comparison} cho thấy lý do loại từng phương án thay thế. VISSIM và Aimsun vướng bản quyền đóng cùng độ trễ giao tiếp COM trên Windows nên khó tự động hóa huấn luyện RL hàng trăm tập trên Linux. CityFlow có tốc độ cao cho MARL nhưng bám cứng tâm làn thuần ô tô, không mô phỏng được xe máy len lỏi hay hạ tầng đa tầng. MATSim là mô hình trung mô hàng đợi nên lược bỏ động học ngang từng giây. GAMA linh hoạt với dữ liệu GIS nhưng buộc người dùng phải tự cài đặt lại toàn bộ luật di chuyển và điều khiển tín hiệu.
 
-Trên cơ sở đó, đồ án chọn \textbf{SUMO (Simulation of Urban MObility)} do DLR phát triển \cite{lopez2018microscopic, krajzewicz2012recent}. SUMO có sẵn mô hình bám đuôi Krauss, mô hình phân làn phụ SL2015 cho xe máy \cite{erdmann2015sumo}, trạng thái RTOR \texttt{'s'} và bộ tính phát thải HBEFA3 \cite{hausberger2009hbefa}. Hệ sinh thái RL đi kèm gồm \texttt{sumo-rl} \cite{alegre2020sumo}, bộ benchmark RESCO\index{RESCO} \cite{ault2021resco} và thư viện nhúng C++ \texttt{libsumo} giúp tăng tốc toàn bộ 120 lượt benchmark trên đám mây. Chuỗi công cụ \texttt{netconvert} và \texttt{duarouter} cũng hỗ trợ mở rộng trực tiếp từ nút giao đơn lập sang mạng lưới đô thị nhiều nút giao có cao độ 3D và đường sắt nhập từ OpenStreetMap.
+Trên cơ sở đó, đồ án chọn \textbf{SUMO (Simulation of Urban MObility)} do DLR phát triển \cite{lopez2018microscopic}. SUMO tích hợp sẵn mô hình bám đuôi Krauss, mô hình phân làn phụ SL2015 cho xe máy \cite{erdmann2015sumo} và trạng thái RTOR \texttt{'s'}. Hệ sinh thái RL đi kèm gồm \texttt{sumo-rl} \cite{alegre2020sumo}, bộ chuẩn RESCO\index{RESCO} \cite{ault2021resco} và thư viện nhúng C++ \texttt{libsumo} giúp chạy nhanh 120 lượt thực nghiệm trên đám mây. Chuỗi công cụ \texttt{netconvert} và \texttt{duarouter} cũng hỗ trợ mở rộng trực tiếp từ nút giao đơn lập sang mạng lưới đô thị có cao độ 3D và đường sắt nhập từ OpenStreetMap.
 
 \section{Biểu đồ cơ bản dòng giao thông}
 \label{section:2.fd}
@@ -115,19 +111,19 @@ Trong kỹ thuật giao thông vĩ mô, biểu đồ cơ bản\index{Biểu đ�
     \end{equation}
 \end{enumerate}
 
-Đối với nút giao có đèn tín hiệu và dòng xe hỗn hợp mật độ cao, phân tích FD giúp nhận diện trực quan ranh giới chuyển pha từ chế độ thông thoáng ($k < k_c$) sang bão hòa/ùn tắc ($k \ge k_c$), đồng thời cho phép đối chiếu khả năng duy trì lưu lượng thoát thực tế giữa các chiến lược điều khiển khi nhu cầu đầu vào tăng dần.
+Ở nút giao có đèn tín hiệu với dòng xe hỗn hợp mật độ cao, biểu đồ cơ bản giúp xác định điểm chuyển từ trạng thái thông thoáng ($k < k_c$) sang bão hòa ($k \ge k_c$) và so sánh trực tiếp lưu lượng thoát thực giữa các bộ điều khiển khi tăng dần tải đầu vào.
 
 \section{Phân tích khoảng trống nghiên cứu}
 \label{section:2.4}
 
-Đối chiếu với bối cảnh giao thông đô thị tại Việt Nam, các nghiên cứu và bộ benchmark hiện hành vẫn còn ba khoảng trống rõ rệt:
+Khi đặt các nghiên cứu và bộ benchmark hiện có vào điều kiện giao thông đô thị Việt Nam, có thể thấy ba hạn chế còn bỏ ngỏ:
 
 \begin{enumerate}
-    \item \textbf{Giả định dòng xe thuần ô tô phân làn cứng}: Các bộ benchmark chuẩn quốc tế như RESCO \cite{ault2021resco} hay \texttt{sumo-rl} \cite{alegre2020sumo} thường thiết lập 100\% ô tô con bám theo tâm làn, bỏ qua hành vi len lỏi và xếp hàng song song của xe máy.
-    \item \textbf{Thiếu đánh giá định lượng với mô hình Sublane SL2015 và RTOR}: Ít công trình kiểm chứng đồng thời mô hình phân làn phụ SL2015 \cite{erdmann2015sumo} kết hợp cơ chế rẽ phải khi đèn đỏ (RTOR) cùng tác động cản trở của xe buýt thân dài trong dòng xe 3 nhóm.
-    \item \textbf{Thiếu biểu diễn trạng thái bất biến cho chuyển giao cấu trúc nút giao}: Phần lớn mô hình RL gắn cứng chiều vector quan sát theo số làn vật lý của một ngã tư cố định, khiến tác tử đã huấn luyện trên ngã tư chuẩn đối xứng (\texttt{3x3}) không thể chuyển giao trực tiếp sang ngã tư bất đối xứng nhiều làn hơn (\texttt{5x3}).
+    \item Các bộ benchmark quốc tế như RESCO \cite{ault2021resco} hay \texttt{sumo-rl} \cite{alegre2020sumo} chủ yếu dùng 100\% ô tô con bám tâm làn, chưa phản ánh hành vi xe máy luồn lách và dừng song song.
+    \item Ít nghiên cứu kiểm chứng đồng thời mô hình phân làn phụ SL2015 \cite{erdmann2015sumo}, cơ chế rẽ phải khi đèn đỏ (RTOR) và ảnh hưởng cản dòng của xe buýt thân dài trong đội xe 3 nhóm.
+    \item Phần lớn mô hình RL gắn chặt chiều vector trạng thái vào số làn vật lý của một ngã tư cố định, nên tác tử học trên ngã tư đối xứng (\texttt{3x3}) không thể nạp thẳng sang ngã tư bất đối xứng nhiều làn hơn (\texttt{5x3}).
 \end{enumerate}
 
-Đồ án này được triển khai nhằm giải quyết đồng bộ ba khoảng trống trên thông qua hệ thống mô phỏng hai cấu hình \texttt{3x3} và \texttt{5x3}, không gian quan sát 36 chiều bất biến cấu trúc và quy trình đánh giá thực nghiệm kết hợp kiểm định thống kê.
+Các phần tiếp theo của đồ án giải quyết trực tiếp ba điểm trên bằng hai mô hình ngã tư \texttt{3x3} và \texttt{5x3}, vector quan sát 36 chiều bất biến cấu trúc và bộ thực nghiệm có kiểm định thống kê.
 
 \end{document}

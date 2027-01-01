@@ -1,0 +1,73 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+\newgeometry{top=0.7cm, bottom=0.7cm, left=1.0cm, right=1.0cm}
+\thispagestyle{empty}
+\begingroup
+\setstretch{0.90}
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{0pt}
+\fontsize{13pt}{13.2pt}\selectfont
+
+\begin{center}
+    \vspace*{-6pt}
+    \textbf{CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM}\\
+    \textbf{Độc lập - Tự do - Hạnh phúc}\\[-4pt]
+    \rule{4.8cm}{0.5pt}\\[1pt]
+    \textbf{PHIẾU THÔNG TIN}\\
+    \textbf{Về việc sử dụng Trí tuệ nhân tạo (AI) trong thực hiện học phần Đồ án}\\
+    \textit{(Đính kèm Báo cáo / Kết quả của Đồ án)}
+\end{center}
+
+\vspace{-6pt}
+\begin{tabular}{@{}l@{\hspace{0.3cm}}l@{}}
+    \textbf{Kính gửi:} & - Khoa Toán – Tin, Đại học Bách khoa Hà Nội \\[-1pt]
+    & - Giảng viên hướng dẫn: \textbf{TS. Đặng Hữu Tú}
+\end{tabular}
+
+\vspace{2pt}
+\textbf{Thông tin sinh viên:}\\
+Họ và tên sinh viên: \textbf{Vũ Nguyễn Quốc Đạt}\\
+Mã số sinh viên (MSSV): \textbf{20237425}\\
+Học phần: \textbf{Đồ án 2} \hspace{2.2cm} Mã học phần: \textbf{MI3390}\\
+Tên đề tài Đồ án: Tối ưu đèn giao thông tại ngã tư sử dụng thuật toán học tăng cường
+
+\vspace{2pt}
+\textbf{KHAI BÁO MỨC ĐỘ SỬ DỤNG CÔNG CỤ AI}\\
+\textit{(Sinh viên đánh dấu \textbf{X} vào 01 trong 02 ô dưới đây cho đúng với thực tế thực hiện học phần Đồ án)}\\
+$\square$\;\; \textbf{Mức độ 1: Không sử dụng AI.} Tôi xác nhận hoàn toàn không sử dụng bất kỳ công cụ Trí tuệ nhân tạo tạo sinh nào (như ChatGPT, Gemini, Claude, GitHub Copilot, Midjourney, v.v.) trong suốt quá trình thực hiện đề tài và viết báo cáo học phần này.\\
+$\boxtimes$\;\; \textbf{Mức độ 2: Có sử dụng AI với vai trò hỗ trợ.} Tôi có sử dụng công cụ AI ở các công đoạn được phép và kê khai chi tiết trong bảng dưới đây:
+
+\vspace{2pt}
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{2.5pt}
+\noindent\begin{tabular}{|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{2.95cm}|>{\raggedright\arraybackslash}p{6.55cm}|>{\raggedright\arraybackslash}p{8.0cm}|}
+\hline
+\textbf{STT} & \textbf{Tên công cụ AI} \newline \textit{(và phiên bản)} & \centering\textbf{Mục đích sử dụng} \newline \textit{(VD: tìm ý tưởng, hỗ trợ lập trình/gỡ lỗi, xử lý dữ liệu, thiết kế, chỉnh sửa ngữ pháp, nội dung, hỗ trợ dịch thuật...)} & \centering\arraybackslash\textbf{Hạng mục / Phần nội dung áp dụng} \newline \textit{(trong Báo cáo hoặc Kết quả)} \\
+\hline
+1 & \textbf{Gemini Carbon} & Hỗ trợ suy luận kỹ thuật phức tạp, giải quyết bài toán kiến trúc, mô hình hóa cốt lõi và gỡ lỗi chuyên sâu. & Cấu hình mạng 3x3/5x3 tích hợp SL2015 \& RTOR, biểu diễn quan sát 32D, môi trường SUMO (env/sumo\_env.py), thuật toán điều khiển \& chuyển giao (controllers/), cụm 5 nút giao 4 tầng 3D Ngã tư Vọng (extension\_ngatuvong/, Mục 5.5). \\
+\hline
+2 & \textbf{Gemini Neon} & Hỗ trợ triển khai các hạng mục lớn, lập trình pipeline thực nghiệm, tự động hóa, xử lý dữ liệu và biên tập nội dung có cấu trúc. & Script huấn luyện, benchmark \& workflow cloud (experiments/, .github/workflows/), script tính toán thống kê \& đồ thị (analysis/), biên tập cấu trúc nội dung kỹ thuật báo cáo (latex/Chuong/*.tex, Chương 3–5). \\
+\hline
+3 & \textbf{Gemini 3.8 Flash}\newline \textbf{Gemini Hydrogen}\newline \textbf{Gemini Helium} & Hỗ trợ thực thi các tác vụ chi tiết theo thông tin và kế hoạch đã có: viết/sửa script tiện ích, kiểm thử, thao tác lặp lại, rà soát chính tả và căn chỉnh định dạng. & Sinh kịch bản (scenarios/), gộp dữ liệu shard (cloud/), script vận hành (scripts/), bộ kiểm thử pytest (tests/), cấu hình mạng (net/), tài liệu dự án (README.md, SETUP.md, ARCHITECTURE.md), định dạng LaTeX, chú thích hình/bảng và tệp .bib. \\
+\hline
+\end{tabular}
+
+\vspace{2pt}
+\textit{(Lưu ý: Sinh viên cần lưu giữ lại lịch sử trò chuyện, câu lệnh - prompt hoặc nhật ký hỗ trợ kỹ thuật để xuất trình khi Giảng viên hướng dẫn, Giảng viên phản biện hoặc Hội đồng bảo vệ yêu cầu kiểm tra, đối chiếu).}
+
+\vspace{1pt}
+\textbf{\textit{Tôi xin xác nhận các thông tin khai báo trên là hoàn toàn trung thực và đúng với thực tế thực hiện đồ án.}}
+
+\vspace{2pt}
+\begin{flushright}
+\begin{tabular}{c}
+    \textit{Hà Nội, ngày 29 tháng 12 năm 2026}\\
+    \textbf{SINH VIÊN KHAI BÁO}\\
+    \textit{(Ký và ghi rõ họ tên)}\\[0.6cm]
+    \textbf{Vũ Nguyễn Quốc Đạt}
+\end{tabular}
+\end{flushright}
+
+\endgroup
+\restoregeometry
+\end{document}
