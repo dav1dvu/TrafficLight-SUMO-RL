@@ -420,9 +420,34 @@ def plot_fig5_peak_dynamics(
     save_and_sync_figure(fig, "fig5_peak_dynamics.png")
 
 
+def _extract_cycle_loss(sub: pd.DataFrame) -> pd.DataFrame:
+    """Aggregate one loss value per 6-episode training cycle (avoiding repeated staircase points)."""
+    if "avg_loss" not in sub.columns:
+        return pd.DataFrame()
+    ordered = sub.sort_values("episode").reset_index(drop=True)
+    if ordered.empty:
+        return pd.DataFrame()
+    cycles = ordered.groupby(ordered.index // 6, as_index=False).agg(
+        episode=("episode", "last"),
+        avg_loss=("avg_loss", "mean"),
+    )
+    return cycles.dropna(subset=["avg_loss"]).copy()
+
+
+def _fmt_vi(val: float, decimals: int = 1) -> str:
+    """Format a float with Vietnamese decimal comma."""
+    return f"{val:.{decimals}f}".replace(".", ",")
+
+
 def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
-    """Figure 6: Fair RL Learning Curves Comparison (Q-Learning vs DQN, separated by signal_mode)."""
-    required_cols = [c for c in ("agent", "episode", "cumulative_reward", "avg_waiting_time") if c in train_df.columns]
+    """Figure 6: Convergence-focused RL learning / fine-tuning curves.
+
+    Splits alternating S1 Normal and S2 Peak training episodes onto rows (a) and (b)
+    (shared y-axis per row) and displays per-cycle training loss on row (c)
+    (independent y-axis per agent because Tabular Q-Learning logs mean |TD error|
+    while DQN logs Smooth L1 / Huber loss).
+    """
+    required_cols = [c for c in ("agent", "episode", "avg_waiting_time") if c in train_df.columns]
     valid_df = train_df.dropna(subset=required_cols).copy() if required_cols else train_df.copy()
 
     if "signal_mode" in valid_df.columns:
@@ -440,7 +465,7 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
         )
         valid_df = valid_df[valid_df["signal_mode"].isin(SIGNAL_MODES)].copy()
         if valid_df.empty:
-            print("[Visualization] Warning: No valid 5x3 signal_mode rows in training_log.csv; skipping fig6.")
+            print("[Visualization] Warning: No valid signal_mode rows in training_log.csv; skipping fig6.")
             return
         modes = [m for m in SIGNAL_MODES if m in set(valid_df["signal_mode"].astype(str))]
         configs = [
@@ -449,8 +474,6 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
             for algo, label in [("Q-Learning", "Q-Learning"), ("DQN", "DQN")]
             if not valid_df[(valid_df["agent"] == algo) & (valid_df["signal_mode"].astype(str) == mode)].empty
         ]
-        n_cols = len(configs)
-        fig, axes = plt.subplots(2, n_cols, figsize=(6.2 * n_cols, 7.5), squeeze=False)
     else:
         if valid_df.empty:
             print("[Visualization] Warning: No valid rows in training_log.csv; skipping fig6.")
@@ -459,57 +482,185 @@ def plot_fig6_rl_learning_curves(train_df: pd.DataFrame) -> None:
             ("Q-Learning", None, "Tabular Q-Learning"),
             ("DQN", None, "Deep Q-Network"),
         ]
-        n_cols = 2
-        fig, axes = plt.subplots(2, 2, figsize=(14, 7.5))
+
+    has_scenarios = (
+        "scenario" in valid_df.columns
+        and set(["normal", "peak"]).issubset(set(valid_df["scenario"].astype(str).str.lower()))
+    )
+    if not has_scenarios:
+        n_cols = len(configs)
+        fig, axes = plt.subplots(2, n_cols, figsize=(6.5 * n_cols, 7.2), squeeze=False, sharey="row")
+        for col_idx, (algo, mode, algo_label) in enumerate(configs):
+            mask = valid_df["agent"] == algo
+            if mode is not None:
+                mask = mask & (valid_df["signal_mode"].astype(str) == mode)
+            sub = valid_df[mask].sort_values("episode")
+            if sub.empty:
+                continue
+            color = _algo_color(algo)
+            win = max(5, min(15, round(len(sub) * 0.1)))
+            axes[0, col_idx].plot(sub["episode"], sub["cumulative_reward"], color=color, alpha=0.22, linewidth=0.9)
+            axes[0, col_idx].plot(sub["episode"], sub["cumulative_reward"].rolling(win, min_periods=1).mean(), color=color, linewidth=2.2, label=f"MA-{win}")
+            axes[0, col_idx].set_title(f"{algo_label} — {len(sub)} tập", fontweight="bold")
+            if col_idx == 0:
+                axes[0, col_idx].set_ylabel("Phần thưởng tích lũy")
+            axes[0, col_idx].legend(loc="lower right", frameon=True)
+            axes[1, col_idx].plot(sub["episode"], sub["avg_waiting_time"], color=color, alpha=0.22, linewidth=0.9)
+            axes[1, col_idx].plot(sub["episode"], sub["avg_waiting_time"].rolling(win, min_periods=1).mean(), color=color, linewidth=2.2, label=f"MA-{win}")
+            axes[1, col_idx].set_xlabel("Tập huấn luyện (Episode)")
+            if col_idx == 0:
+                axes[1, col_idx].set_ylabel("Thời gian chờ TB (s)")
+            axes[1, col_idx].legend(loc="upper right", frameon=True)
+        fig.tight_layout()
+        save_and_sync_figure(fig, "fig6_rl_learning_curves_comparison.png")
+        return
+
+    n_cols = len(configs)
+    fig, axes = plt.subplots(
+        3,
+        n_cols,
+        figsize=(6.8 * n_cols, 9.6),
+        squeeze=False,
+    )
+
+    scenario_rows = [
+        ("normal", "(a) Chờ TB S1 Normal (s)"),
+        ("peak", "(b) Chờ TB S2 Peak (s)"),
+    ]
+
+    # Pre-compute shared y-limits across all columns for rows (a) and (b)
+    row_max_all: dict[int, float] = {0: 0.0, 1: 0.0}
+    for algo, mode, _ in configs:
+        mask = valid_df["agent"] == algo
+        if mode is not None:
+            mask = mask & (valid_df["signal_mode"].astype(str) == mode)
+        sub = valid_df[mask].sort_values("episode").copy()
+        if not sub.empty:
+            sc_col = sub["scenario"].astype(str).str.lower()
+            for r_idx, (sc_key, _) in enumerate(scenario_rows):
+                sc_vals = sub[sc_col == sc_key]["avg_waiting_time"]
+                if not sc_vals.empty:
+                    row_max_all[r_idx] = max(row_max_all[r_idx], float(sc_vals.max()))
 
     for col_idx, (algo, mode, algo_label) in enumerate(configs):
         mask = valid_df["agent"] == algo
         if mode is not None:
             mask = mask & (valid_df["signal_mode"].astype(str) == mode)
-        sub = valid_df[mask].sort_values("episode")
-        ax_rew = axes[0, col_idx]
-        ax_wait = axes[1, col_idx]
+        sub = valid_df[mask].sort_values("episode").copy()
         if sub.empty:
             continue
-
-        subtitle = f"{algo_label} — {len(sub)} tập"
+        sub["scenario_norm"] = sub["scenario"].astype(str).str.lower()
         color = _algo_color(algo)
-        episodes = sub["episode"]
-        rewards = sub["cumulative_reward"]
-        waits = sub["avg_waiting_time"]
+        total_eps = len(sub)
 
-        win = 4
-        rolling_rew = rewards.rolling(window=win, min_periods=1).mean()
-        rolling_wait = waits.rolling(window=win, min_periods=1).mean()
+        eps_hit = None
+        if "epsilon" in sub.columns:
+            e_rows = sub[sub["epsilon"] <= 0.0501]
+            if not e_rows.empty:
+                eps_hit = int(e_rows["episode"].iloc[0])
 
-        ax_rew.plot(episodes, rewards, color=color, alpha=0.3, linestyle="--", linewidth=1.1, label="Giá trị từng tập")
-        ax_rew.plot(episodes, rolling_rew, color=color, linewidth=2.2, label=f"Trung bình trượt MA-{win}")
-        ax_rew.set_title(subtitle, fontweight="bold")
-        if col_idx == 0:
-            ax_rew.set_ylabel("Phần thưởng tích lũy mỗi tập")
-        ax_rew.legend(loc="lower right", frameon=True)
+        # Rows 0 & 1: training waiting time separated by scenario (shared scale per row)
+        for r_idx, (sc_key, row_ylabel) in enumerate(scenario_rows):
+            ax = axes[r_idx, col_idx]
+            sc_sub = sub[sub["scenario_norm"] == sc_key].sort_values("episode")
+            if sc_sub.empty:
+                continue
+            win = max(5, min(15, round(len(sc_sub) * 0.12)))
+            ep_sc = sc_sub["episode"].to_numpy()
+            w_sc = sc_sub["avg_waiting_time"]
+            roll_mean = w_sc.rolling(window=win, min_periods=1).mean()
+            roll_std = w_sc.rolling(window=win, min_periods=2).std().fillna(0.0)
 
-        ax_wait.plot(episodes, waits, color=color, alpha=0.3, linestyle="--", linewidth=1.1, label="Giá trị từng tập")
-        ax_wait.plot(episodes, rolling_wait, color=color, linewidth=2.2, label=f"Trung bình trượt MA-{win}")
-        if "val_system_avg_wait_s" in sub.columns:
-            val_sub = sub[sub["val_system_avg_wait_s"] > 0].drop_duplicates(subset=["val_system_avg_wait_s", "grad_steps"])
-            if not val_sub.empty:
-                ax_wait.plot(
-                    val_sub["episode"],
-                    val_sub["val_system_avg_wait_s"],
-                    color="black",
-                    marker="o",
-                    markersize=5,
-                    linewidth=1.4,
-                    linestyle="-.",
-                    label="Chờ hệ thống kiểm định (s)",
-                )
-        ax_wait.set_xlabel("Tập huấn luyện (Episode)")
-        if col_idx == 0:
-            ax_wait.set_ylabel("Thời gian chờ (s)")
-        ax_wait.legend(loc="upper right", frameon=True)
+            ax.plot(ep_sc, w_sc, color=color, alpha=0.22, linewidth=0.9, label="Từng tập")
+            ax.fill_between(
+                ep_sc,
+                np.maximum(0.0, roll_mean - roll_std),
+                roll_mean + roll_std,
+                color=color,
+                alpha=0.14,
+                linewidth=0,
+                label="±1 ĐLC trượt",
+            )
+            ax.plot(ep_sc, roll_mean, color=color, linewidth=2.3, label=f"TB trượt MA-{win}")
+            if eps_hit is not None:
+                ax.axvline(eps_hit, color="#6b7280", linestyle=":", linewidth=1.2, alpha=0.85, label=f"ε = 0,05 (tập {eps_hit})")
 
-    fig.suptitle("So sánh hội tụ huấn luyện RL (Q-Learning vs Dueling Double-DQN, min_green = 15s)", fontweight="bold", y=1.01)
+            if r_idx == 0:
+                ax.set_title(f"{algo_label} — {total_eps} tập", fontweight="bold", pad=8)
+            if col_idx == 0:
+                ax.set_ylabel(row_ylabel)
+            ax.set_xlim(0, total_eps + max(3, int(total_eps * 0.02)))
+            ax.set_ylim(0.0, max(row_max_all[r_idx] * 1.12, 10.0))
+            ax.tick_params(labelleft=True)
+            ax.grid(True, linestyle="--", alpha=0.35)
+            ax.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=8.2, ncol=2)
+
+        # Row 2: training loss per 6-episode cycle (independent scale per agent)
+        ax_loss = axes[2, col_idx]
+        lc = _extract_cycle_loss(sub)
+        if not lc.empty:
+            loss_win = max(3, min(7, round(len(lc) * 0.14)))
+            loss_ma = lc["avg_loss"].rolling(window=loss_win, min_periods=1).mean()
+            is_ql = "q-learning" in algo.lower()
+            metric_lbl = "Sai số TD |δ| (chu kỳ 6 tập)" if is_ql else "Smooth L1 Loss (chu kỳ 6 tập)"
+            y_lbl = "(c) Sai số TD TB |δ|" if is_ql else "(c) Smooth L1 (Huber) Loss"
+
+            ax_loss.plot(
+                lc["episode"],
+                lc["avg_loss"],
+                color=color,
+                alpha=0.35,
+                linewidth=1.1,
+                marker="o",
+                markersize=3.6,
+                label=metric_lbl,
+                zorder=3,
+            )
+            ax_loss.plot(
+                lc["episode"],
+                loss_ma,
+                color=color,
+                linewidth=2.4,
+                label=f"TB trượt MA-{loss_win} chu kỳ",
+                zorder=4,
+            )
+            if eps_hit is not None:
+                ax_loss.axvline(eps_hit, color="#6b7280", linestyle=":", linewidth=1.2, alpha=0.85, label=f"ε = 0,05 (tập {eps_hit})")
+
+            # Annotate start and end values cleanly for quick reading
+            l_first = float(lc["avg_loss"].iloc[0])
+            l_last = float(lc["avg_loss"].iloc[-1])
+            y_min = float(lc["avg_loss"].min())
+            y_max = float(lc["avg_loss"].max())
+            span = max(y_max - y_min, y_max * 0.15, 1e-4)
+            ax_loss.set_ylim(max(0.0, y_min - span * 0.22), y_max + span * 0.42)
+            dec = 3 if is_ql else 4
+            ax_loss.annotate(
+                f"Đầu: {_fmt_vi(l_first, dec)} | Cuối: {_fmt_vi(l_last, dec)}",
+                xy=(0.025, 0.06),
+                xycoords="axes fraction",
+                ha="left",
+                va="bottom",
+                fontsize=8.3,
+                color="#1f2937",
+                bbox={"boxstyle": "round,pad=0.22", "fc": "white", "ec": "#9ca3af", "alpha": 0.9, "lw": 0.7},
+            )
+            ax_loss.set_ylabel(y_lbl)
+
+        ax_loss.set_xlim(0, total_eps + max(3, int(total_eps * 0.02)))
+        ax_loss.set_xlabel("Tập huấn luyện (Episode)")
+        ax_loss.tick_params(labelleft=True)
+        ax_loss.grid(True, linestyle="--", alpha=0.35)
+        ax_loss.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=8.1)
+
+    if CURRENT_TOPOLOGY == "3x3":
+        title = "Cấu hình 3x3: Đường cong hội tụ huấn luyện gốc (S1 Normal, S2 Peak và Loss)"
+    elif CURRENT_TOPOLOGY in ("5x3", "5x3_transfer"):
+        title = "Cấu hình 5x3: Đường cong tinh chỉnh chuyển giao từ 3x3 (S1 Normal, S2 Peak và Loss)"
+    else:
+        title = "So sánh hội tụ huấn luyện RL (Q-Learning vs Dueling Double-DQN, min_green = 15s)"
+
+    fig.suptitle(title, fontweight="bold", fontsize=13.0, y=1.005)
     fig.tight_layout()
     save_and_sync_figure(fig, "fig6_rl_learning_curves_comparison.png")
 

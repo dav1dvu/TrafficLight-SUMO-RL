@@ -4,35 +4,45 @@
 \section{Kết luận}
 \label{section:6.1}
 
-Đồ án 2 đã hoàn thành các mục tiêu về mô phỏng vi mô dòng xe hỗn hợp, cài đặt bốn bộ điều khiển tín hiệu và đánh giá chuyển giao giữa hai cấu hình nút giao:
+Đồ án đã hoàn thành các mục tiêu về mô phỏng dòng xe hỗn hợp, xây dựng bốn bộ điều khiển đèn tín hiệu và đánh giá chuyển giao giữa hai cấu hình nút giao:
 
 \begin{enumerate}
-    \item Hai mạng lưới \texttt{3x3} và \texttt{5x3} tích hợp SL2015 ($\Delta y = 0,75$ m trên làn $3,75$ m, xếp tối đa 3 xe máy hoặc 1 ô tô kèm 1 xe máy song song) và cơ chế rẽ phải khi đèn đỏ \texttt{'s'} đã hoàn tất 120 lượt benchmark với 0 va chạm và 0 teleport.
-    \item Vector quan sát 36 chiều bất biến hình học và hàm thưởng Semi-MDP đồng bộ tồn đọng biên theo PCU cho phép bốn thuật toán Fixed Time, Max Pressure, Q-Learning và DQN chạy chung giao thức và nạp thẳng trọng số từ \texttt{3x3} sang \texttt{5x3}.
-    \item Xét trên bốn chỉ số giao thông chính (thời gian chờ, độ trễ hành trình, thông lượng giải tỏa và độ dài hàng đợi), nhóm học tăng cường (Q-Learning và DQN) vượt nhóm truyền thống (Fixed Time và Max Pressure) trên đa số chỉ số ở cả bốn kịch bản, còn DQN vượt Q-Learning ở $12/16$ phép so sánh chỉ số:
-    \begin{itemize}
-        \item Trên \texttt{3x3}, chế độ \path{symmetric_4phase} giảm mạnh thời gian chờ so với \path{split_4phase} ($169,62$ s so với $403,57$ s, $p = 1,33 \times 10^{-9}$). Ở \texttt{S1 Normal}, DQN đứng đầu trên $3/4$ chỉ số (chờ $49,2$ s, độ trễ $60,8$ s, hàng đợi $77,6$ xe) và đạt thông lượng $5.780,2$ xe/giờ ngang Q-Learning ($5.781,0$ xe/giờ). Ở \texttt{S2 Peak}, DQN dẫn đầu về thời gian chờ ($234,6$ s, giảm $14,7\%$ so với Fixed Time và $9,2\%$ so với Q-Learning) cùng thông lượng ($6.267,0$ xe/giờ).
-        \item Trên \texttt{5x3}, tinh chỉnh từ checkpoint \texttt{3x3} giúp cả hai tác tử RL cải thiện mạnh so với Zero-Shot. DQN Fine-Tuned đứng đầu cả $4/4$ chỉ số ở \texttt{S1 Normal} (chờ $36,9$ s, độ trễ $45,6$ s, thông lượng $7.750,6$ xe/giờ, hàng đợi $76,8$ xe; giảm $29,1\%$ chờ so với Zero-Shot) và dẫn đầu $3/4$ chỉ số ở \texttt{S2 Peak} (chờ $218,2$ s, độ trễ $169,3$ s, thông lượng $9.907,0$ xe/giờ; giảm $17,1\%$ độ trễ và $17,5\%$ hàng đợi so với Fixed Time, đồng thời vượt Q-Learning Fine-Tuned có ý nghĩa thống kê trên cả chờ, độ trễ và thông lượng).
-        \item Phép quét biểu đồ cơ bản trên \texttt{5x3} cho thấy Q-Learning ($7.436,45$ PCU/giờ, $+14,0\%$), Max Pressure ($7.354,36$ PCU/giờ, $+12,8\%$) và DQN ($7.306,91$ PCU/giờ, $+12,0\%$) đều vượt rõ năng lực thoát thực của Fixed Time ($6.521,73$ PCU/giờ) khi đẩy tải lên $18.000$ xe/giờ.
-    \end{itemize}
-    \item Phân hệ mở rộng độc lập trong \path{extension_ngatuvong/} cho cụm 5 nút giao 4 tầng 3D quanh Ngã tư Vọng đạt tỷ lệ nhập mạng $99,96\%$ ($6.944/6.947$ xe) trong cửa sổ kiểm định $1.700$ giây và giữ nguyên vẹn $102/102$ bài kiểm thử \texttt{pytest} của phần đồ án chính.
+    \item Hai môi trường nút giao \texttt{3x3} và \texttt{5x3} tích hợp mô hình phân làn phụ SL2015 ($\Delta y = 0{,}75$~m trên làn rộng $3{,}75$~m), đội xe ba nhóm biến thiên tỷ lệ và cơ chế rẽ phải khi đèn đỏ RTOR (\texttt{'s'}). Toàn bộ 120 lượt thực nghiệm kết thúc an toàn với $0$ va chạm và $0$ teleport.
+    \item Vector trạng thái 36 chiều bất biến cấu trúc và hàm thưởng Semi-MDP quy đổi PCU cho phép Fixed Time, Max Pressure, Q-Learning và DQN chạy chung giao thức và chuyển giao trực tiếp trọng số từ \texttt{3x3} sang \texttt{5x3}.
+    \item Trên bốn chỉ số giao thông chính, trung bình nhóm học tăng cường vượt nhóm truyền thống ở $14/16$ phép so sánh. Riêng ở bước sàng lọc pha trên \texttt{3x3}, chế độ \mbox{\texttt{symmetric\_4phase}} giảm thời gian chờ hệ thống từ $403{,}57$~s xuống $169{,}62$~s ($p = 1{,}33 \times 10^{-9}$). DQN vượt Q-Learning ở $12/16$ phép so sánh và giảm $14{,}7\%$ chờ hệ thống so với Fixed Time tại \texttt{3x3 Peak}.
+    \item Trên \texttt{5x3}, tinh chỉnh giúp DQN giảm $29{,}1\%$ chờ so với Zero-Shot ở tải thường và dẫn đầu cả bốn chỉ số. Ở tải cao điểm \texttt{5x3 Peak}, DQN Fine-Tuned đạt giá trị trung bình tốt nhất về chờ hệ thống ($218{,}2$~s), độ trễ ($169{,}3$~s, giảm $17{,}1\%$ so với Fixed Time) và thông lượng ($9.907{,}0$~xe/giờ). Tuy nhiên, chênh lệch chờ hệ thống và thông lượng so với Fixed Time ở kịch bản này chưa đạt ngưỡng ý nghĩa thống kê $p = 0{,}05$.
+    \item Trên biểu đồ cơ bản của \texttt{5x3} tại mức cầu $18.000$~xe/giờ, ba thuật toán thích nghi đạt lưu lượng thoát thực cao hơn Fixed Time từ $12{,}0\%$ đến $14{,}0\%$. Ngoài ra, đồ án hoàn thiện mô hình trực quan 3D bốn tầng quanh Ngã tư Vọng cho cụm 5 nút giao liên thông.
 \end{enumerate}
 
 \section{Những hạn chế còn tồn tại}
 \label{section:6.2}
 
-Đề tài còn bốn giới hạn kỹ thuật cần giải quyết ở giai đoạn tiếp theo:
+Đề tài còn bốn giới hạn kỹ thuật cần xử lý ở các nghiên cứu tiếp theo:
 
 \begin{enumerate}
-    \item Bảng $Q$ của Q-Learning chỉ rời rạc hóa thô theo 2 mức tải và chưa biểu diễn liên tục tồn đọng biên ở 4 hướng, nên hiệu quả vẫn đứng sau DQN ở kịch bản cao điểm và bất đối xứng.
-    \item Khi quét biểu đồ cơ bản trên \texttt{5x3}, một số thuật toán chưa đi vào nhánh suy giảm ở mức cầu $18.000$ xe/giờ và hàm khớp Greenshields chưa ràng buộc đồng thời chuỗi $v(k)$, khiến tham số khớp chạm biên và phải đánh giá chủ yếu bằng lưu lượng thực quan sát.
-    \item Các bộ điều khiển RL mới kiểm thử trên nút giao đơn lập (\texttt{3x3} và \texttt{5x3}); cụm 5 nút giao quanh Ngã tư Vọng hiện vẫn vận hành bằng lịch đèn tĩnh nên chưa xử lý nghẽn ngược liên nút.
-    \item Vector quan sát 36 chiều đọc trực tiếp từ SUMO mà chưa mô phỏng nhiễu đo đếm, che khuất xe máy hay độ trễ truyền dữ liệu từ camera ngoài thực tế \cite{chen2022realdeal}.
+    \item Các bộ điều khiển hiện chỉ vận hành trên từng nút giao đơn lập (\texttt{3x3} và \texttt{5x3}). Cụm 5 nút giao quanh Ngã tư Vọng mới dừng ở mô phỏng giao thông nền với lịch đèn tĩnh, nên chưa xử lý nghẽn ngược liên nút.
+    \item Bảng $Q$ của Q-Learning chỉ chia thô hai mức tải và không biểu diễn liên tục tồn đọng biên tại bốn nhánh. Hạn chế này khiến Q-Learning kém hiệu quả hơn DQN ở kịch bản cao điểm bất đối xứng.
+    \item Trong phân tích biểu đồ cơ bản trên \texttt{5x3}, lưu lượng thực chưa vào nhánh suy giảm ở mức cầu $18.000$~xe/giờ. Hàm khớp Greenshields chưa ràng buộc đồng thời chuỗi vận tốc theo mật độ nên các tham số khớp chạm biên giới hạn.
+    \item Tác tử đọc trực tiếp trạng thái lý tưởng từ mô phỏng. Mô hình chưa xét nhiễu nhận diện từ camera, xe máy che khuất nhau, độ trễ truyền thông hoặc pha người đi bộ ngoài thực địa \cite{chen2022realdeal}.
 \end{enumerate}
 
-\section{Hướng nghiên cứu và phát triển tiếp theo}
+\section{Hướng phát triển: Học tăng cường đa tác tử cho mạng lưới nút giao}
 \label{section:6.3}
 
-Để khắc phục các giới hạn trên, nghiên cứu tiếp theo tập trung vào ba hướng. Thứ nhất, bổ sung ràng buộc công bằng chờ giữa các nhánh hoặc giới hạn phân vị đuôi (P95) nhằm bảo vệ nhánh phụ khi nút giao quá tải. Thứ hai, triển khai học tăng cường đa tác tử (MARL\index{MARL}) như MAPPO, QMIX hoặc mạng đồ thị trên hạ tầng sẵn có của \path{extension_ngatuvong/} để điều phối đồng bộ 5 nút giao theo hành lang. Thứ ba, tích hợp ưu tiên vận tải công cộng (TSP\index{TSP}) theo số hành khách, bổ sung pha người đi bộ và đánh giá độ bền của DQN khi tín hiệu đầu vào có nhiễu từ camera giao thông.
+Hướng phát triển tiếp theo của đề tài tập trung vào học tăng cường đa tác tử (MARL\index{MARL}) và áp dụng trực tiếp trên mạng lưới nhiều nút giao thay vì một ngã tư đơn lập.
+
+\subsection{Động lực chuyển sang bài toán mạng lưới}
+
+Ở khu vực nội đô như quanh Ngã tư Vọng, khoảng cách giữa các nút giao khá ngắn: trục Ngã tư Vọng - Đại La chỉ khoảng $480$~m, còn Ngã tư Vọng - Kim Liên khoảng $1.100$~m. Khi mật độ tăng cao, hàng đợi từ một nút dễ tràn ngược sang đoạn đường thoát của nút liền kề (\textit{spillback}). Một tác tử đơn lẻ chỉ tối ưu hàng đợi cục bộ có thể xả xe dồn về ngã tư kế cận đang quá tải, làm giảm hiệu quả chung của cả tuyến. Bài toán vì thế cần chuyển từ tối ưu đơn nút sang phối hợp đồng bộ nhiều nút giao.
+
+\subsection{Kiến trúc đa tác tử đề xuất}
+
+Mạng lưới $N$ nút giao phù hợp với mô hình quá trình quyết định Markov từng phần phi tập trung (Dec-POMDP). Mỗi nút giao đóng vai trò một tác tử tự chọn pha xanh, nhưng chịu ảnh hưởng chung từ lưu lượng toàn mạng. Quá trình học nên dùng khung huấn luyện tập trung, thực thi phân tán (CTDE) để giảm tính phi dừng khi nhiều tác tử cùng cập nhật chính sách. Hai hướng thuật toán tiêu biểu để khảo sát là phân rã giá trị (như QMIX) và actor-critic đa tác tử (như MAPPO).
+
+Tác tử tại từng nút có thể kế thừa trực tiếp biểu diễn 36 chiều theo luồng chuyển động và quy đổi PCU từ đồ án này. Để nắm tình hình liên nút, mô hình bổ sung kênh trao đổi trạng thái với các nút láng giềng qua mạng đồ thị (GNN) hoặc lớp chú ý, đưa vào cả lượng xe đến từ thượng lưu lẫn sức chứa còn trống ở hạ lưu. Hàm thưởng cần chuyển từ chỉ phạt hàng đợi tại chỗ sang cân bằng áp lực liên nút và phạt hiện tượng nghẽn ngược. Các nút có hình học tương đồng có thể chia sẻ tham số mạng để giảm chi phí huấn luyện và giữ khả năng mở rộng.
+
+\subsection{Lộ trình triển khai trên cụm 5 nút giao}
+
+Mô hình 3D quanh Ngã tư Vọng ở Chương 5 cung cấp sẵn môi trường thử nghiệm cho hướng MARL. Giai đoạn đầu nên phối hợp ba nút liên tiếp trên hành lang Trường Chinh - Ngã tư Vọng - Đại La để kiểm tra khả năng tạo sóng xanh và giải tỏa nhanh gầm cầu. Giai đoạn sau mở rộng sang toàn bộ năm nút, tính thêm tương tác của hầm chui Kim Liên, hầm chui Kim Đồng và chu kỳ đóng chắn Đường sắt Bắc - Nam. Kết quả MARL sẽ đối chứng với điều khiển cố định phối hợp, Max Pressure liên nút và các tác tử độc lập (như IDQN từ đồ án này) qua ba chỉ số mới: thời gian đi lại toàn hành trình, độ trễ hành lang và tỷ lệ đoạn đường nghẽn ngược.
 
 \end{document}

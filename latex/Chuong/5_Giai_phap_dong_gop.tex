@@ -4,70 +4,127 @@
 \section{Tổng hợp giải pháp và đóng góp chính}
 \label{section:5.1}
 
-Từ mô hình hóa và 120 lượt benchmark ở Chương 3 và Chương 4, đồ án hoàn thiện ba đóng góp kỹ thuật cho bài toán điều khiển đèn trên dòng xe hỗn hợp đô thị Việt Nam:
+Từ mô hình hóa và 120 lượt thực nghiệm ở Chương 3 và Chương 4, đồ án hoàn thiện ba đóng góp kỹ thuật cho bài toán điều khiển đèn dòng xe hỗn hợp đô thị Việt Nam:
 
-\begin{enumerate}
-    \item \textbf{Mô hình hóa song hành \texttt{3x3} và \texttt{5x3} với SL2015 và RTOR}: Khác với các bộ chuẩn thuần ô tô bám tâm làn như RESCO \cite{ault2021resco} hay \texttt{sumo-rl} \cite{alegre2020sumo}, môi trường mô phỏng kết hợp mô hình phân làn phụ SL2015 trong làn rộng $3,75$ m (tối đa ba xe máy hoặc một xe máy cạnh một ô tô song song), cơ chế rẽ phải khi đèn đỏ RTOR \texttt{'s'} và lưu lượng bất đối xứng ($60\%$ rẽ trái ở nhánh Đông - Tây trên \texttt{5x3}). Toàn bộ 120 lượt chạy đều hoàn tất với $0$ va chạm và $0$ teleport.
-    \item \textbf{Biểu diễn 36 chiều bất biến cấu trúc và hàm thưởng Semi-MDP}: Việc lấy trung bình mỗi làn cho 12 luồng chuyển động (32 chiều) và ghép thêm 4 chiều tồn đọng biên theo hướng (\texttt{obs[32:36]}) cho phép giữ nguyên kiến trúc DQN và bảng Q-Learning ($864 \times 4$) khi chuyển giao từ \texttt{3x3} sang \texttt{5x3}. Kết hợp tồn đọng biên quy đổi PCU vào hàm thưởng và bộ đệm cân bằng kịch bản \texttt{BalancedReplayBuffer} ngăn tác tử tối ưu giả bằng cách dồn xe ra ngoài biên.
-    \item \textbf{Quy trình đánh giá 2 giai đoạn có kiểm định thống kê}: Bước sàng lọc pha (20 lượt Fixed Time chọn \path{symmetric_4phase}) chạy trước khi huấn luyện, tiếp theo là 40 lượt đối chứng trên \texttt{3x3}, 60 lượt chuyển giao trên \texttt{5x3} và quét biểu đồ cơ bản. Trên 4 chỉ số giao thông chính (lưu lượng, thời gian chờ, hàng đợi và độ trễ), nhóm học tăng cường vượt nhóm truyền thống trên cả 4 kịch bản, còn DQN vượt Q-Learning ở $12/16$ phép so sánh chỉ số.
+\begin{enumerate}[topsep=1pt, itemsep=1pt, parsep=0pt]
+    \item \textit{Thiết lập mô phỏng song hành \texttt{3x3} và \texttt{5x3}.} Mô hình kết hợp phân làn phụ SL2015 trên làn $3{,}75$~m, rẽ phải khi đèn đỏ RTOR (\texttt{'s'}) và biến thiên tỷ lệ ba nhóm xe. Khác với bộ chuẩn thuần ô tô như RESCO \cite{ault2021resco}, thiết lập này phản ánh hiện tượng xếp song song và rẽ trái lớn ở nhánh phụ \texttt{5x3}.
+    \item \textit{Biểu diễn 36 chiều bất biến và hàm thưởng Semi-MDP.} Trung bình theo làn trên 12 luồng chuyển động cùng 4 chiều tồn biên giúp DQN và Q-Learning ($864 \times 4$) giữ nguyên kiến trúc khi chuyển giao từ \texttt{3x3} sang \texttt{5x3}, đồng thời ngăn dồn xe ra ngoài đầu nhánh.
+    \item \textit{Đánh giá hai giai đoạn có kiểm định thống kê.} Bước sàng lọc pha chọn \mbox{\texttt{symmetric\_4phase}} trước khi huấn luyện, tiếp theo là đối chứng \texttt{3x3}, chuyển giao \texttt{5x3} và phân tích biểu đồ cơ bản. Cả 120 lượt đều có $0$ va chạm và $0$ teleport; trung bình nhóm học tăng cường vượt nhóm truyền thống $14/16$ phép so sánh, DQN vượt Q-Learning $12/16$ phép so sánh.
 \end{enumerate}
 
 \section{Đối chiếu đặc tính các thuật toán}
 \label{section:5.2}
 
-Kết quả Chương 4 làm rõ đặc tính vận hành của từng nhóm thuật toán trên dòng xe hỗn hợp:
-\begin{itemize}
-    \item \textbf{DQN (36 chiều)} đạt hiệu quả tổng hợp cao nhất, dẫn đầu ở \texttt{3x3 Normal} ($3/4$ chỉ số), \texttt{3x3 Peak} (chờ hệ thống $234,6$ s và thông lượng $6.267,0$ xe/giờ), \texttt{5x3 Normal} ($4/4$ chỉ số với chờ $36,9$ s) và \texttt{5x3 Peak} ($3/4$ chỉ số với chờ $218,2$ s, độ trễ $169,3$ s và thông lượng $9.907,0$ xe/giờ). Nhờ đầu vào liên tục có tồn đọng biên từng nhánh, DQN tinh chỉnh thích nghi tốt nhất với lệch tải bất đối xứng, đổi lại cần thời gian huấn luyện dài hơn và suy luận chậm hơn Q-Learning ($0,25$--$0,44$ ms/bước).
-    \item \textbf{Q-Learning dạng bảng} đứng thứ hai ổn định trên cả hai cấu hình, vượt trung bình nhóm Fixed Time và Max Pressure trên mọi kịch bản và cải thiện rõ sau khi tinh chỉnh sang \texttt{5x3} ($-9,7\%$ chờ ở tải thường, $-4,2\%$ ở cao điểm). Bảng $Q$ 864 trạng thái nhẹ, dễ kiểm toán và suy luận nhanh ($0,047$--$0,080$ ms/bước), nhưng độ phân giải rời rạc khiến hiệu quả dưới mức DQN khi tải gần bão hòa.
-    \item \textbf{Max Pressure} không cần huấn luyện trước, phản ứng nhanh ($0,021$--$0,035$ ms/bước) và giữ hàng đợi nội mạng ngắn ở \texttt{5x3 Peak} ($377,9$ xe), nhưng bản chất tham lam cục bộ làm tăng chờ biên ở tải cao điểm ($241,9$ s) và kéo dài hàng đợi ở \texttt{3x3 Peak} ($344,0$ xe).
-    \item \textbf{Fixed Time (Webster)} đơn giản và suy luận gần như tức thời ($0,003$--$0,005$ ms/bước), vận hành chặt khi tỷ lệ lưu lượng khớp giả định thiết kế, nhưng kém linh hoạt khi tải lệch hoặc biến động giữa các hạt giống nên tạo hàng đợi nội mạng rất lớn ở \texttt{5x3 Peak} ($485,3$ xe) và chờ hệ thống cao nhất ở \texttt{3x3} ($64,2$ s và $275,0$ s).
-\end{itemize}
+Bảng \ref{tab:algo_tradeoff} tổng hợp đánh đổi giữa hiệu quả điều khiển, khả năng thích nghi và chi phí tính toán của bốn thuật toán từ Chương 4.
 
-Về tốc độ thực thi, cả bốn thuật toán đều có độ trễ suy luận dưới $0,5$ ms cho mỗi chu kỳ quyết định $5.000$ ms.
+\begin{table}[H]
+\centering
+\caption{Đối chiếu đặc tính vận hành của bốn thuật toán điều khiển đèn tín hiệu}
+\label{tab:algo_tradeoff}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{2.9cm}}
+\toprule
+\textbf{Thuật toán} & \textbf{Cơ chế \& học} & \textbf{Ưu điểm chính} & \textbf{Hạn chế chính} & \textbf{Phạm vi phù hợp} \\
+\midrule
+Fixed Time (Webster) & Cố định ngoại tuyến; không học & Đơn giản, suy luận $<0{,}01$~ms, ổn định khi đúng tải thiết kế & Kém linh hoạt khi lệch tải; dễ ùn ứ nội mạng giờ cao điểm & Nút giao ổn định, thiếu cảm biến \\
+\midrule
+Max Pressure & Áp lực PCU; không học & Nhanh ($0{,}02$--$0{,}04$~ms), giữ hàng đợi nội mạng gọn khi bão hòa & Tham lam cục bộ tăng tồn biên và chờ hệ thống giờ cao điểm & Thích nghi nhanh, không huấn luyện \\
+\midrule
+Q-Learning (864 TT) & Bảng rời rạc; học ngoại tuyến & Nhẹ ($0{,}05$--$0{,}08$~ms), dễ kiểm tra; thắng TB truyền thống $14/16$ & Rời rạc hai mức tải làm giảm hiệu quả khi gần bão hòa & Phần cứng nhúng tài nguyên thấp \\
+\midrule
+DQN (36 chiều) & Dueling Double DQN; học lâu hơn & Tốt nhất tổng hợp ($12/16$ so với Q-Learning); suy luận $<0{,}45$~ms & Tốn công học; chờ ($218{,}2$~s) và thông lượng \texttt{5x3 Peak} chưa khác biệt thống kê với Fixed Time & Nút bất đối xứng tải cao, chuyển giao \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\section{Mô phỏng mở rộng Ngã tư Vọng 3D}
+Cả bốn thuật toán suy luận dưới $0{,}5$~ms trên chu kỳ $5.000$~ms, đáp ứng yêu cầu thời gian thực. DQN phù hợp cho nút bất đối xứng tải biến thiên mạnh, còn Q-Learning và Max Pressure gọn nhẹ khi ưu tiên tối giản tính toán.
+
+\clearpage
+\section{Mô phỏng mở rộng mạng lưới 5 nút giao quanh Ngã tư Vọng}
 \label{section:5.3}
 
-\subsection{Mục tiêu và ranh giới cách ly}
-Để kiểm chứng khả năng mở rộng của SUMO sang không gian đô thị Hà Nội thực tế và tạo hạ tầng cho hướng học tăng cường đa tác tử (MARL), đồ án xây dựng thêm phân hệ mô phỏng 3D đa tầng đặt cách ly hoàn toàn trong \path{extension_ngatuvong/}. Phân hệ này độc lập với toàn bộ mã nguồn, mô hình và bộ $102$ bài kiểm thử của bài toán chính \texttt{3x3}/\texttt{5x3}.
+Để mở rộng mô phỏng từ nút giao đơn lẻ sang mạng lưới đô thị Hà Nội và làm nền trực quan cho hướng điều phối đa nút giao ở Chương 6, đồ án dựng mô hình 3D đa tầng quanh tâm Ngã tư Vọng\index{Ngã tư Vọng} ($20{,}99780^\circ\text{N}, 105{,}84130^\circ\text{E}$). Mô hình bao phủ $2{,}6\text{ km} \times 3{,}4\text{ km}$ trên nền ảnh vệ tinh $2{,}87\text{ km} \times 3{,}67\text{ km}$, kết nối năm nút giao trải trên bốn tầng cao độ ($-6{,}0$~m đến $+14{,}0$~m), tuyến Đường sắt Bắc - Nam dài $4{,}83$~km qua $10$ đường ngang, $4.774$ công trình và $101$ trụ cầu (Bảng \ref{tab:ext_ngatuvong_nodes}).
 
-\subsection{Kiến trúc mạng lưới và trình xem 3D}
-Mạng lưới mở rộng trích xuất tọa độ 1:1 từ OpenStreetMap quanh tâm Ngã tư Vọng\index{Ngã tư Vọng} ($20,99780^\circ\text{N}, 105,84130^\circ\text{E}$, hệ chiếu UTM Zone 48N WGS84), kết hợp $130$ mảnh ảnh vệ tinh Esri mức phóng đại 17 phủ diện tích $2,87\text{ km} \times 3,67\text{ km}$ với sai số chiếu $1,1\text{ cm}$. Hệ thống liên kết năm nút giao trọng điểm trải trên bốn tầng cao độ từ $-6,0\text{ m}$ đến $+14,0\text{ m}$ (Bảng \ref{tab:ext_ngatuvong_nodes}).
-
-\begin{table}[htbp]
+{\setlength{\intextsep}{6pt}
+\begin{table}[H]
 \centering
-\caption{Cấu trúc 5 nút giao và 4 tầng cao độ trong phân hệ mở rộng quanh Ngã tư Vọng}
+\caption{Cấu trúc 5 nút giao và 4 tầng cao độ trong mô hình mở rộng quanh Ngã tư Vọng}
 \label{tab:ext_ngatuvong_nodes}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{>{\raggedright\arraybackslash}p{3.7cm}c>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.0cm}}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.8cm}>{\centering\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{8.7cm}}
 \toprule
-\textbf{Nút giao} & \textbf{Cách tâm} & \textbf{Tầng cao độ ($z$) và hạ tầng} & \textbf{Tổ chức điều khiển và luồng xe} \\
+\textbf{Nút giao} & \textbf{Cách tâm} & \textbf{Tầng cao độ ($z$) và hạ tầng chính} \\
 \midrule
-\textbf{Ngã tư Vọng} (Đại La - Giải Phóng - Trường Chinh) & $0\text{ m}$ (Tâm) & 3 tầng: mặt đất và đường sắt ($0,0\text{ m}$), cầu vượt Ngã tư Vọng ($+6,0\text{ m}$, 4 làn $3,5\text{ m}$), Vành đai 2 trên cao ($+14,0\text{ m}$, 4 làn $3,75\text{ m}$) và 4 cầu dẫn & \texttt{TLS\_NGATUVONG} chu kỳ $160\text{ s}$ tích hợp RTOR \texttt{'s'} và xả khoang gầm cầu \\
+Ngã tư Vọng (Đại La - Giải Phóng - Trường Chinh) & $0$~m (Tâm) & 3 tầng: mặt đất, đường sắt ($0{,}0$~m); cầu vượt ($+6{,}0$~m, 4 làn $3{,}5$~m); VĐ2 trên cao ($+14{,}0$~m, 4 làn $3{,}75$~m) và 4 cầu dẫn \\
 \midrule
-\textbf{Trường Chinh - Lê Trọng Tấn - Tôn Thất Tùng} & $\approx 1.353\text{ m}$ (Tây) & 2 tầng: mặt đất ($0,0\text{ m}$), Vành đai 2 trên cao ($+14,0\text{ m}$) và 2 cầu dẫn phía Ngã Tư Sở & \texttt{TLS\_TC\_LTT} kết hợp quan hệ cấm rẽ từ OSM (cấm rẽ trái trực tiếp vào Lê Trọng Tấn/Tôn Thất Tùng) \\
+Trường Chinh - Lê Trọng Tấn - Tôn Thất Tùng & $\approx 1.350$~m (Tây) & 2 tầng: mặt đất ($0{,}0$~m) cấm rẽ trái trực tiếp; VĐ2 trên cao ($+14{,}0$~m) và 2 nhánh cầu dẫn \\
 \midrule
-\textbf{Đại La - Trần Đại Nghĩa} & $\approx 480\text{ m}$ (Đông) & 2 tầng: mặt đất ($0,0\text{ m}$, Đại La - Trần Đại Nghĩa - Lê Thanh Nghị), Vành đai 2 trên cao ($+14,0\text{ m}$) và cầu dẫn Đông & \texttt{TLS\_DAILA\_TDN} điều tiết đồng mức dưới gầm tuyến Vành đai 2 trên cao \\
+Đại La - Trần Đại Nghĩa & $\approx 480$~m (Đông) & 2 tầng: mặt đất ($0{,}0$~m) nối Đại La, Trần Đại Nghĩa, Lê Thanh Nghị dưới VĐ2 ($+14{,}0$~m) và cầu dẫn Đông \\
 \midrule
-\textbf{Nút giao Kim Liên} (Giải Phóng - Đại Cồ Việt - Xã Đàn - Lê Duẩn) & $\approx 1.096\text{ m}$ (Bắc) & 2 tầng ngầm và mặt đất: Hầm chui Kim Liên ($-6,0\text{ m}$, 4 làn $3,5\text{ m}$), mặt đất ($0,0\text{ m}$) và Đường sắt Bắc - Nam & Hầm chui thông suốt 2 chiều Xã Đàn - Đại Cồ Việt; mặt đất điều tiết bằng \texttt{TLS\_KIMLIEN} \\
+Nút giao Kim Liên (Giải Phóng - Đại Cồ Việt - Xã Đàn - Lê Duẩn) & $\approx 1.100$~m (Bắc) & 2 tầng: hầm chui Kim Liên ($-6{,}0$~m, 4 làn $3{,}5$~m); mặt đất ($0{,}0$~m) và Đường sắt Bắc - Nam \\
 \midrule
-\textbf{Nút giao Kim Đồng - Giải Phóng - Định Công} & $\approx 1.561\text{ m}$ (Nam) & 2 tầng ngầm và mặt đất: Hầm chui Kim Đồng ($-6,0\text{ m}$, 4 làn $3,5\text{ m}$), ngã tư 4 hướng mặt đất cắt Đường sắt Bắc - Nam & Hầm chui thông suốt 2 chiều Kim Đồng - Định Công; mặt đất điều tiết bằng \texttt{TLS\_KIMDONG} ($90\text{ s}$) kèm nhánh rẽ phải riêng \\
+Nút giao Kim Đồng - Giải Phóng - Định Công & $\approx 1.570$~m (Nam) & 2 tầng: hầm chui Kim Đồng ($-6{,}0$~m, 4 làn $3{,}5$~m); ngã tư mặt đất cắt Đường sắt Bắc - Nam \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
-\FloatBarrier
 
-Toàn bộ tầng mặt đất ($0,0\text{ m}$) trong phân hệ mở rộng giữ bề rộng làn đô thị $3,2\text{ m}$ và mô hình phân làn phụ SL2015 (\path{--lateral-resolution 0.8}), giao cắt tuyến Đường sắt Bắc - Nam qua $10$ đường ngang có gác chắn (\texttt{rail\_crossing}). Tầng cầu vượt ($+5,5\text{ m}$ đến $+6,0\text{ m}$) và hai hầm chui ($-6,0\text{ m}$) phục vụ dòng hỗn hợp có tỷ lệ ô tô cao hơn, còn Vành đai 2 trên cao ($+14,0\text{ m}$, tốc độ thiết kế $80\text{ km/h}$) chỉ cho phép ô tô và xe buýt lưu thông. Tệp mạng lưới và cảnh quan SUMO tích hợp $17$ bộ điều khiển tín hiệu (\texttt{tlLogic}), $4.774$ khối tòa nhà 3D và $101$ trụ cầu bê tông.
+Tầng mặt đất ($0{,}0$~m) giữ bề rộng làn $3{,}2$~m cho dòng hỗn hợp theo SL2015. Tầng cầu vượt ($+5{,}5$ đến $+6{,}0$~m) và hai hầm chui ($-6{,}0$~m) phục vụ dòng hỗn hợp nhiều ô tô, còn Vành đai 2 trên cao ($+14{,}0$~m, $80$~km/h) chỉ dành cho ô tô và xe buýt. Hình \ref{fig:ext_tam} thể hiện nút tâm Ngã tư Vọng tại $t = 230{,}0$~s, khi toàn mạng có $662$ xe ($369$ xe máy, $250$ ô tô, $42$ xe buýt và $1$ tàu hỏa).
 
-Bên cạnh giao diện \texttt{sumo-gui} 2D/3D gốc, hệ thống bổ sung bộ xuất dữ liệu (\path{export_viewer_data.py}) kết nối với trình xem WebGL 3D\index{WebGL} ngoại tuyến viết bằng Three.js\index{Three.js} (\path{extension_ngatuvong/viewer3d/}). Tệp \path{scene_static.json} được cắt theo khung hiển thị quanh 5 nút giao gồm $540$ đoạn đường, $259$ nút giao, $4.774$ tòa nhà, $63$ trụ cầu (trong tổng số $101$ trụ cầu của tệp cảnh quan SUMO) và lịch trình $23$ pha đèn của riêng nút tâm \texttt{TLS\_NGATUVONG}. Trình xem hỗ trợ chuyển nhanh góc nhìn tới từng nút giao trong 5 nút và bật chế độ nhìn xuyên lòng đất để quan sát dòng xe trong hai hầm chui tại cao độ $-6,0\text{ m}$.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{Hinhve/ext_ngatuvong_1_tam.png}
+    \caption{Mô phỏng nút giao tâm Ngã tư Vọng với ba tầng cao độ: mặt đất ($0{,}0$~m), cầu vượt ($+6{,}0$~m) và Vành đai 2 trên cao ($+14{,}0$~m) tại $t = 230{,}0$~s}
+    \label{fig:ext_tam}
+\end{figure}
+}
 
-\subsection{Kết quả kiểm định mô phỏng}
-Kịch bản lưu lượng (\path{generate_traffic.py}) định nghĩa $55$ luồng gốc-đích phủ đủ bốn tầng và năm nút giao cùng $6$ đoàn tàu Thống Nhất chạy hai chiều, tạo ra $6.947$ phương tiện đã kiểm định qua \texttt{duarouter}. Trong lần chạy kiểm định không giao diện bằng Eclipse SUMO 1.28.0 trên cửa sổ $1.700$ giây sau bước làm nóng ($t = 100$ đến $1.800$ giây, tệp \path{results_verify_stats.xml}), hệ thống ghi nhận:
-\begin{itemize}
-    \item \textbf{Khả năng tiếp nhận mạng lưới}: $6.944 / 6.947$ phương tiện nhập mạng thành công ($99,96\%$), chỉ còn $1$ xe chờ nhập biên với độ trễ xuất phát trung bình $0,66$ giây, cho thấy mạng 5 nút giao vận hành thông suốt mà không phát sinh tắc nghẽn biên.
-    \item \textbf{Hiệu năng lưu thông}: $4.428$ chuyến hoàn tất hành trình trong cửa sổ đo với quãng đường trung bình $2.955,54\text{ m}$, vận tốc trung bình $10,50\text{ m/s}$ ($\approx 37,8\text{ km/h}$), thời gian di chuyển trung bình $338,42$ giây và thời gian chờ trung bình $98,42$ giây.
-    \item \textbf{Độ ổn định và tính cách ly}: Ghi nhận $0$ lượt phanh dừng khẩn cấp (\texttt{emergencyStops = 0}), $0$ teleport do sai làn (\texttt{wrongLane = 0}), $8$ teleport cục bộ ($7$ do ùn ứ tại nút đông và $1$ do nhường đường) cùng $2$ cảnh báo va chạm ở mật độ lưu lượng cao. Toàn bộ $102/102$ bài kiểm thử \texttt{pytest} của đồ án chính vẫn vượt qua hoàn toàn, xác nhận phân hệ mở rộng không gây ảnh hưởng chéo tới kết quả lõi.
-\end{itemize}
+\clearpage
+Các Hình \ref{fig:ext_west_east} và \ref{fig:ext_north_south} trình bày bốn nút giao vệ tinh quanh tâm Ngã tư Vọng ở cùng thời điểm $t = 230{,}0$~s. Trên trục Đông - Tây (Hình \ref{fig:ext_west_east}), tuyến Vành đai 2 trên cao tách dòng ô tô và xe buýt quá cảnh lên tầng $+14{,}0$~m, giảm tải trực tiếp cho hai nút mặt đất Trường Chinh - Lê Trọng Tấn - Tôn Thất Tùng và Đại La - Trần Đại Nghĩa.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/ext_ngatuvong_2_truongchinh.png}
+        \caption{Trường Chinh - Lê Trọng Tấn - Tôn Thất Tùng (Tây)}
+        \label{fig:ext_truongchinh}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/ext_ngatuvong_3_daila.png}
+        \caption{Đại La - Trần Đại Nghĩa (Đông)}
+        \label{fig:ext_daila}
+    \end{subfigure}
+    \caption{Mô phỏng hai nút giao trên trục Đông - Tây dưới tuyến Vành đai 2 trên cao tại $t = 230{,}0$~s}
+    \label{fig:ext_west_east}
+\end{figure}
+
+Trên trục Bắc - Nam (Hình \ref{fig:ext_north_south}), chế độ hiển thị xuyên mặt đất cho phép quan sát trực tiếp dòng phương tiện lưu thông hai chiều trong hai hầm chui Kim Liên và Kim Đồng ở cao độ $-6{,}0$~m. Nhờ phân tách cao độ, các luồng cắt ngang theo hướng Xã Đàn - Đại Cồ Việt và Kim Đồng - Định Công tránh xung đột với cả dòng mặt đất trục Giải Phóng lẫn tuyến Đường sắt Bắc - Nam.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/ext_ngatuvong_4_kimlien.png}
+        \caption{Nút giao và hầm chui Kim Liên (Bắc, xuyên hầm $-6$~m)}
+        \label{fig:ext_kimlien}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/ext_ngatuvong_5_kimdong.png}
+        \caption{Nút giao và hầm chui Kim Đồng - Giải Phóng (Nam, xuyên hầm $-6$~m)}
+        \label{fig:ext_kimdong}
+    \end{subfigure}
+    \caption{Mô phỏng hai nút giao trên trục Bắc - Nam ở góc nhìn xuyên mặt đất tại $t = 230{,}0$~s}
+    \label{fig:ext_north_south}
+\end{figure}
+
+Bố trí năm nút giao cho thấy khoảng cách liên nút ngắn trên trục Trường Chinh - Ngã tư Vọng - Đại La ($\approx 480$~m về phía Đông) và giao cắt trực tiếp với Đường sắt Bắc - Nam tạo áp lực dồn hàng đợi lớn nếu từng nút hoạt động rời rạc. Không gian 3D đa tầng này vì vậy là nền tảng trực quan phù hợp để triển khai bài toán điều phối tín hiệu đa tác tử nêu ở Chương 6.
 
 \end{document}

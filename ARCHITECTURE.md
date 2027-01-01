@@ -59,7 +59,7 @@ scenarios/generate_scenarios.py ──► scenarios/{3x3,5x3}/scenario_{normal,p
 | Đường dẫn | Vai trò & File cốt lõi |
 | :--- | :--- |
 | `env/` | `sumo_env.py` (`SumoIntersectionEnv`): Gymnasium wrapper qua TraCI/libsumo cho cả `3x3` & `5x3`, tạo vector `obs` 36D, áp `min_green=15s`, `yellow=3s`, thưởng Semi-MDP đồng bộ `avg_pending`, thu thập telemetry (waiting, delay, queue, PCU, CO2/fuel, FD `k-v-q`). |
-| `controllers/` | `base_controller.py` (giao diện chuẩn + `TOPOLOGY_CONFIGS` & ánh xạ 12 hướng + 4 nhánh biên → 36D); `fixed_time.py` (preset Webster 3x3/5x3); `max_pressure.py` (áp suất theo topology); `q_learning.py` (864 trạng thái, hỗ trợ `load_pretrained`); `dqn.py` (`QNetwork(36,4)` Dueling/Double DQN + `ReplayBuffer` + `load_pretrained`). |
+| `controllers/` | `base_controller.py` (giao diện chuẩn + `TOPOLOGY_CONFIGS` & ánh xạ 12 hướng + 4 nhánh biên → 36D); `fixed_time.py` (preset Webster 3x3/5x3); `max_pressure.py` (áp suất theo topology); `q_learning.py` (864 trạng thái, hỗ trợ `load_pretrained`); `dqn.py` (`QNetwork(36,4)` Dueling/Double DQN `128×128 LayerNorm+SiLU`, `AdamW` + `ReplayBuffer` + `load_pretrained`). |
 | `net/` | `build_network.py` (sinh mạng `--topology 3x3\|5x3\|all`); `mixed_vehicles.add.xml` (đội xe 3 nhóm); `gui-settings.xml`; `3x3/` & `5x3/` (tệp `.nod/.edg/.con/.tll/.net.xml` và `.sumocfg`). |
 | `scenarios/` | `generate_scenarios.py` (sinh kịch bản 3.600s + quét lưu lượng FD); `3x3/` & `5x3/` (`scenario_normal/peak.rou.xml` + `5x3/seed_variants/` cho seeds `101, 202, 303, 404`). |
 | `experiments/` | `train_agents.py` (huấn luyện song song `3x3` và fine-tune `5x3` bằng `--init-from`, `EarlyStoppingMonitor`, `BalancedReplayBuffer` 60.000 mẫu, cache baseline có kiểm tra SHA-256 fingerprint); `run_benchmark.py` (chạy đơn lẻ/sharded cho Step 1–3); `run_fundamental_diagram.py` (quét đa mức tải trích xuất `k-v-q`). |
@@ -97,12 +97,12 @@ scenarios/generate_scenarios.py ──► scenarios/{3x3,5x3}/scenario_{normal,p
 ## 4. Hợp Đồng Kỹ Thuật Cốt Lõi (Contracts & Invariants)
 
 - **Không gian quan sát thống nhất `36D`** (định nghĩa chuẩn tại `controllers/base_controller.py` & thực thi tại `env/sumo_env.py`):
-  - `obs[0:12]`: hàng đợi dừng TB/làn của 12 hướng (`N_R, N_S, N_L, S_R, S_S, S_L, E_R, E_S, E_L, W_R, W_S, W_L`) chia `60.0`.
-  - `obs[12:24]`: độ chiếm dụng TB/làn của 12 hướng chia `100.0`.
+  - `obs[0:12]`: hàng đợi dừng quy đổi PCU TB/làn của 12 hướng (`N_R, N_S, N_L, S_R, S_S, S_L, E_R, E_S, E_L, W_R, W_S, W_L`), chuẩn hóa phi tuyến `q / (q + 20.0)`.
+  - `obs[12:24]`: tổng mật độ PCU (dừng + chạy) TB/làn của 12 hướng, chuẩn hóa phi tuyến `d / (d + 30.0)`.
   - `obs[24:28]`: one-hot pha xanh hiện tại (`action_dim = 4`).
   - `obs[28:31]`: tỷ lệ 3 nhóm xe `[motorcycle, car, bus]`.
-  - `obs[31]`: thời gian đã duy trì pha hiện tại chia `120.0`.
-  - `obs[32:36]`: lượng xe tồn đọng ngoài biên theo 4 nhánh `[pending_N, pending_S, pending_E, pending_W]` chia `200.0`.
+  - `obs[31]`: thời gian đã duy trì pha hiện tại `min(t / 120.0, 1.0)`.
+  - `obs[32:36]`: lượng xe tồn đọng ngoài biên theo 4 nhánh `[pending_N, pending_S, pending_E, pending_W]`, chuẩn hóa phi tuyến `p / (p + 120.0)`.
 - **Tham số điều khiển chuẩn:** `delta_time = 5s`, `min_green_time = 15s`, `yellow_time = 3s`, `sim_max_time = 3600s`.
 - **Chế độ đèn & Seeds chuẩn:** `BEST_SIGNAL_MODE = "symmetric"` (`symmetric_4phase`); bộ 5 seeds benchmark = `[42, 101, 202, 303, 404]` (`train_agents.py` có hàm `assert_no_test_seed_leakage` chống rò rỉ seed kiểm thử).
 - **Chỉ số an toàn bắt buộc (Đồ án chính):** `collisions == 0`, `teleports == 0`, không có `NaN` trong các file kết quả `results/`.
@@ -156,7 +156,7 @@ python extension_ngatuvong/run_ngatuvong_gui.py --mode 2d    # Mở SUMO-GUI 2D 
 2. **`cloud/modal_train.py` không tồn tại**: `plan/master_3x3_to_5x3_transfer_plan.md` từng dự kiến dùng Modal.com, nhưng triển khai thực tế đã chuyển hẳn sang **GitHub Actions** (`.github/workflows/train_agents.yml`) và **GitHub Codespaces** (`.devcontainer/devcontainer.json`, xem `SETUP.md`).
 3. **`README.md` gốc chưa liệt kê `extension_ngatuvong/`**: Phân hệ Ngã tư Vọng 3D được thêm ở commit `01babe1` và có tài liệu riêng tại `extension_ngatuvong/README.md`.
 4. **Đường dẫn Global Skills trong `.messages/TEAM_ROSTER.md` bị cũ**: `TEAM_ROSTER.md` ghi `C:/Users/Admin/.agents/skills/...`, nhưng vị trí thực tế của Global Skills trên máy (khớp `.agents/SKILLS_CATALOG.md`) là `C:/Users/Admin/.gemini/skills/<skill-name>/SKILL.md`.
-5. **Phụ lục LaTeX đang ẩn**: Trong `latex/DoAn.tex`, `\subfile{Chuong/Phu_luc_A}` và `\subfile{Chuong/Phu_luc_B}` hiện đang bị comment (`%`); `latex/backup_removed_metrics_chapter4.tex` là bản sao lưu metric đã lược bỏ, không được nạp vào `DoAn.tex`.
+5. **Bản sao lưu metric cũ**: `latex/DoAn.tex` đang nạp cả `Chuong/Phu_luc_A` và `Chuong/Phu_luc_B`; `latex/backup_removed_metrics_chapter4.tex` là bản sao lưu metric đã lược bỏ, không được nạp vào `DoAn.tex`.
 6. **Thư mục nặng không nên đọc hàng loạt**: `ref/paper/` (288 bài báo), `.messages/` (111 file log), `extension_ngatuvong/bg/` (130 ảnh vệ tinh), `extension_ngatuvong/viewer3d/data/traffic_replay.json` (~2.7 MB) — chỉ đọc đích danh khi tác vụ thực sự yêu cầu.
 
 ---

@@ -17,7 +17,7 @@ class BaseTrafficController(ABC):
     """Abstract Base Class for Traffic Signal Controllers.
 
     All controllers (Fixed-Time, Max-Pressure, Tabular Q-Learning, DQN)
-    inherit from this interface to ensure uniform 32D execution, transfer
+    inherit from this interface to ensure uniform 36D execution, transfer
     learning (3x3 -> 5x3), and benchmarking.
     """
 
@@ -29,12 +29,12 @@ class BaseTrafficController(ABC):
     }
 
     # Unified 12-movement + 4-approach ordering for 36D observation vector:
-    # obs[0:12]  = mean halting queue per lane / 60.0
-    # obs[12:24] = mean occupancy per lane / 100.0
+    # obs[0:12]  = unsaturated mean halting PCU queue per lane: q / (q + 20.0)
+    # obs[12:24] = unsaturated mean total PCU density (halting + moving) per lane: d / (d + 30.0)
     # obs[24:28] = one-hot active green action (4)
     # obs[28:31] = fleet ratios [moto, car, bus]
-    # obs[31]    = normalized time in current green phase (t / 120.0)
-    # obs[32:36] = normalized external pending backlog per approach [N, S, E, W] / 200.0
+    # obs[31]    = normalized time in current green phase (min(t / 120.0, 1.0))
+    # obs[32:36] = unsaturated external pending backlog per approach [N, S, E, W]: p / (p + 120.0)
     DEFAULT_OBS_DIM: ClassVar[int] = 36
     ORDERED_APPROACHES: ClassVar[tuple[str, ...]] = ("N", "S", "E", "W")
     ORDERED_MOVEMENTS: ClassVar[tuple[str, ...]] = (

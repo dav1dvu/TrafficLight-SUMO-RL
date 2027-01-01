@@ -2,7 +2,7 @@
 \begin{document}
 
 \begin{center}
-    \Large{\textbf{TÓM TẮT NỘI DUNG ĐỒ ÁN 2}}\\
+    \Large{\textbf{TÓM TẮT NỘI DUNG}}\\
 \end{center}
 \vspace{0.6cm}
 
@@ -10,13 +10,13 @@
 
 Hệ thống đánh giá 4 thuật toán (Fixed Time, Max Pressure, Q-Learning và DQN) dùng chung vectơ quan sát 36 chiều và hàm thưởng Semi-MDP đồng bộ tồn đọng biên theo PCU, với ràng buộc xanh tối thiểu 15 giây và vàng 3 giây. Hai cấu hình ngã tư 4 hướng nhánh dài 400~m gồm: ngã tư đối xứng $3 \times 3$ (12 làn vào/ra; tải $6\,000$ và $7\,500$ xe/giờ) làm bài toán gốc và ngã tư bất đối xứng $5 \times 3$ lấy ý tưởng từ nút giao Đại La - Giải Phóng - Trường Chinh (16 làn vào/ra; tải $8\,000$ và $11\,500$ xe/giờ) làm bài toán chuyển giao Zero-Shot và Fine-Tuned.
 
-Qua 120 lượt benchmark, ở bước sàng lọc pha trên $3 \times 3$, chế độ \path{symmetric_4phase} giảm thời gian chờ hệ thống từ $403,57$ giây xuống $169,62$ giây ($p = 1,33 \times 10^{-9}$). Trên bốn chỉ số giao thông chính (lưu lượng, thời gian chờ, hàng chờ và độ trễ di chuyển), nhóm học tăng cường (Q-Learning và DQN) vượt nhóm điều khiển truyền thống (Fixed Time và Max Pressure) ở đa số chỉ số trên cả bốn kịch bản, còn DQN vượt Q-Learning trên đa số chỉ số ở cả hai cấu hình. Cụ thể trên $3 \times 3$, DQN đứng đầu ở tải bình thường về thời gian chờ ($49,2$ giây), độ trễ ($60,8$ giây) và hàng đợi ($77,6$ xe), đồng thời dẫn đầu ở tải cao điểm về thời gian chờ ($234,6$ giây, giảm $14,7\%$ so với Fixed Time) và thông lượng ($6\,267,0$ xe/giờ). Khi chuyển giao sang $5 \times 3$, DQN Fine-Tuned dẫn đầu ở tải bình thường trên cả bốn chỉ số (thời gian chờ $36,9$ giây, độ trễ $45,6$ giây, thông lượng $7\,750,6$ xe/giờ, hàng đợi $76,8$ xe; giảm $29,1\%$ chờ so với Zero-Shot) và tiếp tục đứng đầu ở tải cao điểm $11\,500$ xe/giờ về thời gian chờ ($218,2$ giây), độ trễ ($169,3$ giây, giảm $17,1\%$ so với Fixed Time) và thông lượng ($9\,907,0$ xe/giờ). Ngoài ra, đồ án phân tích biểu đồ cơ bản dòng xe và xây dựng thêm mô phỏng 3D đa tầng cho cụm năm nút giao quanh Ngã tư Vọng.
+Qua 120 lượt benchmark, ở bước sàng lọc pha trên $3 \times 3$, chế độ \path{symmetric_4phase} giảm thời gian chờ hệ thống từ $403,57$ giây xuống $169,62$ giây. Trên 4 chỉ số giao thông chính (thông lượng, thời gian chờ, hàng đợi và độ trễ hành trình), xét trung bình nhóm, học tăng cường vượt nhóm điều khiển truyền thống ở $14/16$ phép so sánh, còn DQN vượt Q-Learning ở $12/16$ phép so sánh. Cụ thể trên $3 \times 3$, DQN đứng đầu ở tải bình thường về thời gian chờ ($49,2$ giây), độ trễ ($60,8$ giây) và hàng đợi ($77,6$ xe), đồng thời dẫn đầu ở tải cao điểm về thời gian chờ ($234,6$ giây, giảm $14,7\%$ so với Fixed Time) và thông lượng ($6\,267,0$ xe/giờ). Khi chuyển giao sang $5 \times 3$, DQN Fine-Tuned dẫn đầu ở tải bình thường trên cả bốn chỉ số (thời gian chờ $36,9$ giây, độ trễ $45,6$ giây, thông lượng $7\,750,6$ xe/giờ, hàng đợi $76,8$ xe; giảm $29,1\%$ chờ so với Zero-Shot) và tiếp tục đứng đầu ở tải cao điểm $11\,500$ xe/giờ về thời gian chờ ($218,2$ giây), độ trễ ($169,3$ giây, giảm $17,1\%$ so với Fixed Time) và thông lượng ($9\,907,0$ xe/giờ). Ngoài ra, đồ án phân tích biểu đồ cơ bản dòng xe và xây dựng thêm mô phỏng 3D đa tầng cho cụm 5 nút giao quanh Ngã tư Vọng.
 
 \vspace{0.8cm}
 \begin{flushright}
-    \textit{Hà Nội, ngày 29 tháng 12 năm 2026}\\
+    \textit{Hà Nội, ngày 01 tháng 01 năm 2027}\\
     Sinh viên thực hiện\\
-    \vspace{1.2cm}
+    \vspace{1.5cm}
     \textbf{Vũ Nguyễn Quốc Đạt}
 \end{flushright}
 

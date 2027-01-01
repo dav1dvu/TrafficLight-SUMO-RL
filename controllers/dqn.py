@@ -3,12 +3,12 @@
 Implements Dueling Double-DQN Semi-MDP using PyTorch 2.x for traffic signal control:
   - Unified observation space: 36-dimensional movement-level + boundary-pending continuous vector.
   - Dueling Multi-Layer Perceptron (MLP) architecture:
-      Linear(36, 128) -> LayerNorm(128) -> ReLU -> Linear(128, 64) -> ReLU
-      -> Value(64, 1) + Advantage(64, 4) - mean(Advantage)
+      Linear(36, 128) -> LayerNorm(128) -> SiLU -> Linear(128, 128) -> LayerNorm(128) -> SiLU
+      -> Value(128, 1) + Advantage(128, 4) - mean(Advantage) (orthogonal init)
   - Direct weight transfer (3x3 -> 5x3) for Zero-Shot and Fine-Tuning.
   - Vectorized Experience Replay Buffer with preallocated NumPy arrays.
-  - Target Network for stabilization (soft update tau=0.005 or periodic hard update).
-  - Smooth L1 Loss (Huber Loss) & Adam Optimizer.
+  - Target Network for stabilization (soft update tau=0.005 default; train_agents uses 0.002).
+  - Smooth L1 Loss (Huber Loss) & AdamW Optimizer (weight_decay=1e-4, eps=1e-5).
   - Supports dual signal modes ('split' and 'symmetric').
 
 Reference: AndreaVidali/Deep-QLearning-Agent-for-Traffic-Signal-Control.
@@ -418,7 +418,7 @@ class DQNController(BaseTrafficController):
         finetune_lr: float | None = 5e-5,
         epsilon: float | None = 0.35,
     ) -> None:
-        """Load pretrained 32D weights for zero-shot transfer or fine-tuning on target topology."""
+        """Load pretrained 36D weights for zero-shot transfer or fine-tuning on target topology."""
         self.load(
             filepath,
             reset_optimizer=reset_optimizer,

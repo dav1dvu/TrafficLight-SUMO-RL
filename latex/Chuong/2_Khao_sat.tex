@@ -4,126 +4,128 @@
 \section{Điều khiển đèn tín hiệu kinh điển}
 \label{section:2.1}
 
-Điều khiển đèn tín hiệu tại nút giao đồng mức đi từ các kế hoạch định giờ cố định sang những thuật toán thích nghi dựa vào dữ liệu cảm biến. Trong các bài kiểm chứng học thuật, Fixed Time và Max Pressure thường được dùng làm hai mốc đối chứng cơ bản.
+Các phương pháp điều khiển đèn tín hiệu truyền thống gồm hai nhánh chính: Fixed Time không phụ thuộc dữ liệu trực tuyến và điều khiển thích nghi dựa trên trạng thái hàng đợi, tiêu biểu là Max Pressure \cite{wei2019survey}.
 
-\subsection{Thuật toán Fixed Time và công thức Webster}
+\subsection{Fixed Time}
 
-Fixed Time giữ nguyên trình tự pha, thời lượng từng pha xanh và tổng chu kỳ đèn $C$ qua các chu kỳ liên tiếp. Năm 1958, F. V. Webster\index{Webster} đã đề xuất công thức kinh điển tính chu kỳ đèn tối ưu $C_0$ (giây) nhằm cực tiểu hóa độ trễ trung bình của phương tiện \cite{webster1958traffic}:
+Fixed Time giữ nguyên trình tự pha, thời lượng xanh và chu kỳ $C$ cố định qua mọi chu kỳ, chỉ cần dữ liệu đếm xe lịch sử để hiệu chỉnh ngoại tuyến. Theo công thức của Webster (1958; phân loại phương pháp tổng hợp tại \cite{wei2019survey}), chu kỳ tối ưu $C_0$ (giây) cực tiểu hóa độ trễ trung bình tại nút giao độc lập là:
 \begin{equation}
-    C_0 = \frac{1,5 L + 5}{1 - Y}
+    C_0 = \frac{1{,}5 L + 5}{1 - Y}, \qquad g_i = \frac{y_i}{Y}(C_0 - L)
     \label{eq:webster_cycle}
 \end{equation}
-trong đó $L$ là tổng thời gian hao phí mỗi chu kỳ (thời gian đèn vàng chuyển pha và dọn nút giao), $Y = \sum_{i} y_i$ là tổng tỷ số lưu lượng của các pha tới hạn, với $y_i = q_i / s_i$ ($q_i$ là lưu lượng đến và $s_i$ là lưu lượng bão hòa của pha thứ $i$). Thời lượng đèn xanh hiệu dụng cho từng pha $g_i$ được phân bổ theo tỷ lệ dòng tới hạn:
+trong đó $L$ (giây) là tổng thời gian hao phí mỗi chu kỳ (khởi động khi xe tăng tốc qua vạch dừng và chuyển pha đèn vàng/toàn đỏ); $y_i = q_i / s_i$ là tỷ số lưu lượng của pha tới hạn thứ $i$ với lưu lượng đến $q_i$ và bão hòa $s_i$ cùng đơn vị; $Y = \sum_i y_i$; còn $g_i$ (giây) là xanh hiệu dụng của pha $i$. Đổi sang xanh hiển thị cần cộng bù hao phí khởi động và trừ phần đèn vàng xe còn tận dụng. Công thức (\ref{eq:webster_cycle}) chỉ đúng khi nút chưa bão hòa ($Y < 1$) với dòng xe Poisson ổn định: khi $Y \to 1$, chu kỳ tăng vọt mất khả thi và dễ tràn hàng đợi ngược. Do cố định lịch pha, Fixed Time thiếu khả năng thích nghi khi lưu lượng dao động hoặc lệch tải theo hướng rẽ.
+
+\subsection{Max Pressure}
+
+Max Pressure (Varaiya, 2013) mô hình hóa mạng nút giao như hệ hàng đợi \textit{store-and-forward} để cực đại hóa thông lượng mạng mà không cần biết trước ma trận gốc-đích hay tốc độ đến ngoại sinh \cite{wei2019presslight}. Với mỗi hướng chuyển động $(l, m)$ từ làn hoặc nhánh vào $l$ sang làn hoặc nhánh thoát $m$, dạng tổng quát tính áp lực của pha $S$ dựa trên chênh lệch độ dài hàng đợi có trọng số lưu lượng bão hòa $c_{(l,m)}$ và tỷ lệ rẽ $r_{(m,p)}$ sang các nhánh kế tiếp $p$:
 \begin{equation}
-    g_i = \frac{y_i}{Y} (C_0 - L)
-    \label{eq:webster_split}
-\end{equation}
-
-Phương pháp Fixed Time có ưu điểm là cấu trúc đơn giản, ổn định khi lưu lượng khớp với giả định thiết kế và chi phí triển khai thấp do không cần cảm biến theo dõi làn xe. Tuy nhiên, bộ điều khiển này hoàn toàn thụ động trước biến động lưu lượng giữa giờ bình thường và giờ cao điểm hoặc tình trạng lệch tải cục bộ giữa các hướng rẽ.
-
-\subsection{Thuật toán Max Pressure}
-
-Điều khiển thích nghi khai thác số liệu đếm xe theo thời gian thực từ cảm biến vòng từ hoặc camera. Trong số các phương pháp có chứng minh lý thuyết rõ ràng, Max Pressure do Varaiya đưa ra năm 2013 \cite{varaiya2013max} coi mạng đường như một hệ hàng đợi và chọn pha có chênh lệch tải lớn nhất để giải tỏa. Gọi $In(m)$ là tập làn vào và $Out(m)$ là tập làn thoát của pha $m$, áp lực $P_m$ theo công thức gốc viết là:
-\begin{equation}
-    P_m = \sum_{l \in In(m)} q(l) - \sum_{l' \in Out(m)} q(l')
+    P(S) = \sum_{(l,m) \in S} c_{(l,m)} \left[ x_{(l,m)} - \sum_{p} r_{(m,p)} x_{(m,p)} \right]
     \label{eq:max_pressure_classic}
 \end{equation}
-trong đó $q(l)$ là số phương tiện trên làn $l$. Tại thời điểm ra quyết định, bộ điều khiển chọn pha $m^* = \arg\max_m P_m$.
+trong đó $x_{(l,m)}$ là hàng đợi từ $l$ sang $m$, còn $\sum_p r_{(m,p)} x_{(m,p)}$ là sức ép ngược từ hạ lưu. Bộ điều khiển chọn $S^* = \arg\max_S P(S)$, giữ ổn định mạng dưới mọi tốc độ đến khả thi \cite{wei2019presslight}. Với nút giao đơn lập thoát tự do và các làn có lưu lượng bão hòa tương đương, công thức (\ref{eq:max_pressure_classic}) rút gọn về hiệu nhu cầu làn vào và làn thoát của pha \cite{wei2019survey}.
 
-Varaiya chứng minh được rằng Max Pressure giữ ổn định thông lượng toàn mạng khi nhu cầu còn nằm trong miền sức chứa mà không cần biết ma trận gốc-đích \cite{varaiya2013max}. Dù vậy, công thức gốc đánh trọng số các loại xe như nhau và gộp chung xe đang chạy lẫn xe đang dừng. Các nghiên cứu nối tiếp như PressLight \cite{wei2019presslight} cho thấy việc gắn khái niệm áp lực vào bài toán học tăng cường giúp tác tử tối ưu thông lượng hiệu quả hơn, đồng thời cần xử lý đúng điều kiện biên thoát tự do khi mô phỏng một ngã tư đơn lẻ.
+Bản gốc Max Pressure có hai hạn chế trong giao thông hỗn hợp: chỉ đếm xe dừng với trọng số bằng nhau (khiến xe máy nhỏ gây lệch tải so với ô tô, xe buýt, do đó cần quy đổi sang đơn vị xe con tương đương PCU) và dễ ngắt sớm pha xanh khi còn đoàn xe đang lao tới vạch dừng. Hướng mở rộng Advanced-MP \cite{zhang2022advancedmp} khắc phục bằng cách cộng thêm số xe đang chạy trong vùng ảnh hưởng $L = V_{\max} \cdot t_{\text{duration}}$ khi tính nhu cầu duy trì pha.
 
-\section{Học tăng cường trong điều khiển giao thông}
+\section{Học tăng cường trong điều khiển đèn tín hiệu}
 \label{section:2.2}
 
-Trong học tăng cường (RL), tác tử học cách chọn hành động thông qua tương tác lặp với môi trường \cite{sutton2018reinforcement}. Bài toán điều khiển đèn giao thông thường được phát biểu dưới dạng Quá trình quyết định Markov (MDP), hoặc Semi-MDP khi bước giữ pha và bước chuyển pha có độ dài thời gian khác nhau, gồm tập trạng thái $\mathcal{S}$, tập hành động $\mathcal{A}$, quy luật chuyển trạng thái $\mathcal{P}$ và hàm phần thưởng $\mathcal{R}$.
+Bài toán điều khiển tín hiệu tại một nút giao thường được hình thức hóa thành Quá trình quyết định Markov (MDP) gồm bộ năm thành phần $\langle \mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R}, \gamma \rangle$, trong đó $\mathcal{S}$ là không gian trạng thái giao thông, $\mathcal{A}$ là tập hành động (chọn pha xanh), $\mathcal{P}(s' \mid s, a)$ là xác suất chuyển trạng thái, $\mathcal{R}(s, a, s')$ là hàm phần thưởng và $\gamma \in [0, 1)$ là hệ số chiết khấu \cite{wei2019survey}. Tác tử học chính sách $\pi(a \mid s)$ nhằm cực đại hóa tổng phần thưởng chiết khấu kỳ vọng $G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}$.
 
-\subsection{Thuật toán Q-Learning}
+Trong thực tế, hành động giữ pha xanh thường ngắn hơn hành động đổi pha vì phải chèn đèn vàng an toàn và xanh tối thiểu. Mô hình Semi-MDP xử lý sự lệch nhịp này bằng cách cho phép độ dài bước $\tau_t$ thay đổi, dùng chiết khấu hiệu dụng $\gamma^{\tau_t}$ thay cho $\gamma$ (tương tự hướng bỏ qua các bước đèn vàng dư thừa trong RLight \cite{kanis2021rlight}).
 
-Q-Learning do Watkins đề xuất năm 1992 \cite{watkins1992q} là thuật toán không mô hình duy trì bảng giá trị kỳ vọng $Q(s, a)$. Sau khi thực hiện hành động $a_t$ ở trạng thái $s_t$, nhận phần thưởng $r_t$ và chuyển tới $s_{t+1}$, giá trị $Q$ được cập nhật theo quy tắc Bellman:
+Hàm phần thưởng $\mathcal{R}$ định hướng trực tiếp hành vi tác tử. Vì thời gian hành trình toàn mạng chỉ xác định khi xe thoát mạng \cite{wei2019survey}, các nghiên cứu thường dùng đại lượng trung gian như âm (hoặc mức giảm $\Delta$) của hàng đợi, thời gian chờ và độ trễ cục bộ \cite{wei2019survey}, hoặc âm áp lực nút giao $r_t = -P_t$ trong PressLight \cite{wei2019presslight}. Việc bổ sung yếu tố cân bằng độ trễ theo hướng rẽ giúp cải thiện cả hiệu suất lẫn công bằng giữa nhánh chính và nhánh phụ. Ngoài ra, hàm thưởng cần cộng phạt đổi pha hoặc thời gian đèn vàng để hạn chế nhảy pha liên tục \cite{wei2019survey}, đồng thời đưa tồn đọng biên quy đổi PCU vào đo lường nhằm chặn bẫy tối ưu giả (giữ đỏ kéo dài để đẩy xe ra ngoài vùng quan sát).
+
+\subsection{Q-Learning}
+
+Q-Learning là thuật toán học không mô hình dựa trên bảng giá trị $Q(s, a)$ ước lượng tổng phần thưởng chiết khấu kỳ vọng khi thực hiện hành động $a$ tại trạng thái $s$ rồi tuân theo chính sách tối ưu sau đó. Sau mỗi chuyển tiếp $(s_t, a_t, r_t, s_{t+1})$ kéo dài $\tau_t$ đơn vị bước quyết định, giá trị bảng được cập nhật theo sai số TD dựa trên phương trình Bellman \cite{wei2019survey}:
 \begin{equation}
-    Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ r_t + \gamma \max_{a'} Q(s_{t+1}, a') - Q(s_t, a_t) \right]
+    Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \Big[ \underbrace{r_t + \gamma^{\tau_t} \max_{a'} Q(s_{t+1}, a') - Q(s_t, a_t)}_{\delta_t} \Big]
     \label{eq:bellman_tabular}
 \end{equation}
-với $\alpha \in (0, 1]$ là tốc độ học và $\gamma \in [0, 1)$ là hệ số chiết khấu.
+trong đó $\alpha \in (0, 1]$ là tốc độ học (với MDP chuẩn có bước đều thì $\tau_t = 1$). Do phép lấy cực đại $\max_{a'} Q(s_{t+1}, a')$ không phụ thuộc chính sách đang tạo dữ liệu, Q-Learning thuộc nhóm học ngoài chính sách và cho phép tác tử vừa khám phá hành động ngẫu nhiên vừa cập nhật về giá trị tối ưu. Trong huấn luyện, tác tử thường dùng chính sách $\epsilon$-greedy: chọn ngẫu nhiên với xác suất $\epsilon$ và chọn $\arg\max_a Q(s, a)$ với xác suất $1 - \epsilon$, trong đó $\epsilon$ giảm dần để chuyển từ thăm dò sang khai thác.
 
-Vì trạng thái giao thông thực tế nhận giá trị liên tục, Q-Learning dạng bảng buộc phải rời rạc hóa mật độ và hàng đợi thành các mức hữu hạn \cite{wei2019survey}. Chia khoảng quá mịn làm kích thước bảng $Q$ phình to và chậm hội tụ; ngược lại, chia quá thô dễ làm mất thông tin phân biệt giữa tải bình thường và tải cao điểm khi đem mô hình đi tinh chỉnh.
+Q-Learning hội tụ về $Q^*$ nếu mọi cặp $(s, a)$ được thăm đủ nhiều với $\alpha$ giảm dần phù hợp. Tuy nhiên, biến trạng thái giao thông liên tục nên phải rời rạc hóa: chia quá mịn làm bảng bùng nổ kích thước, còn chia quá thô gây chồng lấn trạng thái giữa các mức tải gần nhau.
 
-\subsection{Thuật toán DQN}
+\subsection{DQN, Double DQN và Dueling DQN}
 
-Mnih và cộng sự (2015) đề xuất DQN \cite{mnih2015human}, dùng mạng nơ-ron trọng số $\theta$ xấp xỉ $Q(s, a; \theta)$ trực tiếp trên vector đầu vào liên tục. Quá trình học được ổn định nhờ hai cơ chế: bộ đệm tái lặp trải nghiệm (Experience Replay Buffer) lưu các chuyển tiếp $(s_t, a_t, r_t, s_{t+1}, d_t)$ vào bộ nhớ vòng rồi lấy mẫu mini-batch ngẫu nhiên để phá tương quan thời gian, và mạng đích (Target Network) giữ bộ trọng số riêng $\theta^-$ khi tính mục tiêu $y_t = r_t + \gamma \max_{a'} Q(s_{t+1}, a'; \theta^-)$ để tránh dao động.
+Deep Q-Network (DQN) khắc phục hạn chế rời rạc hóa bằng cách dùng mạng nơ-ron tham số hóa bởi $\theta$ để xấp xỉ $Q(s, a; \theta)$ trực tiếp từ vector quan sát liên tục \cite{mnih2015human}. Khi kết hợp học tăng cường với bộ xấp xỉ phi tuyến, quá trình tối ưu dễ mất ổn định vì dữ liệu theo chuỗi thời gian tương quan mạnh và mục tiêu cập nhật đổi ngay khi trọng số mạng thay đổi. Để ổn định huấn luyện, DQN sử dụng bộ đệm phát lại trải nghiệm lưu các chuyển tiếp $(s_t, a_t, r_t, s_{t+1}, \tau_t, d_t)$ với $d_t \in \{0, 1\}$ là cờ kết thúc tập rồi lấy mẫu ngẫu nhiên nhằm phá tương quan thời gian, đồng thời duy trì một mạng đích mang trọng số $\theta^-$ cập nhật chậm từ mạng chính $\theta$ (cập nhật cứng định kỳ hoặc cập nhật mềm Polyak $\theta^- \leftarrow \eta \theta + (1 - \eta)\theta^-$ với $\eta \ll 1$) nhằm cố định mục tiêu học trong từng giai đoạn.
 
-Nhiều thực nghiệm trên nút giao 4 hướng của Zheng và cộng sự \cite{zheng2019frap}, Kanis và cộng sự \cite{kanis2021rlight} cùng Vidali \cite{vidali2021deep} cho thấy DQN giảm rõ thời gian chờ và độ dài hàng đợi so với đèn cố định. Các bản cải tiến về sau thường tách riêng nhánh giá trị trạng thái $V(s)$ và lợi thế hành động $A(s, a)$ (kiến trúc Dueling), kết hợp cập nhật Double DQN nhằm hạn chế xu hướng ước lượng quá cao giá trị $Q$. Ở hướng học tăng cường cho bối cảnh trong nước, Thanh và cộng sự \cite{canh2023twsac} triển khai thuật toán Soft Actor-Critic cho ngã tư ba nhánh trong Unity nhưng mới xét dòng xe đồng nhất và để ngỏ việc tích hợp xe máy, xe buýt cho hướng tiếp theo.
+Mạng chính được tối ưu bằng cách cực tiểu hóa sai số giữa giá trị dự đoán và giá trị mục tiêu $y_t$ (thường dùng mất mát bình phương MSE hoặc Smooth L1/Huber để giảm độ nhạy trước các mẫu nhiễu lớn):
+\begin{equation}
+    \mathcal{L}(\theta) = \mathbb{E}\!\left[\left(y_t - Q(s_t, a_t; \theta)\right)^2\right]
+    \label{eq:dqn_loss}
+\end{equation}
+Trong DQN cơ bản, cả việc chọn hành động tốt nhất ở trạng thái kế tiếp lẫn định giá hành động đó đều lấy từ mạng đích $\theta^-$. Do nhiễu ước lượng trong mạng nơ-ron, phép $\max$ có xu hướng ưu ái các hành động bị ước lượng cao giả tạo, sinh ra sai lệch ước lượng quá mức. Double DQN khắc phục bằng cách tách hai bước: dùng mạng chính $\theta$ để chọn hành động và dùng mạng đích $\theta^-$ để định giá hành động đó (mở rộng từ DQN gốc \cite{mnih2015human}):
+\begin{equation}
+    y_t^{\text{DDQN}} = r_t + \gamma^{\tau_t} (1 - d_t)\, Q\!\left(s_{t+1},\; \arg\max_{a'} Q(s_{t+1}, a'; \theta);\; \theta^-\right)
+    \label{eq:double_dqn_theory}
+\end{equation}
+Song song đó, kiến trúc Dueling DQN tách đầu ra thành nhánh giá trị trạng thái $V(s; \theta)$ (phản ánh mức độ thuận lợi chung của trạng thái hiện tại) và nhánh lợi thế hành động $A(s, a; \theta)$ (phản ánh mức chênh lệch khi chọn pha $a$ so với mức trung bình):
+\begin{equation}
+    Q(s, a; \theta) = V(s; \theta) + \left( A(s, a; \theta) - \frac{1}{|\mathcal{A}|}\sum_{a' \in \mathcal{A}} A(s, a'; \theta) \right)
+    \label{eq:dueling_dqn_theory}
+\end{equation}
+Phép trừ trung bình bảo đảm tách duy nhất $V$ và $A$ từ $Q$, phù hợp khi nhiều trạng thái giao thông (mạng thưa hoặc kẹt cứng) phụ thuộc vào mật độ chung hơn là đổi pha tức thời.
 
-\section{Nền tảng mô phỏng và bộ chuẩn đánh giá}
-\label{section:2.3}
-
-Để thử nghiệm thuật toán điều khiển cho dòng xe hỗn hợp, môi trường mô phỏng cần mô tả được xe máy đi xen kẽ theo phương ngang và chạy đủ nhanh cho hàng trăm tập huấn luyện RL. Năm nền tảng phổ biến trong nghiên cứu giao thông đô thị gồm SUMO \cite{lopez2018microscopic}, PTV VISSIM/Aimsun\index{VISSIM}, CityFlow\index{CityFlow}, MATSim\index{MATSim} và GAMA\index{GAMA}. Bảng \ref{tab:sim_platform_comparison} so sánh năm công cụ này theo các yêu cầu kỹ thuật của đồ án.
-
-\begin{table}[htbp]
-\centering
-\caption{So sánh SUMO với các nền tảng mô phỏng giao thông phổ biến theo yêu cầu của Đồ án 2}
-\label{tab:sim_platform_comparison}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{3.0cm}}
-\toprule
-\textbf{Nền tảng} & \textbf{Giấy phép \& tái lập} & \textbf{Vi mô \& xe máy hỗn hợp} & \textbf{Tích hợp RL \& tốc độ} & \textbf{RTOR \& mở rộng} & \textbf{OSM \& mạng 3D/đường sắt} \\
-\midrule
-\textbf{SUMO} \cite{lopez2018microscopic} & Mã nguồn mở (EPL-2.0), chạy đa nền tảng và CI đám mây & Vi mô 1 Hz, có Sublane SL2015 \cite{erdmann2015sumo} cho xe máy len lỏi và xếp song song & \texttt{libsumo} C++ tốc độ cao, chuẩn \texttt{sumo-rl} \cite{alegre2020sumo} và RESCO \cite{ault2021resco} & Tích hợp trạng thái RTOR \texttt{'s'} và bộ đo chi tiết từng xe & Hỗ trợ \texttt{netconvert} từ OSM, cao độ $z$, hầm, cầu vượt và đường sắt \\
-\midrule
-\textbf{PTV VISSIM / Aimsun} & Thương mại, bản quyền đóng, khó tái lập mở & Vi mô mạnh, hỗ trợ dòng xe hỗn hợp không theo làn & API COM trên Windows chậm khi huấn luyện hàng trăm tập RL & Có RTOR nhưng cần cấu hình thủ công & Hỗ trợ bản đồ 3D tốt nhưng khó tự động hóa pipeline CI Linux \\
-\midrule
-\textbf{CityFlow} & Mã nguồn mở (Apache-2.0) & Vi mô tối giản, chỉ bám tâm làn thuần ô tô, thiếu Sublane & C++ rất nhanh cho MARL quy mô lớn & Hạn chế RTOR cho dòng xe hỗn hợp & Chủ yếu dùng lưới đường 2D, chưa hỗ trợ 3D đa tầng và đường sắt \\
-\midrule
-\textbf{MATSim} & Mã nguồn mở (GPL-2.0) & Trung mô hàng đợi theo tác tử toàn ngày, không mô tả len lỏi ngang & Không tối ưu cho điều khiển pha đèn RL ở tần số 1 Hz & Không có RTOR vi mô theo từng làn & Nhập OSM quy mô vùng, thiên về quy hoạch nhu cầu đi lại \\
-\midrule
-\textbf{GAMA} & Mã nguồn mở (GPL-3.0) & Đa tác tử không gian linh hoạt, phải tự viết luật di chuyển và đèn & Không có thư viện nhúng C++ kiểu \texttt{libsumo} hay benchmark RL chuẩn & Tự xây dựng quy tắc đèn và rẽ phải & Đọc dữ liệu GIS tốt nhưng thiếu bộ định tuyến \texttt{duarouter} giao thông \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-\FloatBarrier
-
-Bảng \ref{tab:sim_platform_comparison} cho thấy lý do loại từng phương án thay thế. VISSIM và Aimsun vướng bản quyền đóng cùng độ trễ giao tiếp COM trên Windows nên khó tự động hóa huấn luyện RL hàng trăm tập trên Linux. CityFlow có tốc độ cao cho MARL nhưng bám cứng tâm làn thuần ô tô, không mô phỏng được xe máy len lỏi hay hạ tầng đa tầng. MATSim là mô hình trung mô hàng đợi nên lược bỏ động học ngang từng giây. GAMA linh hoạt với dữ liệu GIS nhưng buộc người dùng phải tự cài đặt lại toàn bộ luật di chuyển và điều khiển tín hiệu.
-
-Trên cơ sở đó, đồ án chọn \textbf{SUMO (Simulation of Urban MObility)} do DLR phát triển \cite{lopez2018microscopic}. SUMO tích hợp sẵn mô hình bám đuôi Krauss, mô hình phân làn phụ SL2015 cho xe máy \cite{erdmann2015sumo} và trạng thái RTOR \texttt{'s'}. Hệ sinh thái RL đi kèm gồm \texttt{sumo-rl} \cite{alegre2020sumo}, bộ chuẩn RESCO\index{RESCO} \cite{ault2021resco} và thư viện nhúng C++ \texttt{libsumo} giúp chạy nhanh 120 lượt thực nghiệm trên đám mây. Chuỗi công cụ \texttt{netconvert} và \texttt{duarouter} cũng hỗ trợ mở rộng trực tiếp từ nút giao đơn lập sang mạng lưới đô thị có cao độ 3D và đường sắt nhập từ OpenStreetMap.
+Để tránh huấn luyện lại từ đầu khi đổi cấu trúc nút giao, học tăng cường có thể kết hợp học chuyển giao nhờ biểu diễn bất biến cấu trúc: gom đặc trưng theo luồng chuyển động hoặc cơ chế cạnh tranh cặp pha không phụ thuộc số làn \cite{zheng2019frap}. Mô hình tiền huấn luyện được đánh giá trực tiếp theo chế độ Zero-Shot để kiểm tra khả năng tổng quát hóa, hoặc tiếp tục tinh chỉnh theo chế độ Fine-Tuned với tốc độ học và xác suất thăm dò thấp nhằm thích nghi lệch tải mới mà hạn chế hiện tượng quên thảm khốc và chuyển giao âm, qua đó rút ngắn đáng kể thời gian hội tụ so với huấn luyện mới.
 
 \section{Biểu đồ cơ bản dòng giao thông}
 \label{section:2.fd}
 
-Trong kỹ thuật giao thông vĩ mô, biểu đồ cơ bản\index{Biểu đồ cơ bản} (\textit{Fundamental Diagram} -- FD) mô tả mối quan hệ trạng thái dừng giữa ba đại lượng đặc trưng của dòng xe: lưu lượng thoát $q$, mật độ dòng xe $k$ và vận tốc trung bình không gian $v$ theo đồng nhất thức cơ bản (được tổng quát hóa theo định nghĩa vùng không--thời gian của Edie \cite{edie1963discussion}):
+Biểu đồ cơ bản dòng giao thông (FD) mô tả quan hệ trạng thái dừng giữa lưu lượng $q$, mật độ $k$ và vận tốc trung bình không gian $v$. Trong một vùng không-thời gian diện tích $X \cdot T$, định nghĩa tổng quát của Edie (1963) xác định:
 \begin{equation}
-    q = k \cdot v
+    q = \frac{\sum_i d_i}{X \cdot T}, \qquad k = \frac{\sum_i t_i}{X \cdot T}, \qquad v = \frac{q}{k} \;\Leftrightarrow\; q = k \cdot v
     \label{eq:fd_identity}
 \end{equation}
+trong đó $d_i$ và $t_i$ là quãng đường và thời gian di chuyển của phương tiện thứ $i$ trong vùng đo. Cần chuẩn hóa $q$ và $k$ cùng theo làn (hoặc cùng toàn mạng) để bảo đảm tính nhất quán thứ nguyên của phương trình $q = k \cdot v$.
 
-Để tham số hóa các đặc trưng vật lý gồm vận tốc dòng tự do $v_f$, mật độ kẹt cứng $k_j$, mật độ tới hạn $k_c$ và năng lực thông hành cực đại $q_{\max}$, đồ án tham chiếu hai mô hình kinh điển:
+Hai dạng đường cong tham số thường dùng gồm:
 \begin{enumerate}
-    \item \textbf{Mô hình Greenshields\index{Greenshields} (1935)} \cite{greenshields1935study}: Giả định vận tốc giảm tuyến tính theo mật độ, dẫn đến đường cong lưu lượng--mật độ dạng parabol đối xứng:
+    \item \textbf{Greenshields (1935)}: giả định vận tốc giảm tuyến tính theo mật độ từ vận tốc tự do $v_f$ về $0$ tại mật độ kẹt cứng $k_j$, cho quan hệ parabol đối xứng:
     \begin{equation}
         v(k) = v_f \left(1 - \frac{k}{k_j}\right), \qquad q(k) = v_f \, k \left(1 - \frac{k}{k_j}\right)
         \label{eq:greenshields}
     \end{equation}
-    Trong đó cực đại năng lực thông hành đạt tại $k_c = \frac{1}{2}k_j$ với $q_{\max} = \frac{1}{4} v_f k_j$.
-    \item \textbf{Mô hình biểu đồ cơ bản vĩ mô dạng tam giác (Triangular MFD\index{Triangular MFD})} \cite{daganzo2008analytical}: Phân tách dòng xe thành nhánh tự do (độ dốc $v_f$) và nhánh ùn tắc (tốc độ lan truyền sóng kẹt $w$):
+    với năng lực thông hành cực đại $q_{\max} = v_f k_j / 4$ tại mật độ tới hạn $k_c = k_j / 2$. Mô hình này ít tham số nhưng đối xứng cứng nên khó mô tả chính xác đoạn bão hòa phẳng của giao thông đô thị.
+    \item \textbf{Triangular FD/MFD}: phân tách dòng xe thành nhánh tự do (độ dốc $v_f$) và nhánh ùn tắc (tốc độ sóng kẹt $w$):
     \begin{equation}
-        q(k) = \min\Big(v_f \, k,\; w\,(k_j - k)\Big), \qquad q_{\max} = v_f \, k_c, \qquad k_j = k_c + \frac{q_{\max}}{w}
+        q(k) = \min\!\big(v_f \, k,\; w(k_j - k)\big), \qquad q_{\max} = v_f \, k_c, \qquad k_j = k_c + \frac{q_{\max}}{w}
         \label{eq:triangular_mfd}
     \end{equation}
 \end{enumerate}
 
-Ở nút giao có đèn tín hiệu với dòng xe hỗn hợp mật độ cao, biểu đồ cơ bản giúp xác định điểm chuyển từ trạng thái thông thoáng ($k < k_c$) sang bão hòa ($k \ge k_c$) và so sánh trực tiếp lưu lượng thoát thực giữa các bộ điều khiển khi tăng dần tải đầu vào.
+Cần phân biệt FD cổ điển trên đoạn đường liên tục không đèn với biểu đồ cơ bản vĩ mô (MFD) của mạng có đèn tín hiệu. Nghiên cứu của Laval và Zhou \cite{laval2022congested} chỉ ra rằng ở vùng mật độ vượt qua $k_c$, lưu lượng trung bình của mạng đô thị lớn trở nên kém nhạy với chiến lược điều khiển đèn do bị chi phối bởi giới hạn sức chứa vật lý và ùn tắc lan ngược; điều này ảnh hưởng trực tiếp tới hiệu quả huấn luyện học tăng cường sâu khi lấy mẫu quá nhiều ở trạng thái kẹt nặng. Vì vậy, phân tích đồng thời nhánh tự do ($k < k_c$) và đỉnh lưu lượng thoát thực $q_{\max}$ là thước đo khách quan khi so sánh các bộ điều khiển.
 
-\section{Phân tích khoảng trống nghiên cứu}
-\label{section:2.4}
+\section{Nền tảng mô phỏng giao thông}
+\label{section:2.3}
 
-Khi đặt các nghiên cứu và bộ benchmark hiện có vào điều kiện giao thông đô thị Việt Nam, có thể thấy ba hạn chế còn bỏ ngỏ:
+Để kiểm chứng thuật toán trên dòng xe hỗn hợp Việt Nam (có xe máy luồn lách ngang và rẽ phải khi đèn đỏ RTOR), nền tảng mô phỏng cần hỗ trợ chuyển động phi làn, chạy nhanh khi huấn luyện lặp và dễ tái lập trên môi trường mã nguồn mở. Bảng \ref{tab:sim_platform_comparison} đối chiếu năm công cụ phổ biến.
 
-\begin{enumerate}
-    \item Các bộ benchmark quốc tế như RESCO \cite{ault2021resco} hay \texttt{sumo-rl} \cite{alegre2020sumo} chủ yếu dùng 100\% ô tô con bám tâm làn, chưa phản ánh hành vi xe máy luồn lách và dừng song song.
-    \item Ít nghiên cứu kiểm chứng đồng thời mô hình phân làn phụ SL2015 \cite{erdmann2015sumo}, cơ chế rẽ phải khi đèn đỏ (RTOR) và ảnh hưởng cản dòng của xe buýt thân dài trong đội xe 3 nhóm.
-    \item Phần lớn mô hình RL gắn chặt chiều vector trạng thái vào số làn vật lý của một ngã tư cố định, nên tác tử học trên ngã tư đối xứng (\texttt{3x3}) không thể nạp thẳng sang ngã tư bất đối xứng nhiều làn hơn (\texttt{5x3}).
-\end{enumerate}
+\begin{table}[htbp]
+\centering
+\caption{So sánh năm nền tảng mô phỏng giao thông theo yêu cầu của đồ án}
+\label{tab:sim_platform_comparison}
+\normalsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{3.1cm}}
+\toprule
+\textbf{Nền tảng} & \textbf{Dòng xe hỗn hợp} & \textbf{Tích hợp RL} & \textbf{RTOR} & \textbf{OSM \& 3D} \\
+\midrule
+SUMO & Vi mô (1 Hz), Sublane SL2015 cho xe máy & \texttt{libsumo} C++, dùng với \texttt{sumo-rl}, RESCO \cite{ault2021resco} & Có sẵn trạng thái \texttt{'s'} & Nhập OSM, cao độ $z$, hầm, cầu, đường sắt \\
+\midrule
+PTV VISSIM / Aimsun & Vi mô mạnh, hỗ trợ xe hỗn hợp & VISSIM COM chậm; Aimsun có Python API & Có, cấu hình thủ công & Hỗ trợ 3D, khó chạy CI mở \\
+\midrule
+CityFlow & Bám tâm làn ô tô, thiếu phân làn phụ & C++ rất nhanh cho MARL lớn & Hỗ trợ ô tô, thiếu xe máy & Lưới 2D, chưa có 3D và đường sắt \\
+\midrule
+MATSim & Trung mô hàng đợi, không len lỏi ngang & Không tối ưu pha theo giây & Không có RTOR vi mô & Nhập OSM cấp vùng \\
+\midrule
+GAMA & Đa tác tử, tự viết luật di chuyển & Không có API C++ hay bộ chuẩn RL & Tự lập trình quy tắc rẽ & Đọc GIS tốt, thiếu định tuyến \\
+\bottomrule
+\end{tabular}
+\end{table}
+\FloatBarrier
 
-Các phần tiếp theo của đồ án giải quyết trực tiếp ba điểm trên bằng hai mô hình ngã tư \texttt{3x3} và \texttt{5x3}, vector quan sát 36 chiều bất biến cấu trúc và bộ thực nghiệm có kiểm định thống kê.
+VISSIM và Aimsun khó tái lập mở do bản quyền thương mại; CityFlow nhanh cho MARL nhưng như RESCO \cite{ault2021resco} nhận xét, công cụ này chưa được hiệu chuẩn rộng rãi như SUMO và chủ yếu mô phỏng ô tô bám tâm làn; MATSim và GAMA không phù hợp điều khiển đèn vi mô từng giây. Đồ án vì vậy chọn SUMO nhờ hỗ trợ phân làn phụ SL2015, RTOR \texttt{'s'}, giao tiếp C++ qua \texttt{libsumo} và nhập OpenStreetMap đa tầng 3D. Trong hệ sinh thái đi kèm, \texttt{sumo-rl} là thư viện giao tiếp Gymnasium/PettingZoo, còn RESCO \cite{ault2021resco} là bộ chuẩn đánh giá. Mọi mô phỏng vi mô vẫn còn khoảng cách với thực tế về nhiễu cảm biến, độ trễ truyền thông và hành vi đa dạng \cite{chen2022realdeal}, được ghi nhận ở phần giới hạn của đồ án.
 
 \end{document}

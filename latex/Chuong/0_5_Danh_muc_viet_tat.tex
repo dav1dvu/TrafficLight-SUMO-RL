@@ -60,11 +60,13 @@
     $\mathcal{S}, \mathcal{A}, \mathcal{P}, \mathcal{R}$ & Không gian trạng thái, tập hành động, xác suất chuyển và hàm phần thưởng & -- \\
     $Q(s, a), V(s), A(s, a)$ & Hàm giá trị hành động, hàm giá trị trạng thái và hàm lợi thế & -- \\
     $\alpha, \gamma, \gamma_{\text{eff}}, \epsilon, \tau$ & Tốc độ học, hệ số chiết khấu, chiết khấu hiệu dụng, xác suất thăm dò và hệ số cập nhật mềm & -- \\
-    $\tilde{Q}_t, N_{\text{pending}}, d_{\text{hold}}$ & Tổng tải hệ thống, số xe chờ ngoài biên và thời lượng giữ tải hiệu dụng & PCU, xe, s \\
+    $\Phi_t, N_{\text{pending}}, w_p, c_w, c_p$ & Hàm thế Lyapunov, số xe chờ biên, trọng số biên và hệ số bậc hai & PCU, xe, -- \\
+    $c_s, c_y, \eta_r, m_{\text{norm}}$ & Phạt đổi pha, phạt đèn vàng, hệ số tỉ lệ thưởng và hệ số kịch bản \texttt{normal} & -- \\
+    $\delta t_{\text{sim}}, \Delta t_{\text{stay}}, \Delta t_{\text{switch}}, T_w$ & Bước mô phỏng, bước giữ pha, bước đổi pha và cửa sổ gom FD & s \\
     $q, k, v, v_f, k_c, k_j, w$ & Lưu lượng, mật độ, vận tốc không gian, vận tốc tự do, mật độ tới hạn, mật độ kẹt cứng và tốc độ sóng kẹt & PCU/giờ, PCU/km, km/h \\
     $W_{\text{sys}}, \bar{D}, Q_{\text{thru}}$ & Thời gian chờ toàn hệ thống, độ trễ hành trình và thông lượng giải tỏa & s, s, xe/giờ \\
     $\bar{Q}_{\text{veh}}, \overline{\text{CO}}_2, \bar{t}_{\text{inf}}$ & Hàng đợi trung bình, phát thải $\text{CO}_2$ trung bình mỗi xe và thời gian suy luận & xe, mg/xe, ms \\
-    $F, t, p, d, R^2$ & Thống kê ANOVA, thống kê $t$ ghép cặp, mức ý nghĩa, cỡ hiệu ứng pooled-SD Cohen's $d$ và hệ số xác định & -- \\
+    $F, t, p, R^2$ & Thống kê ANOVA, thống kê $t$ ghép cặp, mức ý nghĩa và hệ số xác định & -- \\
     \bottomrule
 \end{longtable}
 }
