@@ -21,7 +21,7 @@
         },
         "avg_waiting_time_s": {
           "f_stat": 1.5897,
-          "p_value": 0.2309928871174282,
+          "p_value": 0.23099288711742824,
           "p_value_scientific": "2.3099e-01",
           "significant_005": false,
           "significant_001": false,
@@ -29,7 +29,7 @@
         },
         "in_network_avg_wait_s": {
           "f_stat": 2.9937,
-          "p_value": 0.0618884307578114,
+          "p_value": 0.061888430757811384,
           "p_value_scientific": "6.1888e-02",
           "significant_005": false,
           "significant_001": false,
@@ -45,7 +45,7 @@
         },
         "mean_depart_delay_s": {
           "f_stat": 2.073,
-          "p_value": 0.14416237829731937,
+          "p_value": 0.1441623782973194,
           "p_value_scientific": "1.4416e-01",
           "significant_005": false,
           "significant_001": false,
@@ -53,7 +53,7 @@
         },
         "avg_delay_s": {
           "f_stat": 1.9181,
-          "p_value": 0.16735067554497277,
+          "p_value": 0.16735067554497282,
           "p_value_scientific": "1.6735e-01",
           "significant_005": false,
           "significant_001": false,
@@ -61,7 +61,7 @@
         },
         "mean_queue_veh": {
           "f_stat": 1.342,
-          "p_value": 0.29593794144820124,
+          "p_value": 0.2959379414482012,
           "p_value_scientific": "2.9594e-01",
           "significant_005": false,
           "significant_001": false,
@@ -69,7 +69,7 @@
         },
         "mean_queue_m": {
           "f_stat": 1.4,
-          "p_value": 0.2791752560170807,
+          "p_value": 0.27917525601708065,
           "p_value_scientific": "2.7918e-01",
           "significant_005": false,
           "significant_001": false,
@@ -77,7 +77,7 @@
         },
         "mean_queue_pcu": {
           "f_stat": 1.4267,
-          "p_value": 0.2717865450392974,
+          "p_value": 0.2717865450392975,
           "p_value_scientific": "2.7179e-01",
           "significant_005": false,
           "significant_001": false,
@@ -85,7 +85,7 @@
         },
         "max_waiting_time_s": {
           "f_stat": 0.7401,
-          "p_value": 0.5435221230425328,
+          "p_value": 0.5435221230425329,
           "p_value_scientific": "5.4352e-01",
           "significant_005": false,
           "significant_001": false,
@@ -93,7 +93,7 @@
         },
         "p95_waiting_time_s": {
           "f_stat": 2.3923,
-          "p_value": 0.1066590350522482,
+          "p_value": 0.10665903505224815,
           "p_value_scientific": "1.0666e-01",
           "significant_005": false,
           "significant_001": false,
@@ -109,7 +109,7 @@
         },
         "total_co2_kg": {
           "f_stat": 1.2863,
-          "p_value": 0.31301885145305586,
+          "p_value": 0.3130188514530559,
           "p_value_scientific": "3.1302e-01",
           "significant_005": false,
           "significant_001": false,
@@ -117,7 +117,7 @@
         },
         "avg_co2_mg_per_veh": {
           "f_stat": 1.327,
-          "p_value": 0.30041913579083684,
+          "p_value": 0.3004191357908372,
           "p_value_scientific": "3.0042e-01",
           "significant_005": false,
           "significant_001": false,
@@ -125,7 +125,7 @@
         },
         "inference_time_mean_ms": {
           "f_stat": 49.4641,
-          "p_value": 2.5692267022616394e-08,
+          "p_value": 2.569226702261639e-08,
           "p_value_scientific": "2.5692e-08",
           "significant_005": true,
           "significant_001": true,
@@ -141,7 +141,7 @@
         },
         "phase_switch_count": {
           "f_stat": 141.8212,
-          "p_value": 9.777698378349979e-12,
+          "p_value": 9.77769837834963e-12,
           "p_value_scientific": "9.7777e-12",
           "significant_005": true,
           "significant_001": true,
@@ -149,7 +149,7 @@
         },
         "effective_green_ratio": {
           "f_stat": 138.5532,
-          "p_value": 1.1697699436351752e-11,
+          "p_value": 1.1697699436351753e-11,
           "p_value_scientific": "1.1698e-11",
           "significant_005": true,
           "significant_001": true,
@@ -159,7 +159,7 @@
       "peak": {
         "system_avg_wait_s": {
           "f_stat": 1.4562,
-          "p_value": 0.2638716924114805,
+          "p_value": 0.26387169241148045,
           "p_value_scientific": "2.6387e-01",
           "significant_005": false,
           "significant_001": false,
@@ -167,7 +167,7 @@
         },
         "avg_waiting_time_s": {
           "f_stat": 9.2714,
-          "p_value": 0.000867400917821166,
+          "p_value": 0.0008674009178211641,
           "p_value_scientific": "8.6740e-04",
           "significant_005": true,
           "significant_001": true,
@@ -175,7 +175,7 @@
         },
         "in_network_avg_wait_s": {
           "f_stat": 31.7371,
-          "p_value": 5.722476137679762e-07,
+          "p_value": 5.722476137679764e-07,
           "p_value_scientific": "5.7225e-07",
           "significant_005": true,
           "significant_001": true,
@@ -199,7 +199,7 @@
         },
         "avg_delay_s": {
           "f_stat": 9.5111,
-          "p_value": 0.0007644509470028075,
+          "p_value": 0.0007644509470028078,
           "p_value_scientific": "7.6445e-04",
           "significant_005": true,
           "significant_001": true,
@@ -207,7 +207,7 @@
         },
         "mean_queue_veh": {
           "f_stat": 36.9452,
-          "p_value": 2.0171579557670715e-07,
+          "p_value": 2.0171579557670718e-07,
           "p_value_scientific": "2.0172e-07",
           "significant_005": true,
           "significant_001": true,
@@ -223,7 +223,7 @@
         },
         "mean_queue_pcu": {
           "f_stat": 7.8358,
-          "p_value": 0.0019318115489894217,
+          "p_value": 0.0019318115489894213,
           "p_value_scientific": "1.9318e-03",
           "significant_005": true,
           "significant_001": false,
@@ -231,7 +231,7 @@
         },
         "max_waiting_time_s": {
           "f_stat": 32.1606,
-          "p_value": 5.229746254480722e-07,
+          "p_value": 5.229746254480724e-07,
           "p_value_scientific": "5.2297e-07",
           "significant_005": true,
           "significant_001": true,
@@ -247,7 +247,7 @@
         },
         "throughput_veh_h": {
           "f_stat": 1.1682,
-          "p_value": 0.352707249311237,
+          "p_value": 0.35270724931123687,
           "p_value_scientific": "3.5271e-01",
           "significant_005": false,
           "significant_001": false,
@@ -255,7 +255,7 @@
         },
         "total_co2_kg": {
           "f_stat": 6.8873,
-          "p_value": 0.0034349392079558124,
+          "p_value": 0.003434939207955809,
           "p_value_scientific": "3.4349e-03",
           "significant_005": true,
           "significant_001": false,
@@ -263,7 +263,7 @@
         },
         "avg_co2_mg_per_veh": {
           "f_stat": 1.6107,
-          "p_value": 0.2262391563545965,
+          "p_value": 0.2262391563545966,
           "p_value_scientific": "2.2624e-01",
           "significant_005": false,
           "significant_001": false,
@@ -271,7 +271,7 @@
         },
         "inference_time_mean_ms": {
           "f_stat": 61.7357,
-          "p_value": 5.1456337978393556e-09,
+          "p_value": 5.145633797839355e-09,
           "p_value_scientific": "5.1456e-09",
           "significant_005": true,
           "significant_001": true,
@@ -287,7 +287,7 @@
         },
         "phase_switch_count": {
           "f_stat": 27.1031,
-          "p_value": 1.6479453881941148e-06,
+          "p_value": 1.6479453881941154e-06,
           "p_value_scientific": "1.6479e-06",
           "significant_005": true,
           "significant_001": true,
@@ -295,7 +295,7 @@
         },
         "effective_green_ratio": {
           "f_stat": 27.2044,
-          "p_value": 1.6077627774698386e-06,
+          "p_value": 1.607762777469839e-06,
           "p_value_scientific": "1.6078e-06",
           "significant_005": true,
           "significant_001": true,
