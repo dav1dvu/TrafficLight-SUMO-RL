@@ -1383,4 +1383,224 @@ def test_36d_phase_slicing_and_pending_holding_reward_and_stale_cache(tmp_path, 
     assert fresh["config_fingerprint"] != "stale_old_hash_3_2m"
 
 
+def test_q_candidate_restricted_bellman_double_q_and_symmetry():
+    """Verify candidate-restricted Bellman updates ignore starvation overrides and symmetry swaps are involutions."""
+    from experiments.train_agents import (
+        _double_bellman_update_q_tables,
+        _q_state_legal_candidates,
+        _swap_dqn_obs_180,
+        _swap_dqn_obs_ns_ew,
+        _swap_dqn_obs_straight_left,
+        _swap_q_state_ns_ew,
+    )
+
+    # State s with curr_ph=0, max_ph=1 -> legal candidates are strictly (0, 1)
+    s_src = (0 * 4 + 1) * 54
+    # Next state s_next with curr_ph=1, max_ph=2 -> legal candidates are strictly (1, 2)
+    s_next = (1 * 4 + 2) * 54
+    assert _q_state_legal_candidates(s_src) == (0, 1)
+    assert _q_state_legal_candidates(s_next) == (1, 2)
+    assert _q_state_legal_candidates((2 * 4 + 2) * 54) is None
+
+    ctrl = QLearningController(learning_rate=0.5, min_learning_rate=0.1, lr_decay_rate=0.0, discount_factor=0.90)
+    # Poison non-candidate action 3 at s_next with a spuriously high Q-value
+    ctrl.visit_counts[s_next, 1] = 10
+    ctrl.q_table[s_next, 1] = -8.0
+    ctrl.visit_counts[s_next, 3] = 1  # illegal starvation override at s_next
+    ctrl.q_table[s_next, 3] = 0.5
+
+    transitions = [
+        (s_src, 3, -1.0, s_next, False, 0.90),  # illegal starvation override at s_src -> must be skipped
+        (s_src, 1, -1.0, s_next, False, 0.90),  # legal switch 0 -> 1 -> must bootstrap from action 1 (-8.0), NOT 3 (+0.5)
+    ]
+    _bellman_update_q_table(ctrl, transitions, update_visits=True, restrict_candidates=True)
+    assert ctrl.visit_counts[s_src, 3] == 0
+    assert float(ctrl.q_table[s_src, 3]) == 0.0
+    assert ctrl.visit_counts[s_src, 1] == 1
+    # Target = -1.0 + 0.9 * (-8.0) = -8.2; alpha=0.5 -> Q(s_src, 1) = -4.1 (would be -0.275 if poisoned by action 3!)
+    assert np.isclose(float(ctrl.q_table[s_src, 1]), -4.1, atol=1e-4)
+
+    # Double Q-Learning twin-table backup respects candidate restriction and skips illegal actions
+    ctrl2 = QLearningController(learning_rate=0.5, min_learning_rate=0.1, lr_decay_rate=0.0, discount_factor=0.90)
+    q_a = np.zeros_like(ctrl2.q_table, dtype=np.float64)
+    q_b = np.zeros_like(ctrl2.q_table, dtype=np.float64)
+    ctrl2.visit_counts[s_next, 1] = 10
+    q_a[s_next, 1] = -8.0
+    q_b[s_next, 1] = -8.0
+    ctrl2.visit_counts[s_next, 3] = 1
+    q_a[s_next, 3] = 0.5
+    q_b[s_next, 3] = 0.5
+    rng = np.random.default_rng(7)
+    _double_bellman_update_q_tables(
+        ctrl2, q_a, q_b, transitions, rng, update_visits=True, restrict_candidates=True
+    )
+    assert ctrl2.visit_counts[s_src, 3] == 0
+    assert ctrl2.visit_counts[s_src, 1] == 1
+    assert np.isclose(0.5 * (q_a[s_src, 1] + q_b[s_src, 1]), -2.05, atol=1e-4)
+
+    # Symmetry swaps must be exact involutions across all 864 states and 36D observations
+    for st in range(QLearningController.NUM_STATES):
+        assert _swap_q_state_ns_ew(_swap_q_state_ns_ew(st)) == st
+    obs = np.arange(36, dtype=np.float32)
+    swapped = _swap_dqn_obs_ns_ew(obs)
+    assert np.allclose(_swap_dqn_obs_ns_ew(swapped), obs)
+    assert np.allclose(swapped[0:6], obs[6:12])
+    assert np.allclose(swapped[24:26], obs[26:28])
+    assert np.allclose(swapped[32:34], obs[34:36])
+
+    swapped_sl = _swap_dqn_obs_straight_left(obs)
+    assert np.allclose(_swap_dqn_obs_straight_left(swapped_sl), obs)
+    assert swapped_sl[1] == obs[2] and swapped_sl[8] == obs[7] and swapped_sl[24] == obs[25]
+    swapped_180 = _swap_dqn_obs_180(obs)
+    assert np.allclose(_swap_dqn_obs_180(swapped_180), obs)
+    assert np.allclose(swapped_180[0:3], obs[3:6]) and swapped_180[34] == obs[35]
+
+    # Rate-normalized reward must favor switching (18s) over staying on an empty phase (5s) even under oversaturation
+    from experiments.train_agents import _compute_semi_mdp_reward
+    prev_over = {"lane_queues_pcu": {"N2J0_1": 100.0}, "lane_queues": {"N2J0_1": 100}, "pending_vehicles_end": 200}
+    next_stay_empty = {"lane_queues_pcu": {"N2J0_1": 117.5}, "lane_queues": {"N2J0_1": 117}, "pending_vehicles_end": 200, "step_yellow_time_s": 0.0}
+    next_switch_full = {"lane_queues_pcu": {"N2J0_1": 118.0}, "lane_queues": {"N2J0_1": 118}, "pending_vehicles_end": 200, "step_yellow_time_s": 3.0}
+    r_stay_rn = _compute_semi_mdp_reward(prev_over, next_stay_empty, action=0, prev_phase=0, dt=5.0, switch_penalty=4.0, holding_weight=0.005, rate_normalize=True)
+    r_sw_rn = _compute_semi_mdp_reward(prev_over, next_switch_full, action=1, prev_phase=0, dt=18.0, switch_penalty=4.0, holding_weight=0.005, rate_normalize=True)
+    assert r_sw_rn > r_stay_rn, f"Rate-normalized reward must prefer switching off empty phase ({r_sw_rn} vs {r_stay_rn})"
+
+    # Lyapunov quadratic potential must prefer clearing a 2-lane overloaded bottleneck (EW_LEFT) over 6-lane light NS_STRAIGHT
+    prev_5x3 = {
+        "lane_queues_pcu": {
+            "N2J0_1": 15.0, "N2J0_2": 15.0, "N2J0_3": 15.0, "N2J0_4": 5.0,
+            "S2J0_1": 15.0, "S2J0_2": 15.0, "S2J0_3": 15.0, "S2J0_4": 5.0,
+            "E2J0_1": 10.0, "E2J0_2": 35.0, "W2J0_1": 10.0, "W2J0_2": 35.0,
+        },
+        "pending_vehicles_end": 600,
+        "pending_by_direction": {"N": 0, "S": 0, "E": 300, "W": 300},
+    }
+    next_serve_ns = {
+        "lane_queues_pcu": {
+            "N2J0_1": 10.0, "N2J0_2": 10.0, "N2J0_3": 10.0, "N2J0_4": 5.0,
+            "S2J0_1": 10.0, "S2J0_2": 10.0, "S2J0_3": 10.0, "S2J0_4": 5.0,
+            "E2J0_1": 10.0, "E2J0_2": 35.0, "W2J0_1": 10.0, "W2J0_2": 35.0,
+        },
+        "pending_vehicles_end": 612,
+        "pending_by_direction": {"N": 0, "S": 0, "E": 306, "W": 306},
+        "step_yellow_time_s": 0.0,
+    }
+    next_serve_ew = {
+        "lane_queues_pcu": {
+            "N2J0_1": 18.0, "N2J0_2": 18.0, "N2J0_3": 18.0, "N2J0_4": 6.0,
+            "S2J0_1": 18.0, "S2J0_2": 18.0, "S2J0_3": 18.0, "S2J0_4": 6.0,
+            "E2J0_1": 10.0, "E2J0_2": 25.0, "W2J0_1": 10.0, "W2J0_2": 25.0,
+        },
+        "pending_vehicles_end": 560,
+        "pending_by_direction": {"N": 0, "S": 0, "E": 280, "W": 280},
+        "step_yellow_time_s": 3.0,
+    }
+    r_ns = _compute_semi_mdp_reward(prev_5x3, next_serve_ns, action=0, prev_phase=0, dt=5.0, switch_penalty=5.0, holding_weight=0.0, pending_weight=0.85, rate_normalize=True, quad_weight=0.08)
+    r_ew = _compute_semi_mdp_reward(prev_5x3, next_serve_ew, action=3, prev_phase=0, dt=18.0, switch_penalty=5.0, holding_weight=0.0, pending_weight=0.85, rate_normalize=True, quad_weight=0.08)
+    assert r_ew > r_ns, f"Lyapunov reward must prioritize overloaded EW_LEFT bottleneck over light NS_STRAIGHT ({r_ew} vs {r_ns})"
+
+    # Decoupled Lyapunov potential must treat N (4 controlled lanes) and E (2 controlled lanes) pending identically
+    from experiments.train_agents import _controlled_lyapunov_potential
+    base_lanes_5x3 = {
+        "N2J0_1": 10.0, "N2J0_2": 10.0, "N2J0_3": 10.0, "N2J0_4": 10.0,
+        "S2J0_1": 10.0, "S2J0_2": 10.0, "S2J0_3": 10.0, "S2J0_4": 10.0,
+        "E2J0_1": 10.0, "E2J0_2": 10.0, "W2J0_1": 10.0, "W2J0_2": 10.0,
+    }
+    pot_n = _controlled_lyapunov_potential(
+        {"lane_total_pcu": base_lanes_5x3, "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}},
+        pending_weight=0.85, quad_weight=0.08, use_total_in_network=True, decouple_pending=True, pending_quad_weight=0.015,
+    )
+    pot_e = _controlled_lyapunov_potential(
+        {"lane_total_pcu": base_lanes_5x3, "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}},
+        pending_weight=0.85, quad_weight=0.08, use_total_in_network=True, decouple_pending=True, pending_quad_weight=0.015,
+    )
+    assert np.isclose(pot_n, pot_e, atol=1e-6), f"Decoupled pending potential must be lane-count invariant ({pot_n} vs {pot_e})"
+
+    # Exact Semi-MDP discounted integral must eliminate finite-horizon skip bias for constant queue-growth rates
+    g = 0.92
+    disc_sum = (1.0 - g ** (18.0 / 5.0)) / (1.0 - g)
+    info_0 = {"lane_total_pcu": {"N2J0_1": 20.0}, "pending_vehicles_end": 0}
+    info_5 = {"lane_total_pcu": {"N2J0_1": 25.0}, "pending_vehicles_end": 0, "step_yellow_time_s": 0.0}
+    info_18 = {"lane_total_pcu": {"N2J0_1": 38.0}, "pending_vehicles_end": 0, "step_yellow_time_s": 0.0}
+    r_5 = _compute_semi_mdp_reward(info_0, info_5, action=0, prev_phase=0, dt=5.0, gamma=g, switch_penalty=8.0, reward_scale=0.02, holding_weight=0.0, use_total_in_network_delta=True, exact_semimdp_integral=True)
+    r_18 = _compute_semi_mdp_reward(info_0, info_18, action=1, prev_phase=0, dt=18.0, gamma=g, switch_penalty=8.0, reward_scale=0.02, holding_weight=0.0, use_total_in_network_delta=True, exact_semimdp_integral=True)
+    assert np.isclose(r_18 - disc_sum * r_5, -8.0 * 0.02, atol=1e-6), f"Exact Semi-MDP integral violated ({r_18} vs {disc_sum * r_5})"
+
+    # Symmetric cross-coupled Lyapunov potential (pending_cross_divisor=4.0) must give identical
+    # instantaneous stop-line marginal reward for 1 PCU discharged on N (4 lanes) vs E (2 lanes)
+    # under equal pending backlog, avoiding 4-lane vs 2-lane distortion while keeping shockwave-free urgency.
+    n_base = {"lane_total_pcu": dict(base_lanes_5x3), "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}}
+    n_drop = {"lane_total_pcu": {**base_lanes_5x3, "N2J0_4": 9.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}}
+    e_base = {"lane_total_pcu": dict(base_lanes_5x3), "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}}
+    e_drop = {"lane_total_pcu": {**base_lanes_5x3, "E2J0_2": 9.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}}
+    dpsi_n = _controlled_lyapunov_potential(n_base, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_quad_weight=0.025, pending_cross_divisor=4.0) - _controlled_lyapunov_potential(n_drop, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_quad_weight=0.025, pending_cross_divisor=4.0)
+    dpsi_e = _controlled_lyapunov_potential(e_base, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_quad_weight=0.025, pending_cross_divisor=4.0) - _controlled_lyapunov_potential(e_drop, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_quad_weight=0.025, pending_cross_divisor=4.0)
+    assert np.isclose(dpsi_n, dpsi_e, atol=1e-6), f"Cross-coupled stop-line marginal gain must be symmetric ({dpsi_n} vs {dpsi_e})"
+    assert dpsi_e > 1.0 + 0.06 * 10.0, "Cross-coupled stop-line marginal gain must include instantaneous pending urgency"
+
+    # Movement-mean Lyapunov potential must treat 3-lane N_S and 1-lane N_L / E_L identically per unit per-lane drop
+    ns_s_drop = {"lane_total_pcu": {**base_lanes_5x3, "N2J0_1": 9.0, "N2J0_2": 9.0, "N2J0_3": 9.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}}
+    dpsi_mv_ns_s = _controlled_lyapunov_potential(n_base, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True) - _controlled_lyapunov_potential(ns_s_drop, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True)
+    dpsi_mv_ns_l = _controlled_lyapunov_potential(n_base, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True) - _controlled_lyapunov_potential(n_drop, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True)
+    dpsi_mv_ew_l = _controlled_lyapunov_potential(e_base, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True) - _controlled_lyapunov_potential(e_drop, pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, pending_cross_divisor=2.5, use_movement_mean=True)
+    assert np.isclose(dpsi_mv_ns_s, dpsi_mv_ns_l, atol=1e-6), f"Movement-mean must equalize 3-lane N_S vs 1-lane N_L ({dpsi_mv_ns_s} vs {dpsi_mv_ns_l})"
+    assert np.isclose(dpsi_mv_ns_l, dpsi_mv_ew_l, atol=1e-6), f"Movement-mean must equalize N_L vs E_L ({dpsi_mv_ns_l} vs {dpsi_mv_ew_l})"
+
+
+def test_n_step_semi_mdp_dqn_transitions():
+    """Verify Semi-MDP n-step return aggregation compounds variable gamma_eff accurately."""
+    from experiments.train_agents import _compute_n_step_dqn_transitions
+
+    o0 = np.full(36, 0.0, dtype=np.float32)
+    o1 = np.full(36, 0.1, dtype=np.float32)
+    o2 = np.full(36, 0.2, dtype=np.float32)
+    o3 = np.full(36, 0.3, dtype=np.float32)
+    raw = [
+        (o0, 0, -1.0, o1, False, 0.96),
+        (o1, 1, -2.0, o2, False, 0.86),
+        (o2, 1, -3.0, o3, True, 0.96),
+    ]
+    n3 = _compute_n_step_dqn_transitions(raw, n_step=3)
+    assert len(n3) == 3
+    # Transition 0: r = -1 + 0.96*(-2) + 0.96*0.86*(-3), gamma = 0.96*0.86*0.96, next_obs = o3, done = True
+    exp_r0 = -1.0 + 0.96 * (-2.0) + 0.96 * 0.86 * (-3.0)
+    exp_g0 = 0.96 * 0.86 * 0.96
+    assert np.isclose(n3[0][2], exp_r0, atol=1e-6)
+    assert np.isclose(n3[0][5], exp_g0, atol=1e-6)
+    assert np.allclose(n3[0][3], o3)
+    assert n3[0][4] is True
+    # Transition 1: r = -2 + 0.86*(-3), gamma = 0.86*0.96
+    assert np.isclose(n3[1][2], -2.0 + 0.86 * (-3.0), atol=1e-6)
+    assert np.isclose(n3[1][5], 0.86 * 0.96, atol=1e-6)
+    # n_step=1 returns identical transitions
+    assert _compute_n_step_dqn_transitions(raw, n_step=1) == raw
+
+
+def test_bottleneck_pending_cross_potential_monotonic_and_targeted():
+    """Verify bottleneck-targeted pending cross-term is strictly monotonic, lane-count invariant, and targets max lane."""
+    from experiments.train_agents import _controlled_lyapunov_potential
+
+    base_5x3 = {
+        "N2J0_1": 15.0, "N2J0_2": 15.0, "N2J0_3": 15.0, "N2J0_4": 50.0,
+        "S2J0_1": 15.0, "S2J0_2": 15.0, "S2J0_3": 15.0, "S2J0_4": 50.0,
+        "E2J0_1": 10.0, "E2J0_2": 50.0, "W2J0_1": 10.0, "W2J0_2": 50.0,
+    }
+    kw = dict(pending_weight=0.85, quad_weight=0.06, use_total_in_network=True, decouple_pending=True, pending_quad_weight=0.015, bottleneck_pending_cross_weight=0.08)
+
+    # 1. Lane-count invariance: N (4 lanes, max=50) and E (2 lanes, max=50) get identical marginal reward per PCU discharged on bottleneck lane
+    n_base = {"lane_total_pcu": dict(base_5x3), "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}}
+    n_drop = {"lane_total_pcu": {**base_5x3, "N2J0_4": 45.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 200, "S": 0, "E": 0, "W": 0}}
+    e_base = {"lane_total_pcu": dict(base_5x3), "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}}
+    e_drop_l = {"lane_total_pcu": {**base_5x3, "E2J0_2": 45.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}}
+    e_drop_s = {"lane_total_pcu": {**base_5x3, "E2J0_1": 5.0}, "pending_vehicles_end": 200, "pending_by_direction": {"N": 0, "S": 0, "E": 200, "W": 0}}
+
+    gain_nl = _controlled_lyapunov_potential(n_base, **kw) - _controlled_lyapunov_potential(n_drop, **kw)
+    gain_el = _controlled_lyapunov_potential(e_base, **kw) - _controlled_lyapunov_potential(e_drop_l, **kw)
+    gain_es = _controlled_lyapunov_potential(e_base, **kw) - _controlled_lyapunov_potential(e_drop_s, **kw)
+    assert np.isclose(gain_nl, gain_el, atol=1e-6), f"NS_LEFT and EW_LEFT must have identical bottleneck urgency ({gain_nl} vs {gain_el})"
+    assert gain_el > 3.0 * gain_es > 0.0, f"EW_LEFT bottleneck must dominate light EW_STRAIGHT while staying monotonic ({gain_el} vs {gain_es})"
+
+
+
+
+
 

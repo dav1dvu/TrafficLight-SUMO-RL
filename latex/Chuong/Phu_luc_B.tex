@@ -1,51 +1,47 @@
 \documentclass[../DoAn.tex]{subfiles}
 \begin{document}
 
-\section{Kiểm định One-Way ANOVA trên 6 chỉ số chính}
-Bảng \ref{tab:anova_appendix} trình bày đầy đủ $12$ phép kiểm định One-Way ANOVA cho mỗi cấu hình ($6$ chỉ số chính $\times$ $2$ kịch bản, chế độ pha \path{symmetric_4phase}, $5$ hạt giống: $42, 101, 202, 303, 404$). Dữ liệu trích xuất từ \path{results/3x3/statistical_tests.json} và \path{results/5x3_transfer/statistical_tests.json}: có $4/12$ phép thử đạt $p < 0,05$ ($4/12$ ở $p < 0,001$) trên \texttt{3x3} và $11/12$ phép thử đạt $p < 0,05$ ($9/12$ ở $p < 0,001$) trên \texttt{5x3}.
+\section{Kiểm định One-Way ANOVA trên 5 chỉ số chính}
+Bảng \ref{tab:anova_appendix} trình bày $10$ phép kiểm định One-Way ANOVA cho mỗi cấu hình ($4$ chỉ số giao thông chính và thời gian suy luận $\times$ $2$ kịch bản, chế độ pha \path{symmetric_4phase}, $5$ hạt giống: $42, 101, 202, 303, 404$). Dữ liệu trích từ \path{results/3x3/statistical_tests.json} và \path{results/5x3_transfer/statistical_tests.json}: có $4/10$ phép thử đạt $p < 0,001$ trên \texttt{3x3} và $8/10$ phép thử đạt $p < 0,05$ ($7/10$ ở $p < 0,001$) trên \texttt{5x3}.
 
 \begin{table}[htbp]
 \centering
 \small
-\caption{Kết quả kiểm định One-Way ANOVA 6 chỉ số chính trên \texttt{3x3} và \texttt{5x3}}
+\caption{Kết quả kiểm định One-Way ANOVA 5 chỉ số chính trên \texttt{3x3} và \texttt{5x3}}
 \label{tab:anova_appendix}
 \begin{tabular}{llcccc}
 \toprule
 \textbf{Cấu hình} & \textbf{Kịch bản} & \textbf{Chỉ số} & \textbf{$F$} & \textbf{$p$-value} & \textbf{Mức ý nghĩa} \\
 \midrule
-\multirow{12}{*}{\texttt{3x3}} & \multirow{6}{*}{\texttt{S1 Normal}} & Chờ hệ thống (s) & 0,44 & $7,29 \times 10^{-1}$ & Không ý nghĩa \\
- &  & Độ trễ hành trình (s) & 0,50 & $6,85 \times 10^{-1}$ & Không ý nghĩa \\
- &  & Thông lượng (xe/giờ) & 2,38 & $1,08 \times 10^{-1}$ & Không ý nghĩa \\
- &  & Hàng đợi TB (xe) & 0,50 & $6,86 \times 10^{-1}$ & Không ý nghĩa \\
- &  & $\text{CO}_2$ TB (mg/xe) & 0,28 & $8,41 \times 10^{-1}$ & Không ý nghĩa \\
- &  & Suy luận (ms) & 24,83 & $2,93 \times 10^{-6}$ & $p < 0,001$ \\
+\multirow{10}{*}{\texttt{3x3}} & \multirow{5}{*}{\texttt{S1 Normal}} & Chờ hệ thống (s) & 1,76 & $1,94 \times 10^{-1}$ & Không ý nghĩa \\
+ &  & Độ trễ hành trình (s) & 1,92 & $1,67 \times 10^{-1}$ & Không ý nghĩa \\
+ &  & Thông lượng (xe/giờ) & 1,87 & $1,75 \times 10^{-1}$ & Không ý nghĩa \\
+ &  & Hàng đợi TB (xe) & 1,34 & $2,96 \times 10^{-1}$ & Không ý nghĩa \\
+ &  & Suy luận (ms) & 49,46 & $2,57 \times 10^{-8}$ & $p < 0,001$ \\
 \cmidrule{2-6}
- & \multirow{6}{*}{\texttt{S2 Peak}} & Chờ hệ thống (s) & 0,89 & $4,66 \times 10^{-1}$ & Không ý nghĩa \\
- &  & Độ trễ hành trình (s) & 19,94 & $1,18 \times 10^{-5}$ & $p < 0,001$ \\
- &  & Thông lượng (xe/giờ) & 1,35 & $2,93 \times 10^{-1}$ & Không ý nghĩa \\
- &  & Hàng đợi TB (xe) & 56,83 & $9,42 \times 10^{-9}$ & $p < 0,001$ \\
- &  & $\text{CO}_2$ TB (mg/xe) & 2,72 & $7,87 \times 10^{-2}$ & Không ý nghĩa \\
- &  & Suy luận (ms) & 227,78 & $2,48 \times 10^{-13}$ & $p < 0,001$ \\
+ & \multirow{5}{*}{\texttt{S2 Peak}} & Chờ hệ thống (s) & 1,46 & $2,64 \times 10^{-1}$ & Không ý nghĩa \\
+ &  & Độ trễ hành trình (s) & 9,51 & $7,64 \times 10^{-4}$ & $p < 0,001$ \\
+ &  & Thông lượng (xe/giờ) & 1,17 & $3,53 \times 10^{-1}$ & Không ý nghĩa \\
+ &  & Hàng đợi TB (xe) & 36,95 & $2,02 \times 10^{-7}$ & $p < 0,001$ \\
+ &  & Suy luận (ms) & 61,74 & $5,15 \times 10^{-9}$ & $p < 0,001$ \\
 \midrule
-\multirow{12}{*}{\texttt{5x3}} & \multirow{6}{*}{\texttt{S1 Normal}} & Chờ hệ thống (s) & 6,70 & $4,90 \times 10^{-4}$ & $p < 0,001$ \\
- &  & Độ trễ hành trình (s) & 11,03 & $1,34 \times 10^{-5}$ & $p < 0,001$ \\
- &  & Thông lượng (xe/giờ) & 1,52 & $2,21 \times 10^{-1}$ & Không ý nghĩa \\
- &  & Hàng đợi TB (xe) & 13,66 & $2,30 \times 10^{-6}$ & $p < 0,001$ \\
- &  & $\text{CO}_2$ TB (mg/xe) & 3,40 & $1,84 \times 10^{-2}$ & $p < 0,05$ \\
- &  & Suy luận (ms) & 81,68 & $2,86 \times 10^{-14}$ & $p < 0,001$ \\
+\multirow{10}{*}{\texttt{5x3}} & \multirow{5}{*}{\texttt{S1 Normal}} & Chờ hệ thống (s) & 12,59 & $4,55 \times 10^{-6}$ & $p < 0,001$ \\
+ &  & Độ trễ hành trình (s) & 8,64 & $8,58 \times 10^{-5}$ & $p < 0,001$ \\
+ &  & Thông lượng (xe/giờ) & 0,31 & $9,05 \times 10^{-1}$ & Không ý nghĩa \\
+ &  & Hàng đợi TB (xe) & 14,21 & $1,63 \times 10^{-6}$ & $p < 0,001$ \\
+ &  & Suy luận (ms) & 85,80 & $1,65 \times 10^{-14}$ & $p < 0,001$ \\
 \cmidrule{2-6}
- & \multirow{6}{*}{\texttt{S2 Peak}} & Chờ hệ thống (s) & 7,65 & $2,02 \times 10^{-4}$ & $p < 0,001$ \\
- &  & Độ trễ hành trình (s) & 10,87 & $1,50 \times 10^{-5}$ & $p < 0,001$ \\
- &  & Thông lượng (xe/giờ) & 3,06 & $2,80 \times 10^{-2}$ & $p < 0,05$ \\
- &  & Hàng đợi TB (xe) & 11,09 & $1,29 \times 10^{-5}$ & $p < 0,001$ \\
- &  & $\text{CO}_2$ TB (mg/xe) & 9,30 & $5,01 \times 10^{-5}$ & $p < 0,001$ \\
- &  & Suy luận (ms) & 655,55 & $7,81 \times 10^{-25}$ & $p < 0,001$ \\
+ & \multirow{5}{*}{\texttt{S2 Peak}} & Chờ hệ thống (s) & 2,33 & $7,34 \times 10^{-2}$ & Không ý nghĩa \\
+ &  & Độ trễ hành trình (s) & 22,41 & $2,52 \times 10^{-8}$ & $p < 0,001$ \\
+ &  & Thông lượng (xe/giờ) & 3,19 & $2,39 \times 10^{-2}$ & $p < 0,05$ \\
+ &  & Hàng đợi TB (xe) & 30,89 & $1,04 \times 10^{-9}$ & $p < 0,001$ \\
+ &  & Suy luận (ms) & 974,78 & $6,90 \times 10^{-27}$ & $p < 0,001$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Kiểm định Paired Student's t-test trên \texttt{5x3} so với Fixed Time}
-Bảng \ref{tab:ttest_appendix} trình bày kiểm định ghép cặp qua $5$ hạt giống giữa ba thuật toán thích nghi chính và mốc Fixed Time trên \texttt{5x3} ở cả hai kịch bản (\texttt{S1 Normal}: $8.000$ xe/giờ; \texttt{S2 Peak}: $11.500$ xe/giờ). Cỡ hiệu ứng Cohen's $d$ được tính thống nhất theo độ lệch chuẩn gộp (pooled-SD). Dấu âm ở chờ hệ thống, độ trễ, hàng đợi và $\text{CO}_2$ biểu thị mức giảm so với Fixed Time.
+Bảng \ref{tab:ttest_appendix} trình bày kiểm định ghép cặp qua $5$ hạt giống giữa ba thuật toán thích nghi chính và mốc Fixed Time trên \texttt{5x3} cho 4 chỉ số giao thông chính. Cỡ hiệu ứng Cohen's $d$ tính theo độ lệch chuẩn gộp (pooled-SD); dấu âm ở chờ hệ thống, độ trễ và hàng đợi biểu thị mức giảm so với Fixed Time, còn dấu dương ở thông lượng biểu thị mức tăng.
 
 \begin{table}[htbp]
 \centering
@@ -57,42 +53,42 @@ Bảng \ref{tab:ttest_appendix} trình bày kiểm định ghép cặp qua $5$ h
 \toprule
 \textbf{Kịch bản} & \textbf{Thuật toán} & \textbf{Chỉ số} & \textbf{Chênh lệch} & \textbf{$t$} & \textbf{$p$-value} & \textbf{Cohen's $d$} \\
 \midrule
-\multirow{10}{*}{\texttt{S1 Normal}} & \multirow{5}{*}{Max Pressure} & Chờ hệ thống (s) & $+3,1\%$ & 3,07 & $3,74 \times 10^{-2}$ & 0,31 \\
- &  & Độ trễ (s) & $+6,6\%$ & 5,04 & $7,30 \times 10^{-3}$ & 0,63 \\
+\multirow{12}{*}{\texttt{S1 Normal}} & \multirow{4}{*}{Max Pressure} & Chờ hệ thống (s) & $+3,1\%$ & 3,07 & $3,74 \times 10^{-2}$ & 0,31 \\
+ &  & Độ trễ (s) & $+6,6\%$ & 5,04 & $7,29 \times 10^{-3}$ & 0,63 \\
  &  & Thông lượng (xe/giờ) & $-0,1\%$ & -1,55 & $1,97 \times 10^{-1}$ & -0,13 \\
  &  & Hàng đợi TB (xe) & $+0,5\%$ & 0,43 & $6,88 \times 10^{-1}$ & 0,05 \\
- &  & $\text{CO}_2$ TB (mg/xe) & $+2,2\%$ & 5,15 & $6,77 \times 10^{-3}$ & 0,29 \\
 \cmidrule{2-7}
- & \multirow{5}{*}{DQN Fine-Tuned} & Chờ hệ thống (s) & $-5,8\%$ & -3,50 & $2,49 \times 10^{-2}$ & -0,60 \\
- &  & Độ trễ (s) & $-3,4\%$ & -2,18 & $9,46 \times 10^{-2}$ & -0,35 \\
- &  & Thông lượng (xe/giờ) & $+0,1\%$ & 0,89 & $4,23 \times 10^{-1}$ & 0,11 \\
- &  & Hàng đợi TB (xe) & $-8,0\%$ & -4,50 & $1,08 \times 10^{-2}$ & -0,85 \\
- &  & $\text{CO}_2$ TB (mg/xe) & $-0,4\%$ & -0,88 & $4,27 \times 10^{-1}$ & -0,06 \\
+ & \multirow{4}{*}{Q-Learning FT} & Chờ hệ thống (s) & $-6,0\%$ & -2,66 & $5,66 \times 10^{-2}$ & -0,56 \\
+ &  & Độ trễ (s) & $-3,4\%$ & -1,39 & $2,37 \times 10^{-1}$ & -0,31 \\
+ &  & Thông lượng (xe/giờ) & $-0,1\%$ & -0,95 & $3,97 \times 10^{-1}$ & -0,05 \\
+ &  & Hàng đợi TB (xe) & $-5,5\%$ & -2,39 & $7,54 \times 10^{-2}$ & -0,54 \\
+\cmidrule{2-7}
+ & \multirow{4}{*}{DQN Fine-Tuned} & Chờ hệ thống (s) & $-8,0\%$ & -3,89 & $1,76 \times 10^{-2}$ & -1,04 \\
+ &  & Độ trễ (s) & $-7,2\%$ & -3,54 & $2,40 \times 10^{-2}$ & -0,95 \\
+ &  & Thông lượng (xe/giờ) & $+0,3\%$ & 2,32 & $8,12 \times 10^{-2}$ & 0,24 \\
+ &  & Hàng đợi TB (xe) & $-11,5\%$ & -6,31 & $3,23 \times 10^{-3}$ & -1,57 \\
 \midrule
-\multirow{15}{*}{\texttt{S2 Peak}} & \multirow{5}{*}{Max Pressure} & Chờ hệ thống (s) & $+10,6\%$ & 11,33 & $3,46 \times 10^{-4}$ & 0,96 \\
+\multirow{12}{*}{\texttt{S2 Peak}} & \multirow{4}{*}{Max Pressure} & Chờ hệ thống (s) & $+10,6\%$ & 11,33 & $3,46 \times 10^{-4}$ & 0,96 \\
  &  & Độ trễ (s) & $-14,9\%$ & -4,47 & $1,11 \times 10^{-2}$ & -2,43 \\
  &  & Thông lượng (xe/giờ) & $-1,6\%$ & -5,62 & $4,92 \times 10^{-3}$ & -0,87 \\
  &  & Hàng đợi TB (xe) & $-22,1\%$ & -5,94 & $4,02 \times 10^{-3}$ & -3,77 \\
- &  & $\text{CO}_2$ TB (mg/xe) & $-9,7\%$ & -4,38 & $1,19 \times 10^{-2}$ & -1,54 \\
 \cmidrule{2-7}
- & \multirow{5}{*}{Q-Learning FT} & Chờ hệ thống (s) & $+33,9\%$ & 5,79 & $4,42 \times 10^{-3}$ & 3,74 \\
- &  & Độ trễ (s) & $-33,9\%$ & -15,87 & $9,21 \times 10^{-5}$ & -4,57 \\
- &  & Thông lượng (xe/giờ) & $-4,1\%$ & -4,89 & $8,12 \times 10^{-3}$ & -2,35 \\
- &  & Hàng đợi TB (xe) & $-39,9\%$ & -15,56 & $9,96 \times 10^{-5}$ & -5,97 \\
- &  & $\text{CO}_2$ TB (mg/xe) & $-20,8\%$ & -16,58 & $7,75 \times 10^{-5}$ & -2,69 \\
+ & \multirow{4}{*}{Q-Learning FT} & Chờ hệ thống (s) & $+3,4\%$ & 1,23 & $2,85 \times 10^{-1}$ & 0,36 \\
+ &  & Độ trễ (s) & $-14,2\%$ & -3,80 & $1,91 \times 10^{-2}$ & -2,29 \\
+ &  & Thông lượng (xe/giờ) & $-0,6\%$ & -1,07 & $3,45 \times 10^{-1}$ & -0,38 \\
+ &  & Hàng đợi TB (xe) & $-19,4\%$ & -4,93 & $7,85 \times 10^{-3}$ & -3,30 \\
 \cmidrule{2-7}
- & \multirow{5}{*}{DQN Fine-Tuned} & Chờ hệ thống (s) & $+17,6\%$ & 9,39 & $7,17 \times 10^{-4}$ & 1,77 \\
- &  & Độ trễ (s) & $-16,8\%$ & -3,52 & $2,44 \times 10^{-2}$ & -2,53 \\
- &  & Thông lượng (xe/giờ) & $-3,2\%$ & -5,68 & $4,73 \times 10^{-3}$ & -1,76 \\
- &  & Hàng đợi TB (xe) & $-27,5\%$ & -6,96 & $2,24 \times 10^{-3}$ & -4,21 \\
- &  & $\text{CO}_2$ TB (mg/xe) & $-12,3\%$ & -4,08 & $1,51 \times 10^{-2}$ & -2,06 \\
+ & \multirow{4}{*}{DQN Fine-Tuned} & Chờ hệ thống (s) & $-0,3\%$ & -0,12 & $9,11 \times 10^{-1}$ & -0,03 \\
+ &  & Độ trễ (s) & $-17,1\%$ & -4,86 & $8,27 \times 10^{-3}$ & -2,80 \\
+ &  & Thông lượng (xe/giờ) & $+0,5\%$ & 0,75 & $4,94 \times 10^{-1}$ & 0,28 \\
+ &  & Hàng đợi TB (xe) & $-17,5\%$ & -5,40 & $5,70 \times 10^{-3}$ & -3,08 \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\section{So sánh trực tiếp Fine-Tuned và Zero-Shot trên \texttt{5x3}}
-Bảng \ref{tab:ttest_transfer_appendix} đối chiếu cặp trực tiếp giữa DQN Fine-Tuned và DQN Zero-Shot, cũng như giữa DQN Fine-Tuned và Q-Learning Fine-Tuned trên \texttt{5x3} (pooled-SD Cohen's $d$).
+\section{So sánh trực tiếp các cấu hình học tăng cường trên \texttt{5x3}}
+Bảng \ref{tab:ttest_transfer_appendix} đối chiếu ghép cặp giữa DQN Fine-Tuned và DQN Zero-Shot, cũng như giữa DQN Fine-Tuned và Q-Learning Fine-Tuned trên 4 chỉ số giao thông chính của mạng \texttt{5x3}.
 
 \begin{table}[htbp]
 \centering
@@ -104,21 +100,25 @@ Bảng \ref{tab:ttest_transfer_appendix} đối chiếu cặp trực tiếp gi�
 \toprule
 \textbf{Cặp so sánh} & \textbf{Kịch bản} & \textbf{Chỉ số} & \textbf{Chênh lệch} & \textbf{$t$} & \textbf{$p$-value} & \textbf{Cohen's $d$} \\
 \midrule
-\multirow{8}{*}{DQN FT vs ZS} & \multirow{4}{*}{\texttt{S1 Normal}} & Chờ hệ thống (s) & $-26,1\%$ & -11,28 & $3,52 \times 10^{-4}$ & -2,48 \\
- &  & Độ trễ (s) & $-26,4\%$ & -9,61 & $6,56 \times 10^{-4}$ & -2,40 \\
- &  & Hàng đợi TB (xe) & $-25,8\%$ & -10,26 & $5,08 \times 10^{-4}$ & -2,33 \\
- &  & $\text{CO}_2$ TB (mg/xe) & $-9,4\%$ & -8,23 & $1,19 \times 10^{-3}$ & -1,30 \\
+\multirow{8}{*}{DQN FT vs ZS} & \multirow{4}{*}{\texttt{S1 Normal}} & Chờ hệ thống (s) & $-29,1\%$ & -22,13 & $2,47 \times 10^{-5}$ & -6,89 \\
+ &  & Độ trễ (s) & $-26,4\%$ & -22,42 & $2,34 \times 10^{-5}$ & -6,00 \\
+ &  & Thông lượng (xe/giờ) & $+0,8\%$ & 5,12 & $6,88 \times 10^{-3}$ & 0,79 \\
+ &  & Hàng đợi TB (xe) & $-31,6\%$ & -20,06 & $3,65 \times 10^{-5}$ & -6,75 \\
 \cmidrule{2-7}
- & \multirow{4}{*}{\texttt{S2 Peak}} & Chờ hệ thống (s) & $-7,5\%$ & -1,45 & $2,22 \times 10^{-1}$ & -0,87 \\
- &  & Độ trễ (s) & $-20,2\%$ & -2,61 & $5,91 \times 10^{-2}$ & -1,55 \\
- &  & Hàng đợi TB (xe) & $-24,8\%$ & -2,54 & $6,40 \times 10^{-2}$ & -1,52 \\
- &  & $\text{CO}_2$ TB (mg/xe) & $-14,4\%$ & -3,11 & $3,59 \times 10^{-2}$ & -2,44 \\
+ & \multirow{4}{*}{\texttt{S2 Peak}} & Chờ hệ thống (s) & $-12,5\%$ & -7,76 & $1,49 \times 10^{-3}$ & -2,11 \\
+ &  & Độ trễ (s) & $-23,4\%$ & -10,12 & $5,36 \times 10^{-4}$ & -4,84 \\
+ &  & Thông lượng (xe/giờ) & $+3,8\%$ & 10,34 & $4,93 \times 10^{-4}$ & 2,07 \\
+ &  & Hàng đợi TB (xe) & $-20,5\%$ & -8,08 & $1,28 \times 10^{-3}$ & -4,22 \\
 \midrule
-\multirow{4}{*}{DQN FT vs QL FT} & \multirow{2}{*}{\texttt{S1 Normal}} & Chờ hệ thống (s) & $-48,3\%$ & -3,20 & $3,28 \times 10^{-2}$ & -1,92 \\
- &  & Hàng đợi TB (xe) & $-43,4\%$ & -5,63 & $4,89 \times 10^{-3}$ & -3,25 \\
+\multirow{8}{*}{DQN FT vs QL FT} & \multirow{4}{*}{\texttt{S1 Normal}} & Chờ hệ thống (s) & $-2,1\%$ & -0,66 & $5,42 \times 10^{-1}$ & -0,22 \\
+ &  & Độ trễ (s) & $-4,0\%$ & -1,20 & $2,96 \times 10^{-1}$ & -0,42 \\
+ &  & Thông lượng (xe/giờ) & $+0,3\%$ & 2,34 & $7,93 \times 10^{-2}$ & 0,30 \\
+ &  & Hàng đợi TB (xe) & $-6,3\%$ & -2,00 & $1,16 \times 10^{-1}$ & -0,66 \\
 \cmidrule{2-7}
- & \multirow{2}{*}{\texttt{S2 Peak}} & Chờ hệ thống (s) & $-12,2\%$ & -3,04 & $3,84 \times 10^{-2}$ & -2,22 \\
- &  & Độ trễ (s) & $+25,8\%$ & 4,25 & $1,32 \times 10^{-2}$ & 3,18 \\
+ & \multirow{4}{*}{\texttt{S2 Peak}} & Chờ hệ thống (s) & $-3,5\%$ & -3,38 & $2,79 \times 10^{-2}$ & -0,54 \\
+ &  & Độ trễ (s) & $-3,4\%$ & -6,69 & $2,60 \times 10^{-3}$ & -1,26 \\
+ &  & Thông lượng (xe/giờ) & $+1,1\%$ & 5,38 & $5,77 \times 10^{-3}$ & 0,83 \\
+ &  & Hàng đợi TB (xe) & $+2,3\%$ & 2,04 & $1,11 \times 10^{-1}$ & 0,80 \\
 \bottomrule
 \end{tabular}%
 }

@@ -13,7 +13,7 @@
 \usepackage{fancyhdr} % Tùy biến header và footer
 \fancypagestyle{plain}{%
 	\fancyhf{} % Xóa toàn bộ nội dung, định dạng của header và footer.
-	\fancyfoot[RO,RE]{\thepage} % (*) Đặt số trang ở góc phải cho cả trang lẻ (Right Odd) và trang chẵn (Right Even).
+	\fancyfoot[LE,RO]{\thepage} % Đặt số trang ở góc ngoài cho cả trang chẵn (Left Even) và trang lẻ (Right Odd), khớp với pagestyle fancy.
 	\renewcommand{\headrulewidth}{0pt} % Điều chỉnh độ dày của đương kẻ ngang header, ở đây mục đích là bỏ đường kẻ ngang ở header (Độ dày 0pt)
 	\renewcommand{\footrulewidth}{0pt}} % Điều chỉnh độ dày của đương kẻ ngang footer, ở đây mục đích là bỏ đường kẻ ngang ở footer (Độ dày 0pt)
 % Lệnh trên để tùy chỉnh lại định dạng trang 'plain' (thường dùng cho trang đầu chương).
@@ -89,6 +89,8 @@
 \usepackage{glossary-superragged} % Style bổ sung cho gói glossaries.
 \setglossarystyle{superraggedheaderborder} % Thiết lập style hiển thị cho danh sách thuật ngữ.
 \usepackage{fancybox} % Để tạo các loại khung hộp trang trí cho văn bản.
+\usepackage{tikz}
+\usetikzlibrary{calc}
 
 % =================== GÓI LỆNH TIỆN ÍCH KHÁC ===================
 \usepackage{subfiles} % Hỗ trợ biên dịch riêng lẻ từng file con, chèn các file nhỏ, giúp quản lý và chia các chapter ra nhiều file hơn.
@@ -132,8 +134,6 @@
 \begin{document}
 	
 	\subfile{Bia} % Phần bìa trước
-	% Đã bỏ trang lót (p.2/60) theo yêu cầu
-	% \subfile{Bia_lot}
 	\pagestyle{plain} % Chỉ hiển thị số trang ở cuối trang
 	
 	\newpage
@@ -155,9 +155,9 @@
 	\newpage
 	\subfile{Chuong/0_3_Tom_tat_noi_dung.tex}
 	
-	% Đã bỏ phần Abstract tiếng Anh theo yêu cầu
-	% \newpage
-	% \subfile{Chuong/0_4_Tom_tat_noi_dung_English.tex}
+	\newpage
+	\pagenumbering{gobble}
+	\subfile{Chuong/0_3b_Khai_bao_AI.tex}
 	
 	% ===================================================
 	% --- CÁC TRANG DANH MỤC ---
@@ -242,19 +242,19 @@
 	\fancyfoot[LE, RO]{\thepage}
 	\renewcommand{\headrulewidth}{0.4pt}
 
-	\chapter{GIỚI THIỆU ĐỀ TÀI}
+	\chapter{GIỚI THIỆU CHUNG}
 	\label{chapter:Introduction}
 	\subfile{Chuong/1_Gioi_thieu} % Phần mở đầu
 	
 	
 	\newpage
-	\chapter{KHẢO SÁT NGHIÊN CỨU LIÊN QUAN}
+	\chapter{CƠ SỞ LÝ THUYẾT}
 	\label{chapter:Related_works}
 	\subfile{Chuong/2_Khao_sat}
 	
 	
 	\newpage
-	\chapter{CÔNG NGHỆ VÀ MÔ HÌNH HÓA HỆ THỐNG}
+	\chapter{XÂY DỰNG MÔ HÌNH}
 	\label{chapter:Methodology}
 	\subfile{Chuong/3_Cong_nghe}
 	
@@ -264,7 +264,7 @@
 	\subfile{Chuong/4_Ket_qua_thuc_nghiem}
 	
 	\newpage
-	\chapter{TỔNG HỢP ĐÓNG GÓP VÀ MỞ RỘNG MÔ PHỎNG}
+	\chapter{ĐÓNG GÓP VÀ MỞ RỘNG}
 	\label{chapter:SolutionAndContribution}
 	\subfile{Chuong/5_Giai_phap_dong_gop}
 	\newpage
@@ -274,9 +274,11 @@
 	
 	% ===================================================
 	% Thứ tự cuối tài liệu: Phụ lục -> Chỉ mục -> Tài liệu tham khảo -> Bìa cuối
+	\clearpage
+	\phantomsection
+	\addappheadtotoc
 	\appendixpage
 	\appendices
-	\addappheadtotoc
 	\addtocontents{toc}{\protect\setcounter{tocdepth}{0}}
 	
 	\titleformat{\chapter}[hang]{\centering\bfseries}{PHỤ LỤC \thechapter.\ }{0pt}{}
@@ -302,9 +304,9 @@
 	\printindex
 	
 	\newpage
+	\titleformat{\chapter}[hang]{\centering\Large\bfseries}{CHƯƠNG \thechapter. }{0pt}{}
+	\titlespacing*{\chapter}{0pt}{-20pt}{18pt}
 	\printbibliography[heading=bibintoc]
-	
-	\subfile{Bia_cuoi}
 	
 \end{document}
 

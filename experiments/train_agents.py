@@ -749,6 +749,137 @@ def _compute_eff_reward(
     return float(raw_reward * reward_scale)
 
 
+def _controlled_total_pcu(info: dict[str, Any]) -> float:
+    """Return total PCU (halting + moving) on signal-controlled lanes (excluding RTOR _0 lanes)."""
+    lane_tot = info.get("lane_total_pcu")
+    if isinstance(lane_tot, dict) and lane_tot:
+        return max(
+            0.0,
+            sum(float(v) for k, v in lane_tot.items() if not str(k).endswith("_0")),
+        )
+    return _controlled_queue_penalty(info)
+
+
+def _controlled_lyapunov_potential(
+    info: dict[str, Any],
+    pending_weight: float = 0.85,
+    quad_weight: float = 0.08,
+    use_total_in_network: bool = False,
+    decouple_pending: bool = False,
+    pending_quad_weight: float = 0.0,
+    pending_cross_divisor: float | None = None,
+    use_movement_mean: bool = False,
+    bottleneck_pending_cross_weight: float = 0.0,
+) -> float:
+    """Compute per-lane or per-movement linear + quadratic Lyapunov backlog potential.
+
+    When `use_movement_mean=True`, lanes on each approach are aggregated into the 2 controlled
+    movements (Straight = inner lanes mean, Left = outer lane) so 6-lane NS_STRAIGHT and 2-lane
+    NS_LEFT/EW_LEFT have equal discharge scale (matching 36D obs[0:12] and Webster equisaturation).
+    """
+    lane_tot = info.get("lane_total_pcu") if use_total_in_network else None
+    lane_pcu = lane_tot if (isinstance(lane_tot, dict) and lane_tot) else info.get("lane_queues_pcu")
+    lane_veh = info.get("lane_queues")
+    pw = max(0.0, float(pending_weight))
+    cw = max(0.0, float(quad_weight))
+    cp = max(0.0, float(pending_quad_weight))
+    cb = max(0.0, float(bottleneck_pending_cross_weight))
+    cdiv = float(pending_cross_divisor) if (pending_cross_divisor is not None and float(pending_cross_divisor) > 0.0) else None
+
+    if not isinstance(lane_pcu, dict) or not lane_pcu:
+        base = (
+            _controlled_total_pcu(info) if use_total_in_network else _controlled_queue_penalty(info)
+        ) + pw * max(0.0, float(info.get("pending_vehicles_end", 0.0)))
+        return float(base + 0.5 * cw * base * base)
+
+    ctrl_lanes_by_dir: dict[str, list[str]] = {"N": [], "S": [], "E": [], "W": []}
+    for lane_id in lane_pcu:
+        lane_str = str(lane_id)
+        if lane_str.endswith("_0"):
+            continue
+        d = lane_str[0] if lane_str else ""
+        if d in ctrl_lanes_by_dir:
+            ctrl_lanes_by_dir[d].append(lane_str)
+
+    pend_by_dir = info.get("pending_by_direction")
+    has_dir_pend = isinstance(pend_by_dir, dict) and len(pend_by_dir) > 0
+    total_pend = max(0.0, float(info.get("pending_vehicles_end", 0.0)))
+    total_ctrl = sum(len(v) for v in ctrl_lanes_by_dir.values())
+
+    potential = 0.0
+    for d, lanes in ctrl_lanes_by_dir.items():
+        if not lanes:
+            continue
+        if has_dir_pend:
+            dir_pend = max(0.0, float(pend_by_dir.get(d, 0.0)))
+        else:
+            dir_pend = total_pend * (len(lanes) / max(total_ctrl, 1))
+        if use_movement_mean:
+            sorted_lanes = sorted(lanes)
+            groups = [sorted_lanes[:-1], [sorted_lanes[-1]]] if len(sorted_lanes) >= 2 else [sorted_lanes]
+            p_d = pw * dir_pend
+            eff_div = cdiv if cdiv is not None else float(len(groups))
+            pend_share = p_d / eff_div
+            lin_rem = p_d * (1.0 - float(len(groups)) / eff_div)
+            potential += lin_rem + 0.5 * cp * p_d * p_d
+            for grp in groups:
+                grp_q = 0.0
+                for lane_str in grp:
+                    q_p = max(0.0, float(lane_pcu.get(lane_str, 0.0)))
+                    q_v = (
+                        0.0
+                        if use_total_in_network
+                        else (max(0.0, float(lane_veh.get(lane_str, 0.0))) if isinstance(lane_veh, dict) else 0.0)
+                    )
+                    grp_q += q_p + 0.1 * q_v
+                q_bar = grp_q / float(len(grp))
+                b_m = q_bar + pend_share
+                potential += b_m + 0.5 * cw * b_m * b_m
+        elif cdiv is not None:
+            p_d = pw * dir_pend
+            pend_share = p_d / cdiv
+            lin_rem = p_d * (1.0 - float(len(lanes)) / cdiv)
+            potential += lin_rem + 0.5 * cp * p_d * p_d
+            for lane_str in lanes:
+                q_p = max(0.0, float(lane_pcu.get(lane_str, 0.0)))
+                q_v = (
+                    0.0
+                    if use_total_in_network
+                    else (max(0.0, float(lane_veh.get(lane_str, 0.0))) if isinstance(lane_veh, dict) else 0.0)
+                )
+                b_l = q_p + 0.1 * q_v + pend_share
+                potential += b_l + 0.5 * cw * b_l * b_l
+        elif decouple_pending:
+            p_d = pw * dir_pend
+            potential += p_d + 0.5 * cp * p_d * p_d
+            max_q_d = 0.0
+            for lane_str in lanes:
+                q_p = max(0.0, float(lane_pcu.get(lane_str, 0.0)))
+                q_v = (
+                    0.0
+                    if use_total_in_network
+                    else (max(0.0, float(lane_veh.get(lane_str, 0.0))) if isinstance(lane_veh, dict) else 0.0)
+                )
+                q_l = q_p + 0.1 * q_v
+                if q_l > max_q_d:
+                    max_q_d = q_l
+                potential += q_l + 0.5 * cw * q_l * q_l
+            if cb > 0.0 and p_d > 0.0:
+                potential += cb * p_d * max_q_d
+        else:
+            pend_per_lane = (pw * dir_pend) / float(len(lanes))
+            for lane_str in lanes:
+                q_p = max(0.0, float(lane_pcu.get(lane_str, 0.0)))
+                q_v = (
+                    0.0
+                    if use_total_in_network
+                    else (max(0.0, float(lane_veh.get(lane_str, 0.0))) if isinstance(lane_veh, dict) else 0.0)
+                )
+                b_l = q_p + 0.1 * q_v + pend_per_lane
+                potential += b_l + 0.5 * cw * b_l * b_l
+    return float(potential)
+
+
 def _compute_semi_mdp_reward(
     info: dict[str, Any],
     next_info: dict[str, Any],
@@ -761,18 +892,20 @@ def _compute_semi_mdp_reward(
     dt_stay: float = 5.0,
     pending_weight: float = 0.525,
     holding_weight: float = 0.015,
+    delta_weight: float = 1.0,
+    use_total_in_network_delta: bool = False,
+    throughput_weight: float = 0.0,
+    yellow_queue_weight: float = 0.0,
+    rate_normalize: bool = False,
+    quad_weight: float = 0.0,
+    decouple_pending: bool = False,
+    pending_quad_weight: float = 0.0,
+    pending_cross_divisor: float | None = None,
+    use_movement_mean: bool = False,
+    bottleneck_pending_cross_weight: float = 0.0,
+    exact_semimdp_integral: bool = False,
 ) -> float:
-    """Compute backlog-aware Semi-MDP reward for RL controllers (Q-Learning & DQN).
-
-    Combines:
-      - Net reduction in controlled halting queue + PCU-weighted pending external backlog
-        (`pending_weight=0.525` matches nominal fleet PCU: 0.70*0.25 + 0.25*1.0 + 0.05*2.0),
-        preventing agents from hiding congestion outside the network.
-      - Semi-MDP discounted Little's Law holding penalty applied uniformly to BOTH
-        in-network queue and external pending backlog (`avg_total`), using
-        `(1 - gamma_eff) / (1 - gamma) * dt_stay` so 18s switch and multiple 5s stay
-        steps share identical baseline valuation on steady queues.
-    """
+    """Compute backlog-aware Semi-MDP reward for RL controllers (Q-Learning & DQN)."""
     prev_ctrl_q = _controlled_queue_penalty(info)
     next_ctrl_q = _controlled_queue_penalty(next_info)
     prev_pending = max(0.0, float(info.get("pending_vehicles_end", 0.0)))
@@ -783,21 +916,90 @@ def _compute_semi_mdp_reward(
     next_total = next_ctrl_q + pw * next_pending
     avg_total = 0.5 * (prev_total + next_total)
 
+    cw = max(0.0, float(quad_weight))
+    cp = max(0.0, float(pending_quad_weight))
+    cb = max(0.0, float(bottleneck_pending_cross_weight))
+    if cw > 0.0 or ((decouple_pending or pending_cross_divisor is not None) and (cp > 0.0 or cb > 0.0)):
+        prev_pot = _controlled_lyapunov_potential(
+            info,
+            pending_weight=pw,
+            quad_weight=cw,
+            use_total_in_network=bool(use_total_in_network_delta),
+            decouple_pending=bool(decouple_pending),
+            pending_quad_weight=cp,
+            pending_cross_divisor=pending_cross_divisor,
+            use_movement_mean=bool(use_movement_mean),
+            bottleneck_pending_cross_weight=cb,
+        )
+        next_pot = _controlled_lyapunov_potential(
+            next_info,
+            pending_weight=pw,
+            quad_weight=cw,
+            use_total_in_network=bool(use_total_in_network_delta),
+            decouple_pending=bool(decouple_pending),
+            pending_quad_weight=cp,
+            pending_cross_divisor=pending_cross_divisor,
+            use_movement_mean=bool(use_movement_mean),
+            bottleneck_pending_cross_weight=cb,
+        )
+        queue_delta = prev_pot - next_pot
+    elif use_total_in_network_delta:
+        prev_delta_base = _controlled_total_pcu(info) + pw * prev_pending
+        next_delta_base = _controlled_total_pcu(next_info) + pw * next_pending
+        queue_delta = prev_delta_base - next_delta_base
+    else:
+        queue_delta = prev_total - next_total
+
     is_switch = int(action) != int(prev_phase)
     yellow_s = max(0.0, float(next_info.get("step_yellow_time_s", 0.0)))
     switch_pen = max(0.0, float(switch_penalty)) if is_switch else 0.0
-    yellow_pen = 0.5 * yellow_s
+    yellow_pen = 0.5 * yellow_s + max(0.0, float(yellow_queue_weight)) * yellow_s * avg_total
 
     dt_pos = max(1.0, float(dt))
     dt_base = max(1.0, float(dt_stay))
-    if 0.0 < float(gamma) < 1.0:
-        gamma_eff = float(gamma) ** (dt_pos / dt_base)
-        holding_dur = ((1.0 - gamma_eff) / (1.0 - float(gamma))) * dt_base
-    else:
-        holding_dur = dt_pos
-    holding_pen = max(0.0, float(holding_weight)) * holding_dur * avg_total
 
-    raw_reward = (prev_total - next_total) - holding_pen - yellow_pen - switch_pen
+    thru_bonus = (
+        max(0.0, float(throughput_weight)) * max(0.0, float(next_info.get("step_arrived", 0.0)))
+        if throughput_weight > 0.0
+        else 0.0
+    )
+
+    if exact_semimdp_integral:
+        steps_eq = dt_pos / dt_base
+        if 0.0 < float(gamma) < 1.0:
+            gamma_eff = float(gamma) ** steps_eq
+            disc_sum = (1.0 - gamma_eff) / (1.0 - float(gamma))
+        else:
+            disc_sum = steps_eq
+        integral_scale = disc_sum / steps_eq
+        holding_pen = max(0.0, float(holding_weight)) * disc_sum * dt_base * avg_total
+        raw_reward = (
+            (float(delta_weight) * queue_delta + thru_bonus) * integral_scale
+            - holding_pen
+            - yellow_pen
+            - switch_pen
+        )
+    elif rate_normalize:
+        rate_scale = dt_base / dt_pos
+        holding_pen = max(0.0, float(holding_weight)) * dt_base * avg_total
+        raw_reward = (
+            (float(delta_weight) * queue_delta + thru_bonus - yellow_pen - switch_pen) * rate_scale
+            - holding_pen
+        )
+    else:
+        if 0.0 < float(gamma) < 1.0:
+            gamma_eff = float(gamma) ** (dt_pos / dt_base)
+            holding_dur = ((1.0 - gamma_eff) / (1.0 - float(gamma))) * dt_base
+        else:
+            holding_dur = dt_pos
+        holding_pen = max(0.0, float(holding_weight)) * holding_dur * avg_total
+        raw_reward = (
+            float(delta_weight) * queue_delta
+            + thru_bonus
+            - holding_pen
+            - yellow_pen
+            - switch_pen
+        )
     return float(raw_reward * reward_scale)
 
 
@@ -940,9 +1142,13 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
                 if training:
                     s, prev_phase, s_next = agent._resolve_transition_states(obs, next_obs, info, next_info)
                     dt = float(next_info.get("step_dt_s", 5.0 if action == prev_phase else 18.0))
-                    # True Semi-MDP time-scaled discount prevents 18s switch from pulling
-                    # future rewards forward artificially relative to 5s stay steps.
-                    gamma_eff = float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
+                    rate_norm = bool(task.get("rate_normalize", False))
+                    uniform_g = bool(task.get("uniform_gamma", rate_norm))
+                    gamma_eff = (
+                        float(agent.gamma)
+                        if uniform_g
+                        else float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
+                    )
                     eff_reward = _compute_semi_mdp_reward(
                         info=info,
                         next_info=next_info,
@@ -953,6 +1159,14 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
                         dt=dt,
                         gamma=agent.gamma,
                         dt_stay=agent.dt_stay,
+                        pending_weight=float(task.get("pending_weight", 0.525)),
+                        holding_weight=float(task.get("holding_weight", 0.015)),
+                        delta_weight=float(task.get("delta_weight", 1.0)),
+                        use_total_in_network_delta=bool(task.get("use_total_in_network_delta", False)),
+                        throughput_weight=float(task.get("throughput_weight", 0.0)),
+                        yellow_queue_weight=float(task.get("yellow_queue_weight", 0.0)),
+                        rate_normalize=rate_norm,
+                        quad_weight=float(task.get("quad_weight", 0.0)),
                     )
                     transitions.append((s, int(action), eff_reward, s_next, bool(terminated), gamma_eff))
 
@@ -962,6 +1176,9 @@ def _rollout_q_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]
                 info = next_info
 
             elapsed = time.time() - t_start
+            n_step = int(task.get("n_step", 1))
+            if training and n_step > 1 and transitions:
+                transitions = _compute_n_step_dqn_transitions(transitions, n_step=n_step)
             throughput = int(info.get("throughput", 0))
             throughput_veh_h = float(throughput) * (3600.0 / max(float(sim_max_time), 1.0))
             batch_results.append({
@@ -1023,6 +1240,35 @@ def _pack_worker_batches(tasks: list[dict[str, Any]], workers: int) -> list[list
 
 
 _pack_q_worker_batches = _pack_worker_batches
+
+
+def _compute_n_step_dqn_transitions(
+    transitions: list[tuple[np.ndarray, int, float, np.ndarray, bool, float]],
+    n_step: int = 1,
+) -> list[tuple[np.ndarray, int, float, np.ndarray, bool, float]]:
+    """Aggregate 1-step Semi-MDP transitions into n-step returns respecting variable gamma_eff."""
+    n = max(1, int(n_step))
+    if n <= 1 or len(transitions) <= 1:
+        return transitions
+    total = len(transitions)
+    out: list[tuple[np.ndarray, int, float, np.ndarray, bool, float]] = []
+    for i in range(total):
+        obs_i, act_i, _, _, _, _ = transitions[i]
+        ret = 0.0
+        cum_gamma = 1.0
+        final_next_obs = transitions[i][3]
+        final_done = False
+        end_idx = min(total, i + n)
+        for j in range(i, end_idx):
+            _, _, r_j, next_obs_j, done_j, g_j = transitions[j]
+            ret += cum_gamma * float(r_j)
+            cum_gamma *= float(g_j)
+            final_next_obs = next_obs_j
+            final_done = bool(done_j)
+            if final_done:
+                break
+        out.append((obs_i, act_i, float(ret), final_next_obs, final_done, float(cum_gamma)))
+    return out
 
 
 def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1107,9 +1353,13 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
                 if training:
                     prev_act = agent._infer_prev_phase(obs, info)
                     dt = float(next_info.get("step_dt_s", 5.0 if action == prev_act else 18.0))
-                    # True Semi-MDP time-scaled discount prevents 18s switch from pulling
-                    # future rewards forward artificially relative to 5s stay steps.
-                    gamma_eff = float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
+                    rate_norm = bool(task.get("rate_normalize", False))
+                    uniform_g = bool(task.get("uniform_gamma", rate_norm))
+                    gamma_eff = (
+                        float(agent.gamma)
+                        if uniform_g
+                        else float(agent.gamma ** (max(dt, 1.0) / agent.dt_stay))
+                    )
                     scaled_reward = _compute_semi_mdp_reward(
                         info=info,
                         next_info=next_info,
@@ -1120,7 +1370,24 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
                         dt=dt,
                         gamma=agent.gamma,
                         dt_stay=agent.dt_stay,
+                        pending_weight=float(task.get("pending_weight", 0.525)),
+                        holding_weight=float(task.get("holding_weight", 0.015)),
+                        delta_weight=float(task.get("delta_weight", 1.0)),
+                        use_total_in_network_delta=bool(task.get("use_total_in_network_delta", False)),
+                        throughput_weight=float(task.get("throughput_weight", 0.0)),
+                        yellow_queue_weight=float(task.get("yellow_queue_weight", 0.0)),
+                        rate_normalize=rate_norm,
+                        quad_weight=float(task.get("quad_weight", 0.0)),
+                        decouple_pending=bool(task.get("decouple_pending", False)),
+                        pending_quad_weight=float(task.get("pending_quad_weight", 0.0)),
+                        pending_cross_divisor=task.get("pending_cross_divisor"),
+                        use_movement_mean=bool(task.get("use_movement_mean", False)),
+                        bottleneck_pending_cross_weight=float(task.get("bottleneck_pending_cross_weight", 0.0)),
+                        exact_semimdp_integral=bool(task.get("exact_semimdp_integral", False)),
                     )
+                    normal_mult = float(task.get("normal_reward_mult", 1.0))
+                    if scenario == "normal" and normal_mult != 1.0:
+                        scaled_reward = float(scaled_reward * normal_mult)
                     transitions.append((
                         np.array(obs, dtype=np.float32, copy=True),
                         int(action),
@@ -1136,6 +1403,9 @@ def _rollout_dqn_batch_worker(tasks: list[dict[str, Any]]) -> list[dict[str, Any
                 info = next_info
 
             elapsed = time.time() - t_start
+            n_step = int(task.get("n_step", 1))
+            if training and n_step > 1 and transitions:
+                transitions = _compute_n_step_dqn_transitions(transitions, n_step=n_step)
             throughput = int(info.get("throughput", 0))
             throughput_veh_h = float(throughput) * (3600.0 / max(float(sim_max_time), 1.0))
             batch_results.append({
@@ -1232,8 +1502,21 @@ def _is_better_checkpoint(
             if s in best_regimes
         ]
         if cand_norm_waits and best_norm_waits and len(cand_norm_waits) == len(best_norm_waits):
-            cand_score = float(np.mean(cand_norm_waits)) - 0.0001 * cand["mean_thru"]
-            best_score = float(np.mean(best_norm_waits)) - 0.0001 * best["mean_thru"]
+            base_thru = float(np.mean([float(v["mean_thru"]) for v in regime_baselines.values()]))
+            if "normal" in cand_regimes and "peak" in cand_regimes and "normal" in regime_baselines and "peak" in regime_baselines:
+                cand_w = (
+                    0.35 * (float(cand_regimes["normal"]["mean_wait"]) / max(float(regime_baselines["normal"]["mean_wait"]), 1e-6))
+                    + 0.65 * (float(cand_regimes["peak"]["mean_wait"]) / max(float(regime_baselines["peak"]["mean_wait"]), 1e-6))
+                )
+                best_w = (
+                    0.35 * (float(best_regimes["normal"]["mean_wait"]) / max(float(regime_baselines["normal"]["mean_wait"]), 1e-6))
+                    + 0.65 * (float(best_regimes["peak"]["mean_wait"]) / max(float(regime_baselines["peak"]["mean_wait"]), 1e-6))
+                )
+            else:
+                cand_w = float(np.mean(cand_norm_waits))
+                best_w = float(np.mean(best_norm_waits))
+            cand_score = cand_w - 0.60 * (cand["mean_thru"] / max(base_thru, 1.0))
+            best_score = best_w - 0.60 * (best["mean_thru"] / max(base_thru, 1.0))
             return cand_score < best_score
 
     cand_score = cand["mean_wait"] - 0.005 * cand["mean_thru"]
@@ -1269,18 +1552,116 @@ def _next_train_seed(base_seed: int, offset: int) -> int:
     return candidate
 
 
+def _swap_q_state_ns_ew(state_idx: int) -> int:
+    """Apply exact 90-degree N/S <-> E/W symmetry swap on 864-state Q-Learning index (3x3 symmetric)."""
+    rem = int(state_idx)
+    load_bin = rem % 2
+    rem //= 2
+    dur_bin = rem % 3
+    rem //= 3
+    gap_bin = rem % 3
+    rem //= 3
+    curr_bin = rem % 3
+    rem //= 3
+    max_ph = rem % 4
+    curr_ph = rem // 4
+    swapped_curr = (curr_ph + 2) % 4
+    swapped_max = (max_ph + 2) % 4
+    return ((((swapped_curr * 4 + swapped_max) * 3 + curr_bin) * 3 + gap_bin) * 3 + dur_bin) * 2 + load_bin
+
+
+def _augment_3x3_symmetric_q_transitions(
+    transitions: list[tuple[int, int, float, int, bool, float]],
+) -> list[tuple[int, int, float, int, bool, float]]:
+    """Duplicate transitions with exact 90-degree N/S <-> E/W swap for 3x3 symmetric topology."""
+    aug: list[tuple[int, int, float, int, bool, float]] = list(transitions)
+    for s, a, r, s_next, done, gamma_eff in transitions:
+        aug.append((
+            _swap_q_state_ns_ew(s),
+            (int(a) + 2) % 4,
+            r,
+            _swap_q_state_ns_ew(s_next),
+            done,
+            gamma_eff,
+        ))
+    return aug
+
+
+def _swap_dqn_obs_ns_ew(obs: np.ndarray) -> np.ndarray:
+    """Apply exact 90-degree N/S <-> E/W swap on 36D observation vector (3x3 symmetric)."""
+    out = obs.copy()
+    # Queues: N/S [0:6] <-> E/W [6:12]
+    out[0:6], out[6:12] = obs[6:12], obs[0:6]
+    # Occupancies: N/S [12:18] <-> E/W [18:24]
+    out[12:18], out[18:24] = obs[18:24], obs[12:18]
+    # One-hot phases: (0,1) <-> (2,3)
+    out[24:26], out[26:28] = obs[26:28], obs[24:26]
+    # Pending backlog: (N,S) [32:34] <-> (E,W) [34:36]
+    if len(out) >= 36:
+        out[32:34], out[34:36] = obs[34:36], obs[32:34]
+    return out
+
+
+def _swap_dqn_obs_straight_left(obs: np.ndarray) -> np.ndarray:
+    """Apply Straight <-> Left phase permutation (0<->1, 2<->3) on 36D obs (3x3 symmetric equivariance).
+
+    Ensures all 4 equal-geometry 2-lane phases on 3x3 share identical high-queue exposure,
+    preventing OOD blindspots on EW_LEFT when transferring Zero-Shot from 3x3 to 5x3.
+    """
+    out = obs.copy()
+    # Queues: (N_S=1 <-> N_L=2), (S_S=4 <-> S_L=5), (E_S=7 <-> E_L=8), (W_S=10 <-> W_L=11)
+    for s_idx, l_idx in ((1, 2), (4, 5), (7, 8), (10, 11)):
+        out[s_idx], out[l_idx] = obs[l_idx], obs[s_idx]
+        out[12 + s_idx], out[12 + l_idx] = obs[12 + l_idx], obs[12 + s_idx]
+    # One-hot phases: (0 <-> 1) and (2 <-> 3)
+    out[24], out[25] = obs[25], obs[24]
+    out[26], out[27] = obs[27], obs[26]
+    return out
+
+
+def _swap_dqn_obs_180(obs: np.ndarray) -> np.ndarray:
+    """Apply exact 180-degree (N<->S, E<->W) symmetry swap on 36D obs (valid for both 3x3 & 5x3 symmetric)."""
+    out = obs.copy()
+    # Queues: N [0:3] <-> S [3:6], E [6:9] <-> W [9:12]
+    out[0:3], out[3:6] = obs[3:6], obs[0:3]
+    out[6:9], out[9:12] = obs[9:12], obs[6:9]
+    # Occupancies: N [12:15] <-> S [15:18], E [18:21] <-> W [21:24]
+    out[12:15], out[15:18] = obs[15:18], obs[12:15]
+    out[18:21], out[21:24] = obs[21:24], obs[18:21]
+    # Pending backlog: N(32) <-> S(33), E(34) <-> W(35)
+    if len(out) >= 36:
+        out[32], out[33] = obs[33], obs[32]
+        out[34], out[35] = obs[35], obs[34]
+    return out
+
+
+def _q_state_legal_candidates(state_idx: int) -> tuple[int, int] | None:
+    """Return exact legal action pair (curr_ph, max_ph) when max_ph != curr_ph, else None."""
+    curr_ph = int(state_idx) // 216
+    max_ph = (int(state_idx) // 54) % 4
+    if max_ph != curr_ph:
+        return (curr_ph, max_ph)
+    return None
+
+
 def _bellman_update_q_table(
     agent: QLearningController,
     transitions: list[tuple[int, int, float, int, bool, float]],
     *,
     update_visits: bool,
     alpha_cap: float | None = None,
+    restrict_candidates: bool = False,
 ) -> list[float]:
     """Apply Bellman backups over a list of (s, a, r, s_next, done, gamma_eff) transitions."""
     td_errors: list[float] = []
     q_table = agent.q_table
     visit_counts = agent.visit_counts
     for s, action_idx, eff_reward, s_next, done, gamma_eff in transitions:
+        if restrict_candidates:
+            src_cands = _q_state_legal_candidates(s)
+            if src_cands is not None and action_idx not in src_cands:
+                continue
+
         state_visits = int(np.sum(visit_counts[s]))
         alpha_eff = max(agent.min_alpha, agent.alpha / (1.0 + agent.lr_decay_rate * state_visits))
         if alpha_cap is not None:
@@ -1292,12 +1673,81 @@ def _bellman_update_q_table(
         if done:
             target = eff_reward
         else:
-            next_visited = visit_counts[s_next] > 0
-            next_max_q = float(np.max(q_table[s_next, next_visited])) if np.any(next_visited) else 0.0
+            if restrict_candidates:
+                next_cands = _q_state_legal_candidates(s_next)
+                if next_cands is not None:
+                    valid_next = [a for a in next_cands if visit_counts[s_next, a] > 0]
+                else:
+                    valid_next = [a for a in range(q_table.shape[1]) if visit_counts[s_next, a] > 0]
+                next_max_q = max((float(q_table[s_next, a]) for a in valid_next), default=0.0)
+            else:
+                next_visited = visit_counts[s_next] > 0
+                next_max_q = float(np.max(q_table[s_next, next_visited])) if np.any(next_visited) else 0.0
             target = eff_reward + gamma_eff * next_max_q
 
         td_error = target - current_q
         q_table[s, action_idx] = current_q + alpha_eff * td_error
+        td_errors.append(abs(td_error))
+    return td_errors
+
+
+def _double_bellman_update_q_tables(
+    agent: QLearningController,
+    q_a: np.ndarray,
+    q_b: np.ndarray,
+    transitions: list[tuple[int, int, float, int, bool, float]],
+    rng: np.random.Generator,
+    *,
+    update_visits: bool,
+    alpha_cap: float | None = None,
+    restrict_candidates: bool = True,
+) -> list[float]:
+    """Apply Double Q-Learning Bellman backups across twin tables (q_a, q_b) to suppress maximization bias."""
+    td_errors: list[float] = []
+    visit_counts = agent.visit_counts
+    n_actions = int(q_a.shape[1])
+    for s, action_idx, eff_reward, s_next, done, gamma_eff in transitions:
+        if restrict_candidates:
+            src_cands = _q_state_legal_candidates(s)
+            if src_cands is not None and action_idx not in src_cands:
+                continue
+
+        state_visits = int(np.sum(visit_counts[s]))
+        alpha_eff = max(agent.min_alpha, agent.alpha / (1.0 + agent.lr_decay_rate * state_visits))
+        if alpha_cap is not None:
+            alpha_eff = min(alpha_eff, alpha_cap)
+        if update_visits:
+            visit_counts[s, action_idx] = int(visit_counts[s, action_idx]) + 1
+
+        if bool(rng.random() < 0.5):
+            q_upd, q_eval = q_a, q_b
+        else:
+            q_upd, q_eval = q_b, q_a
+
+        current_q = float(q_upd[s, action_idx])
+        if done:
+            target = eff_reward
+        else:
+            next_cands = _q_state_legal_candidates(s_next) if restrict_candidates else None
+            if next_cands is not None:
+                valid_next = [a for a in next_cands if visit_counts[s_next, a] > 0]
+            else:
+                valid_next = [a for a in range(n_actions) if visit_counts[s_next, a] > 0]
+            if valid_next:
+                best_a = valid_next[0]
+                best_val = float(q_upd[s_next, best_a])
+                for a in valid_next[1:]:
+                    val = float(q_upd[s_next, a])
+                    if val > best_val:
+                        best_val = val
+                        best_a = a
+                next_q = float(q_eval[s_next, best_a])
+            else:
+                next_q = 0.0
+            target = eff_reward + gamma_eff * next_q
+
+        td_error = target - current_q
+        q_upd[s, action_idx] = current_q + alpha_eff * td_error
         td_errors.append(abs(td_error))
     return td_errors
 
@@ -1314,18 +1764,42 @@ def train_q_learning(
     log_file: str = "results/training_log.csv",
     q_log_file: str = "results/training_log_q.csv",
     scenarios: list[str] | None = None,
-    patience_bad: int = 4,
+    patience_bad: int = 5,
     patience_good: int = 3,
     min_delta: float = 1.5,
     warmup_cycles: int = 3,
     cache_dir: str | None = None,
-    replay_sweeps: int = 3,
-    replay_capacity: int = 10000,
+    replay_sweeps: int | None = None,
+    replay_capacity: int | None = None,
     topology: str = "5x3",
     init_from: str | None = None,
     finetune: bool = False,
+    learning_rate: float | None = None,
+    min_learning_rate: float = 0.005,
+    lr_decay_rate: float = 0.003,
+    gamma: float | None = None,
+    init_epsilon: float | None = None,
+    epsilon_min: float = 0.05,
+    cycle_eps_decay: float = 0.85,
+    switch_penalty: float = 5.0,
+    reward_scale: float | None = None,
+    pending_weight: float | None = None,
+    holding_weight: float = 0.0,
+    delta_weight: float = 1.0,
+    use_total_in_network_delta: bool = True,
+    throughput_weight: float = 0.0,
+    yellow_queue_weight: float | None = None,
+    rate_normalize: bool = True,
+    uniform_gamma: bool | None = None,
+    quad_weight: float | None = None,
+    sweep_alpha_floor: float = 0.005,
+    finetune_visit_cap: int | None = None,
+    use_symmetry_aug: bool | None = None,
+    restrict_candidates: bool = True,
+    use_double_q: bool = False,
+    baseline_cache_path: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Train Compact Semi-MDP Tabular Q-Learning with multi-sweep replay, transfer, and 2-branch early stopping."""
+    """Train Compact Semi-MDP Tabular Q-Learning with candidate-restricted Double Q replay, transfer, and 2-branch early stopping."""
     norm_topo = BaseTrafficController.normalize_topology(topology)
     norm_mode = BaseTrafficController.normalize_signal_mode(signal_mode)
     resolved_cache_dir = cache_dir if cache_dir is not None else _default_cache_dir(norm_topo)
@@ -1345,6 +1819,27 @@ def train_q_learning(
 
     if finetune and warmup_cycles == 3:
         warmup_cycles = 2
+    if finetune and patience_bad == 5:
+        patience_bad = 6
+
+    eff_replay_sweeps = int(replay_sweeps) if replay_sweeps is not None else (1 if finetune else 2)
+    eff_replay_capacity = int(replay_capacity) if replay_capacity is not None else (4000 if finetune else 6000)
+    eff_gamma = float(gamma) if gamma is not None else 0.90
+    eff_uniform_gamma = bool(uniform_gamma) if uniform_gamma is not None else bool(rate_normalize)
+    eff_reward_scale = (
+        float(reward_scale)
+        if reward_scale is not None
+        else (0.025 if (norm_topo == "5x3" and (finetune or init_from)) else 0.04)
+    )
+    eff_pending_weight = float(pending_weight) if pending_weight is not None else 0.85
+    eff_quad_weight = float(quad_weight) if quad_weight is not None else 0.08
+    eff_yellow_q_weight = float(yellow_queue_weight) if yellow_queue_weight is not None else 0.0
+    eff_use_sym = (
+        bool(use_symmetry_aug)
+        if use_symmetry_aug is not None
+        else (norm_mode == "symmetric" and norm_topo in ("3x3", "5x3"))
+    )
+    eff_visit_cap = int(finetune_visit_cap) if finetune_visit_cap is not None else (30 if finetune else None)
 
     baseline = measure_fixed_time_baseline(
         signal_mode=norm_mode,
@@ -1353,6 +1848,7 @@ def train_q_learning(
         use_libsumo=use_libsumo,
         workers=workers,
         cache_dir=resolved_cache_dir,
+        baseline_cache_path=baseline_cache_path,
         topology=norm_topo,
     )
     monitor = EarlyStoppingMonitor(
@@ -1370,47 +1866,71 @@ def train_q_learning(
     logger.info(
         f"Starting Q-Learning ({norm_topo}/{norm_mode}) | finetune={finetune} | init_from={init_from or 'None'} | "
         f"scenarios={scenario_list} | max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | "
-        f"sim_time={sim_max_time}s | baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
+        f"sim_time={sim_max_time}s | gamma={eff_gamma} | pw={eff_pending_weight} | yqw={eff_yellow_q_weight} | "
+        f"double_q={use_double_q} | restrict_cand={restrict_candidates} | sym={eff_use_sym} | "
+        f"baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
     )
     logger.info("=" * 68)
 
+    eff_lr = float(learning_rate) if learning_rate is not None else (0.08 if finetune else 0.20)
+    eff_eps = float(init_epsilon) if init_epsilon is not None else (0.20 if finetune else 1.0)
     agent = QLearningController(
         action_dim=4,
         obs_dim=36,
-        learning_rate=0.10 if finetune else 0.20,
-        min_learning_rate=0.005,
-        lr_decay_rate=0.002,
-        discount_factor=0.92,
-        epsilon=0.30 if finetune else 1.0,
-        epsilon_min=0.05,
-        epsilon_decay=0.85,
+        learning_rate=eff_lr,
+        min_learning_rate=min_learning_rate,
+        lr_decay_rate=lr_decay_rate,
+        discount_factor=eff_gamma,
+        epsilon=eff_eps,
+        epsilon_min=epsilon_min,
+        epsilon_decay=cycle_eps_decay,
         dt_stay=5.0,
         dt_switch=18.0,
         max_red_time=120.0,
         training=True,
         seed=seed,
         signal_mode=norm_mode,
-        reward_scale=0.05,
+        reward_scale=eff_reward_scale,
         topology=norm_topo,
     )
     if init_from:
         agent.load_pretrained(
             init_from,
             training=True,
-            epsilon=0.30 if finetune else None,
+            epsilon=eff_eps if finetune else None,
             reset_visits=False,
         )
         if finetune:
-            agent.alpha = 0.10
-        logger.info(f"Loaded pretrained Q-table from {init_from} into {norm_topo} agent (eps={agent.epsilon:.2f})")
+            agent.alpha = eff_lr
+            agent.min_alpha = float(min_learning_rate)
+            agent.lr_decay_rate = float(lr_decay_rate)
+            agent.gamma = eff_gamma
+            agent.reward_scale = eff_reward_scale
+            agent.epsilon_min = float(epsilon_min)
+            if eff_visit_cap is not None and eff_visit_cap > 0:
+                agent.visit_counts = np.minimum(agent.visit_counts, int(eff_visit_cap)).astype(np.int32)
+            if restrict_candidates:
+                for s_idx in range(agent.NUM_STATES):
+                    cands = _q_state_legal_candidates(s_idx)
+                    if cands is not None:
+                        for a_idx in range(agent.action_dim):
+                            if a_idx not in cands:
+                                agent.visit_counts[s_idx, a_idx] = 0
+                                agent.q_table[s_idx, a_idx] = 0.0
+        logger.info(
+            f"Loaded pretrained Q-table from {init_from} into {norm_topo} agent "
+            f"(eps={agent.epsilon:.2f}, alpha={agent.alpha:.3f}, rscale={agent.reward_scale:.4f}, vcap={eff_visit_cap})"
+        )
+
+    q_a = agent.q_table.astype(np.float64, copy=True)
+    q_b = agent.q_table.astype(np.float64, copy=True)
 
     os.makedirs(os.path.dirname(os.path.abspath(output_model_path)), exist_ok=True)
     history: list[dict[str, Any]] = []
-    per_scen_cap = max(1000, int(replay_capacity) // max(1, len(scenario_list)))
+    per_scen_cap = max(1000, int(eff_replay_capacity) // max(1, len(scenario_list)))
     replay_by_scen: dict[str, deque[tuple[int, int, float, int, bool, float]]] = {
         scen: deque(maxlen=per_scen_cap) for scen in scenario_list
     }
-    cycle_eps_decay = 0.85
     sweep_rng = np.random.default_rng(seed)
     best_val: dict[str, Any] | None = None
     last_val: dict[str, Any] = {"zero_starvation": False, "mean_wait": 0.0, "mean_thru": 0.0, "collisions": 0, "teleports": 0, "has_nan": False}
@@ -1451,6 +1971,16 @@ def train_q_learning(
                     "gamma": agent.gamma,
                     "max_red_time": agent.max_red_time,
                     "reward_scale": agent.reward_scale,
+                    "switch_penalty": float(switch_penalty),
+                    "pending_weight": eff_pending_weight,
+                    "holding_weight": float(holding_weight),
+                    "delta_weight": float(delta_weight),
+                    "use_total_in_network_delta": bool(use_total_in_network_delta),
+                    "throughput_weight": float(throughput_weight),
+                    "yellow_queue_weight": eff_yellow_q_weight,
+                    "rate_normalize": bool(rate_normalize),
+                    "uniform_gamma": eff_uniform_gamma,
+                    "quad_weight": eff_quad_weight,
                     "training": True,
                     "fast_train_mode": True,
                 })
@@ -1461,15 +1991,37 @@ def train_q_learning(
             results = [by_seed[int(t["seed"])] for t in tasks]
             rollout_nan = any(bool(r.get("has_nan", False)) for r in results)
 
-            new_transitions = [t for res in results for t in res["transitions"]]
-            cycle_td_errors = _bellman_update_q_table(
-                agent, new_transitions, update_visits=True
-            )
-            total_updates += len(new_transitions)
+            apply_sym = bool(eff_use_sym and norm_topo == "3x3" and norm_mode == "symmetric")
+            new_transitions: list[tuple[int, int, float, int, bool, float]] = []
             for res in results:
+                res_tr = (
+                    _augment_3x3_symmetric_q_transitions(res["transitions"])
+                    if apply_sym
+                    else res["transitions"]
+                )
+                new_transitions.extend(res_tr)
                 scen_key = str(res["scenario"])
                 if scen_key in replay_by_scen:
-                    replay_by_scen[scen_key].extend(res["transitions"])
+                    replay_by_scen[scen_key].extend(res_tr)
+
+            if use_double_q:
+                cycle_td_errors = _double_bellman_update_q_tables(
+                    agent,
+                    q_a,
+                    q_b,
+                    new_transitions,
+                    sweep_rng,
+                    update_visits=True,
+                    restrict_candidates=restrict_candidates,
+                )
+            else:
+                cycle_td_errors = _bellman_update_q_table(
+                    agent,
+                    new_transitions,
+                    update_visits=True,
+                    restrict_candidates=restrict_candidates,
+                )
+            total_updates += len(new_transitions)
 
             if cycle > 1 and agent.epsilon > agent.epsilon_min:
                 agent.epsilon = max(agent.epsilon_min, agent.epsilon * cycle_eps_decay)
@@ -1477,9 +2029,9 @@ def train_q_learning(
             # Balanced multi-sweep Bellman replay equalizes normal vs peak sample counts
             # while decaying alpha smoothly toward min_learning_rate.
             active_buffers = [buf for buf in replay_by_scen.values() if buf]
-            if replay_sweeps > 0 and active_buffers:
+            if eff_replay_sweeps > 0 and active_buffers:
                 per_buf_n = min(len(buf) for buf in active_buffers)
-                for _ in range(replay_sweeps):
+                for _ in range(eff_replay_sweeps):
                     balanced_batch: list[tuple[int, int, float, int, bool, float]] = []
                     for buf in active_buffers:
                         buf_arr = list(buf)
@@ -1490,12 +2042,31 @@ def train_q_learning(
                             balanced_batch.extend(buf_arr)
                     perm = sweep_rng.permutation(len(balanced_batch))
                     shuffled = [balanced_batch[int(i)] for i in perm]
-                    sweep_alpha_cap = max(0.02, min(0.08, 0.08 * float(agent.epsilon)))
-                    sweep_td = _bellman_update_q_table(
-                        agent, shuffled, update_visits=False, alpha_cap=sweep_alpha_cap
-                    )
+                    sweep_alpha_cap = max(float(sweep_alpha_floor), min(0.08, 0.08 * float(agent.epsilon)))
+                    if use_double_q:
+                        sweep_td = _double_bellman_update_q_tables(
+                            agent,
+                            q_a,
+                            q_b,
+                            shuffled,
+                            sweep_rng,
+                            update_visits=False,
+                            alpha_cap=sweep_alpha_cap,
+                            restrict_candidates=restrict_candidates,
+                        )
+                    else:
+                        sweep_td = _bellman_update_q_table(
+                            agent,
+                            shuffled,
+                            update_visits=False,
+                            alpha_cap=sweep_alpha_cap,
+                            restrict_candidates=restrict_candidates,
+                        )
                     total_updates += len(shuffled)
                     cycle_td_errors = sweep_td
+
+            if use_double_q:
+                agent.q_table = (0.5 * (q_a + q_b)).astype(np.float32)
 
             visited_states = int(np.sum(np.any(agent.visit_counts > 0, axis=1)))
             coverage_pct = float(visited_states / agent.NUM_STATES * 100.0)
@@ -1541,10 +2112,11 @@ def train_q_learning(
                     agent.save(output_model_path)
                     if compat_model_path:
                         shutil.copy2(output_model_path, compat_model_path)
+                    reg_str = EarlyStoppingMonitor._format_regime_summary(last_val.get("by_regime") or {})
                     logger.info(
                         f"  >>> Best Q-Learning ({norm_mode}) saved at Cycle {cycle} | "
                         f"Val Wait: {last_val['mean_wait']:.2f}s (base {baseline['mean_system_avg_wait_s']:.2f}s) | "
-                        f"Val Thru: {last_val['mean_thru']:.0f} veh/h | ZeroStarve: {last_val['zero_starvation']}"
+                        f"Val Thru: {last_val['mean_thru']:.0f} veh/h | ZeroStarve: {last_val['zero_starvation']} | [{reg_str}]"
                     )
 
                 stop_decision, stop_reason = monitor.step(
@@ -1576,10 +2148,11 @@ def train_q_learning(
                     "q_coverage_pct": round(coverage_pct, 2),
                 })
 
+            reg_str_q = EarlyStoppingMonitor._format_regime_summary(last_val.get("by_regime") or {})
             logger.info(
                 f"[Q-Learning/{norm_mode}] Cycle {cycle:02d} (ep={ep_counter}) | "
                 f"Eps: {agent.epsilon:.3f} | Cov: {visited_states}/{agent.NUM_STATES} ({coverage_pct:4.1f}%) | "
-                f"TD: {avg_td:6.2f} | Val Wait: {last_val['mean_wait']:6.1f}s | Status: {stop_decision}"
+                f"TD: {avg_td:6.2f} | Val Wait: {last_val['mean_wait']:6.1f}s | [{reg_str_q}] | Status: {stop_decision}"
             )
 
             if stop_decision == "EARLY_STOP_BAD":
@@ -1625,9 +2198,9 @@ def train_dqn(
     sim_max_time: int = 3600,
     seed: int = 20000,
     workers: int = DEFAULT_WORKERS,
-    replay_start_size: int = 512,
-    batch_size: int = 128,
-    grad_steps_per_transition: int = 1,
+    replay_start_size: int | None = None,
+    batch_size: int = 256,
+    grad_steps_per_transition: float | None = None,
     use_libsumo: bool = True,
     output_model_path: str | None = None,
     compat_model_path: str | None = None,
@@ -1639,10 +2212,39 @@ def train_dqn(
     min_delta: float = 1.5,
     warmup_cycles: int = 6,
     cache_dir: str | None = None,
-    buffer_capacity: int = 60000,
+    buffer_capacity: int | None = None,
     topology: str = "5x3",
     init_from: str | None = None,
     finetune: bool = False,
+    lr: float | None = None,
+    min_lr: float | None = None,
+    lr_decay: float | None = None,
+    gamma: float | None = None,
+    tau: float | None = None,
+    init_epsilon: float | None = None,
+    epsilon_min: float = 0.05,
+    cycle_eps_decay: float | None = None,
+    switch_penalty: float | None = None,
+    reward_scale: float | None = None,
+    pending_weight: float | None = None,
+    holding_weight: float | None = None,
+    delta_weight: float = 1.0,
+    use_total_in_network_delta: bool = True,
+    throughput_weight: float | None = None,
+    yellow_queue_weight: float | None = None,
+    rate_normalize: bool | None = None,
+    uniform_gamma: bool | None = None,
+    quad_weight: float | None = None,
+    decouple_pending: bool | None = None,
+    pending_quad_weight: float | None = None,
+    pending_cross_divisor: float | None = None,
+    use_movement_mean: bool | None = None,
+    bottleneck_pending_cross_weight: float | None = None,
+    exact_semimdp_integral: bool | None = None,
+    normal_reward_mult: float | None = None,
+    n_step: int | None = None,
+    use_symmetry_aug: bool | None = None,
+    baseline_cache_path: str | None = None,
 ) -> list[dict[str, Any]]:
     """Train Dueling Double-DQN (36D unified) with transfer support and 2-branch early stopping."""
     import torch
@@ -1665,10 +2267,59 @@ def train_dqn(
     scenario_list = list(scenarios) if scenarios is not None else list(DEFAULT_SCENARIOS)
     episodes_per_cycle, balanced_scenarios = _build_balanced_cycle_schedule(scenario_list, workers)
     max_cycles = (max_episodes + episodes_per_cycle - 1) // episodes_per_cycle if max_episodes > 0 else 10_000
-    cycle_eps_decay = 0.84
 
     if finetune and warmup_cycles == 6:
-        warmup_cycles = 2
+        warmup_cycles = 3
+    if finetune and patience_bad == 6:
+        patience_bad = 8
+
+    is_5x3_ft = bool(norm_topo == "5x3" and (finetune or init_from))
+    eff_replay_start = int(replay_start_size) if replay_start_size is not None else (1024 if is_5x3_ft else 512)
+    eff_grad_steps_ratio = float(grad_steps_per_transition) if grad_steps_per_transition is not None else (0.80 if is_5x3_ft else 1.0)
+    eff_buffer_capacity = int(buffer_capacity) if buffer_capacity is not None else 60000
+    eff_gamma = float(gamma) if gamma is not None else 0.92
+    eff_n_step = int(n_step) if n_step is not None else 1
+    eff_cycle_eps_decay = float(cycle_eps_decay) if cycle_eps_decay is not None else 0.85
+    eff_exact_semimdp = bool(exact_semimdp_integral) if exact_semimdp_integral is not None else False
+    eff_rate_normalize = bool(rate_normalize) if rate_normalize is not None else (not eff_exact_semimdp)
+    eff_uniform_gamma = (
+        bool(uniform_gamma)
+        if uniform_gamma is not None
+        else (False if eff_exact_semimdp else bool(eff_rate_normalize))
+    )
+    eff_min_lr = float(min_lr) if min_lr is not None else (1.5e-5 if is_5x3_ft else 2e-5)
+    eff_lr_decay = float(lr_decay) if lr_decay is not None else (0.94 if is_5x3_ft else 0.95)
+    eff_tau = float(tau) if tau is not None else 0.002
+    eff_switch_penalty = float(switch_penalty) if switch_penalty is not None else (10.0 if is_5x3_ft else 8.0)
+    eff_holding_weight = float(holding_weight) if holding_weight is not None else 0.0
+    eff_throughput_weight = float(throughput_weight) if throughput_weight is not None else 0.0
+    eff_reward_scale = float(reward_scale) if reward_scale is not None else (0.02 if is_5x3_ft else 0.03)
+    eff_pending_weight = float(pending_weight) if pending_weight is not None else (0.85 if is_5x3_ft else 0.60)
+    eff_quad_weight = float(quad_weight) if quad_weight is not None else (0.07 if is_5x3_ft else 0.06)
+    eff_decouple_pending = bool(decouple_pending) if decouple_pending is not None else bool(is_5x3_ft)
+    eff_use_movement_mean = bool(use_movement_mean) if use_movement_mean is not None else False
+    eff_bottleneck_cross_w = (
+        float(bottleneck_pending_cross_weight)
+        if bottleneck_pending_cross_weight is not None
+        else 0.0
+    )
+    eff_pending_cross_divisor = (
+        float(pending_cross_divisor)
+        if pending_cross_divisor is not None
+        else (None if (eff_decouple_pending or is_5x3_ft) else (2.0 if norm_topo == "3x3" else None))
+    )
+    eff_pending_quad_weight = float(pending_quad_weight) if pending_quad_weight is not None else (0.015 if is_5x3_ft else 0.0)
+    eff_yellow_q_weight = float(yellow_queue_weight) if yellow_queue_weight is not None else (0.022 if is_5x3_ft else 0.006)
+    eff_normal_reward_mult = (
+        float(normal_reward_mult)
+        if normal_reward_mult is not None
+        else (2.5 if is_5x3_ft else 3.0)
+    )
+    eff_use_sym = (
+        bool(use_symmetry_aug)
+        if use_symmetry_aug is not None
+        else (norm_mode == "symmetric" and norm_topo in ("3x3", "5x3"))
+    )
 
     baseline = measure_fixed_time_baseline(
         signal_mode=norm_mode,
@@ -1677,6 +2328,7 @@ def train_dqn(
         use_libsumo=use_libsumo,
         workers=workers,
         cache_dir=resolved_cache_dir,
+        baseline_cache_path=baseline_cache_path,
         topology=norm_topo,
     )
     monitor = EarlyStoppingMonitor(
@@ -1690,34 +2342,39 @@ def train_dqn(
         regime_baselines=baseline.get("by_regime"),
     )
 
+    init_lr = float(lr) if lr is not None else (1.5e-4 if is_5x3_ft else (1e-4 if finetune else 2e-4))
+    init_eps = float(init_epsilon) if init_epsilon is not None else (0.35 if is_5x3_ft else (0.30 if finetune else 1.0))
+
     logger.info("=" * 68)
     logger.info(
         f"Starting Dueling Double-DQN ({norm_topo}/{norm_mode}) | finetune={finetune} | init_from={init_from or 'None'} | "
         f"scenarios={scenario_list} | max_episodes={max_episodes or 'UNLIMITED'} | workers={workers} | batch_size={batch_size} | "
-        f"sim_time={sim_max_time}s | baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
+        f"sim_time={sim_max_time}s | lr={init_lr}->{eff_min_lr} (decay={eff_lr_decay}) | gamma={eff_gamma} | n_step={eff_n_step} | tau={eff_tau} | "
+        f"hold={eff_holding_weight} | thru={eff_throughput_weight} | swp={eff_switch_penalty} | yqw={eff_yellow_q_weight} | qw={eff_quad_weight} | cp={eff_pending_quad_weight} | cb={eff_bottleneck_cross_w} | "
+        f"cdiv={eff_pending_cross_divisor} | mvmean={eff_use_movement_mean} | dec={eff_decouple_pending} | "
+        f"semimdp={eff_exact_semimdp} | nmult={eff_normal_reward_mult} | pw={eff_pending_weight} | sym={eff_use_sym} | "
+        f"baseline_wait={baseline['mean_system_avg_wait_s']:.2f}s"
     )
     logger.info("=" * 68)
 
-    init_lr = 5e-5 if finetune else 2e-4
-    init_eps = 0.35 if finetune else 1.0
     agent = DQNController(
         obs_dim=36,
         action_dim=4,
         lr=init_lr,
-        gamma=0.92,
-        buffer_capacity=buffer_capacity,
+        gamma=eff_gamma,
+        buffer_capacity=eff_buffer_capacity,
         batch_size=batch_size,
-        replay_start_size=replay_start_size,
+        replay_start_size=eff_replay_start,
         target_update_freq=500,
         grad_clip_norm=1.0,
-        tau=0.005,
+        tau=eff_tau,
         use_soft_update=True,
-        reward_scale=0.05,
+        reward_scale=eff_reward_scale,
         dt_stay=5.0,
         dt_switch=18.0,
         max_red_time=120.0,
         epsilon=init_eps,
-        epsilon_min=0.05,
+        epsilon_min=epsilon_min,
         epsilon_decay=1.0,
         training=True,
         device="cpu",
@@ -1733,10 +2390,17 @@ def train_dqn(
             finetune_lr=init_lr,
             epsilon=init_eps,
         )
-        logger.info(f"Loaded pretrained DQN weights from {init_from} into {norm_topo} (lr={init_lr}, eps={init_eps})")
+        agent.gamma = eff_gamma
+        agent.tau = eff_tau
+        agent.reward_scale = eff_reward_scale
+        agent.epsilon_min = float(epsilon_min)
+        logger.info(
+            f"Loaded pretrained DQN weights from {init_from} into {norm_topo} "
+            f"(lr={init_lr}, eps={init_eps}, gamma={eff_gamma}, rscale={eff_reward_scale:.4f})"
+        )
     agent.buffer = BalancedReplayBuffer(
         scenarios=scenario_list,
-        capacity=buffer_capacity,
+        capacity=eff_buffer_capacity,
         obs_dim=36,
         seed=seed,
     )
@@ -1782,7 +2446,24 @@ def train_dqn(
                     "gamma": agent.gamma,
                     "max_red_time": agent.max_red_time,
                     "reward_scale": agent.reward_scale,
-                    "switch_penalty": 6.0,
+                    "switch_penalty": eff_switch_penalty,
+                    "pending_weight": eff_pending_weight,
+                    "holding_weight": eff_holding_weight,
+                    "delta_weight": float(delta_weight),
+                    "use_total_in_network_delta": bool(use_total_in_network_delta),
+                    "throughput_weight": eff_throughput_weight,
+                    "yellow_queue_weight": eff_yellow_q_weight,
+                    "rate_normalize": eff_rate_normalize,
+                    "uniform_gamma": eff_uniform_gamma,
+                    "quad_weight": eff_quad_weight,
+                    "decouple_pending": eff_decouple_pending,
+                    "pending_quad_weight": eff_pending_quad_weight,
+                    "pending_cross_divisor": eff_pending_cross_divisor,
+                    "use_movement_mean": eff_use_movement_mean,
+                    "bottleneck_pending_cross_weight": eff_bottleneck_cross_w,
+                    "exact_semimdp_integral": eff_exact_semimdp,
+                    "normal_reward_mult": eff_normal_reward_mult,
+                    "n_step": eff_n_step,
                     "training": True,
                     "fast_train_mode": True,
                 })
@@ -1793,15 +2474,51 @@ def train_dqn(
             results = [by_seed[int(t["seed"])] for t in tasks]
             rollout_nan = any(bool(r.get("has_nan", False)) for r in results)
 
+            apply_sym_3x3 = bool(eff_use_sym and norm_topo == "3x3" and norm_mode == "symmetric")
+            apply_sym_5x3 = bool(eff_use_sym and norm_topo == "5x3" and norm_mode == "symmetric")
             cycle_transitions = 0
             for res in results:
                 res_scen = str(res["scenario"])
                 for obs, action, scaled_reward, next_obs, done, gamma_eff in res["transitions"]:
-                    agent.buffer.push(obs, action, scaled_reward, next_obs, done, gamma_eff, scenario=res_scen)
+                    act_i = int(action)
+                    agent.buffer.push(obs, act_i, scaled_reward, next_obs, done, gamma_eff, scenario=res_scen)
                     cycle_transitions += 1
+                    if apply_sym_3x3:
+                        # Exact 4-fold physical symmetry on 3x3 (NS<->EW and 180-deg N<->S, E<->W)
+                        # Preserves true 60/20/20 arrival dynamics without Straight<->Left aliasing.
+                        obs_rot = _swap_dqn_obs_ns_ew(obs)
+                        nobs_rot = _swap_dqn_obs_ns_ew(next_obs)
+                        agent.buffer.push(
+                            obs_rot, (act_i + 2) % 4, scaled_reward, nobs_rot, done, gamma_eff, scenario=res_scen
+                        )
+                        obs_180 = _swap_dqn_obs_180(obs)
+                        nobs_180 = _swap_dqn_obs_180(next_obs)
+                        agent.buffer.push(
+                            obs_180, act_i, scaled_reward, nobs_180, done, gamma_eff, scenario=res_scen
+                        )
+                        agent.buffer.push(
+                            _swap_dqn_obs_ns_ew(obs_180),
+                            (act_i + 2) % 4,
+                            scaled_reward,
+                            _swap_dqn_obs_ns_ew(nobs_180),
+                            done,
+                            gamma_eff,
+                            scenario=res_scen,
+                        )
+                    elif apply_sym_5x3:
+                        # Exact 180-degree (N<->S, E<->W) symmetry preserves all 4 phase actions on 5x3
+                        agent.buffer.push(
+                            _swap_dqn_obs_180(obs),
+                            act_i,
+                            scaled_reward,
+                            _swap_dqn_obs_180(next_obs),
+                            done,
+                            gamma_eff,
+                            scenario=res_scen,
+                        )
 
             cycle_losses: list[float] = []
-            num_grad_steps = cycle_transitions * max(1, grad_steps_per_transition)
+            num_grad_steps = max(1, int(round(cycle_transitions * max(0.05, eff_grad_steps_ratio))))
             loss_has_nan = False
             for _ in range(num_grad_steps):
                 opt_res = agent.optimize_step()
@@ -1816,11 +2533,11 @@ def train_dqn(
             dqn_has_nan = rollout_nan or loss_has_nan
 
             if cycle > 2 and agent.epsilon > agent.epsilon_min:
-                agent.epsilon = max(agent.epsilon_min, agent.epsilon * cycle_eps_decay)
+                agent.epsilon = max(agent.epsilon_min, agent.epsilon * eff_cycle_eps_decay)
 
             if cycle >= warmup_cycles and agent.epsilon <= 0.20:
                 for pg in agent.optimizer.param_groups:
-                    pg["lr"] = max(5e-5, float(pg["lr"]) * 0.92)
+                    pg["lr"] = max(eff_min_lr, float(pg["lr"]) * eff_lr_decay)
 
             stop_decision = "CONTINUE"
             stop_reason = ""
@@ -1862,10 +2579,11 @@ def train_dqn(
                     agent.save(output_model_path)
                     if compat_model_path:
                         shutil.copy2(output_model_path, compat_model_path)
+                    reg_str = EarlyStoppingMonitor._format_regime_summary(last_val.get("by_regime") or {})
                     logger.info(
                         f"  >>> Best DQN ({norm_mode}) saved at Cycle {cycle} | "
                         f"Val Wait: {last_val['mean_wait']:.2f}s (base {baseline['mean_system_avg_wait_s']:.2f}s) | "
-                        f"Val Thru: {last_val['mean_thru']:.0f} veh/h | GradSteps: {agent.total_steps}"
+                        f"Val Thru: {last_val['mean_thru']:.0f} veh/h | GradSteps: {agent.total_steps} | [{reg_str}]"
                     )
 
                 stop_decision, stop_reason = monitor.step(
@@ -1897,11 +2615,12 @@ def train_dqn(
                     "q_coverage_pct": 0.0,
                 })
 
+            reg_str_d = EarlyStoppingMonitor._format_regime_summary(last_val.get("by_regime") or {})
             logger.info(
                 f"[DQN/{norm_mode}] Cycle {cycle:02d} (ep={ep_counter}) | "
                 f"Eps: {agent.epsilon:.3f} | Buf: {len(agent.buffer):5d} | "
                 f"Steps: {agent.total_steps:6d} | Loss: {avg_loss:6.4f} | "
-                f"Val Wait: {last_val['mean_wait']:6.1f}s | Status: {stop_decision}"
+                f"Val Wait: {last_val['mean_wait']:6.1f}s | [{reg_str_d}] | Status: {stop_decision}"
             )
 
             if stop_decision == "EARLY_STOP_BAD":
@@ -2044,8 +2763,8 @@ def main() -> None:
     parser.add_argument(
         "--batch-size",
         type=int,
-        default=128,
-        help="DQN mini-batch size (default: 128).",
+        default=256,
+        help="DQN mini-batch size (default: 256).",
     )
     parser.add_argument(
         "--use-libsumo",
@@ -2122,7 +2841,7 @@ def main() -> None:
                     log_file=resolved_log,
                     q_log_file=q_log,
                     scenarios=selected_scenarios,
-                    patience_bad=args.patience_bad if args.patience_bad is not None else 4,
+                    patience_bad=args.patience_bad if args.patience_bad is not None else 5,
                     topology=args.topology,
                     init_from=_resolve_init_ckpt("q_learning", mode),
                     finetune=args.finetune,

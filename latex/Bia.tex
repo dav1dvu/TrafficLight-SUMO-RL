@@ -1,37 +1,42 @@
 \documentclass[DoAn.tex]{subfiles}
-\newcommand{\underwrite}[3][]{% \underwrite[<thickness>]{<numerator>}{<denominator>}
-  \genfrac{}{}{#1}{}{\textstyle #2}{\scriptstyle #3}
-}
 \begin{document}
 \begin{titlepage}
 \thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+    \draw[line width=0.9pt]
+        ($(current page.north west) + (1.8cm, -1.8cm)$)
+        rectangle
+        ($(current page.south east) + (-1.8cm, 1.8cm)$);
+\end{tikzpicture}
+
 \begin{center}
+    \vspace*{0.6cm}
+    {\fontsize{14}{18}\selectfont\textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}\\[0.25cm]
+    {\fontsize{14}{18}\selectfont\textbf{KHOA TOÁN - TIN}}
 
-{\textbf{\large{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}}\\[4cm]
+    \vspace{1.6cm}
+    \includegraphics[height=3.6cm]{Hinhve/hust_logo.jpg}
 
-{\textbf{\huge{ ĐỒ ÁN 2}}}\\[1cm]
-{\textbf{\Large{TỐI ƯU ĐÈN GIAO THÔNG TẠI NGÃ TƯ SỬ DỤNG THUẬT TOÁN HỌC TĂNG CƯỜNG}}}\\[1cm]
+    \vspace{1.8cm}
+    {\fontsize{20}{28}\selectfont\textbf{TỐI ƯU ĐÈN GIAO THÔNG TẠI NGÃ TƯ\\SỬ DỤNG THUẬT TOÁN HỌC TĂNG CƯỜNG}}
 
-{\textbf{\large{VŨ NGUYỄN QUỐC ĐẠT}}}\\
-{\large{dat.vnq237425@sis.hust.edu.vn}}\\[0.5cm]
+    \vspace{1.6cm}
+    {\fontsize{16}{22}\selectfont\textbf{ĐỒ ÁN 2}}\\[0.35cm]
+    {\fontsize{13}{17}\selectfont\textbf{Chuyên ngành: HỆ THỐNG THÔNG TIN QUẢN LÝ}}
 
-{\textbf{\large{Khoa: Toán - Tin}}}\\
-{\textbf{\large{Chương trình đào tạo: Hệ thống thông tin quản lý}}}\\
+    \vspace{1.8cm}
+    \begin{tabular}{@{}l@{\hspace{0.5cm}}l@{}}
+        Giảng viên hướng dẫn: & TS. Đặng Hữu Tú \hspace{0.15cm} \underline{\hspace{3.0cm}} \\[-0.15cm]
+        & \multicolumn{1}{r}{\scriptsize Chữ kí của GVHD \hspace{0.35cm}} \\[0.25cm]
+        Sinh viên thực hiện: & Vũ Nguyễn Quốc Đạt \\[0.25cm]
+        MSSV: & 20237425 \\[0.25cm]
+        Khóa: & \textbf{K68}
+    \end{tabular}
 
-\vspace{1cm}
-\begin{table}[H]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{ll}
-\multicolumn{1}{c}{\textbf{Giảng viên hướng dẫn:}} & TS. Đặng Hữu Tú \hspace{0.5cm} \underline{\hspace{3cm}}  \\[0.5cm]
-  & \multicolumn{1}{r}{Chữ ký GVHD}     \\[0.5cm]
-\textbf{Khóa:} & 68                \\[5cm]
-\multicolumn{2}{c}{\textbf{HÀ NỘI, 12/2026}}                                            
-\end{tabular}%
-}
-\end{table}
+    \vfill
+    {\fontsize{13}{16}\selectfont HÀ NỘI - 2026}
+    \vspace*{0.6cm}
 \end{center}
 
 \end{titlepage}
-
 \end{document}

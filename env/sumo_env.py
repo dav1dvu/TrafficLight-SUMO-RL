@@ -282,12 +282,12 @@ class SumoIntersectionEnv(gym.Env):
         self.action_space = spaces.Discrete(4)
 
         # Unified 36D Movement-Level Observation Space (Box of shape 36, bounded in [0, 1]):
-        # - 12 normalized mean halting queues per lane across 12 movements (queue / 60.0)
-        # - 12 normalized mean lane occupancies across 12 movements (occupancy / 100.0)
+        # - 12 unsaturated PCU-weighted halting queues per lane across 12 movements: q_pcu / (q_pcu + 20.0)
+        # - 12 unsaturated PCU-weighted total densities (halting + moving) per lane: tot_pcu / (tot_pcu + 30.0)
         # - 4 one-hot encoded vector of current active green phase
         # - 3 fleet ratios [moto_ratio, car_ratio, bus_ratio]
         # - 1 normalized time in current green phase (time / 120.0)
-        # - 4 normalized external boundary pending backlog per approach [N, S, E, W] / 200.0
+        # - 4 unsaturated external boundary pending backlog per approach [N, S, E, W]: p / (p + 120.0)
         obs_dim = len(BaseTrafficController.ORDERED_MOVEMENTS) * 2 + 4 + 3 + 1 + 4  # 36 features
         self.observation_space = spaces.Box(
             low=0.0, high=1.0, shape=(obs_dim,), dtype=np.float32
@@ -1014,15 +1014,36 @@ class SumoIntersectionEnv(gym.Env):
                 lane_halting[lane] = float(self.traci_conn.lane.getLastStepHaltingNumber(lane))
                 lane_occ[lane] = float(self.traci_conn.lane.getLastStepOccupancy(lane))
 
+        # Compute exact PCU-weighted halting queues and total PCU densities (halting + moving) per lane
+        lane_halting_pcu: dict[str, float] = {lane: 0.0 for lane in self.INCOMING_LANES}
+        lane_total_pcu: dict[str, float] = {lane: 0.0 for lane in self.INCOMING_LANES}
+        has_veh_subs = bool(self._last_veh_subs)
+        if has_veh_subs:
+            for vid, vals in self._last_veh_subs.items():
+                if not vals:
+                    continue
+                lane_id = str(vals.get(tc.VAR_LANE_ID, ""))
+                if lane_id not in self.INCOMING_LANE_SET:
+                    continue
+                vtype = vals.get(tc.VAR_TYPE) or self._get_vehicle_vtype(vid)
+                pcu = _PCU_WEIGHTS[_classify_vtype(vtype)]
+                lane_total_pcu[lane_id] += pcu
+                if float(vals.get(tc.VAR_SPEED, 0.0)) < 0.1:
+                    lane_halting_pcu[lane_id] += pcu
+        else:
+            for lane in self.INCOMING_LANES:
+                lane_halting_pcu[lane] = lane_halting[lane] * 0.525
+                lane_total_pcu[lane] = max(lane_halting_pcu[lane], lane_occ[lane] * 0.5)
+
         queues: list[float] = []
         densities: list[float] = []
         for movement in BaseTrafficController.ORDERED_MOVEMENTS:
             group = self.MOVEMENT_LANE_GROUPS[movement]
             n_lanes = max(len(group), 1)
-            mean_halting = sum(lane_halting.get(lane, 0.0) for lane in group) / float(n_lanes)
-            mean_occ = sum(lane_occ.get(lane, 0.0) for lane in group) / float(n_lanes)
-            queues.append(mean_halting / 60.0)
-            densities.append(mean_occ / 100.0)
+            mean_halting_pcu = sum(lane_halting_pcu.get(lane, 0.0) for lane in group) / float(n_lanes)
+            mean_total_pcu = sum(lane_total_pcu.get(lane, 0.0) for lane in group) / float(n_lanes)
+            queues.append(mean_halting_pcu / (mean_halting_pcu + 20.0))
+            densities.append(mean_total_pcu / (mean_total_pcu + 30.0))
 
         # 24..27: One-hot vector of current active green action (size 4)
         one_hot_phase = [0.0] * 4
@@ -1070,10 +1091,10 @@ class SumoIntersectionEnv(gym.Env):
         # 31: Normalized time in current green phase (capped at 120s)
         phase_time_norm = min(float(self.current_phase_time) / 120.0, 1.0)
 
-        # 32..35: Normalized external boundary pending backlog per approach [N, S, E, W] / 200.0
+        # 32..35: Unsaturated external boundary pending backlog per approach [N, S, E, W]
         pending_by_dir = self._compute_pending_by_direction()
         pending_norm = [
-            float(pending_by_dir[d]) / 200.0
+            float(pending_by_dir[d]) / (float(pending_by_dir[d]) + 120.0)
             for d in BaseTrafficController.ORDERED_APPROACHES
         ]
 

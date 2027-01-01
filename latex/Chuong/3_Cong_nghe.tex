@@ -4,11 +4,11 @@
 \section{Nền tảng mô phỏng vi mô SUMO, TraCI và libsumo}
 \label{section:3.1}
 
-Trên cơ sở so sánh các nền tảng mô phỏng ở Mục \ref{section:2.3}, đồ án sử dụng Eclipse SUMO phiên bản 1.21+ \cite{lopez2018microscopic} để mô phỏng vi mô từng phương tiện theo bước thời gian $\Delta t = 1,0$ giây, vừa bảo đảm mô hình hóa phân làn phụ cho xe máy, vừa duy trì tốc độ huấn luyện cao và khả năng tái lập trên hạ tầng mã nguồn mở. Hệ thống Python kết nối với lõi mô phỏng qua hai giao diện song song: giao thức TCP socket TraCI\index{TraCI} phục vụ hiển thị trực quan (\texttt{sumo-gui}) và kiểm thử tương tác, cùng thư viện nhúng C++ \texttt{libsumo}\index{libsumo} (theo chuẩn \texttt{sumo-rl} \cite{alegre2020sumo}) giúp loại bỏ độ trễ truyền thông liên tiến trình khi chạy huấn luyện và benchmark song song nhiều luồng.
+Từ bảng so sánh ở Mục \ref{section:2.3}, đồ án chọn Eclipse SUMO phiên bản 1.21+ \cite{lopez2018microscopic} với bước mô phỏng $\Delta t = 1,0$ giây để mô tả phân làn phụ cho xe máy, giữ tốc độ huấn luyện cao và dễ tái lập bằng mã nguồn mở. Mã Python giao tiếp với SUMO qua hai cơ chế: giao thức TCP socket TraCI\index{TraCI} khi chạy giao diện trực quan (\texttt{sumo-gui}) hoặc gỡ lỗi, và thư viện nhúng C++ \texttt{libsumo}\index{libsumo} (theo \texttt{sumo-rl} \cite{alegre2020sumo}) để bỏ chi phí truyền thông liên tiến trình khi huấn luyện và chạy benchmark song song.
 
 Trong mỗi chu kỳ điều khiển, môi trường \texttt{SumoIntersectionEnv} thực hiện ba bước:
 \begin{enumerate}
-    \item Truy vấn dữ liệu đăng ký (\textit{subscriptions}) tại tần số 1 Hz trên toàn bộ làn vào và phương tiện đang hoạt động: số xe dừng chờ, độ chiếm dụng làn, vận tốc tức thời, tổn thất thời gian (\texttt{timeLoss}), thời gian chờ tích lũy và phát thải $\text{CO}_2$ theo mô hình HBEFA3.
+    \item Truy vấn dữ liệu đăng ký (\textit{subscriptions}) tại tần số 1 Hz trên toàn bộ làn vào và phương tiện đang hoạt động: số xe dừng chờ, độ chiếm dụng làn, vận tốc tức thời, tổn thất thời gian (\texttt{timeLoss}) và thời gian chờ tích lũy.
     \item Tổng hợp vector quan sát liên tục 36 chiều để bộ điều khiển đưa ra pha đèn tiếp theo $a_t \in \{0, 1, 2, 3\}$.
     \item Gửi lệnh chuyển pha (\path{trafficlight.setPhase}) kèm ràng buộc thời gian đèn vàng chuyển tiếp $t_{\text{yellow}} = 3$ giây và thời gian xanh tối thiểu $t_{\text{min\_green}} = 15$ giây. Nếu giữ nguyên pha hiện hành, mô phỏng tiến một bước $\Delta t_{\text{stay}} = 5$ giây; nếu chuyển pha, mô phỏng thực thi trọn vẹn $3$ giây vàng cộng $15$ giây xanh tối thiểu ($\Delta t_{\text{switch}} = 18$ giây).
 \end{enumerate}
@@ -41,8 +41,8 @@ Hệ số quy đổi PCU trung bình kỳ vọng của dòng xe hỗn hợp là:
 Để kiểm chứng bài toán huấn luyện gốc và khả năng chuyển giao chính sách sang thực tế bất đối xứng, đồ án xây dựng hai mạng lưới nút giao 4 hướng vuông góc có nhánh tiếp cận dài $400$ m và bề rộng làn $3,75$ m:
 
 \begin{enumerate}
-    \item \textbf{Cấu hình gốc đối xứng \texttt{3x3} (\path{net/3x3/intersection_3x3.net.xml})}: Mỗi hướng tiếp cận gồm 3 làn vào và 3 làn ra phân làn chuyên biệt (Làn 0 rẽ phải, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng $12$ làn vào và $12$ làn ra. Hệ thống đèn điều phối $12$ liên kết tín hiệu (\texttt{linkIndex} $0..11$ theo chiều kim đồng hồ B $\rightarrow$ Đ $\rightarrow$ N $\rightarrow$ T), trong đó $4$ liên kết rẽ phải tại vị trí $[0, 3, 6, 9]$ sử dụng cơ chế RTOR \texttt{'s'}.
-    \item \textbf{Cấu hình thực tế bất đối xứng \texttt{5x3} (\path{net/5x3/intersection_5x3.net.xml})}: Lấy ý tưởng từ nút giao Đại La - Giải Phóng - Trường Chinh tại Hà Nội với sự chênh lệch quy mô mặt cắt giữa trục chính và đường gom nhánh phụ. Trục chính Bắc - Nam có $5$ làn vào và $5$ làn ra mỗi hướng (Làn 0 rẽ phải riêng, Làn 1--3 đi thẳng, Làn 4 rẽ trái bảo vệ); trục phụ Đông - Tây có $3$ làn vào và $3$ làn ra mỗi hướng (Làn 0 rẽ phải riêng, Làn 1 đi thẳng, Làn 2 rẽ trái bảo vệ). Tổng số làn vào là $16$ và làn ra là $16$, tương ứng $16$ liên kết tín hiệu (\texttt{linkIndex} $0..15$) với $4$ liên kết RTOR \texttt{'s'} tại $[0, 5, 8, 13]$.
+    \item Cấu hình gốc đối xứng \texttt{3x3} (\path{net/3x3/intersection_3x3.net.xml}) có 3 làn vào và 3 làn ra trên mỗi hướng (Làn 0 rẽ phải, Làn 1 đi thẳng, Làn 2 rẽ trái), tổng cộng $12$ làn vào và $12$ làn ra. Bộ đèn điều khiển $12$ liên kết tín hiệu (\texttt{linkIndex} $0..11$ theo chiều kim đồng hồ B $\rightarrow$ Đ $\rightarrow$ N $\rightarrow$ T), với $4$ liên kết rẽ phải tại vị trí $[0, 3, 6, 9]$ đặt trạng thái RTOR \texttt{'s'}.
+    \item Cấu hình bất đối xứng \texttt{5x3} (\path{net/5x3/intersection_5x3.net.xml}) lấy ý tưởng từ nút giao Đại La - Giải Phóng - Trường Chinh tại Hà Nội, nơi trục chính rộng hơn đường nhánh. Trục Bắc - Nam có $5$ làn vào và $5$ làn ra mỗi hướng (Làn 0 rẽ phải riêng, Làn 1--3 đi thẳng, Làn 4 rẽ trái bảo vệ), còn trục Đông - Tây có $3$ làn vào và $3$ làn ra mỗi hướng (Làn 0 rẽ phải riêng, Làn 1 đi thẳng, Làn 2 rẽ trái bảo vệ). Mạng có $16$ làn vào, $16$ làn ra và $16$ liên kết tín hiệu (\texttt{linkIndex} $0..15$), trong đó $4$ liên kết RTOR \texttt{'s'} nằm tại $[0, 5, 8, 13]$.
 \end{enumerate}
 
 Cả hai cấu hình đều định nghĩa hai chương trình đèn 8 pha (\path{split_4phase} và \path{symmetric_4phase}, gồm 4 pha xanh xen kẽ 4 pha vàng 3 giây) như trình bày trong Bảng \ref{tab:signal_modes_3x3} và Bảng \ref{tab:signal_modes_5x3}. Trong các pha đỏ, ký tự \texttt{'s'} cho phép phương tiện rẽ phải tại làn 0 giảm tốc nhường đường rồi thoát liên tục khỏi nút giao khi khoảng trống trên làn nhận bảo đảm an toàn.
@@ -187,20 +187,16 @@ Hệ thống sử dụng bộ đệm \texttt{BalancedReplayBuffer}\index{Balance
 
 \subsection{Chống rò rỉ dữ liệu và dừng sớm}
 
-Tập hạt giống kiểm định nội bộ (\path{VALIDATION_SEEDS = [9001, 9002]}) và tập hạt giống đánh giá độc lập (\path{TEST_SEEDS = [42, 101, 202, 303, 404]}) được tách rời hoàn toàn khỏi các hạt giống huấn luyện. Sau mỗi 2 chu kỳ huấn luyện (\textit{cycle}), lớp \texttt{EarlyStoppingMonitor}\index{EarlyStoppingMonitor} đánh giá mô hình trên bộ validation và đối chiếu với mốc Fixed Time cùng chế độ pha:
+Tập hạt giống kiểm định nội bộ (\path{VALIDATION_SEEDS = [9001, 9002]}) và tập đánh giá độc lập (\path{TEST_SEEDS = [42, 101, 202, 303, 404]}) được tách hẳn khỏi các hạt giống huấn luyện. Cứ sau 2 chu kỳ huấn luyện (\textit{cycle}), lớp \texttt{EarlyStoppingMonitor}\index{EarlyStoppingMonitor} đánh giá mô hình trên bộ validation và đối chiếu với mốc Fixed Time cùng chế độ pha theo ba quy tắc:
 \begin{itemize}
-    \item \textbf{Điều kiện hợp lệ}: Không xuất hiện giá trị \path{NaN/Inf}, $0$ va chạm, $0$ teleport và không bỏ đói pha (\path{zero_starvation = True}: cả 4 pha đều được kích hoạt với tổng số lần chuyển pha nằm trong khoảng $(10; 195)$).
-    \item \textbf{Dừng sớm do bão hòa hoặc vi phạm (\path{EARLY_STOP_BAD})}: Dừng ngay lập tức nếu có lỗi an toàn hoặc \texttt{NaN}. Sau giai đoạn khởi động (\path{warmup_cycles} $= 3$ cho Q-Learning gốc, $6$ cho DQN gốc, $2$ khi tinh chỉnh) và khi $\epsilon \le 0,15$, nếu không vượt được Fixed Time và không giảm thêm tối thiểu $1,5$ giây qua \path{patience_bad} lần kiểm định liên tiếp ($4$ với Q-Learning, $6$ với DQN), quá trình huấn luyện dừng an toàn và giữ lại checkpoint tốt nhất.
-    \item \textbf{Dừng sớm khi hội tụ tốt (\path{EARLY_STOP_CONVERGED})}: Khi tác tử vượt Fixed Time trên cả trung bình lẫn từng kịch bản và thời gian chờ ổn định (giảm $< 1,5$ giây) qua $3$ lần kiểm định liên tiếp.
+    \item Điều kiện hợp lệ đòi hỏi không có giá trị \path{NaN/Inf}, $0$ va chạm, $0$ teleport và không bỏ đói pha (\path{zero_starvation = True}: cả 4 pha đều được bật và tổng số lần chuyển pha nằm trong khoảng $(10; 195)$).
+    \item Dừng sớm do bão hòa hoặc vi phạm (\path{EARLY_STOP_BAD}): hệ thống dừng ngay nếu phát sinh lỗi an toàn hoặc \texttt{NaN}. Sau giai đoạn khởi động (\path{warmup_cycles} $= 3$ cho Q-Learning gốc, $6$ cho DQN gốc, $2$ khi tinh chỉnh) và khi $\epsilon \le 0,15$, nếu mô hình chưa vượt Fixed Time và không giảm thêm tối thiểu $1,5$ giây qua \path{patience_bad} lần kiểm định liên tiếp ($4$ với Q-Learning, $6$ với DQN), quá trình học dừng lại và giữ checkpoint tốt nhất.
+    \item Dừng sớm khi hội tụ tốt (\path{EARLY_STOP_CONVERGED}): kích hoạt khi tác tử vượt Fixed Time trên cả trung bình lẫn từng kịch bản và thời gian chờ thay đổi dưới $1,5$ giây qua $3$ lần kiểm định liên tiếp.
 \end{itemize}
 
 \subsection{Chuyển giao Zero-Shot và Fine-Tuned từ 3x3 sang 5x3}
 
-Nhờ biểu diễn 36 chiều và bảng $Q$ 864 trạng thái đồng nhất, mô hình đã huấn luyện trên \texttt{3x3} (\path{models/saved_models/3x3/}) được nạp thẳng sang \texttt{5x3} ở hai chế độ:
-\begin{enumerate}
-    \item \textbf{Zero-Shot}\index{Zero-Shot}: Đóng băng toàn bộ trọng số mạng hoặc bảng $Q$ học từ \texttt{3x3} ($\epsilon = 0$) và chạy đánh giá trực tiếp trên \texttt{5x3}.
-    \item \textbf{Fine-Tuned}\index{Fine-Tuned}: Khởi tạo tác tử trên \texttt{5x3} từ checkpoint \texttt{3x3}, đặt tốc độ học nhỏ hơn ($\alpha = 0,10$ cho Q-Learning, $\text{lr} = 5 \times 10^{-5}$ cho DQN) và độ thăm dò khởi đầu thấp ($\epsilon = 0,30$ cho Q-Learning, $0,35$ cho DQN) để thích nghi nhanh với lưu lượng bất đối xứng 60/40 và tỷ lệ rẽ trái 60\% trên trục Đông - Tây.
-\end{enumerate}
+Nhờ biểu diễn 36 chiều và bảng $Q$ 864 trạng thái đồng nhất, checkpoint đã học trên \texttt{3x3} (\path{models/saved_models/3x3/}) nạp thẳng sang \texttt{5x3} theo hai cách. Ở chế độ \textbf{Zero-Shot}\index{Zero-Shot}, toàn bộ trọng số mạng hoặc bảng $Q$ từ \texttt{3x3} được giữ nguyên ($\epsilon = 0$) và chạy đánh giá trực tiếp trên \texttt{5x3}. Ở chế độ \textbf{Fine-Tuned}\index{Fine-Tuned}, tác tử trên \texttt{5x3} khởi tạo từ checkpoint \texttt{3x3} rồi tiếp tục huấn luyện với tốc độ học nhỏ hơn ($\alpha = 0,10$ cho Q-Learning, $\text{lr} = 5 \times 10^{-5}$ cho DQN) và độ thăm dò khởi đầu thấp ($\epsilon = 0,30$ cho Q-Learning, $0,35$ cho DQN) để thích nghi với tải bất đối xứng 60/40 và nhánh rẽ trái Đông - Tây chiếm 60\%.
 
 \section{Thu thập dữ liệu và khớp biểu đồ cơ bản}
 \label{section:3.7}
@@ -222,7 +218,7 @@ Nhờ biểu diễn 36 chiều và bảng $Q$ 864 trạng thái đồng nhất, 
         \item \textbf{Greenshields}: Khớp hàm $q(k) = v_f k (1 - k/k_j)$ với biên $v_f \in [10,0;\; 80,0]$ km/h và $k_j \in [\max(1,02\,k_{\max},\; 20,0);\; 600,0]$ PCU/km.
         \item \textbf{Triangular MFD}: Khớp hàm $q(k) = \min(v_f k,\; v_f k_c - w(k - k_c))$ với biên $v_f \in [5,0;\; 80,0]$ km/h, $k_c \in [3,0;\; \max(1,1\,k_{\max},\; 20,0)]$ PCU/km và $w \in [1,0;\; 60,0]$ km/h.
     \end{itemize}
-    Độ phù hợp của mô hình được đánh giá bằng hệ số xác định $R^2$. Do các tham số khớp phụ thuộc vào phạm vi dữ liệu quan sát và ràng buộc biên, kết quả thực nghiệm ở Chương 4 sẽ báo cáo song song cả lưu lượng cực đại thực quan sát ($q_{\text{obs},\max}$) lẫn tham số khớp mô hình.
+    Mức độ khớp được đo bằng hệ số xác định $R^2$. Vì tham số khớp chịu ảnh hưởng của phạm vi tải quét và ràng buộc biên, Chương 4 sẽ báo cáo song song lưu lượng cực đại thực quan sát ($q_{\text{obs},\max}$) và các tham số khớp từ mô hình.
 \end{enumerate}
 
 \end{document}

@@ -28,7 +28,7 @@ from controllers.base_controller import BaseTrafficController
 
 
 class QNetwork(nn.Module):
-    """Dueling Multi-Layer Perceptron for Deep Q-Learning."""
+    """Dueling Multi-Layer Perceptron for Deep Q-Learning (36D -> 4 actions)."""
 
     def __init__(self, obs_dim: int = 36, action_dim: int = 4) -> None:
         """Initialize Dueling Q-Network layers: V(s) + A(s, a) - mean(A(s, .))."""
@@ -36,12 +36,24 @@ class QNetwork(nn.Module):
         self.feature = nn.Sequential(
             nn.Linear(obs_dim, 128),
             nn.LayerNorm(128),
-            nn.ReLU(),
-            nn.Linear(128, 64),
-            nn.ReLU(),
+            nn.SiLU(),
+            nn.Linear(128, 128),
+            nn.LayerNorm(128),
+            nn.SiLU(),
         )
-        self.value_stream = nn.Linear(64, 1)
-        self.advantage_stream = nn.Linear(64, action_dim)
+        self.value_stream = nn.Linear(128, 1)
+        self.advantage_stream = nn.Linear(128, action_dim)
+        self.apply(self._init_weights)
+        nn.init.orthogonal_(self.value_stream.weight, gain=0.01)
+        nn.init.orthogonal_(self.advantage_stream.weight, gain=0.01)
+
+    @staticmethod
+    def _init_weights(module: nn.Module) -> None:
+        """Apply orthogonal initialization for stable deep RL value estimation."""
+        if isinstance(module, nn.Linear):
+            nn.init.orthogonal_(module.weight, gain=float(np.sqrt(2.0)))
+            if module.bias is not None:
+                nn.init.zeros_(module.bias)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Forward pass computing Dueling Q-values for all discrete actions."""
@@ -171,7 +183,7 @@ class DQNController(BaseTrafficController):
         self.target_net.load_state_dict(self.policy_net.state_dict())
         self.target_net.eval()
 
-        self.optimizer = optim.Adam(self.policy_net.parameters(), lr=self.lr)
+        self.optimizer = optim.AdamW(self.policy_net.parameters(), lr=self.lr, weight_decay=1e-4, eps=1e-5)
         self.loss_fn = nn.SmoothL1Loss(beta=1.0)
 
         self.buffer = ReplayBuffer(capacity=buffer_capacity, obs_dim=self.obs_dim, seed=seed)
@@ -378,7 +390,7 @@ class DQNController(BaseTrafficController):
 
         self.lr = float(finetune_lr if finetune_lr is not None else checkpoint.get("lr", self.lr))
         if reset_optimizer:
-            self.optimizer = optim.Adam(self.policy_net.parameters(), lr=self.lr)
+            self.optimizer = optim.AdamW(self.policy_net.parameters(), lr=self.lr, weight_decay=1e-4, eps=1e-5)
         else:
             self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
             if finetune_lr is not None:
